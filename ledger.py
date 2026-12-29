@@ -15,7 +15,7 @@ Hard rules enforced here (not just in the strategy):
 
 import math
 
-from config import STARTING_BALANCE, TAKER_FEE
+from config import RULES_VERSION, STARTING_BALANCE, TAKER_FEE
 from strategy import RISK_PCT, stop_price
 
 QTY_DECIMALS = 8
@@ -26,6 +26,7 @@ def new_state(now_iso, starting_balance=STARTING_BALANCE):
     """Fresh paper account."""
     return {
         "version": 1,
+        "rules_version": RULES_VERSION,
         "mode": "paper",
         "created_at": now_iso,
         "starting_balance": float(starting_balance),
