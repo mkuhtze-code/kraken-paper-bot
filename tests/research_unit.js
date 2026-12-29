@@ -14,6 +14,7 @@ const bounds = require(path.join(ROOT, 'research', 'bounds.js'));
 const splits = require(path.join(ROOT, 'research', 'splits.js'));
 const scoring = require(path.join(ROOT, 'research', 'scoring.js'));
 const search = require(path.join(ROOT, 'research', 'search.js'));
+const core = require(path.join(ROOT, 'research', 'core.js'));
 
 let passed = 0;
 function test(name, fn) {
@@ -81,8 +82,8 @@ test('visible trend data drops bars stamped after the prove end', function () {
 
 // ---------- bounds ----------
 
-test('defaults of both rule families sit on the grid', function () {
-  for (const rule of ['day', 'trend']) {
+test('defaults of all rule families sit on the grid', function () {
+  for (const rule of ['day', 'trend', 'regime']) {
     const d = bounds.defaultSettings(rule);
     assert.deepStrictEqual(bounds.validateSettings(rule, d), d);
     for (const spec of bounds.getRule(rule).settings) {
@@ -116,6 +117,23 @@ test('values outside the bounds are rejected, not clipped', function () {
   }
 });
 
+test('regime bounds: three settings, out-of-bounds rejected, small finite space', function () {
+  assert.deepStrictEqual(bounds.getRule('regime').settings.map(function (s) { return s.name; }),
+    ['ma_days', 'band_pct', 'fee_mode']);
+  const d = bounds.defaultSettings('regime');
+  assert.deepStrictEqual(d, { ma_days: 200, band_pct: 0, fee_mode: 'taker' });
+  const bad = [{ ma_days: 210 }, { ma_days: 25 }, { ma_days: 325 }, { band_pct: 6 }, { band_pct: 0.5 },
+               { fee_mode: 'free' }, { entry_ma: 100 }, { leverage: 2 }];
+  for (const input of bad) {
+    assert.throws(function () { bounds.validateSettings('regime', input); }, bounds.SettingsError,
+      'regime ' + JSON.stringify(input) + ' must be rejected');
+  }
+  assert.strictEqual(bounds.spaceSize('regime'), 11 * 6 * 2);
+  // One-step neighbours of the default: ma_days x2, band_pct 0 -> 1, fee_mode taker -> maker.
+  assert.strictEqual(scoring.neighboursOf('regime', d).length, 4);
+  assert.ok(bounds.getRule('regime').min_population < bounds.spaceSize('regime'));
+});
+
 test('a valid override keeps the other defaults and the space is finite', function () {
   const s = bounds.validateSettings('day', { filter_ma: 120, fee_mode: 'maker' });
   assert.strictEqual(s.filter_ma, 120);
@@ -123,11 +141,52 @@ test('a valid override keeps the other defaults and the space is finite', functi
   assert.strictEqual(s.stop_atr, 1.5);
   assert.ok(bounds.spaceSize('day') > 1000);
   assert.ok(bounds.spaceSize('trend') > 1000);
-  for (const rule of ['day', 'trend']) {
+  for (const rule of ['day', 'trend', 'regime']) {
     let n = 1;
     for (const spec of bounds.getRule(rule).settings) { n *= bounds.valuesOf(spec).length; }
     assert.strictEqual(n, bounds.spaceSize(rule));
   }
+});
+
+// ---------- regime rule simulator ----------
+
+function dailyBars(closes, lowAt) {
+  return closes.map(function (c, i) {
+    const t = 1500000000 + i * 86400;
+    const l = lowAt && lowAt[i] !== undefined ? lowAt[i] : c;
+    return { t: t, o: c, h: c, l: l, c: c };
+  });
+}
+
+test('regime rule holds above the average, exits below it, and maker limit can miss', function () {
+  // 60 rising days, then 10 falling days: one entry above the 50-day average, one exit below it.
+  const closes = [];
+  for (let i = 0; i < 60; i++) { closes.push(100 + i); }
+  for (let i = 1; i <= 10; i++) { closes.push(160 - 3 * i); }
+  const bars = dailyBars(closes);
+  const start = bars[10].t, end = bars[69].t;
+  const taker = core.simulateRegime({ ma_days: 50, band_pct: 0, fee_mode: 'taker' }, bars, start, end, { pair: 'TEST' });
+  assert.strictEqual(taker.trades, 1);
+  assert.strictEqual(taker.exit_kinds.below_average, 1);
+  assert.ok(taker.return_pct < 0, 'bought at 150 and sold lower: ' + taker.return_pct);
+  assert.ok(taker.fees_paid > 0);
+  assert.ok(taker.max_drawdown_pct > 0);
+  // maker on the falling series: the limit fills when a later day's low trades through it;
+  // the entry fee is lower than the taker fee
+  const fill = core.simulateRegime({ ma_days: 50, band_pct: 0, fee_mode: 'maker' }, bars, start, end, { pair: 'TEST' });
+  assert.strictEqual(fill.trades, 1);
+  assert.ok(fill.fees_paid < taker.fees_paid, 'maker entry pays less fee');
+  // maker in a market that only rises: a limit below the close is never filled, so no trade
+  const rising = [];
+  for (let i = 0; i < 70; i++) { rising.push(100 + i); }
+  const riseBars = dailyBars(rising);
+  const miss = core.simulateRegime({ ma_days: 50, band_pct: 0, fee_mode: 'maker' }, riseBars, riseBars[10].t, riseBars[69].t, { pair: 'TEST' });
+  assert.strictEqual(miss.trades, 0);
+  assert.strictEqual(miss.return_pct, 0);
+  // the exit band keeps the position through a small dip below the average and sells later
+  const banded = core.simulateRegime({ ma_days: 50, band_pct: 5, fee_mode: 'taker' }, bars, start, end, { pair: 'TEST' });
+  assert.strictEqual(banded.trades, 1);
+  assert.ok(banded.return_pct <= taker.return_pct, 'the band sells later in the fall, not earlier');
 });
 
 // ---------- population summary ----------
@@ -326,6 +385,16 @@ async function main() {
   assert.strictEqual(r3.plateau.spike, false);
   assert.ok(r3.summary.tune.n === r3.variants_tried);
   assert.strictEqual(r3.summary.fitness.n, r3.variants_tried);
+
+  // a small bounded space (regime: 132 settings) is tried out and stops cleanly
+  const small = fakeEval(function () { return 5; });
+  const r4 = await search.runSearch({
+    rule: 'regime', market: 'crypto', population: 200, generations: 3, seed: 2, evaluate: small,
+    holds: { tune: { A: 1 }, prove: { A: 1 } }, topK: 1
+  });
+  assert.ok(r4.variants_tried <= bounds.spaceSize('regime'), 'never more than the space: ' + r4.variants_tried);
+  assert.strictEqual(r4.stop_reason, 'the whole bounded space was tried');
+  assert.strictEqual(r4.generations_run, 1);
 
   if (!process.exitCode) { console.log('all ' + passed + ' research unit tests passed'); }
 }

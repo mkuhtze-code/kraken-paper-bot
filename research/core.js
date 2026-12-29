@@ -54,13 +54,20 @@ const DAY_PAIRS = [
   { pair: 'XRP/USD', key: 'XRPUSD' }
 ];
 const TREND_SERIES = {
-  crypto: [
-    { pair: 'BTC/USD', file: 'btc-4h.json' },
-    { pair: 'ETH/USD', file: 'eth-4h.json' },
-    { pair: 'XRP/USD', file: 'xrp-4h.json' }
-  ],
-  stock: [{ pair: 'NVDA', file: 'nvda-1d.json' }],
-  forex: [{ pair: 'EUR/USD', file: 'eurusd-1d.json' }]
+  crypto: {
+    '4h': [
+      { pair: 'BTC/USD', file: 'btc-4h.json' },
+      { pair: 'ETH/USD', file: 'eth-4h.json' },
+      { pair: 'XRP/USD', file: 'xrp-4h.json' }
+    ],
+    '1d': [
+      { pair: 'BTC/USD', file: 'btc-1d.json' },
+      { pair: 'ETH/USD', file: 'eth-1d.json' },
+      { pair: 'XRP/USD', file: 'xrp-1d.json' }
+    ]
+  },
+  stock: { '1d': [{ pair: 'NVDA', file: 'nvda-1d.json' }] },
+  forex: { '1d': [{ pair: 'EUR/USD', file: 'eurusd-1d.json' }] }
 };
 
 function floorQty(qty) {
@@ -615,11 +622,62 @@ function simulateDay(params, bars15, bars4, startTs, endTs, opts) {
 }
 
 /* ------------------------------------------------------------------------- */
-/* Plain trend rule (long only) on docs/backtest-engine.js primitives        */
+/* Plain trend rule (long only) on the backtest-engine rule maths             */
 /* ------------------------------------------------------------------------- */
 
+/* Precompute the entry signal, ATR and exit-break arrays for one symbol and
+ * one set of rule numbers. The sums use the same order of addition as
+ * docs/backtest-engine.js (smaAt, atrAt) so a signal is the same as
+ * evaluateEntry / evaluateExit. tests/test_research_loop.py checks the arrays
+ * against those functions on cached candles. */
+function trendArrays(bars, rp) {
+  const n = bars.length;
+  const maP = rp.ma_period, brk = rp.breakout, slopeLb = rp.slope_lb;
+  const atrP = rp.atr_period || 14, exitMa = rp.exit_ma;
+  const closes = new Float64Array(n);
+  for (let i = 0; i < n; i++) { closes[i] = bars[i].c; }
+  const entryOk = new Uint8Array(n);
+  const entryAtr = new Float64Array(n);
+  const exitBroken = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    let ma = 0, maPrev = 0;
+    if (i + 1 >= maP) {
+      for (let k = i - maP + 1; k <= i; k++) { ma += closes[k]; }
+      ma /= maP;
+    }
+    if (i - slopeLb + 1 >= maP) {
+      for (let k = i - slopeLb - maP + 1; k <= i - slopeLb; k++) { maPrev += closes[k]; }
+      maPrev /= maP;
+    }
+    if (i >= atrP) {
+      let s = 0;
+      for (let k = i - atrP + 1; k <= i; k++) {
+        const h = bars[k].h, l = bars[k].l, pc = bars[k - 1].c;
+        s += Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
+      }
+      entryAtr[i] = s / atrP;
+    }
+    let priorHigh = -Infinity;
+    if (i >= brk + 1) {
+      for (let k = i - brk; k <= i - 1; k++) { if (bars[k].h > priorHigh) { priorHigh = bars[k].h; } }
+    }
+    if (i >= Math.max(maP + slopeLb, brk + 1, atrP + 1) &&
+        closes[i] > ma && closes[i] > priorHigh && ma > maPrev) {
+      entryOk[i] = 1;
+    }
+    if (i + 1 >= exitMa) {
+      let se = 0;
+      for (let k = i - exitMa + 1; k <= i; k++) { se += closes[k]; }
+      if (closes[i] < se / exitMa) { exitBroken[i] = 1; }
+    }
+  }
+  return { entryOk: entryOk, entryAtr: entryAtr, exitBroken: exitBroken };
+}
+
 /* Port of bt_engine.simulate with the shared calculator, maker entry and
- * funding, so the research trend family uses one cost core with the day rule. */
+ * funding, so the research trend family uses one cost core with the day rule.
+ * opts.cache (optional) keeps the per-symbol signal arrays across the tune and
+ * prove calls of the same variant. */
 function simulateTrend(params, seriesList, startTs, endTs, opts) {
   opts = opts || {};
   const p = params || {};
@@ -629,21 +687,23 @@ function simulateTrend(params, seriesList, startTs, endTs, opts) {
   const riskPct = opts.riskPct === undefined ? 0.01 : Number(opts.riskPct);
   const makerEntry = p.fee_mode === 'maker';
   const feeRate = makerEntry ? MAKER_FEE : TAKER_FEE;
+  const cache = opts.cache || null;
 
   const rp = BT.ruleProfile({
     entry_ma: p.entry_ma, exit_ma: p.exit_ma, breakout: p.breakout, slope_lb: p.slope_lb,
     stop_mode: 'atr', stop_value: p.stop_atr, atr_period: p.atr_period, risk_pct: riskPct
   });
   const exitMa = rp.exit_ma;
-  const W = Math.max(BT.minCandles(rp), exitMa + 1, (rp.atr_period || 14) + 2);
 
   const prep = {}, keys = [];
   for (const s of seriesList) {
     const bars = s.bars.slice().sort(function (a, b) { return a.t - b.t; });
-    const closes = new Array(bars.length);
     const index = {};
-    for (let k = 0; k < bars.length; k++) { closes[k] = bars[k].c; index[bars[k].t] = k; }
-    prep[s.key] = { label: s.label || s.key, bars: bars, closes: closes, index: index };
+    for (let k = 0; k < bars.length; k++) { index[bars[k].t] = k; }
+    const ck = [s.key, rp.ma_period, rp.exit_ma, rp.breakout, rp.slope_lb, rp.atr_period].join('|');
+    const arr = cache && cache[ck] ? cache[ck] : trendArrays(bars, rp);
+    if (cache) { cache[ck] = arr; }
+    prep[s.key] = { label: s.label || s.key, bars: bars, index: index, arr: arr };
     keys.push(s.key);
   }
   const tsSet = {}, tsList = [];
@@ -724,9 +784,9 @@ function simulateTrend(params, seriesList, startTs, endTs, opts) {
       if (idx === undefined) { continue; }
       const bars = pr.bars;
       const bar = bars[idx];
+      const arr = pr.arr;
       lastClose[key] = bar.c;
       totalSlots++;
-      const win = bars.slice(Math.max(0, idx - W + 1), idx + 1);
       const pos = positions[key];
 
       if (pos) {
@@ -737,12 +797,9 @@ function simulateTrend(params, seriesList, startTs, endTs, opts) {
           closePos(key, bar.o * (1.0 - SLIPPAGE), t, 'stop_gap', 'Hard stop hit at the open.');
         } else if (bar.l <= stop) {
           closePos(key, stop * (1.0 - SLIPPAGE), t, 'stop', 'Hard stop hit.');
-        } else {
-          const ex = BT.evaluateExit(win, rp);
-          if (ex.broken) {
-            closePos(key, bar.c * (1.0 - SLIPPAGE), t, 'trend_break',
-              'Candle closed below the ' + exitMa + '-bar average.');
-          }
+        } else if (arr.exitBroken[idx]) {
+          closePos(key, bar.c * (1.0 - SLIPPAGE), t, 'trend_break',
+            'Candle closed below the ' + exitMa + '-bar average.');
         }
       }
 
@@ -762,18 +819,19 @@ function simulateTrend(params, seriesList, startTs, endTs, opts) {
       }
 
       if (!positions[key] && !pending[key] && idx >= Math.max(p.entry_ma + p.slope_lb, p.breakout + 1)) {
-        const ev = BT.evaluateEntry(win, rp);
-        if (ev.ok) {
+        if (arr.entryOk[idx]) {
+          const atr = arr.entryAtr[idx];
+          const ev = { ok: true, atr: atr, reason: 'Trend up on close ' + BT._fmtPrice(bar.c) + '.' };
           if (makerEntry) {
             const limit = bar.c;
-            const stop = BT.stopFor(rp, limit, ev.atr);
+            const stop = BT.stopFor(rp, limit, atr);
             if (stop !== null) {
-              pending[key] = { limit: limit, stop: stop, atr: ev.atr, ev: ev, signal_i: idx, reason: ev.reason };
+              pending[key] = { limit: limit, stop: stop, atr: atr, ev: ev, signal_i: idx, reason: ev.reason };
             }
           } else {
             const price = bar.c * (1.0 + SLIPPAGE);
-            const stop = BT.stopFor(rp, price, ev.atr);
-            if (stop !== null) { openPos(key, price, t, stop, ev.atr, ev, ev.reason); }
+            const stop = BT.stopFor(rp, price, atr);
+            if (stop !== null) { openPos(key, price, t, stop, atr, ev, ev.reason); }
           }
         }
       }
@@ -811,6 +869,137 @@ function simulateTrend(params, seriesList, startTs, endTs, opts) {
 }
 
 /* ------------------------------------------------------------------------- */
+/* Regime rule (hold while the daily close is above the N-day average)        */
+/* ------------------------------------------------------------------------- */
+
+/* Long only, 1x, full equity (all cash), no stop: buy when the daily close is
+ * above the N-day moving average, stay long while the close stays above the
+ * average (less the exit band), sell at the close when it closes below it.
+ * Taker: entry at the signal close + 0.05% slippage, 0.40% fee; exit always
+ * taker 0.40% + 0.05% slippage. Maker: limit at the signal close, 0.16% fee,
+ * no entry slippage; fills only if a later daily low trades through the limit
+ * within 3 daily candles (else cancelled). One position at a time. */
+function simulateRegime(params, bars, startTs, endTs, opts) {
+  opts = opts || {};
+  const p = params || {};
+  const pair = opts.pair || 'BTC/USD';
+  const startingBalance = opts.startingBalance === undefined ? STARTING_BALANCE : Number(opts.startingBalance);
+  const maDays = Number(p.ma_days);
+  const band = Number(p.band_pct || 0) / 100.0;
+  const makerEntry = p.fee_mode === 'maker';
+  const entryFeeRate = makerEntry ? MAKER_FEE : TAKER_FEE;
+
+  const list = bars.filter(function (b) { return b.t <= endTs; }).sort(function (a, b) { return a.t - b.t; });
+  const closes = new Float64Array(list.length);
+  for (let i = 0; i < list.length; i++) { closes[i] = list[i].c; }
+
+  let cash = startingBalance;
+  let pos = null;      // {qty, entry, entryFee, entry_t, bars}
+  let pending = null;  // {limit, signal_i}
+  const trades = [];
+  let peak = startingBalance, maxDd = 0.0, held = 0, total = 0;
+  let lastBar = null, lastTs = null;
+
+  function sell(price, ts, kind) {
+    const fill = price * (1.0 - SLIPPAGE);
+    const proceeds = pos.qty * fill * (1.0 - TAKER_FEE);
+    cash += proceeds;
+    const pnl = proceeds - (pos.qty * pos.entry + pos.entryFee);
+    trades.push({
+      pair: pair, side: 'long', entry_t: pos.entry_t, exit_t: ts,
+      entry_price: pos.entry, exit_price: fill, qty: pos.qty, pnl: pnl,
+      fees: pos.entryFee + pos.qty * fill * TAKER_FEE, funding: 0.0,
+      exit_kind: kind, bars: pos.bars
+    });
+    pos = null;
+  }
+
+  for (let i = 0; i < list.length; i++) {
+    const bar = list[i];
+    if (bar.t < startTs) { continue; }
+    if (bar.t > endTs) { break; }
+    const above = i + 1 >= maDays;
+    let ma = null;
+    if (above) {
+      let s = 0;
+      for (let k = i - maDays + 1; k <= i; k++) { s += closes[k]; }
+      ma = s / maDays;
+    }
+    lastBar = bar;
+    lastTs = bar.t;
+    total++;
+    if (pos) { held++; pos.bars++; }
+
+    // 1) exit: the daily close is below the average (less the exit band)
+    if (pos && ma !== null && bar.c < ma * (1.0 - band)) {
+      sell(bar.c, bar.t, 'below_average');
+    }
+
+    // 2) a maker limit order waits for a fill or expires
+    if (pending) {
+      if (bar.l <= pending.limit) {
+        if (pos === null) {
+          const price = pending.limit;
+          const qty = floorQty(cash / (price * (1.0 + entryFeeRate)));
+          if (qty > 0) {
+            const notional = qty * price;
+            const entryFee = notional * entryFeeRate;
+            cash -= notional + entryFee;
+            pos = { qty: qty, entry: price, entryFee: entryFee, entry_t: bar.t, bars: i - pending.signal_i - 1 };
+          }
+        }
+        pending = null;
+      } else if (i >= pending.signal_i + MAKER_FILL_CANDLES) {
+        pending = null;
+      }
+    }
+
+    // 3) entry: flat, no pending order, and the close is above the average
+    if (pos === null && pending === null && ma !== null && bar.c > ma) {
+      if (makerEntry) {
+        pending = { limit: bar.c, signal_i: i };
+      } else {
+        const price = bar.c * (1.0 + SLIPPAGE);
+        const qty = floorQty(cash / (price * (1.0 + entryFeeRate)));
+        if (qty > 0) {
+          const notional = qty * price;
+          const entryFee = notional * entryFeeRate;
+          cash -= notional + entryFee;
+          pos = { qty: qty, entry: price, entryFee: entryFee, entry_t: bar.t, bars: 0 };
+        }
+      }
+    }
+
+    const eq = pos ? cash + pos.qty * bar.c : cash;
+    if (eq > peak) { peak = eq; }
+    const dd = peak > 0 ? (peak - eq) / peak * 100.0 : 0.0;
+    if (dd > maxDd) { maxDd = dd; }
+  }
+
+  if (pos && lastBar) { sell(lastBar.c, lastTs, 'end_of_data'); }
+
+  let wins = 0, losses = 0, gp = 0, gl = 0, feesTotal = 0;
+  const exitKinds = {};
+  for (const t of trades) {
+    if (t.pnl > 0) { wins++; gp += t.pnl; } else { losses++; gl += -t.pnl; }
+    feesTotal += t.fees;
+    exitKinds[t.exit_kind] = (exitKinds[t.exit_kind] || 0) + 1;
+  }
+  return {
+    pair: pair, leverage: 1.0, entry_mode: makerEntry ? 'maker' : 'taker',
+    trades: trades.length, wins: wins, losses: losses,
+    win_rate_pct: trades.length ? wins / trades.length * 100.0 : null,
+    avg_win: wins ? gp / wins : 0.0, avg_loss: losses ? gl / losses : 0.0,
+    return_pct: (cash / startingBalance - 1.0) * 100.0, final_equity: cash,
+    max_drawdown_pct: maxDd, fees_paid: feesTotal, funding_paid: 0.0,
+    profit_factor: gl > 0 ? gp / gl : null,
+    exposure_pct: total ? held / total * 100.0 : 0.0,
+    exit_kinds: exitKinds, exit_mode: 'below_average', entry_rule: 'above_average',
+    leverage_max: 1.0, risk_mode: 'none', risk_value: null
+  };
+}
+
+/* ------------------------------------------------------------------------- */
 /* Data loading (cached candles)                                              */
 /* ------------------------------------------------------------------------- */
 
@@ -839,9 +1028,14 @@ function loadDayDataset() {
   return ds;
 }
 
-function loadTrendDataset(market) {
-  const specs = TREND_SERIES[market];
-  if (!specs) { throw new Error('unknown market "' + market + '" for the trend rule (use crypto, stock or forex)'); }
+function loadTrendDataset(market, timeframe) {
+  const byTf = TREND_SERIES[market];
+  if (!byTf) { throw new Error('unknown market "' + market + '" for the trend rule (use crypto, stock or forex)'); }
+  const tf = timeframe || '4h';
+  const specs = byTf[tf];
+  if (!specs) {
+    throw new Error('no ' + tf + ' candles for market "' + market + '" (available: ' + Object.keys(byTf).join(', ') + ')');
+  }
   return specs.map(function (spec) {
     const doc = JSON.parse(fs.readFileSync(path.join(PAGE_DIR, spec.file), 'utf8'));
     const s = BT.decodeSeries(doc);
@@ -886,5 +1080,5 @@ module.exports = {
   DAY_CONFIRM_ENTRY_BARS, DAY_FRESH_BREAKOUT_4H, DAY_FRESH_WINDOW_15M,
   floorQty, liquidationPrice, riskAmountFor, calcTrade,
   dayFilterSide, dayAtr, dayTrigger, dayStopFor, dayStopForSignal, dayFreshBreakoutSide, h4Index,
-  simulateDay, simulateTrend, loadDayDataset, loadTrendDataset, holdReturns
+  simulateDay, simulateTrend, trendArrays, simulateRegime, loadDayDataset, loadTrendDataset, holdReturns
 };

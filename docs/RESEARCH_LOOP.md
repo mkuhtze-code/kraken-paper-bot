@@ -32,12 +32,15 @@ network calls.
 # npm scripts (package.json)
 npm run research -- --rule day --market crypto --population 300 --generations 3
 npm run research:day            # day rule, crypto, 300 per generation, 3 generations
-npm run research:trend          # plain trend rule, crypto, 300 per generation, 3 generations
+npm run research:trend          # plain trend rule, crypto 4h, 300 per generation, 3 generations
+npm run research:regime         # hold-above-average rule, crypto daily, 100 per generation, 2 generations
 npm run research:sealed -- --run-id <run-id>
 npm run research:test           # node unit tests (split, bounds, summary, plateau)
 
 # or directly
 node research/run.js search --rule day --market crypto --population 300 --generations 2 --seed 1
+node research/run.js search --rule trend --market crypto --timeframe 4h --population 1000 --generations 6 --seed 1
+node research/run.js search --rule regime --market stock --timeframe 1d --population 100 --generations 2 --seed 1
 node research/run.js sealed --run-id day-crypto-20261229-1
 ```
 
@@ -45,19 +48,20 @@ Options for `search`:
 
 | Option | Values | Meaning |
 |---|---|---|
-| `--rule` | `day`, `trend` | Rule family (see below) |
-| `--market` | `crypto` (day: crypto only); trend: `crypto`, `stock`, `forex` | Coins or symbols to test: crypto = BTC/USD, ETH/USD, XRP/USD; stock = NVDA; forex = EUR/USD |
-| `--population` | 300 to 1000 | Variants in each generation. Values outside are rejected |
+| `--rule` | `day`, `trend`, `regime` | Rule family (see below) |
+| `--market` | `crypto` (day: crypto only); trend and regime: `crypto`, `stock`, `forex` | Coins or symbols to test: crypto = BTC/USD, ETH/USD, XRP/USD; stock = NVDA; forex = EUR/USD |
+| `--timeframe` | trend crypto: `4h` (default) or `1d`; stock, forex and regime: `1d` only; day: ignored | Candle size. A timeframe the rule does not have for that market is rejected |
+| `--population` | day and trend: 300 to 1000; regime: 40 to 1000 | Variants in each generation. Values outside are rejected. If the bounded space is smaller than the population, the whole space is tried and the loop stops |
 | `--generations` | 1 to 8 | Maximum generations. Values outside are rejected |
 | `--seed` | whole number | Random seed (a run is repeatable with the same seed) |
 | `--workers` | 1 to 16 | Worker threads (default: CPU count - 1, at most 8) |
 | `--run-id` | letters, numbers, `.`, `-`, `_` | Report name. Default: `<rule>-<market>-<UTC time>`. An existing id is refused: old run reports are never overwritten |
 
 From GitHub: **Actions → research-loop → Run workflow**. The workflow is manual only
-(`workflow_dispatch`, no cron) and takes `rule`, `market`, `population`, `generations`
-and `seed`. It runs the search, rebuilds the backtest page index, runs the test suite
-and commits `data/research/`, `data/proposals/` and `docs/data/backtest/index.json`.
-It does **not** open the sealed block.
+(`workflow_dispatch`, no cron) and takes `rule`, `market`, `timeframe`, `population`,
+`generations` and `seed`. It runs the search, rebuilds the backtest page index, runs
+the test suite and commits `data/research/`, `data/proposals/` and
+`docs/data/backtest/index.json`. It does **not** open the sealed block.
 
 ### What one run costs in time
 
@@ -70,7 +74,7 @@ there. Guidance: 300 x 2 generations is well under 10 minutes on 2 cores; for 10
 on the day rule use the GitHub workflow, not a laptop. The loop stops earlier if
 nothing improves for two generations.
 
-## The two rule families and their bounds
+## The three rule families and their bounds
 
 Every setting is bounded. A value outside its minimum/maximum, off its step grid, a
 word that is not in its list, or a setting that is not in the list is **rejected with an
@@ -122,8 +126,33 @@ tests are the **same functions as the backtest page** (`docs/backtest-engine.js`
 The bounded space has 12,952,680 distinct setting sets.
 
 Cached data: `docs/data/backtest/btc-4h.json`, `eth-4h.json`, `xrp-4h.json` (crypto, 4h);
-`nvda-1d.json` (stock, daily); `eurusd-1d.json` (forex, daily). The trend rule is one
-portfolio over the symbols of the market.
+`btc-1d.json`, `eth-1d.json`, `xrp-1d.json` (crypto, daily); `nvda-1d.json` (stock, daily);
+`eurusd-1d.json` (forex, daily). The trend rule is one portfolio over the symbols of the
+market. The fast signal arrays in `research/core.js` (`trendArrays`) are checked against
+`evaluateEntry` / `evaluateExit` on cached candles by `tests/test_research_loop.py`.
+
+### 3. Regime rule (`regime`, long only: hold while the daily close is above the N-day average)
+
+The "daily 200 regime" rule from `docs/STRATEGY_RESEARCH.md` shortlist. Buy when the
+daily close is above the N-day moving average; stay long while the close stays above the
+average (less the exit band); sell at the close when it closes below it. No stop, no
+short, one position at a time. Fixed (not tuned): all cash in one position (100% of
+equity), leverage 1x (no borrowed money, so no funding), $10,000 start per coin. Taker
+entry at the signal close + 0.05% slippage with 0.40% fee, or maker limit at the signal
+close with 0.16% fee (fills only if a later daily low trades through it within 3 days);
+exit always taker 0.40% + 0.05% slippage.
+
+| Setting | Min | Max | Step / values | Default | What it moves |
+|---|---:|---:|---|---|---|
+| `ma_days` | 50 | 300 | 25 | 200 | daily average length (days) |
+| `band_pct` | 0 | 5 | 1 | 0 | exit only when the close is below the average by more than this % |
+| `fee_mode` | | | `taker`, `maker` | `taker` | entry fee model |
+
+The bounded space has 132 distinct setting sets (11 x 6 x 2).
+
+Cached data: `btc-1d.json`, `eth-1d.json`, `xrp-1d.json` (crypto daily: BTC, ETH, XRP);
+`nvda-1d.json` (stock daily: NVDA); `eurusd-1d.json` (forex daily: EUR/USD). Each coin
+is scored on its own $10,000 account and the block return is the median over the coins.
 
 ## One cost core (shared with the backtest page)
 
@@ -146,9 +175,12 @@ portfolio over the symbols of the market.
   funding, return, drawdown) in `tests/test_research_loop.py`.
 
 The 15m/4h day trigger and filter are a port of `daytrade.py` (Python cannot run inside
-the Node worker threads). Both rule families call the one `calcTrade` and the one close
-function layout in `research/core.js`; the trend entry/exit/stop functions are imported
-from `docs/backtest-engine.js`, the same file the backtest page runs.
+the Node worker threads). The day and trend families call the one `calcTrade` and the
+one close function layout in `research/core.js`; the trend stop uses `stopFor` and its
+rule profile from `docs/backtest-engine.js`, the same file the backtest page runs. The
+regime rule is full-equity at 1x with no stop, so it charges the same fee and slippage
+constants directly, and the maker limit uses the same 3-candle fill window as the other
+rules.
 
 ## The three time blocks (no peeking)
 

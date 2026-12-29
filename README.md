@@ -51,6 +51,8 @@ it: see **How to make a bot trade more or less often** below.
 | Code and state | https://github.com/mkuhtze-code/kraken-paper-bot |
 | Platform guide (multi-bot) | [`docs/PLATFORM.md`](docs/PLATFORM.md) |
 | Strategy review (why v2) | [`docs/STRATEGY_REVIEW.md`](docs/STRATEGY_REVIEW.md) |
+| Strategy research (what works by market) | [`docs/STRATEGY_RESEARCH.md`](docs/STRATEGY_RESEARCH.md) |
+| Strategy playbook (how to test and promote) | [`docs/STRATEGY_PLAYBOOK.md`](docs/STRATEGY_PLAYBOOK.md) |
 | Bot list | [`data/bots.json`](data/bots.json) |
 | Bot 1 decision log (starts with the old single-bot log) | [`data/bots/crypto-btc-eth/log.jsonl`](data/bots/crypto-btc-eth/log.jsonl) |
 | Bot 1 saved account state | [`data/bots/crypto-btc-eth/state.json`](data/bots/crypto-btc-eth/state.json) |

@@ -16,6 +16,8 @@ const RULES = {
     id: 'day',
     label: 'Day trading rule (15m trigger, 4h filter)',
     markets: ['crypto'],
+    min_population: 300,
+    default_population: 300,
     startingBalance: 10000.0,
     fixed: {
       risk_mode: 'usd', risk_value: 250.0, leverage: 2.0, leverage_max: 50.0,
@@ -37,6 +39,9 @@ const RULES = {
     id: 'trend',
     label: 'Plain trend rule (long only: above average, fresh breakout, exit below average)',
     markets: ['crypto', 'stock', 'forex'],
+    timeframes: { crypto: ['4h', '1d'], stock: ['1d'], forex: ['1d'] },
+    min_population: 300,
+    default_population: 300,
     startingBalance: 10000.0,
     fixed: {
       risk_mode: 'pct', risk_value: 0.01, leverage: 1.0, leverage_max: 1.0
@@ -50,13 +55,30 @@ const RULES = {
       { name: 'atr_period', type: 'number', min: 10, max: 20, step: 2, default: 14 },
       { name: 'fee_mode', type: 'choice', values: ['taker', 'maker'], default: 'taker' }
     ]
+  },
+  regime: {
+    id: 'regime',
+    label: 'Hold while above the moving average (daily close above the N-day average, exit below)',
+    markets: ['crypto', 'stock', 'forex'],
+    timeframes: { crypto: ['1d'], stock: ['1d'], forex: ['1d'] },
+    min_population: 40,
+    default_population: 100,
+    startingBalance: 10000.0,
+    fixed: {
+      leverage: 1.0, leverage_max: 1.0, sizing: 'full_equity', stop_mode: 'none'
+    },
+    settings: [
+      { name: 'ma_days', type: 'number', min: 50, max: 300, step: 25, default: 200 },
+      { name: 'band_pct', type: 'number', min: 0, max: 5, step: 1, default: 0 },
+      { name: 'fee_mode', type: 'choice', values: ['taker', 'maker'], default: 'taker' }
+    ]
   }
 };
 
 function getRule(ruleId) {
   const r = RULES[ruleId];
   if (!r) {
-    throw new SettingsError('unknown rule family "' + ruleId + '" (use day or trend)');
+    throw new SettingsError('unknown rule family "' + ruleId + '" (use day, trend or regime)');
   }
   return r;
 }
