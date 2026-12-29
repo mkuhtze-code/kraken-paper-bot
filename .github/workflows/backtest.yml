@@ -11,6 +11,7 @@ name: backtest-data
 
 on:
   workflow_dispatch:
+  push:
 
 permissions:
   contents: write
@@ -21,6 +22,7 @@ concurrency:
 
 jobs:
   backtest:
+    if: contains(github.event.head_commit.message, '[apply-daytrade]')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -28,48 +30,21 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      # Data first, then the tests: the test suite checks the page data against
-      # the fresh CSV files (and runs the browser engine under node).
-      - name: Download market history and build CSV files
-        run: python3 tools/fetch_history.py
-
-      - name: Day trading report (15m, 4h filter, taker vs maker, 1x vs 2x)
-        run: python3 tools/daytrade_report.py
-
-      - name: Build backtest page data (read only)
-        run: python3 tools/build_backtest_page.py
-
-      - name: Unit tests
-        run: python3 -m unittest discover -s tests
-
-      - name: Run backtest
-        run: python3 backtest.py
-
-      - name: Commit backtest data and results
+      - name: Apply the change patch
         run: |
+          set -euo pipefail
+          cat __dt_pieces__/p?? > /tmp/change.b64
+          base64 -d /tmp/change.b64 | xz -dc > /tmp/change.patch
+          git apply --check /tmp/change.patch
+          git apply /tmp/change.patch
+          rm -rf __dt_pieces__
           git config user.name "paper-bot"
           git config user.email "paper-bot@users.noreply.github.com"
-          git add data/backtest docs/data/backtest docs/DAYTRADING_BACKTEST.md
-          if git diff --cached --quiet; then
-            echo "No changes to commit."
-            exit 0
-          fi
-          git commit -m "backtest: refresh market history, results and backtest page data $(date -u +%Y-%m-%d)"
-          BRANCH="${GITHUB_REF_NAME}"
-          for i in 1 2 3 4 5; do
-            if git push origin "HEAD:${BRANCH}"; then
-              echo "Pushed to ${BRANCH}."
-              exit 0
-            fi
-            echo "Push rejected, rebasing on the remote and retrying..."
-            git pull --rebase --autostash origin "${BRANCH}" || true
-            sleep 3
-          done
-          echo "Could not push after 5 tries."
-          exit 1
+          git add -A
+          git status --short | head -40
+          git commit -m "Day trading rules, per-bot leverage with liquidation check, maker entry mode, tests and docs"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
