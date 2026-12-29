@@ -1,0 +1,77 @@
+"""One clear default rule set per market (plus the unchanged bot-1 profile).
+
+PAPER ONLY. No profile uses leverage or shorting. Every profile has:
+  * a moving-average trend filter (close above the average, average rising),
+  * a breakout high (close above the last N highs),
+  * a hard stop set at entry (fixed percent, or a multiple of ATR(14)),
+  * a trend-break exit (candle closes below the exit average),
+  * risk 1% of that bot's equity per trade, fees included.
+
+The default profiles are conservative starting points, not fitted results.
+Bot 1 ("Crypto BTC/ETH") keeps rules v2 exactly: fixed 5% stop and the
+100-bar / 55-bar numbers, as tested in docs/STRATEGY_REVIEW.md.
+"""
+
+RISK_CAP_PCT = 0.01  # never more than 1% of a bot's equity at the stop
+
+PROFILES = {
+    # Bot 1 only: the rules from the 2026 strategy review ("rules v2").
+    "crypto-btceth-v2": {
+        "market": "crypto", "label": "crypto v2 (BTC/ETH): 4h, 100-bar avg, 55-bar high, fixed 5% stop",
+        "candle_minutes": 240, "ma_period": 100, "breakout": 55, "slope_lb": 5, "exit_ma": 100,
+        "stop_mode": "pct", "stop_value": 0.05, "atr_period": 14, "risk_pct": 0.01,
+        "daily_only": False,
+    },
+    # Default crypto profile for new crypto bots (for example XRP): ATR stop on 4h candles.
+    "crypto": {
+        "market": "crypto", "label": "crypto: 4h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+        "candle_minutes": 240, "ma_period": 100, "breakout": 55, "slope_lb": 5, "exit_ma": 100,
+        "stop_mode": "atr", "stop_value": 3.0, "atr_period": 14, "risk_pct": 0.01,
+        "daily_only": False,
+    },
+    # Default stock profile (for example NVDA): daily candles, faster filter, ATR stop.
+    "stock": {
+        "market": "stock", "label": "stock: daily, 50-day avg, 20-day high, 3 x ATR(14) stop, exit below 50-day avg",
+        "candle_minutes": 1440, "ma_period": 50, "breakout": 20, "slope_lb": 5, "exit_ma": 50,
+        "stop_mode": "atr", "stop_value": 3.0, "atr_period": 14, "risk_pct": 0.01,
+        "daily_only": True,
+    },
+    # Default forex profile (for example EUR/USD): daily candles, tighter ATR stop (less noise).
+    "forex": {
+        "market": "forex", "label": "forex: daily, 50-day avg, 20-day high, 2.5 x ATR(14) stop, exit below 50-day avg",
+        "candle_minutes": 1440, "ma_period": 50, "breakout": 20, "slope_lb": 5, "exit_ma": 50,
+        "stop_mode": "atr", "stop_value": 2.5, "atr_period": 14, "risk_pct": 0.01,
+        "daily_only": True,
+    },
+}
+
+# Default profile per market (used when a bot does not name one).
+DEFAULT_PROFILE = {"crypto": "crypto", "stock": "stock", "forex": "forex"}
+
+MARKETS = ("crypto", "stock", "forex")
+
+
+class ProfileError(Exception):
+    """The registry names a profile or market the code does not know."""
+
+
+def get_profile(name, market=None):
+    """Return the profile dict for a name. Fall back to the market default."""
+    if not name and market:
+        name = DEFAULT_PROFILE.get(market)
+    if name not in PROFILES:
+        raise ProfileError(f"unknown profile {name!r}")
+    p = dict(PROFILES[name])
+    p["name"] = name
+    if market and p["market"] != market:
+        raise ProfileError(f"profile {name!r} is for market {p['market']!r}, not {market!r}")
+    p["risk_pct"] = min(float(p.get("risk_pct", RISK_CAP_PCT)), RISK_CAP_PCT)
+    p["daily_only"] = bool(p.get("daily_only"))
+    return p
+
+
+def stop_description(p):
+    """Plain words for the stop rule of a profile (for the log and dashboard)."""
+    if p["stop_mode"] == "pct":
+        return f"{p['stop_value'] * 100:g}% below entry"
+    return f"{p['stop_value']:g} x ATR({p['atr_period']}) below entry"
