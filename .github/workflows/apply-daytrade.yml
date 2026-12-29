@@ -1,0 +1,32 @@
+name: apply-daytrade
+
+# Temporary helper: rebuilds the change patch from __dt_pieces__/p*, applies
+# it to this branch, removes the pieces and pushes. Deleted after use.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply the change patch
+        run: |
+          set -euo pipefail
+          cat __dt_pieces__/p?? > /tmp/change.b64
+          base64 -d /tmp/change.b64 | xz -dc > /tmp/change.patch
+          git apply --check /tmp/change.patch
+          git apply /tmp/change.patch
+          rm -rf __dt_pieces__
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          git add -A
+          git status --short | head -40
+          git commit -m "Day trading rules, per-bot leverage with liquidation check, maker entry mode, tests and docs"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
