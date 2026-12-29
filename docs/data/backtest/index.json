@@ -1,7 +1,7 @@
 {
  "format": "btpage-1",
  "engine_version": 1,
- "generated_at": "2026-12-29T21:48:15Z",
+ "generated_at": "2026-12-29T22:28:27Z",
  "paper_only": true,
  "how": "The page runs the rules in your browser on the candle file you pick (same code as bt_engine.py). Candles are loaded on demand, one symbol at a time. The trade list is exact for the chosen dates and settings. The chart draws only the candles in view.",
  "splits": {
@@ -6446,5 +6446,33 @@
    }
   },
   "plain_words": "The only rule pair that made money on more than one coin, with both taker and maker fees: 2-candle confirmation close + 4h flip only (current) (BTC/USD: taker +46.46%, maker +71.81%; ETH/USD: taker +82.86%, maker +104.93%; it lost on XRP/USD (taker -45.23%, maker -34.80%)). Per coin: BTC/USD: 2 of 48 runs made money, best 2-candle confirmation close + 4h flip only (current) maker +71.81% (29 trades, win rate 20.7%, worst drawdown 24.0%); ETH/USD: 17 of 48 runs made money, best 2-candle confirmation close + 4h flip only (current) maker +104.93% (27 trades, win rate 22.2%, worst drawdown 27.7%); XRP/USD: none of 48 runs made money; best was First 6h after a fresh 4h breakout + Profit target 2x stop maker -4.35%. Exit changes did not fix it: of the 126 profit-target, trailing-stop and time-exit runs, 115 lost money. The only green ones were ETH/USD 2-candle confirmation close + trailing stop, 4h structure (59 trades, maker +1.16%); ETH/USD first 6h after a fresh 4h breakout + profit target 1.5x stop (8 trades, maker +3.29%, taker +1.10%); ETH/USD first 6h after a fresh 4h breakout + profit target 2x stop (8 trades, maker +7.84%, taker +5.33%); ETH/USD first 6h after a fresh 4h breakout + profit target 3x stop (8 trades, maker +9.57%, taker +7.06%); ETH/USD first 6h after a fresh 4h breakout + time exit, 16 candles (4h) (8 trades, maker +1.32%); ETH/USD first 6h after a fresh 4h breakout + time exit, 32 candles (8h) (8 trades, maker +0.39%); ETH/USD first 6h after a fresh 4h breakout + time exit, 8 candles (2h) (8 trades, maker +3.70%, taker +0.45%): tiny gains on a handful of trades, not a real edge. The current trigger with the current flip exit loses money on BTC and XRP (it made money on ETH). The 2-candle confirmation close is the only entry change that helped: it takes far fewer trades (about 30 instead of 80 to 190), skips many small losses, and it is the only rule pair that made money on BTC and ETH with both taker and maker fees. It still lost on XRP, so it is a weak edge, not a sure one. Maker entry did better than taker entry in most rows because the fee is 0.16% instead of 0.40%, but maker orders are not always filled. The demo bot crypto-btc-day is set to 2-candle confirmation close + 4h flip only (current) with $250 risk per trade and 2x leverage (ceiling 50x). That is the best variant that survived the honest test on BTC. Day trading is worth keeping on only as a paper demonstration: on this sample it beat fees on two of three coins, not all three, and the drawdown was large. Do not raise leverage or add coins to hide that."
- }
+ },
+ "research": [
+  {
+   "run_id": "day-crypto-20261229-1",
+   "created_at": "2026-12-29T22:16:20Z",
+   "rule": "day",
+   "rule_label": "Day trading rule (15m trigger, 4h filter)",
+   "market": "crypto",
+   "symbols": [
+    "BTC/USD",
+    "ETH/USD",
+    "XRP/USD"
+   ],
+   "variants_tried": 671,
+   "population": 300,
+   "generations_run": 2,
+   "stop_reason": "fixed number of generations reached",
+   "median_fitness_pct": -14.455,
+   "median_tune_pct": -11.762,
+   "median_prove_pct": -9.7216,
+   "share_beat_fees": 0.0984,
+   "chosen": null,
+   "spike": true,
+   "spike_reason": "No broad cluster: the best settings stand alone (a spike). The best candidate has 9 of 17 neighbours good; bad: filter_ma: 200 -> 190 (-3.10%), pullback: 1 -> 2 (-21.26%), confirm_candles: 1 -> 0 (-17.20%). No proposal is written.",
+   "sealed": null,
+   "report": "data/research/day-crypto-20261229-1.md",
+   "proposal_file": null
+  }
+ ]
 }

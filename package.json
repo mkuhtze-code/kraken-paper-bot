@@ -1,0 +1,12 @@
+{
+  "name": "kraken-paper-bot-research",
+  "private": true,
+  "description": "Local scripts for the paper-bot research loop (plain Node, no packages, no browser).",
+  "scripts": {
+    "research": "node research/run.js search",
+    "research:day": "node research/run.js search --rule day --market crypto --population 300 --generations 3",
+    "research:trend": "node research/run.js search --rule trend --market crypto --population 300 --generations 3",
+    "research:sealed": "node research/run.js sealed",
+    "research:test": "node tests/research_unit.js"
+  }
+}

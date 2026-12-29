@@ -116,6 +116,17 @@
     <div id="daytrade"></div>
   </section>
 
+  <section class="card" id="research-card">
+    <h2>Strategy search runs (research loop)</h2>
+    <p class="small muted">Each row is one run of the search loop (<code>node research/run.js</code>) on cached candles. A run tries
+      a population of settings on the tune block and the prove block, judges the whole distribution (not the top row), and
+      proposes a setting only when it sits in a broad cluster of good neighbours. A proposal never changes a live bot.
+      The sealed block is opened once, by a separate command, after the choice. Read-only research: no browser runner,
+      no bot state, no real orders.</p>
+    <p class="small muted" id="rs-note"></p>
+    <div id="research"></div>
+  </section>
+
   <div id="results" class="hidden">
     <section class="card">
       <h2>3. Result</h2>

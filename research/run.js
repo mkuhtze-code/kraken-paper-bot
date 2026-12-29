@@ -1,0 +1,326 @@
+#!/usr/bin/env node
+/* Research loop CLI (headless, plain Node on cached candles). READ ONLY.
+ *
+ *   node research/run.js search --rule day --market crypto --population 300 --generations 3
+ *   node research/run.js sealed --run-id <run-id>
+ *
+ * `search` writes data/research/<run-id>.json (every variant + the summary),
+ * data/research/<run-id>.md (plain-words summary) and, when a broad cluster
+ * exists, data/proposals/<run-id>.json (status: proposal only).
+ * `sealed` opens the sealed block ONCE for an existing run and writes the
+ * result into that run's report with the number of variants tried beside it.
+ * Old run reports are never overwritten.
+ */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const bounds = require('./bounds.js');
+const splits = require('./splits.js');
+const scoring = require('./scoring.js');
+const core = require('./core.js');
+const search = require('./search.js');
+const report = require('./report.js');
+const pool = require('./pool.js');
+
+const ROOT = path.join(__dirname, '..');
+const RESEARCH_DIR = path.join(ROOT, 'data', 'research');
+const PROPOSAL_DIR = path.join(ROOT, 'data', 'proposals');
+
+function parseArgs(argv) {
+  const cmd = argv[0];
+  const opts = {};
+  for (let i = 1; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.slice(0, 2) !== '--') { throw new Error('unexpected argument ' + a); }
+    const key = a.slice(2).replace(/-/g, '_');
+    const val = argv[i + 1];
+    if (val === undefined || val.slice(0, 2) === '--') { throw new Error('missing value for --' + a.slice(2)); }
+    opts[key] = val;
+    i++;
+  }
+  return { cmd: cmd, opts: opts };
+}
+
+function stamp(ts) {
+  return new Date(ts * 1000).toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+}
+
+function runIdNow(rule, market) {
+  const d = new Date();
+  const s = d.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, '').replace('T', '-');
+  return rule + '-' + market + '-' + s;
+}
+
+function intInRange(name, value, lo, hi) {
+  const n = Number(value);
+  if (!isFinite(n) || Math.floor(n) !== n || n < lo || n > hi) {
+    throw new Error('--' + name + ' must be a whole number from ' + lo + ' to ' + hi + ' (got ' + JSON.stringify(value) + ')');
+  }
+  return n;
+}
+
+function symbolsOf(rule, market) {
+  if (rule === 'day') { return core.DAY_PAIRS.map(function (p) { return p.pair; }); }
+  const specs = core.TREND_SERIES[market];
+  if (!specs) { throw new Error('unknown market "' + market + '" for the trend rule (use crypto, stock or forex)'); }
+  return specs.map(function (s) { return s.pair; });
+}
+
+function dataSourceText(rule, market) {
+  if (rule === 'day') {
+    return 'data/backtest/BTCUSD_15.csv, ETHUSD_15.csv, XRPUSD_15.csv (15m, 12 months, Coinbase Exchange) and ' +
+      'data/backtest/*_240.csv (4h trend filter, full history)';
+  }
+  const files = core.TREND_SERIES[market].map(function (s) { return 'docs/data/backtest/' + s.file; }).join(', ');
+  return files + ' (cached backtest page candles from data/backtest/*.csv: Coinbase Exchange or Yahoo Finance)';
+}
+
+function fixedText(rule) {
+  if (rule === 'day') {
+    return '$250 risk per trade (dollar setting), leverage 2x with a 50x ceiling, stop 1.5 x ATR or the swing beyond ' +
+      'the entry (per variant), 1.6x liquidation gap (stop at most 60% of the distance to liquidation), maker/taker ' +
+      'entry per variant, exit always taker 0.40% + 0.05% slippage, funding 8% a year on the borrowed part, $10,000 start per coin';
+  }
+  return '1% of equity risk per trade, leverage 1x (no borrowed money, so no funding), maker/taker entry per variant, ' +
+    'exit always taker 0.40% + 0.05% slippage, 1.6x liquidation gap, $10,000 start';
+}
+
+function costModel(rule) {
+  const ruleDef = bounds.getRule(rule);
+  return {
+    taker_fee: core.TAKER_FEE, maker_fee: core.MAKER_FEE, slippage: core.SLIPPAGE,
+    funding_rate_annual: core.FUNDING_RATE_ANNUAL, liq_gap: core.LIQ_GAP, liq_stop_fraction: core.LIQ_STOP_FRACTION,
+    maker_fill_candles: core.MAKER_FILL_CANDLES, starting_balance: ruleDef.startingBalance,
+    risk: ruleDef.fixed, fixed_text: fixedText(rule)
+  };
+}
+
+function boundsDoc(rule) {
+  const ruleDef = bounds.getRule(rule);
+  return {
+    space_size: bounds.spaceSize(rule),
+    settings: ruleDef.settings.map(function (s) {
+      return s.type === 'choice'
+        ? { name: s.name, type: 'choice', values: s.values, default: s.default }
+        : { name: s.name, type: 'number', min: s.min, max: s.max, step: s.step, default: s.default };
+    })
+  };
+}
+
+function axisFor(rule, market) {
+  if (rule === 'day') {
+    const ds = core.loadDayDataset();
+    let t0 = Infinity, t1 = -Infinity;
+    for (const pair of Object.keys(ds)) {
+      const bars = ds[pair].bars15;
+      t0 = Math.min(t0, bars[0].t + splits.DAY_MS);
+      t1 = Math.max(t1, bars[bars.length - 1].t + splits.DAY_MS);
+    }
+    return { t0: t0 + splits.DAY_WARMUP, t1: t1 };
+  }
+  return splits.trendAxis(core.loadTrendDataset(market));
+}
+
+function blocksDoc(sp) {
+  const labels = splits.blockLabels(sp);
+  const out = {};
+  for (const name of ['tune', 'prove', 'sealed']) {
+    out[name] = { start: sp[name].start, end: sp[name].end, start_utc: labels[name].start_utc, end_utc: labels[name].end_utc };
+  }
+  return out;
+}
+
+function writeNew(pathname, text) {
+  if (fs.existsSync(pathname)) {
+    throw new Error('refusing to overwrite existing file ' + path.relative(ROOT, pathname));
+  }
+  fs.writeFileSync(pathname, text);
+}
+
+async function cmdSearch(opts) {
+  const rule = opts.rule || 'day';
+  const market = opts.market || 'crypto';
+  bounds.getRule(rule);
+  const ruleDef = bounds.getRule(rule);
+  if (ruleDef.markets.indexOf(market) < 0) {
+    throw new Error('the ' + rule + ' rule supports markets ' + ruleDef.markets.join(', ') + ' (got ' + market + ')');
+  }
+  const population = intInRange('population', opts.population === undefined ? 300 : opts.population, 300, 1000);
+  const generations = intInRange('generations', opts.generations === undefined ? 3 : opts.generations, 1, 8);
+  const seed = opts.seed === undefined ? 1 : intInRange('seed', opts.seed, 1, 2147483647);
+  const runId = opts.run_id || runIdNow(rule, market);
+  if (!/^[A-Za-z0-9._-]+$/.test(runId)) { throw new Error('run id may only use letters, numbers, dot, dash, underscore'); }
+  const jsonPath = path.join(RESEARCH_DIR, runId + '.json');
+  const mdPath = path.join(RESEARCH_DIR, runId + '.md');
+  if (fs.existsSync(jsonPath) || fs.existsSync(mdPath)) {
+    throw new Error('run id "' + runId + '" already exists; old run reports are never overwritten');
+  }
+  fs.mkdirSync(RESEARCH_DIR, { recursive: true });
+  fs.mkdirSync(PROPOSAL_DIR, { recursive: true });
+
+  const started = Date.now();
+  const axis = axisFor(rule, market);
+  const sp = splits.makeSplits(axis.t0, axis.t1);
+  const labels = splits.blockLabels(sp);
+  const blocks = { tune: { start: sp.tune.start, end: sp.tune.end }, prove: { start: sp.prove.start, end: sp.prove.end } };
+  const cutoff = sp.prove_end; // visible copy only: no sealed candles in the workers
+  const workers = opts.workers === undefined ? undefined : intInRange('workers', opts.workers, 1, 16);
+
+  console.log('Research search: rule ' + rule + ', market ' + market + ', population ' + population +
+    ', max generations ' + generations + ', seed ' + seed + ', run id ' + runId);
+  console.log('  tune  ' + labels.tune.start_utc + ' .. ' + labels.tune.end_utc);
+  console.log('  prove ' + labels.prove.start_utc + ' .. ' + labels.prove.end_utc);
+  console.log('  sealed ' + labels.sealed.start_utc + ' .. ' + labels.sealed.end_utc + ' (not read by the search)');
+
+  const evaluator = pool.makeEvaluator({ rule: rule, market: market, blocks: blocks, cutoff: cutoff, workers: workers });
+  console.log('  workers: ' + evaluator.workers);
+  let res;
+  try {
+    res = await search.runSearch({
+      rule: rule, market: market, population: population, generations: generations, seed: seed,
+      evaluate: evaluator.evaluate, holds: evaluator.holds,
+      log: function (msg) { console.log('  ' + msg + '  [' + ((Date.now() - started) / 1000).toFixed(1) + 's]'); }
+    });
+  } finally {
+    await evaluator.close();
+  }
+  const elapsed = (Date.now() - started) / 1000;
+
+  const proposal = res.proposed ? {
+    id: res.proposed.id, settings: res.proposed.params,
+    score: res.proposed.score, tune: res.proposed.tune, prove: res.proposed.prove,
+    neighbours: res.proposed.neighbours.neighbours,
+    median: { tune: res.summary.tune.median, prove: res.summary.prove.median, fitness: res.summary.fitness.median }
+  } : null;
+
+  const run = {
+    format: 'research-1', run_id: runId, created_at: splits.iso(Math.floor(Date.now() / 1000)),
+    paper_only: true, tool: 'research/run.js', rule: rule, rule_label: ruleDef.label, market: market,
+    symbols: symbolsOf(rule, market), seed: seed,
+    population_per_generation: population, max_generations: generations,
+    generations_run: res.generations_run, stop_reason: res.stop_reason,
+    best_per_generation: res.best_per_generation, elapsed_seconds: Math.round(elapsed * 10) / 10,
+    variants_tried: res.variants_tried, selected_on: 'tune + prove only (sealed block not read)',
+    data: { source: dataSourceText(rule, market), note: 'cached candles; the loop reads only the tune and prove blocks' },
+    blocks: blocksDoc(sp), cost_model: costModel(rule), bounds: boundsDoc(rule),
+    summary: res.summary, holds: res.holds,
+    variants: res.variants,
+    top: res.top.map(function (t) {
+      const v = res.variants.filter(function (x) { return x.id === t.id; })[0];
+      return { id: t.id, generation: v ? v.generation : null, fitness: t.fitness, tune: t.tune, prove: t.prove, params: t.params };
+    }),
+    plateau: res.plateau, spike: res.plateau.spike, spike_reason: res.plateau.reason,
+    proposal: proposal,
+    proposal_file: proposal ? 'data/proposals/' + runId + '.json' : null,
+    sealed: null
+  };
+
+  writeNew(jsonPath, JSON.stringify(run, null, 1));
+  writeNew(mdPath, report.buildMarkdown(run));
+  if (proposal) {
+    writeNew(path.join(PROPOSAL_DIR, runId + '.json'), JSON.stringify(report.proposalDoc(run), null, 1));
+  }
+
+  console.log('Done in ' + elapsed.toFixed(1) + 's. Variants tried: ' + run.variants_tried);
+  console.log('  median return after fees: tune ' + report.pct(run.summary.tune.median) + ', prove ' +
+    report.pct(run.summary.prove.median) + ', fitness ' + report.pct(run.summary.fitness.median));
+  if (proposal) {
+    console.log('  proposal: ' + proposal.id + ' fitness ' + report.pct(proposal.score) + ' -> ' +
+      bounds.settingsText(rule, proposal.settings));
+  } else {
+    console.log('  no proposal: ' + run.spike_reason);
+  }
+  console.log('  wrote data/research/' + runId + '.json and .md' + (proposal ? ' and data/proposals/' + runId + '.json' : ''));
+  console.log('  sealed block not opened. Open it once with: node research/run.js sealed --run-id ' + runId);
+  return run;
+}
+
+async function cmdSealed(opts) {
+  const runId = opts.run_id;
+  if (!runId) { throw new Error('sealed needs --run-id <run-id>'); }
+  const jsonPath = path.join(RESEARCH_DIR, runId + '.json');
+  const mdPath = path.join(RESEARCH_DIR, runId + '.md');
+  if (!fs.existsSync(jsonPath)) { throw new Error('no run report data/research/' + runId + '.json'); }
+  const run = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+  if (run.sealed) {
+    throw new Error('the sealed block was already opened for ' + runId + ' at ' + run.sealed.opened_at + '; it opens once only');
+  }
+  if (!run.proposal) {
+    throw new Error('run ' + runId + ' has no proposal (spike or no edge); there is nothing to test on the sealed block');
+  }
+  const workers = opts.workers === undefined ? undefined : intInRange('workers', opts.workers, 1, 16);
+  const settings = bounds.validateSettings(run.rule, run.proposal.settings);
+  const block = run.blocks.sealed;
+  const started = Date.now();
+  console.log('Opening the sealed block ONCE for ' + runId + ': ' + block.start_utc + ' .. ' + block.end_utc);
+  console.log('  setting: ' + bounds.settingsText(run.rule, settings));
+  const evaluator = pool.makeEvaluator({
+    rule: run.rule, market: run.market, blocks: { sealed: { start: block.start, end: block.end } },
+    cutoff: null, workers: workers
+  });
+  let results;
+  try {
+    results = await evaluator.evaluate([settings]);
+  } finally {
+    await evaluator.close();
+  }
+  const r = results[0].sealed;
+  const holdMap = evaluator.holds.sealed || {};
+  const holdMedian = scoring.median(Object.keys(holdMap).map(function (k) { return holdMap[k]; }));
+  const beatsFees = r.score > 0;
+  const beatsHold = r.score > holdMedian;
+  let verdict;
+  if (beatsFees && beatsHold) {
+    verdict = 'Result: the chosen setting also made money after fees on the sealed block and beat holding. ' +
+      'This is the strongest evidence the loop can give. It is still one past path, not a promise of future profit.';
+  } else if (beatsFees) {
+    verdict = 'Result: the chosen setting made money after fees on the sealed block but did not beat holding it. Treat it as weak.';
+  } else {
+    verdict = 'Result: the chosen setting lost money after fees on the sealed block. The sealed block rejects the proposal; do not promote it.';
+  }
+  run.sealed = {
+    opened_at: splits.iso(Math.floor(Date.now() / 1000)),
+    variants_tried: run.variants_tried,
+    settings: settings, settings_text: bounds.settingsText(run.rule, settings),
+    score: scoring.round(r.score), dd: scoring.round(r.dd), trades: r.trades,
+    coins: r.coins, hold_median: scoring.round(holdMedian), hold_by_symbol: holdMap,
+    beats_fees: beatsFees, beats_hold: beatsHold, verdict: verdict,
+    note: 'The sealed block was opened once, after the setting was chosen. It never changes the choice.'
+  };
+  fs.writeFileSync(jsonPath, JSON.stringify(run, null, 1));
+  fs.writeFileSync(mdPath, report.buildMarkdown(run));
+  const propPath = path.join(PROPOSAL_DIR, runId + '.json');
+  if (fs.existsSync(propPath)) {
+    const prop = JSON.parse(fs.readFileSync(propPath, 'utf8'));
+    prop.sealed = {
+      score_pct: run.sealed.score, hold_pct: run.sealed.hold_median, dd_pct: run.sealed.dd,
+      beats_fees: beatsFees, beats_hold: beatsHold, opened_at: run.sealed.opened_at, verdict: verdict
+    };
+    fs.writeFileSync(propPath, JSON.stringify(prop, null, 1));
+  }
+  console.log('  sealed return after fees: ' + report.pct(run.sealed.score) + ' vs buy and hold ' + report.pct(run.sealed.hold_median) +
+    ' (worst drawdown ' + run.sealed.dd.toFixed(2) + '%, ' + run.sealed.trades + ' trades, ' + run.variants_tried + ' variants tried)');
+  console.log('  ' + verdict);
+  console.log('  updated data/research/' + runId + '.json and .md in ' + ((Date.now() - started) / 1000).toFixed(1) + 's');
+  return run;
+}
+
+async function main() {
+  const { cmd, opts } = parseArgs(process.argv.slice(2));
+  if (cmd === 'search') { await cmdSearch(opts); return 0; }
+  if (cmd === 'sealed') { await cmdSealed(opts); return 0; }
+  console.log('Usage:');
+  console.log('  node research/run.js search --rule day|trend --market crypto|stock|forex --population 300..1000 --generations 1..8 [--seed 1] [--workers N] [--run-id id]');
+  console.log('  node research/run.js sealed --run-id <run-id> [--workers N]');
+  return cmd === undefined || cmd === 'help' || cmd === '--help' ? 0 : 2;
+}
+
+if (require.main === module) {
+  main().then(function (code) { process.exit(code || 0); }).catch(function (err) {
+    console.error('Error: ' + (err && err.message ? err.message : err));
+    process.exit(1);
+  });
+}
+
+module.exports = { cmdSearch, cmdSealed, parseArgs };
