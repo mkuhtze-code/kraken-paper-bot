@@ -1,223 +1,1069 @@
 {
- "generated_at": "2026-12-29T09:09:58Z",
- "heartbeat_ts": 1798535398,
+ "generated_at": "2026-12-29T09:43:20Z",
+ "heartbeat_ts": 1798537400,
  "paper_only": true,
- "paused": false,
- "paused_reason": "",
- "starting_balance": 10000.0,
- "equity": 10000.0,
- "cash": 10000.0,
- "positions_value": 0.0,
- "pnl": 0.0,
- "pnl_pct": 0.0,
- "fees_paid": 0.0,
- "realized_pnl": 0.0,
- "peak_equity": 10000.0,
- "max_drawdown_pct": 0.0,
- "drawdown_now_pct": 0.0,
- "drawdown_limit_pct": 25.0,
- "entries_blocked_by_drawdown": false,
- "open_positions": [],
- "recent_trades": [],
+ "global_paused": false,
+ "total": {
+  "starting": 40000.0,
+  "equity": 40000.0,
+  "pnl": 0.0,
+  "pnl_pct": 0.0,
+  "today_pnl": 0.0,
+  "today_pnl_pct": 0.0,
+  "bots": 4,
+  "bots_on": 4,
+  "open_positions": 0,
+  "trades": 0,
+  "fees_paid": 0.0
+ },
  "curve": [
   {
+   "ts": 1798530989,
    "t": "2026-12-29T07:56:29Z",
-   "e": 10000.0
+   "e": 40000.0
   },
   {
+   "ts": 1798531100,
    "t": "2026-12-29T07:58:20Z",
-   "e": 10000.0
+   "e": 40000.0
   },
   {
+   "ts": 1798535398,
    "t": "2026-12-29T09:09:58Z",
-   "e": 10000.0
+   "e": 40000.0
+  },
+  {
+   "ts": 1798537400,
+   "t": "2026-12-29T09:43:20Z",
+   "e": 40000.0
   }
  ],
- "market": [
+ "bots": [
   {
-   "price": 48728.3,
-   "candle_time": "2026-12-29T04:00:00Z",
-   "close": 48461.3,
-   "ma": 46994.782,
-   "prior_high": 51340.0,
-   "above_ma": true,
-   "fresh_high": false,
-   "ma_rising": true,
-   "as_of": "2026-12-29T09:09:58Z",
-   "pair": "BTC/USD"
+   "id": "crypto-btc-eth",
+   "name": "Crypto BTC/ETH",
+   "market": "crypto",
+   "symbols": [
+    "BTC/USD",
+    "ETH/USD"
+   ],
+   "data_source": "kraken",
+   "enabled": true,
+   "paused": false,
+   "profile": "crypto-btceth-v2",
+   "profile_label": "crypto v2 (BTC/ETH): 4h, 100-bar avg, 55-bar high, fixed 5% stop",
+   "starting_balance": 10000.0,
+   "equity": 10000.0,
+   "cash": 10000.0,
+   "pnl": 0.0,
+   "pnl_pct": 0.0,
+   "today_pnl": 0.0,
+   "today_pnl_pct": 0.0,
+   "fees_paid": 0.0,
+   "peak_equity": 10000.0,
+   "max_drawdown_pct": 0.0,
+   "drawdown_limit_pct": 25.0,
+   "entries_blocked_by_drawdown": false,
+   "rules_version": 2,
+   "last_check": {
+    "time": "2026-12-29T09:43:20Z",
+    "ts": 1798537400,
+    "ok": true,
+    "errors": []
+   },
+   "open_positions": [],
+   "recent_trades": [],
+   "market_checks": [
+    {
+     "price": 48637.5,
+     "candle_time": "2026-12-29T04:00:00Z",
+     "close": 48461.3,
+     "ma": 46994.782,
+     "prior_high": 51340.0,
+     "atr": 726.6357142857139,
+     "above_ma": true,
+     "fresh_high": false,
+     "ma_rising": true,
+     "as_of": "2026-12-29T09:43:20Z",
+     "pair": "BTC/USD"
+    },
+    {
+     "price": 1557.16,
+     "candle_time": "2026-12-29T04:00:00Z",
+     "close": 1554.3,
+     "ma": 1502.1454999999999,
+     "prior_high": 1625.42,
+     "atr": 25.817142857142862,
+     "above_ma": true,
+     "fresh_high": false,
+     "ma_rising": true,
+     "as_of": "2026-12-29T09:43:20Z",
+     "pair": "ETH/USD"
+    }
+   ],
+   "curve": [
+    {
+     "t": "2026-12-29T07:56:29Z",
+     "ts": 1798530989,
+     "e": 10000.0
+    },
+    {
+     "t": "2026-12-29T07:58:20Z",
+     "ts": 1798531100,
+     "e": 10000.0
+    },
+    {
+     "t": "2026-12-29T09:09:58Z",
+     "ts": 1798535398,
+     "e": 10000.0
+    },
+    {
+     "t": "2026-12-29T09:43:20Z",
+     "ts": 1798537400,
+     "e": 10000.0
+    }
+   ],
+   "stats": {
+    "closed_trades": 0,
+    "wins": 0,
+    "losses": 0,
+    "win_rate_pct": null
+   },
+   "news": [
+    {
+     "title": "Bitcoin Futures - CME Group",
+     "link": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9Db1M3SWg3WG9OOU9xZ1QwTjlKUDZvSVpVektnRnFTSXFvdXBmQm5lS2h5ODFwdWl2eFlQT0hRZWR1ZUxfdzFHVXhBZUNKRl9Semw3NG55S0lrUXFXNFR4eVZwdHFtLVZxU1NZeS1Va0RZNU0?oc=5",
+     "published": "Fri, 25 Dec 2026 23:03:58 GMT",
+     "source": "CME Group",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Bitcoin (BTC-USD) Today: What\u2019s Driving the Cryptocurrency\u2019s Price and What Investors Should Watch Next - Yahoo Finance",
+     "link": "https://news.google.com/rss/articles/CBMimgFBVV95cUxPSlhqclJPOU5BSjk0X0U3c2U1U09PdGVsR3p1QjdNUjEtdndUYTg0LXB2Mmk1VTdpeldtN3FBMFhBVklDV2hWa0FWNzFQalRmdjBrN3BNT08wbHhLMmNxZzVabDlnZDZiVUFkcHZZZ1VnVVQxaTVGVjVXNWttNEJsVWVmNnlaV213WkUzUGtwVVFNcmVnTEdJa213?oc=5",
+     "published": "Tue, 22 Dec 2026 14:34:25 GMT",
+     "source": "Yahoo Finance",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "BTC price news: Bitcoin zooms above $50,000 in Christmas rally - CoinDesk",
+     "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNaUVMVkdndWJJWm5yVVRPbUY1VGxPOWdMbzZxWDUzZDczSEVRdURfWTUxYmw0S0NYeXFERU50S1F1YnAxSjRYWVRiMnJfUmdBbzRFS3JkSl8xcURHaWJXTmJrRGFUZzR1ZjhfWjhGY2EteDZva1RfMnk4QUo1VFMzd09GU01USnNMWHhKUXVYYzVNZzhhRVhHelVYN3RyOS01MUxvZC15UW1UTmpGd3ZuU29n?oc=5",
+     "published": "Fri, 25 Dec 2026 11:21:34 GMT",
+     "source": "CoinDesk",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Strive (ASST) Buys 94 Bitcoin at $48,344, Lifting Holdings to 44,444 BTC - Bitcoin Magazine",
+     "link": "https://news.google.com/rss/articles/CBMieEFVX3lxTE82d3F2VTFkaDhQcHJfN28yNW5lTVJCdUFyWGRNc0c5dDQ0Q1pKVGhPdlc1S3dzbkZiS01tN215ck83bDg3Mm1NdVNqTk1qZjBGQlFvRjVCQldKN1FTMlNkM0d1R3dYVjJWd05PcnhucHZFaVdSTkdoSQ?oc=5",
+     "published": "Mon, 28 Dec 2026 14:57:58 GMT",
+     "source": "Bitcoin Magazine",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Bitcoin (BTC-USD) Today: What's Driving the Cryptocurrency's Price and What Investors Should Watch Next - 24/7 Wall St.",
+     "link": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxPYVJkR1M3cERoeHpYaElsVi1xN1hjS1JjNWE5RnZrajRnaGNIRlJhSk5XSHVrTWpZMEFtSmszY1YtSDJ2XzVrdnBzcHFYc1dzZ2YxNE41REYyMmd6bWJtYTRtamNrSHBEYVZlZi1PczJkM1o5WEx2anVXMWg5cVozYzhQSnZ6LWhyWkpXLUlibThkV3N3dVZORXNqcXVMZ19SQlE4UWcta1BjMThXLVNZekV2WUsxTUhTREYwUjJxQmZpc3FrM092NGx1ZFpyb2FzYTJfM3NEbzFXWDJQ?oc=5",
+     "published": "Tue, 22 Dec 2026 14:34:00 GMT",
+     "source": "24/7 Wall St.",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "BTC price analysis: Focus on triangular pattern - CoinDesk",
+     "link": "https://news.google.com/rss/articles/CBMizwFBVV95cUxQR29qc3JjRlNnNHpBeHdLcHFOcTZVMjB6Rk9kVUlUOExKWHhUOHBuY0hHT2tXamJ4Q2dPd3RyVDY5aE5idUJmWjQtc1NMaUhOYkdnOE03RV91U3N4TUd1VXJLYVVkTEtrMG5oTE9vS2c2X044R3ZxTkhaYUZueS02bG1BMmVIU254UDRLUzV1cjhPbGZXQ2w4WGVJWDJCbW8zd2VMWG92b3dQSWtkcGd3MkQ2TTZMVENwMF9BYU00NENHU0RnUFgyS0lrTlk4UHM?oc=5",
+     "published": "Thu, 24 Dec 2026 07:41:12 GMT",
+     "source": "CoinDesk",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Is 0.1 Bitcoin Enough? Here\u2019s What a Tenth of BTC Could Be Worth in 2030 - Yahoo Finance",
+     "link": "https://news.google.com/rss/articles/CBMikwFBVV95cUxOQW1SVEtqZXQxc0J5UWpSTW9jT1hfb0o2XzJsSFI5cjFUbDVrV2t0SlhGRlIzdkh4UndXWWRxdTlXUERycVY0TXVveVA1dnlyRlZuMl84bDI1N1dhX0xiMFJ5ZHNMQXZhQmZLcWRXRDdaSFI2N2dtSkExVEhydDBURVo0dVpuVjFBeUVOREEwd2NHSTA?oc=5",
+     "published": "Thu, 24 Dec 2026 20:37:17 GMT",
+     "source": "Yahoo Finance",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "BTC news: What Anthropic's Claude found when it examined bitcoin's quantum backup plan - CoinDesk",
+     "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPelZ0VmdDR2EzNUFDTGw4N1RuUzVqb2U1a2QzWDdLZnRCTzVkVzlpZXFRU3YzOWtwSmxMVE1aeEtPN3Y3cGYteU5qMDJDdWM4YlROV1VQdUp2emgyUi1YLVdSRjZtTFo5bjBsRmpLTUtOdW81d3czczN2V0VnWTBibmpObjJsV2R1NTh5NDhqZVFRN2pnbGtDR3B4dDBaTTlMVGt0a091cmNlOF9zbU1hT19veDRyaDMyVUh0emdYOGw?oc=5",
+     "published": "Wed, 23 Dec 2026 07:26:19 GMT",
+     "source": "CoinDesk",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Bitcoin Nears Holders\u2019 Average Buy Price As Whales Scoop Up 80,000 BTC \u2014 Is A Year-End Rally Coming? - Yahoo Finance",
+     "link": "https://news.google.com/rss/articles/CBMinwFBVV95cUxNR1J1UnZPLTVyaHlaOWNidXJkQ2RBTl81RDV4YkhsM29zYU80X25IWV9ScjRUa1dnRXM0MGstX29DMDVPMVI0QUJSRkduTEo1c081UWJ5VVZOZHRTdV9ERFAtcnotanNvWkJpV2tjeUtfa0swMm4zNmlHNlFjMkxWeFRZa2lQMlV2TUMxOXRkYnVXdnhXWEk0Y3l6a09zTEk?oc=5",
+     "published": "Mon, 28 Dec 2026 02:51:00 GMT",
+     "source": "Yahoo Finance",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "China\u2019s bitcoin mining ban could reach factories supplying BTC miners worldwide - CoinDesk",
+     "link": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxOTV9vY3FuRXJzTjlMSXFvYVpSQWp3SXg3QkJ5cTZLTXlZd0hWTEpab0ljSHlqeUNHMWpHSGxxeDBYczNOVWJUeURSRGNxNFNoWDJrbGpOVVJqMXRUc1RMZzJBSlJiOW1MUnZ5ckhVcUYyQjkzdjdiNXBFUGZhenMzNHdITzQwZkVqTG1ncDV4VDVpRDhqNFhpdkJfUi1tVUtDeUg1WDdMeV9PZ2h0SUtfR1FncnhCcHRO?oc=5",
+     "published": "Fri, 25 Dec 2026 06:45:19 GMT",
+     "source": "CoinDesk",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Bitcoin (BTC-USD) Today: Cuba Strike Drives the Cryptocurrency\u2019s Price Lower Today - Yahoo Finance",
+     "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxQeGRFSGtMLXk2RHUtVEJLV0VUQzJia0RwYUh4UElqMDZJSzBxYy0wcktudUVRVXZnUGhXNW5qTmd0THByMndYamw4cUlkOVRicjF4cGc0emxnMk1ENTZiWklPcVdoQURpU0cyaXN2dThqeWk0MFRYMnFEdnFlNGNRNFhqalNHOTVfREQxbkZ1VXFlTnctRmc?oc=5",
+     "published": "Mon, 28 Dec 2026 14:37:50 GMT",
+     "source": "Yahoo Finance",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "BTC news: Bitcoin\u2019s quantum security plans face a $1 fee for small balances - CoinDesk",
+     "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQQmpVdFVodWpNeXUxa1lHeFpURktBLVpoV1djMEFadXo4QWtUT3o3Z2VWMUc4UFdTRExkOFd1UGVrRU1NblRsbVppTFNGdEduMXdaMEFJSzc1S1ZWaTJpc0pxajNoZkx6UmVLOFpPS2Y1M2tpaVVHWmVzRW5DVFM3YXhqVmxKVHRMV2RjZjRaMGRoMndmZ0duTTdDczJkci0xUU5ha3BfQTFlTE5ZNHppa2NaeTdiNU1LdGZIMw?oc=5",
+     "published": "Thu, 24 Dec 2026 06:03:32 GMT",
+     "source": "CoinDesk",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    }
+   ],
+   "news_updated_at": "2026-12-29T09:43:20Z",
+   "ai": {
+    "note": "",
+    "at": "",
+    "tokens": 0,
+    "headlines": 0,
+    "model": "",
+    "enabled": false
+   },
+   "recent_log": [
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "crypto-btc-eth",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "MIGRATED",
+     "reason": "Old single-bot account copied into this bot (data/bots/crypto-btc-eth/) with its balance, trades, equity history and log. Continues unchanged on rules v2."
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "crypto-btc-eth",
+     "pair": "BTC/USD",
+     "kind": "check",
+     "action": "CANDLE",
+     "reason": "Latest closed 4h candle (2026-12-29T04:00:00Z) closed at $48,461.30. Live price $48,637.50.",
+     "candle_time": "2026-12-29T04:00:00Z"
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "crypto-btc-eth",
+     "pair": "BTC/USD",
+     "kind": "check",
+     "action": "SIGNAL",
+     "reason": "No entry: close 48,461.30 is not a fresh higher high (last 55-bar high is 51,340.00).",
+     "candle_time": "2026-12-29T04:00:00Z",
+     "close": 48461.3,
+     "ma": 46994.782,
+     "prior_high": 51340.0
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "crypto-btc-eth",
+     "pair": "BTC/USD",
+     "kind": "skip",
+     "action": "SKIP",
+     "reason": "No new closed 4h candle since the last check (last closed: 2026-12-29T04:00:00Z). Each candle is evaluated once, so a rerun cannot repeat a trade."
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "crypto-btc-eth",
+     "pair": "ETH/USD",
+     "kind": "check",
+     "action": "CANDLE",
+     "reason": "Latest closed 4h candle (2026-12-29T04:00:00Z) closed at $1,554.30. Live price $1,557.16.",
+     "candle_time": "2026-12-29T04:00:00Z"
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "crypto-btc-eth",
+     "pair": "ETH/USD",
+     "kind": "check",
+     "action": "SIGNAL",
+     "reason": "No entry: close 1,554.30 is not a fresh higher high (last 55-bar high is 1,625.42).",
+     "candle_time": "2026-12-29T04:00:00Z",
+     "close": 1554.3,
+     "ma": 1502.1454999999999,
+     "prior_high": 1625.42
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "crypto-btc-eth",
+     "pair": "ETH/USD",
+     "kind": "skip",
+     "action": "SKIP",
+     "reason": "No new closed 4h candle since the last check (last closed: 2026-12-29T04:00:00Z). Each candle is evaluated once, so a rerun cannot repeat a trade."
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "crypto-btc-eth",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "DONE",
+     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "crypto-btc-eth",
+     "pair": "NEWS",
+     "kind": "news",
+     "action": "NEWS",
+     "reason": "205 new headline(s) about BTC/USD, ETH/USD; newest 30 stored, rest dropped (matched 205 of 219 fetched): \"Bitcoin Futures - CME Group\"; \"Bitcoin (BTC-USD) Today: What\u2019s Driving the Cryptocurrency\u2019s Price and What Investors Should Watch Next - Yahoo Finance\"; \"BTC price news: Bitcoin zooms above $50,000 in Christmas rally - CoinDesk\"; \"Strive (ASST) Buys 94 Bitcoin at $48,344, Lifting Holdings to 44,444 BTC - Bitcoin Magazine\" ..."
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "crypto-btc-eth",
+     "pair": "NEWS",
+     "kind": "ai",
+     "action": "AI_OFF",
+     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
+    }
+   ],
+   "settings": {
+    "ma_period": 100,
+    "breakout": 55,
+    "exit_ma": 100,
+    "stop": "5% below entry",
+    "risk_pct": 1.0,
+    "candle_minutes": 240,
+    "daily_only": false
+   }
   },
   {
-   "price": 1560.87,
-   "candle_time": "2026-12-29T04:00:00Z",
-   "close": 1554.3,
-   "ma": 1502.1454999999999,
-   "prior_high": 1625.42,
-   "above_ma": true,
-   "fresh_high": false,
-   "ma_rising": true,
-   "as_of": "2026-12-29T09:09:58Z",
-   "pair": "ETH/USD"
+   "id": "crypto-xrp",
+   "name": "Crypto XRP",
+   "market": "crypto",
+   "symbols": [
+    "XRP/USD"
+   ],
+   "data_source": "kraken",
+   "enabled": true,
+   "paused": false,
+   "profile": "crypto",
+   "profile_label": "crypto: 4h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "starting_balance": 10000.0,
+   "equity": 10000.0,
+   "cash": 10000.0,
+   "pnl": 0.0,
+   "pnl_pct": 0.0,
+   "today_pnl": 0.0,
+   "today_pnl_pct": 0.0,
+   "fees_paid": 0.0,
+   "peak_equity": 10000.0,
+   "max_drawdown_pct": 0.0,
+   "drawdown_limit_pct": 25.0,
+   "entries_blocked_by_drawdown": false,
+   "rules_version": 2,
+   "last_check": {
+    "time": "2026-12-29T09:43:20Z",
+    "ts": 1798537400,
+    "ok": true,
+    "errors": []
+   },
+   "open_positions": [],
+   "recent_trades": [],
+   "market_checks": [
+    {
+     "price": 0.76012,
+     "candle_time": "2026-12-29T04:00:00Z",
+     "close": 0.75865,
+     "ma": 0.7752008,
+     "prior_high": 0.8323,
+     "atr": 0.011989285714285702,
+     "above_ma": false,
+     "fresh_high": false,
+     "ma_rising": false,
+     "as_of": "2026-12-29T09:43:20Z",
+     "pair": "XRP/USD"
+    }
+   ],
+   "curve": [
+    {
+     "t": "2026-12-29T09:43:20Z",
+     "ts": 1798537400,
+     "e": 10000.0
+    }
+   ],
+   "stats": {
+    "closed_trades": 0,
+    "wins": 0,
+    "losses": 0,
+    "win_rate_pct": null
+   },
+   "news": [
+    {
+     "title": "The Year in XRP 2026: Ripple Becomes a Bank as XRP Breaks Below $1 - Decrypt",
+     "link": "https://news.google.com/rss/articles/CBMiggFBVV95cUxQcWx6ZEtSLTV1YlhYcVd1QWlzQmhfeHJ4a000Y3VaNjMzUENkb0xVU21EMTl3dS1IVGUyVE5QRW5ERU9FRUNIWUxHOGc2aXBkNXI1ZHVtdlZNOGR1VlgzeWZRdkR5dlZKRWVfMUxsZUJnd1QtZ0VqcmlISmJMUUNNTUR3?oc=5",
+     "published": "Sat, 26 Dec 2026 17:01:03 GMT",
+     "source": "Decrypt",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "XRP price news: What next as Ripple-linked token falls 19% in a month - CoinDesk",
+     "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxOWWNzYXVGbmI1a3hGVlVvN2YxN21PMFNMZ05LZ183aFJscnpfQ0l0WV9nd295cUlRZ3V2bUpWaFc3ckxKYXdzanNINl9La01JenlZbmNrbmNQYlZONHppZEpHUUdON0ViN0pDQ3I1VHNZOHhvSmF0b2gzWTMzZklaZ0U5NHlES0NHbTRIOExmcUQ1aUxkMzZOa1Qwa2RyV1dxdmhuRU00OXFCOU1ZX1E?oc=5",
+     "published": "Wed, 23 Dec 2026 12:09:01 GMT",
+     "source": "CoinDesk",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "A New Proposal Wants to Burn Ripple's Escrowed XRP. What Would Happen to XRP's Price if the 30.8 Billion Escrowed XRP Were Burned? - 24/7 Wall St.",
+     "link": "https://news.google.com/rss/articles/CBMikwJBVV95cUxONmZxbjFSNnViaTZWQm90MjljSWQ5Mm1kNXZhQUVPUGd1OFVyVWJPampyelJya2MteEJsbFRfdjFIeFpiZFFBLXZNbzlQMEtHSXREOENYSG4yRHRNeklEa2tjTVB3VVFuZnVmWXFpaUtxRVRUVG1ITDR2ZjRVN2pEdDJybzF4dVJGeUp2RGVlVG1yaTZlcUo1X1huREw2cEkyNHJLSmxPazJHalZZRnNxQlJoZWpaNmdPdzhvTlJNaWhoT3BWTG5BT0trdjJOZFlPWjcyU3JhY3NJbTdtNW9xTDN3T1duSFcxS2J2a3pMY09ydmJIaDFBMm14Yl9vQ2tjLWlzRURRMWFFSTYxbGxoUTQ1OA?oc=5",
+     "published": "Sat, 26 Dec 2026 15:16:00 GMT",
+     "source": "24/7 Wall St.",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "The Year in XRP 2026: Ripple Becomes a Bank as XRP Breaks Below $1 - Yahoo Finance",
+     "link": "https://news.google.com/rss/articles/CBMimAFBVV95cUxOcUowWTJLdktrZVRWRWQ0R3JQVEZfMmQ2U21OREZiVk5RTUlEWUZwV01OM2FHV1RjdE43TTVhTU9fNEVyNFpxYnFLRWdhMzdzM0VTdkVfSG83WHNjRExCRkZrTFd4cWtpNXJkUnR2ZzJQWU5LYUhUaWg2NmFyTXQ4LWRFNzVOWkw5MGQ2MUpOYkpqOEFIaURwMg?oc=5",
+     "published": "Sat, 26 Dec 2026 17:01:03 GMT",
+     "source": "Yahoo Finance",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Top 3 Price Prediction: Bitcoin, Ethereum, Ripple \u2013 BTC cools after 6% bounce while ETH, XRP consolidate - FXStreet",
+     "link": "https://news.google.com/rss/articles/CBMi7gFBVV95cUxOeUJkaHBpekJsSlJrbjR3LWtHWkxuNHNpRTE2YTlIVGxfMjBENV9hZkZ6TUI4OVpwMGNRVU84ZHl6dUY5U3RMbDZvUUx4anVpakpNMTV0ZUxpazR3ZFVBendEUHBQdDVNNzVmd2RwX0tMWG9VUGxGeTJqLVRKdzExb2JYelBXX0RhcU9wOWYwM2taUEpQVmhYUjZkVm12WXp3RHhrSlFBSWFTVy1aYjYycjY0Z2w2UDZObDV0RlBrdkI3VWE0OHFxT0lEc1dVb3lNMEFyLXVMWGtBQVZUV1k0YVRRYlJLQWtodzVZT3dR?oc=5",
+     "published": "Wed, 23 Dec 2026 03:23:49 GMT",
+     "source": "FXStreet",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Ripple\u2019s New Christmas Patent Throws Spotlight on XRP in Holiday Surprise - TradingView",
+     "link": "https://news.google.com/rss/articles/CBMiywFBVV95cUxPZndBci1mV21HMS1nMVhncTNFNm9OcDh6YTBfay00VXFCN3pPUExpcnVwaFNtc2FxbUl5YnVOdllCamxkNEFJQjRmd1BBOHRZVlFXcnBId1FSUVdOcmExRGt2MklRNC1pVWJoVHFFX2gyNGNtX3ZTMGdob3BURmNkZHdhOWRWVDlvVDhEVVNLM0Y5N3Z3ZUdRMmlrbTdxNlo5bXk1ckIzSmdnY25RVloyWGJYWlctTWlsMmJDYlVDNGF3dE9abE1PZ2Qzdw?oc=5",
+     "published": "Fri, 25 Dec 2026 11:30:20 GMT",
+     "source": "TradingView",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Ripple moves XRP Ledger quantum upgrade to 2027 as XRP tops $0.80 - PrimeXBT",
+     "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxOMURGa2NyOGkzZ1Nlano1cUF2TGlpRGUyazFKWXhqSl9Sa0pQYkJUdnZpQ1VFTjFsMXZJQlZoYXNMcmpoMVB5U1V6Uk1tbVhvejdtXzZVUTMwZFlTemhKc05VX2xoRjY1M1d5b3pSOHZqYXV0WjVBQVhLZ0h2QkhGSGtLSGNwSEFEbFZpUnVySXNsOHVucVE?oc=5",
+     "published": "Fri, 25 Dec 2026 15:01:58 GMT",
+     "source": "PrimeXBT",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "XRP News Latest: Ripple Can\u2019t Promise a Price Rally, but It Laid Out XRP\u2019s Next 12 Months - Coinpedia",
+     "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOQi1YNWhGWWpwaVo5ZjV1djhzV0pVT1g2NEhuQ2Q0LWc4WGI2cDlzZVJsQV9OV2VhZk44Y1RjcUNkN2ZtU0pQNjlIY2tvNDVzUVNnaGZfbzBhdmRWZ0RldTBKd1VSN3g4VExpeUFPZE5nS240bHRPNGk4SVBpMzV1ejRnRzlNS1ktNFRsX1ozY19yejJZM21YcVF4aU9qZ29pQ3Brak9WUzkwa05FUmNZc01xb9IBuAFBVV95cUxOX2hBRDF2MEtOMTBjR2M2bUhyeUtYVVYwWVFuNXc4WGV1ejcxV0VfUWFpTWlaUk04ajdiOXlTY2JCcnJkbGFXQ3hCbFY0V1RoanNPel95UTFhQzE1cWRwLTJlMUZ6dW1VRDQ2T0Q4MFdEVnRmS29tUnZtNzlsRjdtM1BXaW1CTUl5SVhvYmFVR1JOQWJoMW9FMzhCS0lYNHA1Q3A5aEFjVlhfLW8xeDQtY1QzWE5PeS1G?oc=5",
+     "published": "Mon, 28 Dec 2026 14:59:00 GMT",
+     "source": "Coinpedia",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "XRP\u2019s brutal year ends with a proposal to destroy $25 billion of Ripple\u2019s holdings - CryptoSlate",
+     "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPUjgxX2JvWnNKa2c3Slo1aGNxc2lzNXlISjI0Ym5XX2hZYlhTUE9ScmhOUy1FLTRPWjViNnUxYjN5WnFVUzBhVDFvRXpXX0tCNHo0ejJPbW1POHdMR3pTX2tDYXNhSTVBd2k0YXdCbHA2UGZnYUhQUzg5Q0J6dHhNT2tkUFZfYUhhRWE4elBpOC1zajE3RUFhZ2xzVzd2dkJMTWRFSWc1NA?oc=5",
+     "published": "Fri, 25 Dec 2026 22:00:12 GMT",
+     "source": "CryptoSlate",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "XRP Ledger proposal would burn $25 billion of Ripple\u2019s own escrowed XRP - Cryptonews",
+     "link": "https://news.google.com/rss/articles/CBMia0FVX3lxTE91T2I0RTJlR252Rm1FSTVKemZpYzhZVFlTYmVZbGs2SkdfSHpYMWZLRm1RY0lqNXFVWnBQN1dlV3hMLUJsbGVOeVpKUXhieWN0bzZuZXhZaWhvWTZycENDN0xheURQRzdoZlpJ?oc=5",
+     "published": "Sat, 26 Dec 2026 08:11:44 GMT",
+     "source": "Cryptonews",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Ripple Moves Up XRP Ledger's Quantum Defense, Aiming for Validator Proposal by End of March - unchainedcrypto.com",
+     "link": "https://news.google.com/rss/articles/CBMiugFBVV95cUxPdEhZMlh3M2pWVmd6dzNXQzR0Vk1TcFhOWXl0ME9ycHppZVRtSnVpQWJIeVlIcktQcHNTSEl4amo5bS1XRzRjdTNzdjNzR3o1N1RVamRnSkp4Q0luMEJNZU9EMTJoTlM2MUdZSFJCZ3BhSTg1ZGRCZlVKSWhSYUVUMW8wTHRvVG5pN1hRdjFXeGtHb0xwS3ZPYTRwYjhxcjBhQ0hxeGVMU0MyLWowOE9ONzJhRmdYMUpFVUE?oc=5",
+     "published": "Mon, 28 Dec 2026 09:50:00 GMT",
+     "source": "unchainedcrypto.com",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Ripple brings forward XRP\u2019s quantum security upgrade with March 2027 vote target - CoinDesk",
+     "link": "https://news.google.com/rss/articles/CBMivgFBVV95cUxNaHE4U1NnY2c4YjZTY2hMVWZqWVY3M0VHbkRnVmpNVmZYZmdGNjRrckFxY0JvN2N0NzlkWE93U3luLVVTUjhveDR2YmltYjc4cjNQQWhXd1gwX2VJRnBaMFN1aHcxNmFfSklQS3h4Q3BjUmNqbDZfOFpjanNFYXVMeGJJVS0zV3dZWk1xeTJxdmRuOGkwOGJlbDVVbGsydlhrVUlhRFRzajB4ZjBob0FvNHZiajFvQ2pkb1ppZEtR?oc=5",
+     "published": "Fri, 25 Dec 2026 11:48:34 GMT",
+     "source": "CoinDesk",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    }
+   ],
+   "news_updated_at": "2026-12-29T09:43:20Z",
+   "ai": {
+    "note": "",
+    "at": "",
+    "tokens": 0,
+    "headlines": 0,
+    "model": "",
+    "enabled": false
+   },
+   "recent_log": [
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "crypto-xrp",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "START",
+     "reason": "Paper check started 2026-12-29T09:43:20Z UTC. PAPER ONLY: no real orders, no keys. Bot: Crypto XRP (crypto-xrp). Market: crypto. Symbols: XRP/USD. Data source: kraken. Profile: crypto: 4h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. Risk cap 1% of this bot's equity per trade."
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "crypto-xrp",
+     "pair": "XRP/USD",
+     "kind": "check",
+     "action": "CANDLE",
+     "reason": "Latest closed 4h candle (2026-12-29T04:00:00Z) closed at $0.758650. Live price $0.760120.",
+     "candle_time": "2026-12-29T04:00:00Z"
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "crypto-xrp",
+     "pair": "XRP/USD",
+     "kind": "check",
+     "action": "SIGNAL",
+     "reason": "No entry: close 0.758650 is not above the 100-bar average 0.775201; close 0.758650 is not a fresh higher high (last 55-bar high is 0.832300); 100-bar average 0.775201 is not rising (was 0.775942 5 bars ago).",
+     "candle_time": "2026-12-29T04:00:00Z",
+     "close": 0.75865,
+     "ma": 0.7752008,
+     "prior_high": 0.8323
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "crypto-xrp",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "DONE",
+     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "crypto-xrp",
+     "pair": "NEWS",
+     "kind": "news",
+     "action": "NEWS",
+     "reason": "115 new headline(s) about XRP/USD; newest 30 stored, rest dropped (matched 115 of 120 fetched): \"The Year in XRP 2026: Ripple Becomes a Bank as XRP Breaks Below $1 - Decrypt\"; \"XRP price news: What next as Ripple-linked token falls 19% in a month - CoinDesk\"; \"A New Proposal Wants to Burn Ripple's Escrowed XRP. What Would Happen to XRP's Price if the 30.8 Billion Escrowed XRP Were Burned? - 24/7 Wall St.\"; \"The Year in XRP 2026: Ripple Becomes a Bank as XRP Breaks Below $1 - Yahoo Finance\" ..."
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "crypto-xrp",
+     "pair": "NEWS",
+     "kind": "ai",
+     "action": "AI_OFF",
+     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
+    }
+   ],
+   "settings": {
+    "ma_period": 100,
+    "breakout": 55,
+    "exit_ma": 100,
+    "stop": "3 x ATR(14) below entry",
+    "risk_pct": 1.0,
+    "candle_minutes": 240,
+    "daily_only": false
+   }
+  },
+  {
+   "id": "stock-nvda",
+   "name": "Stock NVDA",
+   "market": "stock",
+   "symbols": [
+    "NVDA"
+   ],
+   "data_source": "yahoo",
+   "enabled": true,
+   "paused": false,
+   "profile": "stock",
+   "profile_label": "stock: daily, 50-day avg, 20-day high, 3 x ATR(14) stop, exit below 50-day avg",
+   "starting_balance": 10000.0,
+   "equity": 10000.0,
+   "cash": 10000.0,
+   "pnl": 0.0,
+   "pnl_pct": 0.0,
+   "today_pnl": 0.0,
+   "today_pnl_pct": 0.0,
+   "fees_paid": 0.0,
+   "peak_equity": 10000.0,
+   "max_drawdown_pct": 0.0,
+   "drawdown_limit_pct": 25.0,
+   "entries_blocked_by_drawdown": false,
+   "rules_version": 2,
+   "last_check": {
+    "time": "2026-12-29T09:43:20Z",
+    "ts": 1798537400,
+    "ok": true,
+    "errors": []
+   },
+   "open_positions": [],
+   "recent_trades": [],
+   "market_checks": [
+    {
+     "price": 141.85000610351562,
+     "candle_time": "2026-12-28",
+     "close": 141.85000610351562,
+     "ma": 165.70260162353514,
+     "prior_high": 159.97999572753906,
+     "atr": 6.507141658238003,
+     "above_ma": false,
+     "fresh_high": false,
+     "ma_rising": false,
+     "as_of": "2026-12-29T09:43:20Z",
+     "pair": "NVDA"
+    }
+   ],
+   "curve": [
+    {
+     "t": "2026-12-29T09:43:20Z",
+     "ts": 1798537400,
+     "e": 10000.0
+    }
+   ],
+   "stats": {
+    "closed_trades": 0,
+    "wins": 0,
+    "losses": 0,
+    "win_rate_pct": null
+   },
+   "news": [
+    {
+     "title": "One Nvidia Supplier Just Made a Move That Could Boost NVDA Stock in 2027 - Yahoo Finance",
+     "link": "https://news.google.com/rss/articles/CBMimgFBVV95cUxPUUc3V3F5dS14MFJtRk96SFZBVnYxYjN0ZVpLS1pkOXM2bjJwUXBzZHJURUxtVjRpR0kwV0oyRnlwVTBaQnR3X3Q3aGNTODlTTHNLdDJJRUFXckhDb1JKUGZySFlHaWtNeHNfVklEemlWSnY1aTlFV2N3NHFaSVIyU3FMMW10NkNGN2o2SVl4dS1nTW1jNVVTd1p3?oc=5",
+     "published": "Sun, 27 Dec 2026 23:30:00 GMT",
+     "source": "Yahoo Finance",
+     "matched": "NVDA",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "What To Watch Before Buying Nvidia Stock In 2027 - Forbes",
+     "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxNZE5XRkFKUVFfekNMTFIzSDQ0azNrbjZUZ0tYX2RXbkZaU1RkSG9tS2VlR2Z1eFBnTmVlY2wzSGdnQkVpbVVpbldQRWJhckV0YnctVndiREg1aU1fQjJrcjhacnA4WEMtX0ItbEZJRlowSzFwRkFpUkJQN1NiZUctVnJfMWtrbFFScDFaTnZSS2JWS294bnc?oc=5",
+     "published": "Tue, 22 Dec 2026 21:16:08 GMT",
+     "source": "Forbes",
+     "matched": "NVDA",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Nvidia Stock Could Be Worth $151 or $350 by the End of 2027, According to 2 Wall Street Analysts. Here\u2019s Who I Think Is Right. - The Motley Fool",
+     "link": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxPNk1ZY3RSM2lseDdSbEtyeGp0eHB5Wnd3X3poQ2VpdFlMbGJveHVhZ090YXE0bWR5V0ZpUjNQekNxRXYxN2RpRlRmeDhja2hTdllEY05pdEdWU0tLSE5iTl9sZlBoS0lfLUpXYTc1akUySFRqdE5WckdvZXNueWNraElsZXR3bTZORGlhenBielJvbVBiazdoaGRHQkxvSEJLQXp3VTBWcHNMSGhHTGQ3a1hSa1E1ZW5Ibl9acnlfVzdLRnpOVUN4X20xVGJiYWRyVkgzVU5nQUtNaWZ0cEtNMUh0SlM0ZlRKd3VSVFpVZXFsQlN5Mnc?oc=5",
+     "published": "Sat, 26 Dec 2026 19:18:02 GMT",
+     "source": "The Motley Fool",
+     "matched": "NVDA",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Nvidia Stock: Wall Street Sees 61% Upside from Here as Valuation Looks Attractive - Barchart.com",
+     "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxNclBKTGR5WnhRcjdLaUcwck5VbDN0ZzlWNllrR1RseVpldUx3R0x5S3h1QWV5ZHc2UUNuc1JtVXJyaWtvZ2RXRzlybzVLRXVzaEZmQXhOS2tpREtnTy01M3ZnUERZUnFyVHBvNlQwd3BWeDNTT1lVa3JOdDhHLTliQ1J2X1VjUlhqc3JpQjNBWGM0dlVmUXRkTkw5M2Ixa19YeXF0V1VHdXNpelNXQWwwcExrLTd2djFsbFZrd00xajQ?oc=5",
+     "published": "Mon, 28 Dec 2026 16:50:58 GMT",
+     "source": "Barchart.com",
+     "matched": "NVDA",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Forget Nvidia. These 3 Stocks Offer a Different Way to Cash In on the AI Boom in 2027. - The Motley Fool",
+     "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxPeENnbFo3SlhxYnRqRmZNZ0hqbXFnaEw1LW5VYy1XLTVCdlVsWFY0R0hqMWMzdGVhaERhXzhlOG5IWXNfSXE3dVBNZW96d254aUdKQTdxaUl2TWJTTGRXVGdxS3hONm1mSF8zVTJXMTh1czJQbG1rcUFLa3g2RUh6cGNPakgtMnFpNDFlWWNoU2w1aHp5NFQxTUVyZTVvOUQydkdLYldWczlwM3liZkQzYlVDb1ZlZ1VHMzRfekZnS0xsVWUyQVE?oc=5",
+     "published": "Wed, 23 Dec 2026 14:31:02 GMT",
+     "source": "The Motley Fool",
+     "matched": "NVDA",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Should Export Curbs Require Action From Nvidia (NVDA) Investors? - Yahoo Finance",
+     "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxNbF9pdjRxbzJMdDZaT1hGSFY0UTFWNWhlVER4ek5EVEdlVzIycmNTN0Z2S1A2c1pZWUJ0V29yMjRud0ZESUt2SzlDZThDajR5R3dPUEdjUjk5MzR6YXdPanlaMGMwRDUzRl85WHJGVHVMOTB5bW80NVdmUWd4aU9NMWZRRzBrRUJsZzBNTW9LY2pQekNUWGFNNHYxYjNXUExj?oc=5",
+     "published": "Fri, 25 Dec 2026 09:11:22 GMT",
+     "source": "Yahoo Finance",
+     "matched": "NVDA",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "If You're Going to Buy Nvidia Stock Now, Here's How You Should Do It - The Motley Fool",
+     "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxPSG9nRjhFMzVlbG9rYXVXNVEyTW4zdkFUX0dmSEt5MDlSWUxmVFFDN193LWhodzVxbVgtNlV1dVV4UjBxR05ZV2U1Nk95c2xXSDl3aGNKaUVob2pzdjk0M3dib2dCb09JM1h2ZzlKQ0tqREdXQ0pCMXJTT0pPVlV2T0lsZmJ5alFBVF9RRjFidmJxYlY4bC1kdHNBT3l2ajM1RGZ3alY4dzJOblFEMjI4?oc=5",
+     "published": "Mon, 28 Dec 2026 12:45:01 GMT",
+     "source": "The Motley Fool",
+     "matched": "NVDA",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Nvidia Could Be The Mag 9's Best-Performing Stock In H1 2027 \u2014 Gene Munster Sees Revenue Growth Beating 75% - Yahoo Finance",
+     "link": "https://news.google.com/rss/articles/CBMikwFBVV95cUxOYURNSmdBT2NJU2UzUW9pdEFfc2tTWkpLanJYQlZ1WTdmdXNNejJfc1RjRWRjX0ktOFpiUjYxODdHbWg1S18ydmg4c0w0cFlRenlOQnZPbG9YeG56c0JlRldieWk0WVRZRGZCZURaVTRjdUVTczB0Y0sxbnE4cDNubkRoVEtzNk1tVEFuOWpGYVJjMDA?oc=5",
+     "published": "Thu, 24 Dec 2026 04:14:00 GMT",
+     "source": "Yahoo Finance",
+     "matched": "NVDA",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Nvidia Is Falling Today. Is the Stock a Buy for 2027? - The Motley Fool",
+     "link": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQUW5mOGhvcDVsRVlZT0lsaTVSVWdleW5tOF9kd05NZ1pBNlctRXpxWUlCQlFZdFBoY1BwVTYzTFZLNUZWc05hR3YzZXJVZ0l2eDhyMnR5M0tfUndkeUJPX1AwZEg1V2lGY3pmaDJFbG14TEM0VV81Vk5RanlNcmxPdWk1RHlOMXFPdlpScTFsNUZPaXNKQ01HNDNn?oc=5",
+     "published": "Tue, 22 Dec 2026 15:30:02 GMT",
+     "source": "The Motley Fool",
+     "matched": "NVDA",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Here's the Price at Which Nvidia Stock Becomes a Screaming Buy for 2027 - Yahoo Finance",
+     "link": "https://news.google.com/rss/articles/CBMingFBVV95cUxOUVgzTFhCVmc3dmxRVkhJT3ZmMFRRMThsRHBVTUhPT05ldlZFMjJaSm96YXM3SHlOZzk1NGdOdWZRb1dueEUtU0xiYlZmZnJ5QzJuSVpXLXh4WEdadC1qX0F2YjJVdnRqNUNZbXEwa3BhQU1KMlpoV3FEZHQtY1NGU3E3TlAxOWVQcVNXa3RjaGdpTXhQdlNyZGxYZ3NPZw?oc=5",
+     "published": "Thu, 24 Dec 2026 12:20:02 GMT",
+     "source": "Yahoo Finance",
+     "matched": "NVDA",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Is Nvidia Stock a Buy After Its 18% Rebound From a 19-Month Low? - The Motley Fool",
+     "link": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxOSXBCcmw0MU5lZWFRdl92VmFXUkE2eG5Gd2w5bUNaZUV6WkpreHRJeW9UYjlNUnc5N2Z1UmNkQl9laWRReTVaNXUtR2NsbHgtemFzQVh0YkJKMzVBcTd4eUg0cmc3cnVTSjU1TTVXbWZDd0pReEhFRHpwcHJNcldZZE91TWlEbjVDQlJyVkNVcVVoMVhjRDYzcTE0NlNOQ25aZkVuRlQ4RkQ?oc=5",
+     "published": "Tue, 22 Dec 2026 14:17:01 GMT",
+     "source": "The Motley Fool",
+     "matched": "NVDA",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Wall Street Keeps Cutting Nvidia's Price Target. So Why Are Analysts Still Recommending the Stock? - The Motley Fool",
+     "link": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxQcXpROEtLTmxyR0h2N3JDYVJlVTRHN09OcVIwM3h4TmVJOTYxdnlLUWRDS3d5WDRtS2w3MlNVVE4wV3BTZ3NDekhybjdPR01ZWlBQejFLTUExUkVONlRsMmxGWFBYNkpmVUxZNEFYVG1kczNleEFCaVBLLVBEaTdpcU80QkNJNHQ5bkY2WEJ4VG5NZnptU1ZOUGVycG9SdlBzQlU0aUhaVXRKTTFPdEotU3ZOYTdTS3RkSk01V1FQZlhlNkRLaXBkQWdsZzY1Z1lqNE5Rb3VR?oc=5",
+     "published": "Thu, 24 Dec 2026 14:28:02 GMT",
+     "source": "The Motley Fool",
+     "matched": "NVDA",
+     "first_seen": "2026-12-29T09:43:20Z"
+    }
+   ],
+   "news_updated_at": "2026-12-29T09:43:20Z",
+   "ai": {
+    "note": "",
+    "at": "",
+    "tokens": 0,
+    "headlines": 0,
+    "model": "",
+    "enabled": false
+   },
+   "recent_log": [
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "stock-nvda",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "START",
+     "reason": "Paper check started 2026-12-29T09:43:20Z UTC. PAPER ONLY: no real orders, no keys. Bot: Stock NVDA (stock-nvda). Market: stock. Symbols: NVDA. Data source: yahoo. Profile: stock: daily, 50-day avg, 20-day high, 3 x ATR(14) stop, exit below 50-day avg. Risk cap 1% of this bot's equity per trade."
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "stock-nvda",
+     "pair": "NVDA",
+     "kind": "check",
+     "action": "NEW_DAY",
+     "reason": "New trading day 2026-12-28 for NVDA: daily close $141.85. Daily bots use closed daily candles only (no live price). Open $138.66, high $142.29, low $137.71.",
+     "candle_time": "2026-12-28"
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "stock-nvda",
+     "pair": "NVDA",
+     "kind": "check",
+     "action": "SIGNAL",
+     "reason": "No entry: close 141.85 is not above the 50-bar average 165.70; close 141.85 is not a fresh higher high (last 20-bar high is 159.98); 50-bar average 165.70 is not rising (was 174.14 5 bars ago).",
+     "candle_time": "2026-12-28",
+     "close": 141.85000610351562,
+     "ma": 165.70260162353514,
+     "prior_high": 159.97999572753906
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "stock-nvda",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "DONE",
+     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "stock-nvda",
+     "pair": "NEWS",
+     "kind": "news",
+     "action": "NEWS",
+     "reason": "107 new headline(s) about NVDA; newest 30 stored, rest dropped (matched 107 of 117 fetched): \"One Nvidia Supplier Just Made a Move That Could Boost NVDA Stock in 2027 - Yahoo Finance\"; \"What To Watch Before Buying Nvidia Stock In 2027 - Forbes\"; \"Nvidia Stock Could Be Worth $151 or $350 by the End of 2027, According to 2 Wall Street Analysts. Here\u2019s Who I Think Is Right. - The Motley Fool\"; \"Nvidia Stock: Wall Street Sees 61% Upside from Here as Valuation Looks Attractive - Barchart.com\" ..."
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "stock-nvda",
+     "pair": "NEWS",
+     "kind": "ai",
+     "action": "AI_OFF",
+     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
+    }
+   ],
+   "settings": {
+    "ma_period": 50,
+    "breakout": 20,
+    "exit_ma": 50,
+    "stop": "3 x ATR(14) below entry",
+    "risk_pct": 1.0,
+    "candle_minutes": 1440,
+    "daily_only": true
+   }
+  },
+  {
+   "id": "forex-eurusd",
+   "name": "Forex EUR/USD",
+   "market": "forex",
+   "symbols": [
+    "EUR/USD"
+   ],
+   "data_source": "yahoo",
+   "enabled": true,
+   "paused": false,
+   "profile": "forex",
+   "profile_label": "forex: daily, 50-day avg, 20-day high, 2.5 x ATR(14) stop, exit below 50-day avg",
+   "starting_balance": 10000.0,
+   "equity": 10000.0,
+   "cash": 10000.0,
+   "pnl": 0.0,
+   "pnl_pct": 0.0,
+   "today_pnl": 0.0,
+   "today_pnl_pct": 0.0,
+   "fees_paid": 0.0,
+   "peak_equity": 10000.0,
+   "max_drawdown_pct": 0.0,
+   "drawdown_limit_pct": 25.0,
+   "entries_blocked_by_drawdown": false,
+   "rules_version": 2,
+   "last_check": {
+    "time": "2026-12-29T09:43:20Z",
+    "ts": 1798537400,
+    "ok": true,
+    "errors": []
+   },
+   "open_positions": [],
+   "recent_trades": [],
+   "market_checks": [
+    {
+     "price": 1.0698391199111938,
+     "candle_time": "2026-12-28",
+     "close": 1.0698391199111938,
+     "ma": 1.098254554271698,
+     "prior_high": 1.098659634590149,
+     "atr": 0.006744240011487689,
+     "above_ma": false,
+     "fresh_high": false,
+     "ma_rising": false,
+     "as_of": "2026-12-29T09:43:20Z",
+     "pair": "EUR/USD"
+    }
+   ],
+   "curve": [
+    {
+     "t": "2026-12-29T09:43:20Z",
+     "ts": 1798537400,
+     "e": 10000.0
+    }
+   ],
+   "stats": {
+    "closed_trades": 0,
+    "wins": 0,
+    "losses": 0,
+    "win_rate_pct": null
+   },
+   "news": [
+    {
+     "title": "EUR/USD - CME Group",
+     "link": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE5TOHhsc003RkJFbkd3V1RWbUhmY1BacUR5anNONTZiR29xbmZ2Umx0RDVWNEdwRWZmY2EyNUloclZXYVZLWWVTTGNNYjRwNFB1NHJ1Zk5kbWExZGs?oc=5",
+     "published": "Wed, 23 Dec 2026 08:00:00 GMT",
+     "source": "CME Group",
+     "matched": "EUR/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "EUR/USD forecast: euro stays vulnerable as dollar holds firm | FOREX Friday - www.stonex.com",
+     "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxPRXIwTll3dlZZaDJJNnpCdGhtV05GZjU2SzQ1UWYzQXpHZTRrMEJpa1Bob3RORTREcUhHY051YkVIeXNzOGE2bllRNEdWSFZ6Y0RBNk5JdExIRkREeFgwb1NqT0ItVll5RXQ5UGNCRWJfTHk4OXZHQ0Jzc18xUVNmeEJTTkE5WHhTZjlGNmtiNGROWHZIUlZHTHFzNnBnY3NRRVltTTlEU3o0eFNHcERNdmI2OUl6NEtUTXNrRg?oc=5",
+     "published": "Mon, 28 Dec 2026 02:52:58 GMT",
+     "source": "www.stonex.com",
+     "matched": "EUR/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "EUR/USD forecast: oil slide offers the euro relief | FOREX Friday - Forex.com",
+     "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNWmhwVGxhdkRWeHgyaWhkY0E4WlFJMklkQ3ZldDlZX1NLVERsdmRiTUVPTi04UFJUZHJYXzNKSThJV0czdjFRU1RvYlpNcWhiNEUySnpodUVUVE5pS2JwSjdiU0gyRm5xeGlGRkV3ZDNzREtaQlJLZkNsdnRfV0JqSm1IOEpOVlNpa0JfWTRBaGFUbU9iZG16N1NKbVhYTUdpX2NGaFBqbE8yem4zclE?oc=5",
+     "published": "Tue, 29 Dec 2026 01:33:41 GMT",
+     "source": "Forex.com",
+     "matched": "EUR/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "EUR/USD Analysis: What\u2019s Next for the Euro After the ECB Decision? - Forex.com",
+     "link": "https://news.google.com/rss/articles/CBMisAFBVV95cUxOWThMeVVVeVVPUW85UUZpb0tMaVd6UWlMdUFWZ1RSZC1SaC1TXy1OekwzcVdVV2w3VzFYM3lhSjlEQ3lGYmtKaENsR1BOYmZVNXVvcXNrN2phYi0xZEw0WVl3S2ctdlZRbFBsaWhwZnQxQ1RRNEVhQVFsSXJsTGR4UVVpeXlNZ2JWQXZUUzNvMnJ2OW1FeFNoYm9ucFFQODZoSTEyNmVqOXBqcFl1YWlFaw?oc=5",
+     "published": "Mon, 28 Dec 2026 05:20:02 GMT",
+     "source": "Forex.com",
+     "matched": "EUR/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "EURUSD Chart for Euro/U.S. Dollar Forex - Barchart.com",
+     "link": "https://news.google.com/rss/articles/CBMic0FVX3lxTE4wa09hZFZXSmJ4Ynl6ZHIyb096MkYzUXpqWVFudDZVcmhpVktlLXUwQklUcmNUeVJPQk5zZnN6eU5NdVFOemx5cFZkaklmWmRPYjRSRTBtMjJ6MlFMR25Ham9XR01QRnNLLVVQTHBEZkFORjA?oc=5",
+     "published": "Fri, 25 Dec 2026 08:00:00 GMT",
+     "source": "Barchart.com",
+     "matched": "EUR/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "EUR/USD trades near its lowest since April 2025 as the US-eurozone rate gap weighs on the euro - PrimeXBT",
+     "link": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxQcWQ3UWdKN2RzWEJqNkxuRGRmM040aTdsNlU3cWpwVENsRlNiU29QY2dzOG1ra21mXzc5NWxVaC1yeDBRaGkwX0E2amRFcWJMNkxQa1R0dE9SZDMzX050NFkxcy15UTVKcEJaWUFfRE1TNGVaaEVERDl1TnhXN1VyRWllZXFrS3VxeE9LRmhVX1NJZi1IZTFFeUpmRGVIN0gzVVZTNy11SWdxbDg?oc=5",
+     "published": "Mon, 28 Dec 2026 08:02:43 GMT",
+     "source": "PrimeXBT",
+     "matched": "EUR/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "FX chart of the day: The euro is heading for its worst year in more than a decade - investingLive",
+     "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOazEzelQta0tlajFMUXNGWDNwR2JqV0JEU25qeWhVSldVZFNiMDhqbjZPdnF5UTJjd3VPSXVOWVJrMVIyZzFFUzQ0TGtGbHRNeU9PaHBENlVRX2Y3Z21ZSUdXMGNHeTFjQjlwSjdCVWotendNUUo0Ymx0OXk4TDI4elYyUUFfSGtBb2hyb0F0eTB4aUs2LUtTUS1QWkVLZVgzeXBZTWhucG1mYnRDN1RScTd1MA?oc=5",
+     "published": "Mon, 28 Dec 2026 06:39:05 GMT",
+     "source": "investingLive",
+     "matched": "EUR/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "EURUSD: Euro Heads for Worst Year Since 2015 as King Dollar Reigns. Can 2027 Turn the Tide? - TradingView",
+     "link": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxQMDUwQnpRbjhHZldVQ3RpazRFd0V0Z3hTdzlRWUdobmxoLTBCVE5zbTAtNFdDZ1hBUzdxWUJhcWs1Yk1BOXkxYW5oYWk5ZWVzSFRLcHRrX3BnMjRfUHhPTmR0TTNwZTNrejhUUi1sWUdVdUpSMllfckJ3bGxpVExSOFdsQ1ItNFd5WFdoeDdFQVhRYnE2aUJ5WjlPMXFVR0pzRDJvVEhHNUJQOFBaOUkwRW9YOGd5ZWx6cHhXSnQxMnBWUVBmcFFPc0dkVW9Zc3RLWXo1YnpDeVR3aVhvQzFlZGZobzI?oc=5",
+     "published": "Mon, 28 Dec 2026 09:24:23 GMT",
+     "source": "TradingView",
+     "matched": "EUR/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Euro edges higher as US Dollar declines amid easing Cuba fears - FXStreet",
+     "link": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxNVjl6QlQzMmFxU0Q0X3BfMk9hNTJjeW50dldsYjBBR0E2cGduN3Y4YVBIYlRKdUdmYWMxdEZzY3dPYkVBYzgtOFRNU2ZIbkw1UFB6eGtLOEszbER3V3plM0tHRG8yVXp2UWJ3YzUxMVJ1TjI1YmxXQlNhUGZlcG9ZNzlYTzN2emlRdUU1TjVWYTBRZDNBSmlST1pYdUxPSHlXNmI3RzhJVlE?oc=5",
+     "published": "Tue, 29 Dec 2026 02:26:10 GMT",
+     "source": "FXStreet",
+     "matched": "EUR/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "What I Am Watching Today: EUR/USD, USD/JPY, Copper, and NASDAQ 100 - FXEmpire",
+     "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOeXJFRFdja2o1VmFyM1hvZzJkS0N4LUZfZnQ2cmZNSEdWTzVSZFpGbGMzYnhKb2k3b2JmZ3RCYnpGYVYzbDBoRm1sbG9FcTNrSEZVNERxV0lnZVNfWm5PWVlKVjQyRmc2M3BySFdYUzh6VzJoeGhJeTNlc05SRGx2SzQ5ZXpNdlc5aGkzQUp2cnVoMU4wdEtheWdUMjdnTDZVVUxUNkJUWGdpWFZjemZ0OGpQRQ?oc=5",
+     "published": "Mon, 28 Dec 2026 14:53:21 GMT",
+     "source": "FXEmpire",
+     "matched": "EUR/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "EUR/USD Analysis: Is the Dollar Back in Control? - Forex.com",
+     "link": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPWFVGU3ZNOFhnaXlYXy1NMUJwcDd0bGNUOXZuUzdfTUVFU3RJNG9MNi1SVFJmaGlBZVVUQjE4dms1UXQxcHp5WHRaT09zd2pDLXFhRnNITUZxSVBSc09xS0MtUVREc3JuTzFnWWZBYVVtLWgwOGw2Um5ublFuWHZLUzNUUjU1NFo5VzlJMGVHb2RQdHVo?oc=5",
+     "published": "Mon, 28 Dec 2026 08:36:52 GMT",
+     "source": "Forex.com",
+     "matched": "EUR/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    },
+    {
+     "title": "Euro heads for worst year against dollar since 2015 as US PCE data looms - PrimeXBT",
+     "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxQYXBzc296ei1KbFN5WV9xdzZ6NVNzVzBQdmJ0RTdGaWZPRjhLWFpUMTFRV3NXbkdRNTd2aWRaMVBWUExMb3lPTm8xc2pyTmxRYi1vT3owZDRQZmh2Ukd3d0dXWEkzbjJxMlNQTHNKM2JxaWtEVkFUUWluWXRjbEgyMmJ0X0tma1h0bnRtOVhRa0VELVQ5RDQtVk1FTDFjdl8z?oc=5",
+     "published": "Wed, 23 Dec 2026 13:02:38 GMT",
+     "source": "PrimeXBT",
+     "matched": "EUR/USD",
+     "first_seen": "2026-12-29T09:43:20Z"
+    }
+   ],
+   "news_updated_at": "2026-12-29T09:43:20Z",
+   "ai": {
+    "note": "",
+    "at": "",
+    "tokens": 0,
+    "headlines": 0,
+    "model": "",
+    "enabled": false
+   },
+   "recent_log": [
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "forex-eurusd",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "START",
+     "reason": "Paper check started 2026-12-29T09:43:20Z UTC. PAPER ONLY: no real orders, no keys. Bot: Forex EUR/USD (forex-eurusd). Market: forex. Symbols: EUR/USD. Data source: yahoo. Profile: forex: daily, 50-day avg, 20-day high, 2.5 x ATR(14) stop, exit below 50-day avg. Risk cap 1% of this bot's equity per trade."
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "forex-eurusd",
+     "pair": "EUR/USD",
+     "kind": "check",
+     "action": "NEW_DAY",
+     "reason": "New trading day 2026-12-28 for EUR/USD: daily close 1.06984. Daily bots use closed daily candles only (no live price). Open 1.06974, high 1.07111, low 1.06680.",
+     "candle_time": "2026-12-28"
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "forex-eurusd",
+     "pair": "EUR/USD",
+     "kind": "check",
+     "action": "SIGNAL",
+     "reason": "No entry: close 1.07 is not above the 50-bar average 1.10; close 1.07 is not a fresh higher high (last 20-bar high is 1.10); 50-bar average 1.10 is not rising (was 1.10 5 bars ago).",
+     "candle_time": "2026-12-28",
+     "close": 1.0698391199111938,
+     "ma": 1.098254554271698,
+     "prior_high": 1.098659634590149
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "forex-eurusd",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "DONE",
+     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "forex-eurusd",
+     "pair": "NEWS",
+     "kind": "news",
+     "action": "NEWS",
+     "reason": "59 new headline(s) about EUR/USD; newest 30 stored, rest dropped (matched 59 of 62 fetched): \"EUR/USD - CME Group\"; \"EUR/USD forecast: euro stays vulnerable as dollar holds firm | FOREX Friday - www.stonex.com\"; \"EUR/USD forecast: oil slide offers the euro relief | FOREX Friday - Forex.com\"; \"EUR/USD Analysis: What\u2019s Next for the Euro After the ECB Decision? - Forex.com\" ..."
+    },
+    {
+     "ts": "2026-12-29T09:43:20Z",
+     "run": "2026-12-29T09:43:20Z",
+     "bot": "forex-eurusd",
+     "pair": "NEWS",
+     "kind": "ai",
+     "action": "AI_OFF",
+     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
+    }
+   ],
+   "settings": {
+    "ma_period": 50,
+    "breakout": 20,
+    "exit_ma": 50,
+    "stop": "2.5 x ATR(14) below entry",
+    "risk_pct": 1.0,
+    "candle_minutes": 1440,
+    "daily_only": true
+   }
   }
- ],
- "recent_log": [
-  {
-   "ts": "2026-12-29T07:58:20Z",
-   "run": "2026-12-29T07:58:20Z",
-   "pair": "ALL",
-   "kind": "system",
-   "action": "START",
-   "reason": "Paper check started 2026-12-29T07:58:20Z UTC. PAPER ONLY: no real orders, no keys. Pairs: BTC/USD, ETH/USD. Candles: 240 minutes."
-  },
-  {
-   "ts": "2026-12-29T07:58:20Z",
-   "run": "2026-12-29T07:58:20Z",
-   "pair": "BTC/USD",
-   "kind": "check",
-   "action": "CANDLE",
-   "reason": "Latest closed 4h candle (2026-12-29T00:00:00Z) closed at $49,090.20. Live price $48,483.50.",
-   "candle_time": "2026-12-29T00:00:00Z"
-  },
-  {
-   "ts": "2026-12-29T07:58:20Z",
-   "run": "2026-12-29T07:58:20Z",
-   "pair": "BTC/USD",
-   "kind": "check",
-   "action": "SIGNAL",
-   "reason": "No entry: close 49,090.20 is not a fresh higher high (last 20-bar high is 51,340.00).",
-   "candle_time": "2026-12-29T00:00:00Z",
-   "close": 49090.2,
-   "ma": 47929.187999999995,
-   "prior_high": 51340.0
-  },
-  {
-   "ts": "2026-12-29T07:58:20Z",
-   "run": "2026-12-29T07:58:20Z",
-   "pair": "BTC/USD",
-   "kind": "skip",
-   "action": "SKIP",
-   "reason": "No new closed 4h candle since the last check (last closed: 2026-12-29T00:00:00Z). Each candle is evaluated once, so a rerun cannot repeat a trade."
-  },
-  {
-   "ts": "2026-12-29T07:58:20Z",
-   "run": "2026-12-29T07:58:20Z",
-   "pair": "ETH/USD",
-   "kind": "check",
-   "action": "CANDLE",
-   "reason": "Latest closed 4h candle (2026-12-29T00:00:00Z) closed at $1,581.20. Live price $1,555.10.",
-   "candle_time": "2026-12-29T00:00:00Z"
-  },
-  {
-   "ts": "2026-12-29T07:58:20Z",
-   "run": "2026-12-29T07:58:20Z",
-   "pair": "ETH/USD",
-   "kind": "check",
-   "action": "SIGNAL",
-   "reason": "No entry: close 1,581.20 is not a fresh higher high (last 20-bar high is 1,616.59).",
-   "candle_time": "2026-12-29T00:00:00Z",
-   "close": 1581.2,
-   "ma": 1543.3817999999999,
-   "prior_high": 1616.59
-  },
-  {
-   "ts": "2026-12-29T07:58:20Z",
-   "run": "2026-12-29T07:58:20Z",
-   "pair": "ETH/USD",
-   "kind": "skip",
-   "action": "SKIP",
-   "reason": "No new closed 4h candle since the last check (last closed: 2026-12-29T00:00:00Z). Each candle is evaluated once, so a rerun cannot repeat a trade."
-  },
-  {
-   "ts": "2026-12-29T07:58:20Z",
-   "run": "2026-12-29T07:58:20Z",
-   "pair": "ALL",
-   "kind": "system",
-   "action": "DONE",
-   "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
-  },
-  {
-   "ts": "2026-12-29T09:09:58Z",
-   "run": "2026-12-29T09:09:58Z",
-   "pair": "ALL",
-   "kind": "system",
-   "action": "START",
-   "reason": "Paper check started 2026-12-29T09:09:58Z UTC. PAPER ONLY: no real orders, no keys. Pairs: BTC/USD, ETH/USD. Candles: 240 minutes. Rules: v2 slow trend filter (100-bar average, 55-bar high, 5% stop)."
-  },
-  {
-   "ts": "2026-12-29T09:09:58Z",
-   "run": "2026-12-29T09:09:58Z",
-   "pair": "BTC/USD",
-   "kind": "check",
-   "action": "CANDLE",
-   "reason": "Latest closed 4h candle (2026-12-29T04:00:00Z) closed at $48,461.30. Live price $48,728.30.",
-   "candle_time": "2026-12-29T04:00:00Z"
-  },
-  {
-   "ts": "2026-12-29T09:09:58Z",
-   "run": "2026-12-29T09:09:58Z",
-   "pair": "BTC/USD",
-   "kind": "check",
-   "action": "SIGNAL",
-   "reason": "No entry: close 48,461.30 is not a fresh higher high (last 55-bar high is 51,340.00).",
-   "candle_time": "2026-12-29T04:00:00Z",
-   "close": 48461.3,
-   "ma": 46994.782,
-   "prior_high": 51340.0
-  },
-  {
-   "ts": "2026-12-29T09:09:58Z",
-   "run": "2026-12-29T09:09:58Z",
-   "pair": "ETH/USD",
-   "kind": "check",
-   "action": "CANDLE",
-   "reason": "Latest closed 4h candle (2026-12-29T04:00:00Z) closed at $1,554.30. Live price $1,560.87.",
-   "candle_time": "2026-12-29T04:00:00Z"
-  },
-  {
-   "ts": "2026-12-29T09:09:58Z",
-   "run": "2026-12-29T09:09:58Z",
-   "pair": "ETH/USD",
-   "kind": "check",
-   "action": "SIGNAL",
-   "reason": "No entry: close 1,554.30 is not a fresh higher high (last 55-bar high is 1,625.42).",
-   "candle_time": "2026-12-29T04:00:00Z",
-   "close": 1554.3,
-   "ma": 1502.1454999999999,
-   "prior_high": 1625.42
-  },
-  {
-   "ts": "2026-12-29T09:09:58Z",
-   "run": "2026-12-29T09:09:58Z",
-   "pair": "ALL",
-   "kind": "system",
-   "action": "DONE",
-   "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
-  }
- ],
- "last_check": {
-  "time": "2026-12-29T09:09:58Z",
-  "ts": 1798535398,
-  "ok": true,
-  "errors": []
- },
- "stats": {
-  "closed_trades": 0,
-  "wins": 0,
-  "losses": 0,
-  "win_rate_pct": null
- },
- "rules": {
-  "version": 2,
-  "name": "v2 slow trend filter (100-bar average, 55-bar high, 5% stop)"
- },
- "settings": {
-  "pairs": [
-   "BTC/USD",
-   "ETH/USD"
-  ],
-  "candle_minutes": 240,
-  "risk_pct": 1.0,
-  "stop_pct": 5.0,
-  "ma_period": 100,
-  "breakout": 55
- }
+ ]
 }
