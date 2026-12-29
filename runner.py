@@ -17,9 +17,11 @@ import sys
 from dataclasses import dataclass
 
 import ledger
-from config import CANDLE_INTERVAL, MAX_TOTAL_DRAWDOWN_PCT, PAIRS, STARTING_BALANCE
+from config import (CANDLE_INTERVAL, MAX_TOTAL_DRAWDOWN_PCT, PAIRS, RULES_NAME, RULES_VERSION,
+                    STARTING_BALANCE)
 from kraken_api import KrakenClient, KrakenError
-from strategy import MA_PERIOD, distance_to_stop_pct, evaluate_entry, evaluate_exit, fmt_price
+from strategy import (BREAKOUT_LOOKBACK, MA_PERIOD, STOP_PCT, distance_to_stop_pct, evaluate_entry,
+                      evaluate_exit, fmt_price)
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 LOG_TAIL = 14
@@ -80,6 +82,37 @@ def load_state(path, now_iso, starting_balance=STARTING_BALANCE):
 def save_state(path, state):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     _write_json_atomic(path, state)
+
+
+def migrate_rules(state_path, state, now_iso, ts):
+    """Archive and reset an account that was opened under older rules.
+
+    If the saved rules version differs from RULES_VERSION, the old account
+    (cash, open positions under the old rules, trades, curve) is copied to
+    data/archive/ and a fresh $10,000 paper account starts now. A position
+    opened under old rules is therefore closed by the reset, never managed
+    by rules it was not opened with. Returns (state, info_or_None).
+    """
+    old_version = state.get("rules_version", 1)
+    if old_version == RULES_VERSION:
+        return state, None
+    archive_dir = os.path.join(os.path.dirname(state_path), "archive")
+    os.makedirs(archive_dir, exist_ok=True)
+    archive_path = os.path.join(archive_dir, f"state_rules_v{old_version}_to_v{RULES_VERSION}_{ts}.json")
+    _write_json_atomic(archive_path, state)
+    old_positions = list(state.get("positions", {}).keys())
+    old_equity = ledger.current_equity(state)
+    fresh = ledger.new_state(now_iso)
+    fresh["rules_version"] = RULES_VERSION
+    info = {
+        "from_version": old_version,
+        "to_version": RULES_VERSION,
+        "archive_file": os.path.relpath(archive_path, os.path.dirname(os.path.dirname(state_path))),
+        "old_equity": round(old_equity, 2),
+        "old_positions": old_positions,
+        "old_trades": len(state.get("trades", [])),
+    }
+    return fresh, info
 
 
 class Recorder:
@@ -216,12 +249,14 @@ def build_dashboard(state, now, paths, heartbeat_ts=None):
             "losses": len(trades) - wins,
             "win_rate_pct": (wins / len(trades) * 100.0) if trades else None,
         },
+        "rules": {"version": RULES_VERSION, "name": RULES_NAME},
         "settings": {
             "pairs": PAIRS,
             "candle_minutes": CANDLE_INTERVAL,
             "risk_pct": 1.0,
-            "stop_pct": 2.0,
+            "stop_pct": round(STOP_PCT * 100.0, 2),
             "ma_period": MA_PERIOD,
+            "breakout": BREAKOUT_LOOKBACK,
         },
     }
 
@@ -346,7 +381,7 @@ def _process_pair(state, pair, client, rec, now_iso, ts, prices):
         return
 
     reason = (f"BUY {pos_new['qty']} {pair} at ${fmt_price(price)}. {entry_chk['reason']} "
-              f"Hard stop at ${fmt_price(pos_new['stop_price'])} (2% below entry). "
+              f"Hard stop at ${fmt_price(pos_new['stop_price'])} ({STOP_PCT * 100:g}% below entry). "
               f"Risk ${pos_new['risk_amount']:,.2f} = {pos_new['risk_pct_of_equity']:.2f}% of equity ${pos_new['equity_at_entry']:,.2f}. "
               f"Exit when the stop is hit or a 4h candle closes below the {MA_PERIOD}-bar average.")
     rec.add(pair, "trade", "BUY", reason, price=price, qty=pos_new["qty"], stop=round(pos_new["stop_price"], 2),
@@ -366,7 +401,17 @@ def run_once(client=None, paths=None, now=None):
     state = load_state(paths.state, now_iso)
     rec = Recorder(now_iso, now)
     rec.add("ALL", "system", "START",
-            f"Paper check started {now_iso} UTC. PAPER ONLY: no real orders, no keys. Pairs: {', '.join(PAIRS)}. Candles: {CANDLE_INTERVAL} minutes.")
+            f"Paper check started {now_iso} UTC. PAPER ONLY: no real orders, no keys. Pairs: {', '.join(PAIRS)}. Candles: {CANDLE_INTERVAL} minutes. Rules: {RULES_NAME}.")
+
+    state, reset = migrate_rules(paths.state, state, now_iso, ts)
+    if reset:
+        rec.add("ALL", "system", "RESET",
+                f"Rules changed from version {reset['from_version']} to {reset['to_version']} ({RULES_NAME}). "
+                f"The old paper account (equity ${reset['old_equity']:,.2f}, {reset['old_trades']} closed trades, "
+                f"open positions: {', '.join(reset['old_positions']) or 'none'}) was archived to {reset['archive_file']}. "
+                f"A fresh paper account starts now with ${STARTING_BALANCE:,.0f}. Old log lines stay in the log.",
+                archive_file=reset["archive_file"], old_positions=reset["old_positions"])
+        save_state(paths.state, state)
 
     paused = bool(state.get("paused")) or os.path.exists(paths.paused_file)
     if paused:

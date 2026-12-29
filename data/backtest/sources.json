@@ -1,79 +1,32 @@
 {
-  "generated_at": "2026-12-29T07:55:47Z",
+  "generated_at": "2026-12-29T08:48:40Z",
+  "source": "Coinbase Exchange public candles API (no key), hourly, resampled in this repo",
+  "venue_note": "Prices are Coinbase Exchange (BTC-USD, ETH-USD), not Kraken. The live paper bot reads Kraken.",
+  "endpoint": "https://api.exchange.coinbase.com/products/{product}/candles",
   "pairs": {
     "BTCUSD": {
-      "file": "data/backtest/BTCUSD_240.csv",
-      "candles": 2173,
-      "archive_candles": 1638,
-      "rest_candles_added": 535,
-      "start_utc": "2026-01-01 00:00",
-      "end_utc": "2026-12-29 00:00",
-      "archive": [
-        {
-          "quarter": "2026Q1",
-          "rows": 540,
-          "coverage": {
-            "start": "2026-01-01",
-            "end": "2026-03-31"
-          },
-          "release": "r1"
-        },
-        {
-          "quarter": "2026Q2",
-          "rows": 546,
-          "coverage": {
-            "start": "2026-04-01",
-            "end": "2026-06-30"
-          },
-          "release": "r1"
-        },
-        {
-          "quarter": "2026Q3",
-          "rows": 552,
-          "coverage": {
-            "start": "2026-07-01",
-            "end": "2026-09-30"
-          },
-          "release": "r1"
-        }
-      ]
+      "product": "BTC-USD",
+      "hourly_candles": 92669,
+      "requests": 310,
+      "candles_4h": 23172,
+      "candles_1d": 3863,
+      "skipped_partial_4h": 3,
+      "skipped_partial_1d": 0,
+      "gaps_4h": 5,
+      "start_utc": "2016-06-01 00:00",
+      "end_utc": "2026-12-29 07:59"
     },
     "ETHUSD": {
-      "file": "data/backtest/ETHUSD_240.csv",
-      "candles": 2173,
-      "archive_candles": 1638,
-      "rest_candles_added": 535,
-      "start_utc": "2026-01-01 00:00",
-      "end_utc": "2026-12-29 00:00",
-      "archive": [
-        {
-          "quarter": "2026Q1",
-          "rows": 540,
-          "coverage": {
-            "start": "2026-01-01",
-            "end": "2026-03-31"
-          },
-          "release": "r1"
-        },
-        {
-          "quarter": "2026Q2",
-          "rows": 546,
-          "coverage": {
-            "start": "2026-04-01",
-            "end": "2026-06-30"
-          },
-          "release": "r1"
-        },
-        {
-          "quarter": "2026Q3",
-          "rows": 552,
-          "coverage": {
-            "start": "2026-07-01",
-            "end": "2026-09-30"
-          },
-          "release": "r1"
-        }
-      ]
+      "product": "ETH-USD",
+      "hourly_candles": 92651,
+      "requests": 310,
+      "candles_4h": 23176,
+      "candles_1d": 3863,
+      "skipped_partial_4h": 2,
+      "skipped_partial_1d": 0,
+      "gaps_4h": 4,
+      "start_utc": "2016-06-01 00:00",
+      "end_utc": "2026-12-29 07:59"
     }
   }
 }

@@ -1,13 +1,22 @@
-"""Build the backtest data files from Kraken public sources.
+"""Build the backtest data files from Coinbase Exchange public candles.
 
-Two sources, both Kraken:
-  1. Quarterly OHLCVT archive ZIPs (4h candles, one CSV per pair inside a big
-     ZIP). Only the small CSV entries we need are fetched with HTTP range
-     requests, so the 500 MB ZIP itself is never downloaded.
-  2. The public OHLC endpoint for the most recent closed 4h candles (720 max).
-     This fills the gap from the last archive to today.
+Why Coinbase: Kraken's public OHLC endpoint only returns the last 720 candles
+(120 days at 4h), and Kraken's full archive is a 7.3 GB download. Coinbase's
+public candle endpoint pages back to 2015, needs no key, and gives BTC-USD and
+ETH-USD hourly candles. We resample them to 4-hour and daily UTC candles.
 
-Output: data/backtest/<PAIR>_240.csv with columns t,o,h,l,c,v (UTC epoch seconds).
+Venue note: these are Coinbase Exchange prices, not Kraken prices. The live
+bot trades (paper) on Kraken data. Both are USD spot markets; prices track
+each other closely, but they are not identical.
+
+Source : GET https://api.exchange.coinbase.com/products/{PAIR}/candles
+         granularity=3600 (1 hour), 300 candles per request, paginated forward.
+Range  : 2016-06-01 00:00 UTC to the newest fully closed hour (ETH-USD has no
+         Coinbase data before 2016-05-17, so both pairs start at the same date).
+Output : data/backtest/{BTCUSD,ETHUSD}_240.csv  (4h candles)
+         data/backtest/{BTCUSD,ETHUSD}_1440.csv (daily candles)
+         columns: t,o,h,l,c,v  (UTC epoch seconds)
+         data/backtest/sources.json
 
 Usage: python tools/fetch_history.py
 """
@@ -15,141 +24,141 @@ Usage: python tools/fetch_history.py
 import csv
 import json
 import os
-import struct
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
-import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(ROOT, "data", "backtest")
-ARCHIVE_URL = "https://assets.kraken.com/marketing/institutions/Kraken_OHLCVT_{quarter}.zip"
-QUARTERS = ["2026Q1", "2026Q2", "2026Q3"]
-KRAKEN_PAIRS = {"BTCUSD": "XBTUSD", "ETHUSD": "ETHUSD"}
-UA = "kraken-paper-backtest/1.0 (public data)"
+BASE = "https://api.exchange.coinbase.com/products/{product}/candles"
+PRODUCTS = {"BTCUSD": "BTC-USD", "ETHUSD": "ETH-USD"}
+START = 1464739200  # 2016-06-01 00:00:00 UTC
+UA = "kraken-paper-bot-backtest/1.1 (public data; research)"
+PAGE = 300  # max candles per request
+STEP = 3600
 
 
-def _get(url, headers=None, timeout=60, retries=4):
-    headers = dict({"User-Agent": UA}, **(headers or {}))
+def _get(url, timeout=30, retries=6):
     last = None
     for attempt in range(retries + 1):
         try:
-            req = urllib.request.Request(url, headers=headers)
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                return resp.read()
-        except Exception as exc:  # noqa: BLE001
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
             last = exc
-            time.sleep(1.5 * (2 ** attempt))
-    raise RuntimeError(f"GET failed for {url}: {last}")
+            if exc.code == 429:  # rate limited: wait longer
+                time.sleep(2.0 * (attempt + 1))
+                continue
+            time.sleep(1.0 * (attempt + 1))
+        except Exception as exc:  # noqa: BLE001 - keep retrying bad responses
+            last = exc
+            time.sleep(1.0 * (attempt + 1))
+    raise RuntimeError(f"Coinbase request failed after retries: {url} ({last})")
 
 
-def _range(url, start, end):
-    return _get(url, {"Range": f"bytes={start}-{end}"})
-
-
-def zip_central_directory(url):
-    """Read a remote ZIP's central directory: {name: (method, csize, usize, offset)}."""
-    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        size = int(resp.headers["Content-Length"])
-    tail = _range(url, max(0, size - 65536 - 22), size - 1)
-    i = tail.rfind(b"PK\x05\x06")
-    if i < 0:
-        raise RuntimeError(f"no ZIP end record in {url}")
-    _, _, _, _, cd_size, cd_offset = struct.unpack("<HHHHII", tail[i + 4:i + 20])
-    cd = _range(url, cd_offset, cd_offset + cd_size - 1)
-    out, p = {}, 0
-    while p < len(cd) and cd[p:p + 4] == b"PK\x01\x02":
-        fields = struct.unpack("<HHHHHHIIIHHHHHII", cd[p + 4:p + 46])
-        method, csize, usize, nlen, elen, clen, offset = fields[3], fields[7], fields[8], fields[9], fields[10], fields[11], fields[15]
-        name = cd[p + 46:p + 46 + nlen].decode("utf-8")
-        out[name] = (method, csize, usize, offset)
-        p += 46 + nlen + elen + clen
-    return out
-
-
-def zip_extract(url, entry):
-    method, csize, usize, offset = entry
-    head = _range(url, offset, offset + 30 + 512)
-    nlen, elen = struct.unpack("<HH", head[26:30])
-    start = offset + 30 + nlen + elen
-    data = _range(url, start, start + csize - 1)
-    if method == 0:
-        raw = data
-    elif method == 8:
-        raw = zlib.decompress(data, -15)
-    else:
-        raise RuntimeError(f"unsupported zip method {method}")
-    if len(raw) != usize:
-        raise RuntimeError(f"short entry: {len(raw)} != {usize}")
-    return raw
-
-
-def fetch_archive_candles(pair):
-    """4h candles for one pair from the quarterly archives."""
-    name = f"{KRAKEN_PAIRS[pair]}_240.csv"
-    candles = {}
-    meta = []
-    for quarter in QUARTERS:
-        url = ARCHIVE_URL.format(quarter=quarter)
-        try:
-            cd = zip_central_directory(url)
-            manifest = json.loads(zip_extract(url, cd["MANIFEST.json"]).decode("utf-8"))
-            text = zip_extract(url, cd[name]).decode("utf-8")
-        except Exception as exc:  # noqa: BLE001
-            print(f"  {quarter}: skipped ({exc})")
-            continue
-        rows = list(csv.reader(text.strip().splitlines()))
-        for r in rows:
+def fetch_hourly(product, start_ts, end_ts):
+    """Hourly candles [t, low, high, open, close, volume] from start to end (oldest first)."""
+    rows = {}
+    cursor = start_ts
+    requests = 0
+    while cursor < end_ts:
+        end = min(cursor + PAGE * STEP, end_ts)
+        qs = urllib.parse.urlencode({"granularity": 3600, "start": cursor, "end": end})
+        data = _get(BASE.format(product=product) + "?" + qs)
+        requests += 1
+        if not isinstance(data, list):
+            raise RuntimeError(f"unexpected Coinbase response for {product}: {str(data)[:200]}")
+        for r in data:
             t = int(r[0])
-            candles[t] = {"t": t, "o": float(r[1]), "h": float(r[2]), "l": float(r[3]), "c": float(r[4]), "v": float(r[5])}
-        meta.append({"quarter": quarter, "rows": len(rows), "coverage": manifest.get("coverage"), "release": manifest.get("release")})
-        print(f"  {quarter}: {len(rows)} candles, {manifest.get('coverage')}")
-        time.sleep(0.5)
-    return candles, meta
+            if not (cursor <= t < end):
+                continue
+            o, h, l, c, v = float(r[3]), float(r[2]), float(r[1]), float(r[4]), float(r[5])
+            if min(o, h, l, c) <= 0 or h < l:
+                continue
+            rows[t] = {"t": t, "o": o, "h": h, "l": l, "c": c, "v": v}
+        cursor = end
+        time.sleep(0.12)
+    return rows, requests
 
 
-def fetch_rest_candles(pair):
-    """Most recent closed 4h candles from the public OHLC endpoint."""
-    params = urllib.parse.urlencode({"pair": KRAKEN_PAIRS[pair], "interval": 240})
-    data = json.loads(_get(f"https://api.kraken.com/0/public/OHLC?{params}").decode("utf-8"))
-    if data.get("error"):
-        raise RuntimeError(f"Kraken API error: {data['error']}")
-    result = data["result"]
-    key = KRAKEN_PAIRS[pair] if KRAKEN_PAIRS[pair] in result else [k for k in result if k != "last"][0]
-    rows = result[key][:-1]  # drop the unfinished candle
-    return {int(r[0]): {"t": int(r[0]), "o": float(r[1]), "h": float(r[2]), "l": float(r[3]), "c": float(r[4]), "v": float(r[6])} for r in rows}
+def resample(hourly, size_seconds, min_hours):
+    """Group hourly candles into UTC buckets. Buckets with too few hours are skipped."""
+    buckets = {}
+    for t, b in sorted(hourly.items()):
+        key = (t // size_seconds) * size_seconds
+        buckets.setdefault(key, []).append(b)
+    out, skipped = [], 0
+    for key in sorted(buckets):
+        bars = buckets[key]
+        if len(bars) < min_hours:
+            skipped += 1
+            continue
+        out.append({
+            "t": key,
+            "o": bars[0]["o"],
+            "h": max(b["h"] for b in bars),
+            "l": min(b["l"] for b in bars),
+            "c": bars[-1]["c"],
+            "v": sum(b["v"] for b in bars),
+            "hours": len(bars),
+        })
+    return out, skipped
+
+
+def write_csv(path, candles):
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["t", "o", "h", "l", "c", "v"])
+        for c in candles:
+            w.writerow([c["t"], c["o"], c["h"], c["l"], c["c"], c["v"]])
+
+
+def fmt(ts):
+    return time.strftime("%Y-%m-%d %H:%M", time.gmtime(ts))
 
 
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
-    summary = {"generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "pairs": {}}
-    for pair in KRAKEN_PAIRS:
-        print(f"{pair}:")
-        candles, archive_meta = fetch_archive_candles(pair)
-        rest = fetch_rest_candles(pair)
-        n_archive = len(candles)
-        for t, c in rest.items():
-            candles.setdefault(t, c)
-        merged = [candles[t] for t in sorted(candles)]
-        out_path = os.path.join(OUT_DIR, f"{pair}_240.csv")
-        with open(out_path, "w", newline="", encoding="utf-8") as fh:
-            w = csv.writer(fh)
-            w.writerow(["t", "o", "h", "l", "c", "v"])
-            for c in merged:
-                w.writerow([c["t"], c["o"], c["h"], c["l"], c["c"], c["v"]])
-        fmt = lambda ts: time.strftime("%Y-%m-%d %H:%M", time.gmtime(ts))
+    # End at the start of the current hour: the last hour candle may still be open.
+    now = int(time.time())
+    end_ts = (now // STEP) * STEP
+    summary = {
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "source": "Coinbase Exchange public candles API (no key), hourly, resampled in this repo",
+        "venue_note": "Prices are Coinbase Exchange (BTC-USD, ETH-USD), not Kraken. The live paper bot reads Kraken.",
+        "endpoint": "https://api.exchange.coinbase.com/products/{product}/candles",
+        "pairs": {},
+    }
+    for pair, product in PRODUCTS.items():
+        print(f"{pair} ({product}):")
+        hourly, requests = fetch_hourly(product, START, end_ts)
+        c4, skip4 = resample(hourly, 4 * 3600, min_hours=2)
+        c1d, skip1d = resample(hourly, 24 * 3600, min_hours=5)
+        # Drop the final bucket in case its window has not fully closed yet.
+        if c4 and c4[-1]["t"] + 4 * 3600 > end_ts:
+            c4.pop()
+        if c1d and c1d[-1]["t"] + 24 * 3600 > end_ts:
+            c1d.pop()
+        write_csv(os.path.join(OUT_DIR, f"{pair}_240.csv"), c4)
+        write_csv(os.path.join(OUT_DIR, f"{pair}_1440.csv"), c1d)
+        gaps4 = sum(1 for a, b in zip(c4, c4[1:]) if b["t"] - a["t"] > 4 * 3600)
         summary["pairs"][pair] = {
-            "file": f"data/backtest/{pair}_240.csv",
-            "candles": len(merged),
-            "archive_candles": n_archive,
-            "rest_candles_added": len(merged) - n_archive,
-            "start_utc": fmt(merged[0]["t"]),
-            "end_utc": fmt(merged[-1]["t"]),
-            "archive": archive_meta,
+            "product": product,
+            "hourly_candles": len(hourly),
+            "requests": requests,
+            "candles_4h": len(c4),
+            "candles_1d": len(c1d),
+            "skipped_partial_4h": skip4,
+            "skipped_partial_1d": skip1d,
+            "gaps_4h": gaps4,
+            "start_utc": fmt(c4[0]["t"]),
+            "end_utc": fmt(c4[-1]["t"] + 4 * 3600 - 1),
         }
-        print(f"  merged: {len(merged)} candles, {fmt(merged[0]['t'])} -> {fmt(merged[-1]['t'])} UTC")
+        print(f"  hourly {len(hourly)} in {requests} requests; 4h {len(c4)} (gaps {gaps4}, partial skipped {skip4}); "
+              f"1d {len(c1d)}; {fmt(c4[0]['t'])} -> {fmt(c4[-1]['t'])} UTC")
     with open(os.path.join(OUT_DIR, "sources.json"), "w", encoding="utf-8") as fh:
         json.dump(summary, fh, indent=2)
     return 0
