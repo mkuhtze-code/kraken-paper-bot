@@ -30,6 +30,7 @@ unchanged. Other bots run beside it and never share money or state with it.
 | What | Where |
 | --- | --- |
 | Dashboard (phone) | https://mkuhtze-code.github.io/kraken-paper-bot/ |
+| Backtest page (read only) | https://mkuhtze-code.github.io/kraken-paper-bot/backtest.html |
 | Code and state | https://github.com/mkuhtze-code/kraken-paper-bot |
 | Platform guide (multi-bot) | [`docs/PLATFORM.md`](docs/PLATFORM.md) |
 | Strategy review (why v2) | [`docs/STRATEGY_REVIEW.md`](docs/STRATEGY_REVIEW.md) |
@@ -140,15 +141,30 @@ filter, a 5% stop and a slower exit. The full reasoning and every test are in
 Run it yourself: `python3 backtest.py` (full range) or
 `python3 backtest.py --split` (development and held-out parts separately).
 All variants: `python3 tools/research.py both`.
-Data is in `data/backtest/`; rebuild it from Coinbase with
-`python3 tools/fetch_history.py` or the manual **backtest-data** workflow.
+Data is in `data/backtest/`; rebuild it with `python3 tools/fetch_history.py`
+or the manual **backtest-data** workflow (Coinbase Exchange for BTC/USD,
+ETH/USD, XRP/USD; Yahoo Finance daily for NVDA and EUR/USD).
 
-**Data:** Coinbase Exchange public candles (BTC-USD, ETH-USD), 1-hour candles
-resampled to 4-hour UTC candles, **2016-06-01 to 2026-12-29**, 23,172 candles
-for BTC and 23,176 for ETH, every candle used. This is a different venue from
-Kraken (the live bot reads Kraken): both are USD spot markets, prices track
-closely but are not identical. A summary of the old 2026 Kraken backtest is
-kept at `data/backtest/results_kraken_2026_v1.json`.
+**Backtest page (read only):** https://mkuhtze-code.github.io/kraken-paper-bot/backtest.html
+lets you test the rules on past prices yourself: pick a bot or symbol, the dates
+and the rule settings (fast and slow average, entry lookback, stop type and
+size, risk percent, fee and slippage), then see a candlestick chart with every
+trade and its stop, the equity curve, the numbers (trades, win rate, total
+return, max drawdown, fees, profit factor, buy and hold) and the full trade
+list. **Add to compare** puts up to three settings side by side. **Reset to
+live bot settings** puts the selected bot's settings back. The page warns when
+your dates overlap the span the current rules were chosen on. It never trades
+and never touches a bot's wallet or state. Details, sizes and limits:
+[`docs/PLATFORM.md`](docs/PLATFORM.md) section 7.
+
+**Data:** Coinbase Exchange public candles (BTC-USD, ETH-USD, XRP-USD), 1-hour
+candles resampled to 4-hour UTC candles, **2016-06-01 to 2026-12-29** for BTC
+and ETH (23,172 and 23,176 candles), XRP/USD **2019-02-26 to 2026-12-29**
+(11,745 candles); Yahoo Finance daily candles for NVDA and EUR/USD
+(**2016-12-29 to 2026-12-29**, about 2,500 candles), every candle used. This is
+a different venue from Kraken (the live bot reads Kraken): both are USD spot
+markets, prices track closely but are not identical. A summary of the old
+2026 Kraken backtest is kept at `data/backtest/results_kraken_2026_v1.json`.
 
 Costs on every test: **0.40% taker fee plus 0.05% slippage per fill**. One
 shared $10,000 account, both pairs, long only, risk 1% at the stop. The 25%
@@ -271,6 +287,66 @@ touch targets 44 px or more, no sideways scroll). It shows:
   AI lines.
 
 The page only reads `docs/data/dashboard.json`. It cannot place orders.
+A **Backtest page** link opens `backtest.html` (next section).
+
+## Backtest page (read only)
+
+Open https://mkuhtze-code.github.io/kraken-paper-bot/backtest.html (also linked
+from the dashboard home). It tests the rules on past prices in the browser,
+with the same rule code as the live bots. It never trades and never touches a
+bot's wallet or state.
+
+**What the settings mean**
+
+| Setting | Plain meaning | Live value |
+| --- | --- | --- |
+| Fast average (bars) | Buy only when the close is above this average and the average is rising. | 100 crypto, 50 stock and forex |
+| Slow average (bars) | Sell when a candle closes below this average (trend break). | 100 crypto, 50 stock and forex |
+| Entry lookback (bars) | A buy also needs a close above the highest high of this many bars before it. | 55 crypto, 20 stock and forex |
+| Stop type and size | The hard stop, set at entry and never moved: a percent below entry or a multiple of ATR(14). | bot 1: 5%; crypto: 3 x ATR; stock: 3 x ATR; forex: 2.5 x ATR |
+| Risk per trade (%) | The most the stop may cost, as a share of the bot's equity. Capped at 1%, same as live. | 1% |
+| Fee and slippage (%) | Costs on every buy and sell fill. | 0.40% and 0.05% |
+
+**Reset to live bot settings** puts back the settings the selected bot runs
+now (the dates stay). Fixed, same as live: 5-bar average slope check, ATR(14),
+long only, no leverage, one position per symbol.
+
+**What it shows:** a candlestick chart with the fast and slow averages, a buy
+marker, a sell marker and the red dashed stop while the trade was open (drag to
+pan, pinch or + / - to zoom, tap a candle for its price); the equity curve under
+it; trades, win rate, total return, max drawdown, fees paid, profit factor, buy
+and hold for the same dates; every trade with the plain reason it bought and
+sold; the biggest wins and losses; and a compare table for two or three
+settings (A, B, C). The venue (Coinbase Exchange for crypto history, Yahoo
+Finance for stock and forex), the data range and the candle count are printed
+above the result.
+
+**Sizes:** the page (HTML, CSS, scripts, index) is about 88 KB uncompressed,
+about 23 KB compressed on the wire. Candles are compact files loaded only when
+you pick that bot or symbol: 604 KB for BTC/USD or ETH/USD 4h, 306 KB for
+XRP/USD 4h, 66 KB for NVDA daily, 68 KB for EUR/USD daily. Results are computed
+in the browser for every date range and setting (nothing precomputed), so the
+trade list is exact; the chart draws only the candles in view.
+
+**Warning on shared data:** the current rules were chosen on **2016-06-01 to
+2025-06-30**. The page shows a warning when your dates overlap that stretch,
+because a good result there is not proof: the rules already fit that data. Dates
+from 2025-07-01 on are the held-out part; trying many settings there fits it
+too.
+
+**What a backtest cannot tell you:** what prices will do next; whether a
+setting that wins in the past will keep winning (trying many settings and
+keeping the best fits the past); real fills (it models buy at close plus
+slippage, stop at the stop price or the open after a gap, sell at close minus
+slippage); the live venue (Coinbase history, Kraken live for crypto); the 25%
+drawdown kill switch (not simulated); or anything about stock and forex
+intraday moves (daily candles only). Past results are not a forecast.
+
+**Same code as live, with tests:** `bt_engine.py` (Python) calls the live rule
+functions in `rules.py`; `docs/backtest-engine.js` is a line-by-line copy for
+the browser. Tests check that the page engine, the backtest tool
+(`tools/research.py`) and the live strategy give the same result on fixed
+candles and settings.
 
 ## Files
 
@@ -289,21 +365,25 @@ The page only reads `docs/data/dashboard.json`. It cannot place orders.
 | `ledger.py` | Paper account: cash, positions, fees, trades, equity, drawdown. |
 | `runner.py` | Multi-bot check, pause/resume (global or one bot), migration, dashboard JSON export. |
 | `backtest.py` | Backtest of bot 1's rules (full range or `--split`). |
+| `bt_engine.py` | Backtest engine for the page and tests: calls `rules.py`, same fills as the backtest tool. |
+| `docs/backtest.html`, `docs/backtest-engine.js`, `docs/backtest.js`, `docs/backtest.css` | Read-only backtest page (chart, equity, compare, trade list). |
 | `tools/research.py` | Research harness: all variants, development and held-out tables. |
-| `tools/fetch_history.py` | Builds `data/backtest/*.csv` from Coinbase public candles. |
+| `tools/fetch_history.py` | Builds `data/backtest/*.csv`: Coinbase 4h/daily candles, Yahoo daily NVDA and EUR/USD. |
+| `tools/build_backtest_page.py` | Builds `docs/data/backtest/` (compact candle files per symbol, index with live defaults, venues, splits). |
 | `.github/workflows/bot.yml` | Scheduled workflow: ticks all bots, commits state, logs and dashboard. |
-| `.github/workflows/backtest.yml` | Manual workflow: refreshes backtest data, tests and results on its branch. |
-| `tests/` | 93 unit tests (strategy, ledger, runner, Kraken client, backtest, platform). |
-| `docs/` | Static phone dashboard (GitHub Pages), `docs/STRATEGY_REVIEW.md`, `docs/PLATFORM.md`. |
+| `.github/workflows/backtest.yml` | Manual workflow: refreshes backtest data and page files, runs tests and results, commits `data/backtest` and `docs/data/backtest`. |
+| `tests/` | 107 unit tests (strategy, ledger, runner, Kraken client, backtest, platform, backtest page). |
+| `docs/` | Static phone dashboard and backtest page (GitHub Pages), `docs/STRATEGY_REVIEW.md`, `docs/PLATFORM.md`. |
 | `data/bots/<id>/` | Per-bot state, decision log and news. |
 | `data/state.json`, `data/log.jsonl` | Old single-bot files, frozen after the move into bot 1 (kept as a record). |
 | `data/backtest/` | 4h and daily candles, results, research results, sources. |
+| `docs/data/backtest/` | Data the backtest page loads (candles, index). Read only. |
 | `data/archive/` | Old single-bot paper account kept after a rules change. |
 
 Run locally (Python 3.12, no third-party packages):
 
 ```bash
-python3 -m unittest discover -s tests   # 93 tests, no network needed
+python3 -m unittest discover -s tests   # 107 tests, no network needed
 python3 runner.py --list                # show bots and profiles
 python3 runner.py                       # one paper check for every enabled bot
 python3 runner.py --pause --reason "stop for now"
@@ -313,7 +393,8 @@ AI_API_KEY=... python3 runner.py        # with AI news notes on
 python3 backtest.py                     # full-range backtest of bot 1's rules
 python3 backtest.py --split             # development and held-out parts
 python3 tools/research.py both          # every variant, both parts
-python3 -m http.server 8000 --directory docs   # dashboard at http://localhost:8000
+python3 tools/build_backtest_page.py    # rebuild docs/data/backtest/ (read only)
+python3 -m http.server 8000 --directory docs   # dashboard at http://localhost:8000 (and /backtest.html)
 ```
 
 ## What a real-money switch would need later (NOT built, OFF in v1/v2)
@@ -327,7 +408,7 @@ trade real money. Turning it on later would need, at minimum:
    GitHub Actions secrets, never in files. An IP allow-list on the keys.
 3. Real order handling: limit/maker orders, partial fills, minimum order sizes
    and price precision per pair, trading halted states, and reconciliation of
-the exchange balance against local state every run.
+exchange balance against local state every run.
 4. A tested recovery path for crashes between order and state save, and an
    idempotent client order ID per signal candle.
 5. A human-confirmed kill switch that cancels open orders, not only stops new ones.

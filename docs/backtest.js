@@ -1,0 +1,869 @@
+/* Backtest page: forms, candlestick chart, equity, trades, compare. READ ONLY.
+ * The rules engine lives in docs/backtest-engine.js (window.BT), loaded first.
+ */
+(function (global) {
+  'use strict';
+  var BT = global.BT;
+  var normaliseParams = BT.normaliseParams, decodeSeries = BT.decodeSeries,
+      simulate = BT.simulate, fmtPrice = BT._fmtPrice;
+
+  // =========================================================================
+  // Page
+  // =========================================================================
+  var $ = function (id) { return document.getElementById(id); };
+  var COL = { bg: '#131a22', grid: '#263240', text: '#e6edf3', muted: '#8b98a5', up: '#3fb950', down: '#ff6b61',
+              fast: '#58a6ff', slow: '#e3b341', stop: '#ff6b61', entry: '#3fb950', exit: '#ff9f1c', accent: '#58a6ff' };
+  var state = {
+    index: null, inst: null, seriesDocs: {}, seriesData: {}, result: null,
+    primary: 0, view: null, compare: [], crosshair: null, loading: 0, loadInfo: null
+  };
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) { e.className = cls; }
+    if (text !== undefined && text !== null) { e.textContent = text; }
+    return e;
+  }
+  function fmtMoney(v) {
+    if (v === null || v === undefined || !isFinite(v)) { return 'n/a'; }
+    var neg = v < 0;
+    var s = Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return (neg ? '-$' : '$') + s;
+  }
+  function fmtSignedMoney(v) {
+    if (v === null || v === undefined || !isFinite(v)) { return 'n/a'; }
+    return (v > 0 ? '+' : '') + fmtMoney(v);
+  }
+  function fmtPct(v, digits) {
+    if (v === null || v === undefined || !isFinite(v)) { return 'n/a'; }
+    var d = digits === undefined ? 2 : digits;
+    return (v > 0 ? '+' : '') + v.toFixed(d) + '%';
+  }
+  function fmtNum(v, digits) {
+    if (v === null || v === undefined || !isFinite(v)) { return 'n/a'; }
+    return v.toFixed(digits === undefined ? 2 : digits);
+  }
+  function isoDay(ts) { return new Date(ts * 1000).toISOString().slice(0, 10); }
+  function isoDayTime(ts) { return new Date(ts * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'; }
+  function shortDay(ts) { return new Date(ts * 1000).toISOString().slice(0, 10); }
+  function pnlClass(v) { return v > 0 ? 'up' : (v < 0 ? 'down' : 'flat'); }
+
+  function showWarnings() {
+    var box = $('warn');
+    box.textContent = '';
+    box.className = 'banner warn hidden';
+    if (!state.index) { return; }
+    var sp = state.index.splits;
+    var s = Math.floor(Date.parse($('start').value + 'T00:00:00Z') / 1000);
+    var e = Math.floor(Date.parse($('end').value + 'T23:59:59Z') / 1000);
+    var msgs = [];
+    if (isFinite(s) && isFinite(e)) {
+      if (s <= sp.dev_end && e >= sp.dev_start) {
+        msgs.push('These dates overlap ' + sp.dev_start_date + ' to ' + sp.dev_end_date +
+          '. That is the stretch the current rules were picked on. A good result here is not proof: the rules already fit this data.');
+      } else if (s >= sp.holdout_start) {
+        msgs.push('These dates are in the held-out part (' + sp.holdout_start_date + ' onward). The current rules were tested on it once. ' +
+          'If you try many settings and keep the best, you are fitting this data too.');
+      }
+    }
+    if (msgs.length) {
+      box.className = 'banner warn';
+      box.appendChild(el('span', null, msgs.join(' ')));
+    }
+  }
+
+  function settingsFromForm() {
+    var mode = $('stop-mode').value;
+    var rawStop = Number($('stop-value').value);
+    return {
+      entry_ma: Number($('entry-ma').value), exit_ma: Number($('exit-ma').value),
+      breakout: Number($('breakout').value),
+      stop_mode: mode,
+      stop_value: mode === 'pct' ? rawStop / 100.0 : rawStop,
+      risk_pct: Number($('risk').value) / 100.0,
+      fee: Number($('fee').value) / 100.0,
+      slippage: Number($('slip').value) / 100.0,
+      slope_lb: state.index.fixed.slope_lb, atr_period: state.index.fixed.atr_period,
+      starting_balance: state.inst.default_settings.starting_balance
+    };
+  }
+
+  function fillForm(settings) {
+    $('entry-ma').value = settings.entry_ma;
+    $('exit-ma').value = settings.exit_ma;
+    $('breakout').value = settings.breakout;
+    $('stop-mode').value = settings.stop_mode;
+    $('stop-value').value = settings.stop_mode === 'pct' ? +(settings.stop_value * 100).toFixed(4) : settings.stop_value;
+    $('risk').value = +(settings.risk_pct * 100).toFixed(4);
+    $('fee').value = +(settings.fee * 100).toFixed(4);
+    $('slip').value = +(settings.slippage * 100).toFixed(4);
+    updateStopUnit();
+  }
+
+  function updateStopUnit() {
+    var mode = $('stop-mode').value;
+    $('stop-unit').textContent = mode === 'pct' ? '% of entry' : 'x ATR(14)';
+    $('stop-value').step = mode === 'pct' ? '0.1' : '0.1';
+    $('stop-hint').textContent = mode === 'pct'
+      ? 'Stop is this percent below the buy price. It never moves.'
+      : 'Stop is this many ATR(14) below the buy price. ATR is the normal size of a bar. It never moves.';
+  }
+
+  function rangeDates(inst) {
+    return { min: inst.range.start_date, max: inst.range.end_date };
+  }
+
+  // Candles are loaded on demand: one file per symbol and timeframe.
+  function ensureSeries(sid) {
+    if (state.seriesData[sid]) { return Promise.resolve(state.seriesData[sid]); }
+    if (state.loadingSeries && state.loadingSeries[sid]) { return state.loadingSeries[sid]; }
+    state.loadingSeries = state.loadingSeries || {};
+    var p = fetch('data/backtest/' + sid + '.json?v=1').then(function (r) {
+      if (!r.ok) { throw new Error('HTTP ' + r.status + ' for ' + sid); }
+      return r.text();
+    }).then(function (txt) {
+      var doc = JSON.parse(txt);
+      if (!doc || doc.key === undefined) { throw new Error('bad candle file for ' + sid); }
+      state.seriesDocs[sid] = doc;
+      state.seriesBytes = state.seriesBytes || {};
+      state.seriesBytes[sid] = txt.length;
+      state.seriesData[sid] = decodeSeries(doc);
+      return state.seriesData[sid];
+    });
+    state.loadingSeries[sid] = p;
+    return p;
+  }
+
+  function selectInstrument(id) {
+    var inst = null, i;
+    for (i = 0; i < state.index.instruments.length; i++) {
+      if (state.index.instruments[i].id === id) { inst = state.index.instruments[i]; }
+    }
+    if (!inst) { return; }
+    state.inst = inst;
+    state.primary = 0;
+    state.result = null;
+    state.crosshair = null;
+    var rd = rangeDates(inst);
+    $('start').min = rd.min; $('start').max = rd.max; $('start').value = rd.min;
+    $('end').min = rd.min; $('end').max = rd.max; $('end').value = rd.max;
+    fillForm(inst.default_settings);
+    showWarnings();
+    $('meta-line').textContent = inst.profile_label;
+    setStatus('Loading candle data…');
+    var need = inst.series.slice();
+    Promise.all(need.map(ensureSeries)).then(function () {
+      renderSymbolTabs();
+      runBacktest(true);
+    }).catch(function (err) {
+      setStatus('Could not load the candle data: ' + err.message + '. Try Refresh.');
+    });
+  }
+
+  function renderSymbolTabs() {
+    var wrap = $('sym-tabs');
+    wrap.textContent = '';
+    if (state.inst.series.length < 2) { wrap.classList.add('hidden'); return; }
+    wrap.classList.remove('hidden');
+    state.inst.series.forEach(function (sid, i) {
+      var b = el('button', 'tabbtn' + (i === state.primary ? ' active' : ''), state.index.series[sid].label);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', i === state.primary ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        state.primary = i; state.crosshair = null;
+        renderSymbolTabs(); drawChart(); updateReadout();
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  function setStatus(text) { $('status').textContent = text; }
+
+  function runBacktest(silent) {
+    if (!state.inst) { return; }
+    var s = Math.floor(Date.parse($('start').value + 'T00:00:00Z') / 1000);
+    var e = Math.floor(Date.parse($('end').value + 'T23:59:59Z') / 1000);
+    if (!isFinite(s) || !isFinite(e) || e <= s) { setStatus('Pick a start date before the end date.'); return; }
+    var settings;
+    try { settings = normaliseParams(settingsFromForm()); }
+    catch (err) { setStatus(err.message); return; }
+    var series = state.inst.series.map(function (sid) { return state.seriesData[sid]; });
+    if (series.some(function (x) { return !x; })) { return; }
+    state.settings = settings;
+    var res;
+    try { res = simulate(series, settings, s, e); }
+    catch (err) { setStatus('Backtest failed: ' + err.message); return; }
+    state.result = res;
+    state.view = null;
+    state.crosshair = null;
+    renderResult(res, settings);
+    if (!silent) { $('results').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  }
+
+  function renderResult(res, settings) {
+    var st = res.stats;
+    var inst = state.inst;
+    setStatus(st.bars_in_range ? '' : 'No candles in those dates. Pick a wider range.');
+    $('results').classList.toggle('hidden', !st.bars_in_range);
+    if (!st.bars_in_range) { return; }
+
+    // Venue, range and costs
+    var venueParts = [];
+    inst.series.forEach(function (sid) {
+      var m = state.index.series[sid];
+      venueParts.push(m.symbol + ': ' + m.venue + ', ' + m.tf + ' candles');
+    });
+    var firstBar = st.first_bar_t;
+    var lastBar = st.last_bar_t;
+    $('meta-line').textContent = venueParts.join('; ') + '. Trading dates ' + isoDay(firstBar) + ' to ' + isoDay(lastBar) +
+      ' (' + st.bars_in_range + ' candles in range). Prices rounded: ' +
+      inst.series.map(function (sid) { return state.index.series[sid].symbol + ' ' + state.index.series[sid].dec + ' dp'; }).join(', ') + '.';
+
+    renderStats(res);
+
+    // Chart
+    var doc = state.seriesDocs[inst.series[state.primary]];
+    state.view = { i0: 0, i1: doc.n - 1 };
+    $('chart').dataset.sym = state.index.series[inst.series[state.primary]].label;
+    drawChart();
+    updateReadout();
+
+    renderTrades(res);
+    renderBiggest(res);
+    renderCompare();
+    updateLoadNote();
+  }
+
+  function statCard(label, value, sub, cls) {
+    var d = el('div', 'stat');
+    d.appendChild(el('span', 'label', label));
+    var b = el('b', cls || '', value);
+    d.appendChild(b);
+    if (sub) { d.appendChild(el('span', 'stat-sub', sub)); }
+    return d;
+  }
+
+  function renderStats(res) {
+    var st = res.stats;
+    var box = $('stats');
+    box.textContent = '';
+    var bh = st.buy_hold_pct;
+    box.appendChild(statCard('Trades', String(st.trades), st.wins + ' wins, ' + st.losses + ' losses'));
+    box.appendChild(statCard('Win rate', st.win_rate_pct === null ? 'n/a' : st.win_rate_pct.toFixed(1) + '%', null));
+    box.appendChild(statCard('Total return', fmtPct(st.total_return_pct), 'final ' + fmtMoney(st.final_equity), pnlClass(st.total_return_pct)));
+    box.appendChild(statCard('Buy and hold', fmtPct(bh), 'same dates, fees once', pnlClass(bh === null ? 0 : bh)));
+    box.appendChild(statCard('Max drawdown', '-' + st.max_drawdown_pct.toFixed(2) + '%', 'peak to low'));
+    box.appendChild(statCard('Fees paid', fmtMoney(st.fees_paid), null));
+    box.appendChild(statCard('Profit factor', st.profit_factor === null ? 'n/a' : st.profit_factor.toFixed(2), 'gross win / gross loss'));
+    box.appendChild(statCard('Time in market', st.exposure_pct.toFixed(0) + '%', 'CAGR ' + fmtPct(st.cagr_pct)));
+    var note = el('p', 'small muted stats-note');
+    note.textContent = 'Start ' + fmtMoney(res.params.starting_balance) + ' per bot · fee ' +
+      (res.params.fee * 100).toFixed(2) + '% and slippage ' + (res.params.slippage * 100).toFixed(2) +
+      '% on every fill · risk ' + (res.params.risk_pct * 100).toFixed(2) + '% of equity per trade (cap 1%) · ' +
+      'the 25% drawdown kill switch is not simulated.';
+    box.appendChild(note);
+  }
+
+  // ---------------- chart ----------------
+  function setupCanvas(cv, cssH) {
+    var rect = cv.getBoundingClientRect();
+    var w = Math.max(200, Math.floor(rect.width || cv.parentNode.clientWidth || 320));
+    var dpr = global.devicePixelRatio || 1;
+    cv.width = Math.floor(w * dpr);
+    cv.height = Math.floor(cssH * dpr);
+    cv.style.height = cssH + 'px';
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, w: w, h: cssH };
+  }
+
+  function visibleBars() {
+    var inst = state.inst, sid = inst.series[state.primary];
+    var data = state.seriesData[sid];
+    var v = state.view;
+    var i0 = Math.max(0, Math.floor(v.i0)), i1 = Math.min(data.bars.length - 1, Math.ceil(v.i1));
+    return { data: data, i0: i0, i1: i1, sid: sid };
+  }
+
+  function drawChart() {
+    if (!state.result || !state.view || !state.inst) { return; }
+    var vb = visibleBars();
+    var bars = vb.data.bars;
+    var i0 = vb.i0, i1 = vb.i1, n = i1 - i0 + 1;
+    var c = setupCanvas($('chart'), 330);
+    var ctx = c.ctx, W = c.w, H = c.h;
+    var padR = 8, padT = 22, padB = 20, padL = 6;
+    var plotL = padL, plotR = W - padR, plotW = plotR - plotL;
+    var priceT = padT, priceB = H - padB, priceH = priceB - priceT;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0f151c';
+    ctx.fillRect(0, 0, W, H);
+
+    var ma = state.result.ma[vb.data.key];
+    var lo = Infinity, hi = -Infinity, i, b;
+    for (i = i0; i <= i1; i++) {
+      b = bars[i];
+      if (b.l < lo) { lo = b.l; }
+      if (b.h > hi) { hi = b.h; }
+    }
+    var trades = state.result.trades.filter(function (t) { return t.symbol === vb.data.key; });
+    var stopLo = Infinity, stopHi = -Infinity;
+    trades.forEach(function (t) {
+      var a = Math.max(t.entry_i, i0), z = Math.min(t.exit_i, i1);
+      if (z < i0 || a > i1) { return; }
+      if (t.stop < stopLo) { stopLo = t.stop; }
+      if (t.exit_price < stopLo) { stopLo = t.exit_price; }
+      if (t.entry_price > stopHi) { stopHi = t.entry_price; }
+      if (t.exit_price > stopHi) { stopHi = t.exit_price; }
+    });
+    if (stopLo < lo) { lo = stopLo; }
+    if (stopHi > hi) { hi = stopHi; }
+    if (!isFinite(lo) || !isFinite(hi) || hi <= lo) { hi = lo + 1; }
+    var pad = (hi - lo) * 0.06;
+    lo -= pad; hi += pad;
+    var xOf = function (i2) { return plotL + ((i2 - i0) + 0.5) / n * plotW; };
+    var yOf = function (p) { return priceB - (p - lo) / (hi - lo) * priceH; };
+    var dec = state.index.series[vb.sid].dec;
+    var pLabels = function (p) { return p.toFixed(Math.min(dec, 6)); };
+
+    // horizontal grid + price labels
+    ctx.strokeStyle = COL.grid;
+    ctx.fillStyle = COL.muted;
+    ctx.lineWidth = 1;
+    ctx.font = '10px system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    var priceLabels = [];
+    for (i = 0; i <= 3; i++) {
+      var yy = priceT + priceH * i / 3;
+      var pv = hi - (hi - lo) * i / 3;
+      ctx.beginPath(); ctx.moveTo(plotL, yy + 0.5); ctx.lineTo(plotR, yy + 0.5); ctx.stroke();
+      priceLabels.push({ yy: yy, text: pLabels(pv) });
+    }
+    // date labels
+    ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    ctx.fillText(isoDay(bars[i0].t), plotL + 2, H - 4);
+    ctx.textAlign = 'center';
+    ctx.fillText(isoDay(bars[Math.floor((i0 + i1) / 2)].t), plotL + plotW / 2, H - 4);
+    ctx.textAlign = 'right';
+    ctx.fillText(isoDay(bars[i1].t), plotR - 2, H - 4);
+
+    // candles: step up when the window is dense so each bar gets >= 2px
+    var step = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(plotW / 2.2))));
+    var bw = Math.max(1, Math.min(11, (plotW / n) * step * 0.66));
+    for (i = i0; i <= i1; i += step) {
+      b = bars[i];
+      var x = xOf(i);
+      var up = b.c >= b.o;
+      ctx.strokeStyle = up ? COL.up : COL.down;
+      ctx.fillStyle = up ? COL.up : COL.down;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x + 0.5 - 0.5, yOf(b.h)); ctx.lineTo(x + 0.5 - 0.5, yOf(b.l)); ctx.stroke();
+      var yO = yOf(b.o), yC = yOf(b.c);
+      var top = Math.min(yO, yC), hgt = Math.max(1, Math.abs(yC - yO));
+      ctx.fillRect(x - bw / 2, top, bw, hgt);
+    }
+
+    // moving averages
+    function drawMa(arr, color) {
+      if (!arr) { return; }
+      ctx.strokeStyle = color; ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      var started = false;
+      for (i = i0; i <= i1; i++) {
+        var v = arr[i];
+        if (v === null || v === undefined) { started = false; continue; }
+        var px = xOf(i), py = yOf(v);
+        if (!started) { ctx.moveTo(px, py); started = true; } else { ctx.lineTo(px, py); }
+      }
+      ctx.stroke();
+    }
+    drawMa(ma.fast, COL.fast);
+    drawMa(ma.slow, COL.slow);
+
+    // stop lines and trade markers
+    ctx.lineWidth = 1.4;
+    trades.forEach(function (t) {
+      if (t.exit_i < i0 || t.entry_i > i1) { return; }
+      var a = Math.max(t.entry_i, i0), z = Math.min(t.exit_i, i1);
+      var xa = xOf(a), xz = xOf(z), ys = yOf(t.stop);
+      ctx.save();
+      ctx.strokeStyle = COL.stop; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(xa, ys); ctx.lineTo(xz, ys); ctx.stroke();
+      ctx.restore();
+      if (t.entry_i >= i0 && t.entry_i <= i1) {
+        // green triangle under the buy price
+        var xe = xOf(t.entry_i), ye = yOf(t.entry_price) + 8;
+        ctx.fillStyle = COL.entry;
+        ctx.beginPath(); ctx.moveTo(xe, ye); ctx.lineTo(xe - 4.5, ye + 8); ctx.lineTo(xe + 4.5, ye + 8); ctx.closePath(); ctx.fill();
+      }
+      if (t.exit_i >= i0 && t.exit_i <= i1) {
+        // orange triangle above the sell price
+        var xx = xOf(t.exit_i), yx = yOf(t.exit_price) - 8;
+        ctx.fillStyle = COL.exit;
+        ctx.beginPath(); ctx.moveTo(xx, yx); ctx.lineTo(xx - 4.5, yx - 8); ctx.lineTo(xx + 4.5, yx - 8); ctx.closePath(); ctx.fill();
+      }
+    });
+
+    // price labels on top of the candles, with a dark backing so they stay readable
+    ctx.font = '10px system-ui, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'right';
+    priceLabels.forEach(function (pl) {
+      var ty = Math.max(8, pl.yy - 8);
+      var tw = ctx.measureText(pl.text).width;
+      ctx.fillStyle = 'rgba(15,21,24,0.82)';
+      ctx.fillRect(plotR - tw - 6, ty - 6, tw + 8, 12);
+      ctx.fillStyle = COL.muted;
+      ctx.fillText(pl.text, plotR - 2, ty);
+    });
+
+    // legend line at top (left side, short so it never meets the price labels)
+    ctx.font = '10px system-ui, sans-serif';
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = COL.fast; ctx.fillText('MA' + state.settings.entry_ma, plotL + 2, 4);
+    ctx.fillStyle = COL.slow; ctx.fillText('MA' + state.settings.exit_ma, plotL + 46, 4);
+    ctx.fillStyle = COL.entry; ctx.fillText('▲ buy', plotL + 92, 4);
+    ctx.fillStyle = COL.exit; ctx.fillText('▼ sell', plotL + 124, 4);
+    ctx.fillStyle = COL.stop; ctx.fillText('stop', plotL + 158, 4);
+
+    // crosshair
+    if (state.crosshair !== null && state.crosshair >= i0 && state.crosshair <= i1) {
+      var cx = xOf(state.crosshair);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(230,237,243,0.45)'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx, priceT); ctx.lineTo(cx, priceB); ctx.stroke();
+      ctx.restore();
+    }
+
+    state.chartGeom = { plotL: plotL, plotW: plotW, i0: i0, i1: i1, n: n };
+
+    // equity curve under the price chart, same view
+    drawEquity(vb);
+  }
+
+  function drawEquity(vb) {
+    var c = setupCanvas($('eq'), 110);
+    var ctx = c.ctx, W = c.w, H = c.h;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0f151c'; ctx.fillRect(0, 0, W, H);
+    var bars = vb.data.bars;
+    var t0 = bars[vb.i0].t, t1 = bars[vb.i1].t;
+    var curve = state.result.curve;
+    // curve value at or before each visible bar time
+    var pts = [], j = 0;
+    var k = 0;
+    // binary search first curve point with t >= t0; then carry last value before it
+    var loI = 0, hiI = curve.length - 1, first = curve.length;
+    while (loI <= hiI) {
+      var mid = (loI + hiI) >> 1;
+      if (curve[mid][0] >= t0) { first = mid; hiI = mid - 1; } else { loI = mid + 1; }
+    }
+    var startEq = state.result.params.starting_balance;
+    if (first > 0) { startEq = curve[first - 1][1]; }
+    k = first;
+    for (var i = vb.i0; i <= vb.i1; i += 1) {
+      var bt = bars[i].t;
+      while (k < curve.length && curve[k][0] <= bt) { startEq = curve[k][1]; k++; }
+      pts.push([bt, startEq]);
+    }
+    var lo = startEq, hi = startEq;
+    pts.forEach(function (p) { if (p[1] < lo) { lo = p[1]; } if (p[1] > hi) { hi = p[1]; } });
+    var base = state.result.params.starting_balance;
+    lo = Math.min(lo, base); hi = Math.max(hi, base);
+    if (hi <= lo) { hi = lo + 1; }
+    var pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
+    var padT = 16, padB = 6, padL = 6, padR = 8;
+    var yOf = function (v) { return H - padB - (v - lo) / (hi - lo) * (H - padT - padB); };
+    var xOf = function (t) { return padL + (t - t0) / Math.max(1, t1 - t0) * (W - padR - padL); };
+    ctx.strokeStyle = COL.grid; ctx.lineWidth = 1;
+    ctx.save(); ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(padL, yOf(base)); ctx.lineTo(W - padR, yOf(base)); ctx.stroke();
+    ctx.restore();
+    if (pts.length > 1) {
+      // downsample to at most 2 points per pixel
+      var stride = Math.max(1, Math.ceil(pts.length / (W * 2)));
+      ctx.strokeStyle = state.result.stats.total_return_pct >= 0 ? COL.up : COL.down;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (var q = 0; q < pts.length; q += stride) {
+        var px = xOf(pts[q][0]), py = yOf(pts[q][1]);
+        if (q === 0) { ctx.moveTo(px, py); } else { ctx.lineTo(px, py); }
+      }
+      ctx.lineTo(xOf(pts[pts.length - 1][0]), yOf(pts[pts.length - 1][1]));
+      ctx.stroke();
+    }
+    ctx.font = '10px system-ui, sans-serif';
+    ctx.fillStyle = COL.muted; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+    ctx.fillText('Equity (start ' + fmtMoney(base) + ')', padL + 2, 3);
+    ctx.textAlign = 'right';
+    ctx.fillText(fmtMoney(pts.length ? pts[pts.length - 1][1] : base), W - padR - 2, 3);
+  }
+
+  function updateReadout() {
+    if (!state.result || !state.view) { return; }
+    var vb = visibleBars();
+    var bars = vb.data.bars;
+    var out = $('readout');
+    if (state.crosshair !== null && state.crosshair >= 0 && state.crosshair < bars.length) {
+      var b = bars[state.crosshair];
+      out.textContent = isoDayTime(b.t) + '  O ' + fmtPrice(b.o) + '  H ' + fmtPrice(b.h) + '  L ' + fmtPrice(b.l) + '  C ' + fmtPrice(b.c);
+    } else {
+      out.textContent = 'Drag to pan · pinch or + / − to zoom · tap for a price';
+    }
+  }
+
+  function clampView(v) {
+    var doc = state.seriesDocs[state.inst.series[state.primary]];
+    var n = doc.n;
+    var span = v.i1 - v.i0;
+    var minSpan = Math.min(10, n - 1);
+    if (span < minSpan) {
+      var mid = (v.i0 + v.i1) / 2;
+      v.i0 = mid - minSpan / 2; v.i1 = mid + minSpan / 2;
+    } else if (span > n - 1) {
+      v.i0 = 0; v.i1 = n - 1;
+    }
+    if (v.i0 < 0) { v.i1 -= v.i0; v.i0 = 0; }
+    if (v.i1 > n - 1) { v.i0 -= (v.i1 - (n - 1)); v.i1 = n - 1; }
+    if (v.i0 < 0) { v.i0 = 0; }
+    return v;
+  }
+
+  function zoomBy(factor, centerFrac) {
+    if (!state.view) { return; }
+    var v = state.view;
+    var span = v.i1 - v.i0;
+    var mid = v.i0 + span * (centerFrac === undefined ? 0.5 : centerFrac);
+    var newSpan = span * factor;
+    state.view = clampView({ i0: mid - newSpan * (mid - v.i0) / span, i1: mid + newSpan * (v.i1 - mid) / span });
+    drawChart(); updateReadout();
+  }
+
+  function installChartGestures() {
+    var cv = $('chart');
+    var pointers = {};
+    var drag = null;
+    var pinch = null;
+
+    function count() { return Object.keys(pointers).length; }
+    function dist() {
+      var ks = Object.keys(pointers);
+      var a = pointers[ks[0]], b = pointers[ks[1]];
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+    function midX() {
+      var ks = Object.keys(pointers);
+      return (pointers[ks[0]].x + pointers[ks[1]].x) / 2;
+    }
+    function localX(ev) {
+      var r = cv.getBoundingClientRect();
+      return ev.clientX - r.left;
+    }
+    cv.addEventListener('pointerdown', function (ev) {
+      if (!state.view) { return; }
+      cv.setPointerCapture(ev.pointerId);
+      pointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+      if (count() === 1) {
+        drag = { x0: localX(ev), moved: false, view: { i0: state.view.i0, i1: state.view.i1 } };
+        pinch = null;
+      } else if (count() === 2) {
+        drag = null;
+        pinch = { d0: dist(), view: { i0: state.view.i0, i1: state.view.i1 } };
+      }
+    });
+    cv.addEventListener('pointermove', function (ev) {
+      if (!pointers[ev.pointerId] || !state.view) { return; }
+      pointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+      var g = state.chartGeom;
+      if (count() === 2 && pinch && g) {
+        var d = dist();
+        if (d > 0 && pinch.d0 > 0) {
+          var factor = pinch.d0 / d; // fingers apart -> smaller span -> zoom in
+          var g2 = state.chartGeom;
+          var frac = Math.min(1, Math.max(0, (midX() - cv.getBoundingClientRect().left - g2.plotL) / g2.plotW));
+          var span0 = pinch.view.i1 - pinch.view.i0;
+          var mid0 = pinch.view.i0 + span0 * frac;
+          var newSpan = span0 * factor;
+          state.view = clampView({ i0: mid0 - newSpan * frac, i1: mid0 + newSpan * (1 - frac) });
+          drawChart(); updateReadout();
+        }
+      } else if (drag && g) {
+        var dx = localX(ev) - drag.x0;
+        if (Math.abs(dx) > 5) { drag.moved = true; }
+        if (drag.moved) {
+          var span = drag.view.i1 - drag.view.i0;
+          var shift = -dx / Math.max(1, g.plotW) * span;
+          state.view = clampView({ i0: drag.view.i0 + shift, i1: drag.view.i1 + shift });
+          drawChart(); updateReadout();
+        }
+      }
+    });
+    function end(ev) {
+      if (!pointers[ev.pointerId]) { return; }
+      var wasSingle = count() === 1;
+      delete pointers[ev.pointerId];
+      if (wasSingle && drag && !drag.moved && state.view) {
+        // tap: show the price of that candle
+        var g = state.chartGeom;
+        var x = localX(ev);
+        if (g && x >= g.plotL && x <= g.plotL + g.plotW) {
+          var idx = Math.floor(g.i0 + (x - g.plotL) / g.plotW * g.n);
+          var doc = state.seriesDocs[state.inst.series[state.primary]];
+          state.crosshair = Math.min(doc.n - 1, Math.max(0, idx));
+          drawChart(); updateReadout();
+        }
+      }
+      drag = null; pinch = null;
+      if (count() === 1) {
+        var ks = Object.keys(pointers);
+        drag = { x0: localX({ clientX: pointers[ks[0]].x }), moved: true, view: { i0: state.view.i0, i1: state.view.i1 } };
+      }
+    }
+    cv.addEventListener('pointerup', end);
+    cv.addEventListener('pointercancel', end);
+    cv.addEventListener('wheel', function (ev) {
+      if (!state.view) { return; }
+      ev.preventDefault();
+      var r = cv.getBoundingClientRect(), g = state.chartGeom;
+      var frac = g ? Math.min(1, Math.max(0, (ev.clientX - r.left - g.plotL) / g.plotW)) : 0.5;
+      zoomBy(ev.deltaY < 0 ? 0.8 : 1.25, frac);
+    }, { passive: false });
+  }
+
+  // ---------------- lists ----------------
+  function exitTag(kind) {
+    if (kind === 'stop') { return ['buy', 'STOP HIT']; }
+    if (kind === 'stop_gap') { return ['err', 'STOP GAP']; }
+    if (kind === 'trend_break') { return ['sell', 'TREND BREAK']; }
+    return ['info', 'END OF DATA'];
+  }
+
+  function renderTrades(res) {
+    var box = $('trades');
+    box.textContent = '';
+    var count = $('trade-count');
+    count.textContent = res.trades.length + ' closed trade' + (res.trades.length === 1 ? '' : 's') + ' (exact list for these dates and settings)';
+    if (!res.trades.length) {
+      box.appendChild(el('div', 'empty', 'No trades: the buy tests never passed on these dates with these settings.'));
+      return;
+    }
+    res.trades.forEach(function (t, n) {
+      var card = el('div', 'trade ' + (t.pnl > 0 ? 'win' : (t.pnl < 0 ? 'loss' : '')));
+      var head = el('div', 'trade-head');
+      var left = el('span', 'trade-pair');
+      left.textContent = '#' + (n + 1) + ' ' + t.label;
+      head.appendChild(left);
+      head.appendChild(el('span', 'trade-pnl ' + pnlClass(t.pnl), fmtSignedMoney(t.pnl) + ' (' + fmtPct(t.pnl_pct) + ')'));
+      card.appendChild(head);
+      var line1 = el('div', 'trade-line');
+      line1.textContent = 'Bought ' + fmtPrice(t.entry_price) + ' on ' + isoDayTime(t.entry_t) + ' · sold ' +
+        fmtPrice(t.exit_price) + ' on ' + isoDayTime(t.exit_t) + ' (' + t.bars + ' candles held) · fees ' + fmtMoney(t.fees);
+      card.appendChild(line1);
+      var tagWrap = el('div', 'trade-line');
+      var tg = exitTag(t.exit_kind);
+      var tag = el('span', 'tag ' + tg[0], tg[1]);
+      tagWrap.appendChild(tag);
+      tagWrap.appendChild(el('span', 'muted', ' hard stop at ' + fmtPrice(t.stop)));
+      card.appendChild(tagWrap);
+      card.appendChild(el('p', 'reason', 'Why it bought: ' + t.entry_reason));
+      card.appendChild(el('p', 'reason', 'Why it sold: ' + t.exit_reason));
+      box.appendChild(card);
+    });
+  }
+
+  function renderBiggest(res) {
+    var box = $('biggest');
+    box.textContent = '';
+    var st = res.stats;
+    function group(title, items, cls) {
+      var h = el('div', 'big-head', title);
+      box.appendChild(h);
+      if (!items.length) { box.appendChild(el('div', 'small muted big-none', 'None yet.')); return; }
+      items.forEach(function (t) {
+        var row = el('div', 'big-row');
+        var l = el('div', 'big-left');
+        l.appendChild(el('b', null, t.label + ' ' + shortDay(t.entry_t) + ' → ' + shortDay(t.exit_t)));
+        l.appendChild(el('span', 'small muted', fmtPrice(t.entry_price) + ' → ' + fmtPrice(t.exit_price)));
+        row.appendChild(l);
+        row.appendChild(el('b', 'trade-pnl ' + cls, fmtSignedMoney(t.pnl) + ' (' + fmtPct(t.pnl_pct) + ')'));
+        box.appendChild(row);
+      });
+    }
+    group('Biggest wins', st.biggest_wins, 'up');
+    group('Biggest losses', st.biggest_losses, 'down');
+  }
+
+  function addToCompare() {
+    if (!state.result || !state.settings) { return; }
+    if (state.compare.length >= 3) {
+      $('compare-note').textContent = 'Compare is full (3 settings). Remove one first.';
+      return;
+    }
+    var s = state.settings;
+    var sig = JSON.stringify([s.entry_ma, s.exit_ma, s.breakout, s.stop_mode, s.stop_value, s.risk_pct, s.fee, s.slippage]);
+    for (var i = 0; i < state.compare.length; i++) {
+      if (state.compare[i].sig === sig) { $('compare-note').textContent = 'That setting is already in compare.'; return; }
+    }
+    var labels = ['A', 'B', 'C'];
+    state.compare.push({ sig: sig, tag: labels[state.compare.length], settings: s, result: state.result,
+                         instId: state.inst.id, start: $('start').value, end: $('end').value });
+    $('compare-note').textContent = '';
+    renderCompare();
+  }
+
+  function renderCompare() {
+    var wrap = $('compare-wrap');
+    var box = $('compare');
+    box.textContent = '';
+    if (!state.compare.length) { wrap.classList.add('hidden'); return; }
+    wrap.classList.remove('hidden');
+    var table = el('table', 'cmp');
+    var thead = el('thead');
+    var hr = el('tr');
+    hr.appendChild(el('th', null, 'Metric'));
+    state.compare.forEach(function (c, idx) {
+      var th = el('th');
+      th.appendChild(el('div', 'cmp-tag', c.tag));
+      var rm = el('button', 'cmp-rm', '✕');
+      rm.type = 'button'; rm.setAttribute('aria-label', 'Remove setting ' + c.tag);
+      rm.addEventListener('click', function () { state.compare.splice(idx, 1); relabelCompare(); renderCompare(); });
+      th.appendChild(rm);
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    table.appendChild(thead);
+    var tbody = el('tbody');
+    function row(label, fn, cls) {
+      var tr = el('tr');
+      var td0 = el('td', 'cmp-label', label);
+      tr.appendChild(td0);
+      state.compare.forEach(function (c) {
+        var td = el('td', cls || '', fn(c));
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    }
+    function stopText(s) { return s.stop_mode === 'pct' ? (s.stop_value * 100).toFixed(2) + '%' : s.stop_value + ' x ATR'; }
+    row('Instrument', function (c) { return c.instId; }, 'small');
+    row('Dates', function (c) { return c.start + ' → ' + c.end; }, 'small');
+    row('Fast avg (bars)', function (c) { return String(c.settings.entry_ma); });
+    row('Slow avg (bars)', function (c) { return String(c.settings.exit_ma); });
+    row('Entry lookback', function (c) { return String(c.settings.breakout); });
+    row('Stop', function (c) { return stopText(c.settings); }, 'small');
+    row('Risk per trade', function (c) { return (c.settings.risk_pct * 100).toFixed(2) + '%'; });
+    row('Fee / slippage', function (c) { return (c.settings.fee * 100).toFixed(2) + '% / ' + (c.settings.slippage * 100).toFixed(2) + '%'; }, 'small');
+    row('Trades', function (c) { return String(c.result.stats.trades); }, 'num');
+    row('Win rate', function (c) { return c.result.stats.win_rate_pct === null ? 'n/a' : c.result.stats.win_rate_pct.toFixed(1) + '%'; }, 'num');
+    row('Total return', function (c) { return fmtPct(c.result.stats.total_return_pct); }, 'num');
+    row('Max drawdown', function (c) { return '-' + c.result.stats.max_drawdown_pct.toFixed(1) + '%'; }, 'num');
+    row('Fees paid', function (c) { return fmtMoney(c.result.stats.fees_paid); }, 'num');
+    row('Profit factor', function (c) { return c.result.stats.profit_factor === null ? 'n/a' : c.result.stats.profit_factor.toFixed(2); }, 'num');
+    row('Buy and hold', function (c) { return fmtPct(c.result.stats.buy_hold_pct); }, 'num');
+    row('Final equity', function (c) { return fmtMoney(c.result.stats.final_equity); }, 'num');
+    if (state.compare.length > 1) {
+      row('Return vs A', function (c) {
+        var base = state.compare[0].result.stats.total_return_pct;
+        var d = c.result.stats.total_return_pct - base;
+        return (d > 0 ? '+' : '') + d.toFixed(2) + ' pts';
+      }, 'num');
+    }
+    table.appendChild(tbody);
+    box.appendChild(table);
+    var note = el('p', 'small muted');
+    note.textContent = 'A and B differ by one setting? Then the gap is about that setting. Many settings tried on the same dates make the best one look better than it is.';
+    box.appendChild(note);
+  }
+
+  function relabelCompare() {
+    var labels = ['A', 'B', 'C'];
+    state.compare.forEach(function (c, i) { c.tag = labels[i]; });
+  }
+
+  function updateLoadNote() {
+    var note = $('load-note');
+    if (!note || !state.inst) { return; }
+    var pageBytes = 0;
+    if (global.performance && global.performance.getEntriesByType) {
+      global.performance.getEntriesByType('resource').forEach(function (r) {
+        var n = r.name || '';
+        if (n.indexOf('/data/backtest/') >= 0) { return; }
+        if (n.indexOf('backtest') >= 0 || n.indexOf('style.css') >= 0) {
+          pageBytes += r.transferSize || r.encodedBodySize || 0;
+        }
+      });
+      try { pageBytes += (global.performance.getEntriesByType('navigation')[0] || {}).transferSize || 0; } catch (e) { /* older browsers */ }
+    }
+    var dataBytes = 0, files = 0;
+    state.inst.series.forEach(function (sid) {
+      dataBytes += (state.seriesBytes || {})[sid] || 0;
+      files++;
+    });
+    var picked = state.inst.series.map(function (sid) { return state.index.series[sid].label + ' ' + (state.seriesBytes[sid] / 1024).toFixed(0) + ' KB'; }).join(', ');
+    note.textContent = 'Size: page ' + (pageBytes / 1024).toFixed(0) + ' KB (HTML, CSS, script, index) plus candle data ' +
+      (dataBytes / 1024).toFixed(0) + ' KB for ' + files + ' symbol file' + (files === 1 ? '' : 's') + ' (' + picked +
+      '), loaded on demand. Shown on the wire here: this browser\'s own count.';
+  }
+
+  function initUI() {
+    fetch('data/backtest/index.json?t=' + Date.now()).then(function (r) {
+      if (!r.ok) { throw new Error('HTTP ' + r.status); }
+      return r.json();
+    }).then(function (idx) {
+      state.index = idx;
+      var sel = $('inst');
+      sel.textContent = '';
+      idx.instruments.forEach(function (inst) {
+        var o = el('option', null, inst.label);
+        o.value = inst.id;
+        sel.appendChild(o);
+      });
+      var sp = idx.splits;
+      $('splits-note').textContent = 'Rules were picked on ' + sp.dev_start_date + ' to ' + sp.dev_end_date +
+        '; tested once on ' + sp.holdout_start_date + ' to ' + sp.holdout_end_date + '.';
+      $('fixed-note').textContent = 'Fixed, same as live: average slope check over ' + idx.fixed.slope_lb + ' bars, ATR(' +
+        idx.fixed.atr_period + '), long only, no leverage. Risk per trade is capped at ' + (idx.costs.risk_cap_pct * 100) + '%.';
+      $('reset').title = 'Put back the settings the live bot runs';
+      sel.addEventListener('change', function () { selectInstrument(sel.value); });
+      $('run').addEventListener('click', function () { runBacktest(false); });
+      $('reset').addEventListener('click', function () {
+        fillForm(state.inst.default_settings);
+        showWarnings();
+        runBacktest(false);
+      });
+      $('add-compare').addEventListener('click', addToCompare);
+      $('clear-compare').addEventListener('click', function () { state.compare = []; renderCompare(); });
+      $('stop-mode').addEventListener('change', updateStopUnit);
+      ['start', 'end'].forEach(function (id) { $(id).addEventListener('change', showWarnings); });
+      $('zoom-in').addEventListener('click', function () { zoomBy(0.6, 0.5); });
+      $('zoom-out').addEventListener('click', function () { zoomBy(1.6, 0.5); });
+      $('zoom-reset').addEventListener('click', function () {
+        var doc = state.seriesDocs[state.inst.series[state.primary]];
+        state.view = { i0: 0, i1: doc.n - 1 }; state.crosshair = null; drawChart(); updateReadout();
+      });
+      installChartGestures();
+      global.addEventListener('resize', function () { if (state.result) { drawChart(); } });
+      $('gen-note').textContent = 'Data built ' + idx.generated_at;
+      var hash = (location.hash || '').replace('#', '');
+      var want = null;
+      idx.instruments.forEach(function (x) { if (x.id === hash) { want = x.id; } });
+      sel.value = want || idx.instruments[0].id;
+      selectInstrument(sel.value);
+    }).catch(function (err) {
+      setStatus('Could not load backtest data: ' + err.message);
+    });
+  }
+
+  // Small read-only hook for the browser checks (not used by the page).
+  global.__btDebug = function () {
+    return { view: state.view ? { i0: state.view.i0, i1: state.view.i1 } : null, geom: state.chartGeom || null,
+             crosshair: state.crosshair, compare: state.compare.length, inst: state.inst ? state.inst.id : null };
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initUI);
+  } else {
+    initUI();
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -1,0 +1,438 @@
+"""Tests for the backtest page: one engine for the page, the tool and the live rules.
+
+Checks:
+  * bt_engine (Python) gives the same trades as tools/research.Portfolio
+    (the backtest tool) on the same candles and settings
+  * the browser engine (docs/backtest-engine.js, run under node) gives the
+    same numbers as bt_engine
+  * entry, exit and stop come from rules.py / strategy.py (no second rule set)
+  * the page candle files carry the same prices as the CSVs (rounded) and the
+    default settings equal what the live bots run
+"""
+
+import base64
+import io
+import json
+import os
+import random
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+
+import backtest  # noqa: E402
+import bt_engine  # noqa: E402
+import build_backtest_page as builder  # noqa: E402
+import config  # noqa: E402
+import profiles  # noqa: E402
+import registry  # noqa: E402
+import research  # noqa: E402
+import rules  # noqa: E402
+import strategy  # noqa: E402
+
+T0 = 1_700_000_000
+STEP_4H = 4 * 3600
+NODE = shutil.which("node")
+
+
+def random_walk(seed, n, start_price, step=STEP_4H, t0=T0, gap_at=None):
+    """Deterministic candles with up-trends, drops and one off-grid bar."""
+    rnd = random.Random(seed)
+    bars, price, t = [], start_price, t0
+    for i in range(n):
+        o = price
+        drift = 0.004 if (i // 90) % 3 != 2 else -0.006
+        c = max(0.01, o * (1.0 + drift + rnd.uniform(-0.025, 0.028)))
+        h = max(o, c) * (1.0 + rnd.uniform(0.0, 0.012))
+        l = min(o, c) * (1.0 - rnd.uniform(0.0, 0.012))
+        bars.append({"t": t, "o": o, "h": h, "l": l, "c": c})
+        price = c
+        t += step
+        if gap_at is not None and i == gap_at:
+            t += step // 2  # one missing bar
+    return bars
+
+
+def pack_ints(values):
+    return base64.b64encode(struct.pack("<" + "I" * len(values), *values)).decode("ascii")
+
+
+def page_doc(key, label, bars, dec=2, step=STEP_4H):
+    scale = 10 ** dec
+    t0 = bars[0]["t"]
+    overrides = []
+    for i, b in enumerate(bars):
+        if b["t"] != t0 + i * step:
+            overrides += [i, b["t"]]
+    doc = {"format": "btpage-1", "key": key, "label": label, "step": step, "n": len(bars), "dec": dec,
+           "t_mode": "grid", "t0": t0,
+           "o": pack_ints([int(round(b["o"] * scale)) for b in bars]),
+           "h": pack_ints([int(round(b["h"] * scale)) for b in bars]),
+           "l": pack_ints([int(round(b["l"] * scale)) for b in bars]),
+           "c": pack_ints([int(round(b["c"] * scale)) for b in bars])}
+    if overrides:
+        doc["overrides"] = overrides
+    return doc
+
+
+def fixture_docs():
+    btc = page_doc("BTC/USD", "BTC/USD", random_walk(11, 900, 100.0))
+    eth = page_doc("ETH/USD", "ETH/USD", random_walk(23, 900, 10.0, gap_at=320))
+    return [btc, eth]
+
+
+def fixture_csv_bars(docs):
+    """Decode page docs back to the bars research.Portfolio expects (keyed BTCUSD/ETHUSD)."""
+    out = {}
+    for d in docs:
+        s = bt_engine.decode_series(d)
+        key = "BTCUSD" if d["key"] == "BTC/USD" else "ETHUSD"
+        out[key] = [dict(b, v=0.0) for b in s["bars"]]
+    return out
+
+
+def run_node(docs, params, start, end):
+    payload = json.dumps({"docs": docs, "params": params, "start": start, "end": end})
+    helper = os.path.join(ROOT, "tests", "bt_parity.js")
+    proc = subprocess.run([NODE, helper], input=payload, capture_output=True, text=True, timeout=60)
+    if proc.returncode != 0:
+        raise AssertionError("node engine failed: " + proc.stderr[-2000:])
+    return json.loads(proc.stdout)
+
+
+class EngineMatchesTools(unittest.TestCase):
+    """Fixed candles and settings -> same result in the page engine and the backtest tool."""
+
+    def _compare(self, res, mine):
+        self.assertEqual(res["trades"], mine["stats"]["trades"])
+        self.assertEqual(res["wins"], mine["stats"]["wins"])
+        self.assertEqual(res["exit_kinds"], mine["stats"]["exit_kinds"])
+        self.assertAlmostEqual(res["return_pct"], mine["stats"]["total_return_pct"], places=9)
+        self.assertAlmostEqual(res["max_dd"], mine["stats"]["max_drawdown_pct"], places=9)
+        self.assertAlmostEqual(res["fees"], mine["stats"]["fees_paid"], places=6)
+        self.assertAlmostEqual(res["equity"], mine["stats"]["final_equity"], places=6)
+        for a, b in zip(res["trade_list"], mine["trades"]):
+            self.assertEqual(a["pair"], "BTCUSD" if b["symbol"] == "BTC/USD" else "ETHUSD")
+            self.assertEqual(a["entry_time"], b["entry_t"])
+            self.assertEqual(a["exit_time"], b["exit_t"])
+            self.assertEqual(a["exit_kind"], b["exit_kind"])
+            self.assertAlmostEqual(a["entry_price"], b["entry_price"], places=9)
+            self.assertAlmostEqual(a["exit_price"], b["exit_price"], places=9)
+            self.assertAlmostEqual(a["pnl"], b["pnl"], places=6)
+
+    def _run_both(self, params, start, end, docs=None):
+        docs = docs or fixture_docs()
+        bars = fixture_csv_bars(docs)
+        data = {"bars": bars, "regime": None}
+        p = {
+            "entry_ma": params["entry_ma"], "breakout": params["breakout"], "slope_lb": params["slope_lb"],
+            "exit_ma": params["exit_ma"], "stop_mode": params["stop_mode"], "stop_value": params["stop_value"],
+            "atr_period": params.get("atr_period", 14),
+        }
+        res = research.Portfolio(data, start, end, p).run()
+        mine = bt_engine.simulate([bt_engine.decode_series(d) for d in docs], params, start, end)
+        return res, mine, docs
+
+    def test_percent_stop_settings_match_the_backtest_tool(self):
+        params = dict(bt_engine.DEFAULT_PARAMS, entry_ma=20, exit_ma=18, breakout=10, slope_lb=3,
+                      stop_mode="pct", stop_value=0.05, risk_pct=0.01, fee=research.FEE,
+                      slippage=research.SLIP, starting_balance=research.START_BALANCE)
+        start, end = T0 + 60 * STEP_4H, T0 + 880 * STEP_4H
+        res, mine, _ = self._run_both(params, start, end)
+        self.assertGreater(mine["stats"]["trades"], 3)
+        self._compare(res, mine)
+
+    def test_atr_stop_settings_match_the_backtest_tool(self):
+        params = dict(bt_engine.DEFAULT_PARAMS, entry_ma=20, exit_ma=18, breakout=10, slope_lb=3,
+                      stop_mode="atr", stop_value=2.0, atr_period=5, risk_pct=0.01, fee=research.FEE,
+                      slippage=research.SLIP, starting_balance=research.START_BALANCE)
+        start, end = T0 + 60 * STEP_4H, T0 + 880 * STEP_4H
+        res, mine, _ = self._run_both(params, start, end)
+        kinds = mine["stats"]["exit_kinds"]
+        self.assertTrue(kinds.get("stop") or kinds.get("trend_break") or kinds.get("stop_gap"))
+        self.assertGreater(mine["stats"]["trades"], 3)
+        self._compare(res, mine)
+
+    def test_stop_gap_and_end_of_data_match(self):
+        # End the test while a trade is open, and make sure a gap-down bar is exercised.
+        params = dict(bt_engine.DEFAULT_PARAMS, entry_ma=20, exit_ma=18, breakout=10, slope_lb=3,
+                      stop_mode="pct", stop_value=0.03, risk_pct=0.01, fee=research.FEE,
+                      slippage=research.SLIP, starting_balance=research.START_BALANCE)
+        seen = set()
+        for cut in (200, 260, 310, 360, 420):
+            start, end = T0 + 60 * STEP_4H, T0 + cut * STEP_4H
+            res, mine, _ = self._run_both(params, start, end)
+            seen.update(mine["stats"]["exit_kinds"].keys())
+            self._compare(res, mine)
+        self.assertIn("end_of_data", seen)
+
+    @unittest.skipUnless(os.path.isdir(os.path.join(ROOT, "data", "backtest")), "no backtest data")
+    def test_bot1_default_matches_backtest_tool_on_repo_data(self):
+        data = research.build_data()
+        research.prepare_regime(data)
+        res = research.evaluate("chosen_v2_slow_filter", backtest.CHOSEN, data, research.START, research.END)
+        with open(os.path.join(ROOT, "docs", "data", "backtest", "index.json"), encoding="utf-8") as fh:
+            index = json.load(fh)
+        bot1 = [i for i in index["instruments"] if i["id"] == "bot1"][0]
+        series = [bt_engine.decode_file(os.path.join(ROOT, "docs", "data", "backtest", "btc-4h.json")),
+                  bt_engine.decode_file(os.path.join(ROOT, "docs", "data", "backtest", "eth-4h.json"))]
+        mine = bt_engine.simulate(series, bot1["default_settings"], research.START, research.END)
+        self.assertEqual(res["trades"], mine["stats"]["trades"])
+        self.assertEqual(res["exit_kinds"], mine["stats"]["exit_kinds"])
+        self.assertAlmostEqual(res["return_pct"], mine["stats"]["total_return_pct"], places=6)
+        self.assertAlmostEqual(res["max_dd"], mine["stats"]["max_drawdown_pct"], places=6)
+        self.assertAlmostEqual(res["fees"], mine["stats"]["fees_paid"], places=4)
+        self.assertAlmostEqual(res["equity"], mine["stats"]["final_equity"], places=4)
+        self.assertAlmostEqual(res["trade_list"][0]["pnl"], mine["trades"][0]["pnl"], places=4)
+
+    @unittest.skipUnless(NODE, "node is not installed here; the browser engine is not run")
+    def test_browser_engine_matches_python_engine(self):
+        docs = fixture_docs()
+        cases = [
+            dict(bt_engine.DEFAULT_PARAMS, entry_ma=20, exit_ma=18, breakout=10, slope_lb=3,
+                 stop_mode="pct", stop_value=0.05),
+            dict(bt_engine.DEFAULT_PARAMS, entry_ma=20, exit_ma=15, breakout=10, slope_lb=3,
+                 stop_mode="atr", stop_value=2.0, atr_period=5, fee=0.002, slippage=0.001),
+        ]
+        start, end = T0 + 60 * STEP_4H, T0 + 880 * STEP_4H
+        for params in cases:
+            py = bt_engine.simulate([bt_engine.decode_series(d) for d in docs], params, start, end)
+            js = run_node(docs, params, start, end)
+            ps, jsst = py["stats"], js["stats"]
+            self.assertEqual(ps["trades"], jsst["trades"])
+            self.assertEqual(ps["wins"], jsst["wins"])
+            self.assertEqual(ps["exit_kinds"], jsst["exit_kinds"])
+            for key in ("total_return_pct", "max_drawdown_pct", "fees_paid", "final_equity",
+                        "win_rate_pct", "exposure_pct", "cagr_pct", "buy_hold_pct"):
+                self.assertAlmostEqual(ps[key], jsst[key], places=7, msg=key)
+            if ps["profit_factor"] is not None:
+                self.assertAlmostEqual(ps["profit_factor"], jsst["profit_factor"], places=9)
+            self.assertEqual(len(py["trades"]), len(js["trades"]))
+            for a, b in zip(py["trades"], js["trades"]):
+                self.assertEqual((a["symbol"], a["entry_t"], a["exit_t"], a["exit_kind"]),
+                                 (b["symbol"], b["entry_t"], b["exit_t"], b["exit_kind"]))
+                self.assertAlmostEqual(a["entry_price"], b["entry_price"], places=9)
+                self.assertAlmostEqual(a["exit_price"], b["exit_price"], places=9)
+                self.assertAlmostEqual(a["pnl"], b["pnl"], places=6)
+                self.assertAlmostEqual(a["stop"], b["stop"], places=9)
+            self.assertEqual(py["stats"]["biggest_wins"], jsst["biggest_wins"])
+            self.assertEqual(py["stats"]["biggest_losses"], jsst["biggest_losses"])
+            self.assertAlmostEqual(py["curve"][-1][1], js["curve"][-1][1], places=6)
+
+
+class LiveRulePath(unittest.TestCase):
+    """The page engine must call the live rule functions, not a copy of them."""
+
+    def test_engine_calls_rules_py_for_entry_and_exit(self):
+        docs = fixture_docs()
+        params = dict(bt_engine.DEFAULT_PARAMS, entry_ma=20, exit_ma=18, breakout=10, slope_lb=3,
+                      stop_mode="pct", stop_value=0.05)
+        start, end = T0 + 60 * STEP_4H, T0 + 880 * STEP_4H
+        calls = {"entry": 0, "exit": 0, "stop": 0}
+        real_entry, real_exit, real_stop = rules.evaluate_entry, rules.evaluate_exit, rules.stop_for
+
+        def entry_spy(candles, p):
+            calls["entry"] += 1
+            return real_entry(candles, p)
+
+        def exit_spy(candles, p):
+            calls["exit"] += 1
+            return real_exit(candles, p)
+
+        def stop_spy(p, entry, atr_value=None):
+            calls["stop"] += 1
+            return real_stop(p, entry, atr_value)
+
+        with mock.patch.object(rules, "evaluate_entry", entry_spy), \
+                mock.patch.object(rules, "evaluate_exit", exit_spy), \
+                mock.patch.object(rules, "stop_for", stop_spy):
+            res = bt_engine.simulate([bt_engine.decode_series(d) for d in docs], params, start, end)
+        self.assertGreater(calls["entry"], 100)
+        self.assertGreater(calls["exit"], 0)
+        self.assertEqual(calls["stop"], res["stats"]["trades"])
+
+    def test_bot1_engine_trades_are_the_strategy_v2_signals(self):
+        bars_by_key = {"BTC/USD": random_walk(5, 700, 100.0), "ETH/USD": random_walk(9, 700, 10.0)}
+        series = [{"key": k, "label": k, "bars": v} for k, v in bars_by_key.items()]
+        params = profiles.get_profile("crypto-btceth-v2")
+        bt_params = {"entry_ma": params["ma_period"], "exit_ma": params["exit_ma"], "breakout": params["breakout"],
+                     "slope_lb": params["slope_lb"], "stop_mode": params["stop_mode"], "stop_value": params["stop_value"],
+                     "risk_pct": params["risk_pct"], "atr_period": 14, "fee": config.TAKER_FEE,
+                     "slippage": config.SLIPPAGE, "starting_balance": 10000.0}
+        start, end = T0 + 60 * STEP_4H, T0 + 690 * STEP_4H
+        res = bt_engine.simulate(series, bt_params, start, end)
+        self.assertGreater(res["stats"]["trades"], 0)
+        rp = bt_engine.rule_profile(bt_params)
+        for t in res["trades"]:
+            bars = bars_by_key[t["symbol"]]
+            i = t["entry_i"]
+            self.assertTrue(strategy.evaluate_entry(bars[:i + 1])["ok"])
+            self.assertTrue(rules.evaluate_entry(bars[:i + 1], rp)["ok"])
+            self.assertAlmostEqual(t["stop"], strategy.stop_price(t["entry_price"]), places=9)
+            self.assertAlmostEqual(t["stop"], rules.stop_for(rp, t["entry_price"]), places=9)
+            if t["exit_kind"] == "trend_break":
+                self.assertTrue(strategy.evaluate_exit(bars[:t["exit_i"] + 1])["broken"])
+                self.assertTrue(rules.evaluate_exit(bars[:t["exit_i"] + 1], rp)["broken"])
+            elif t["exit_kind"] == "stop":
+                self.assertLessEqual(bars[t["exit_i"]]["l"], t["stop"])
+                self.assertGreater(bars[t["exit_i"]]["o"], t["stop"])
+            elif t["exit_kind"] == "stop_gap":
+                self.assertLessEqual(bars[t["exit_i"]]["o"], t["stop"])
+            else:
+                self.assertEqual(t["exit_i"], len(bars) - 1)
+
+
+class Limits(unittest.TestCase):
+    def test_risk_is_capped_at_one_percent(self):
+        p = bt_engine.normalise_params({"risk_pct": 0.25})
+        self.assertEqual(p["risk_pct"], 0.01)
+        docs = fixture_docs()
+        params = dict(bt_engine.DEFAULT_PARAMS, entry_ma=20, exit_ma=18, breakout=10, slope_lb=3,
+                      stop_mode="pct", stop_value=0.05, risk_pct=0.25)
+        res = bt_engine.simulate([bt_engine.decode_series(d) for d in docs], params,
+                                 T0 + 60 * STEP_4H, T0 + 880 * STEP_4H)
+        p = res["params"]
+        self.assertEqual(p["risk_pct"], 0.01)
+        curve = dict(res["curve"])
+        stop_trades = [t for t in res["trades"] if t["exit_kind"] == "stop"]
+        self.assertGreater(len(stop_trades), 0)
+        for t in res["trades"]:
+            # Money at risk at entry = what the stop-out costs, fees and stop slippage
+            # included. It can never be more than 1% of the equity at entry.
+            equity_at_entry = curve[t["entry_t"]]
+            stop_fill = t["stop"] * (1.0 - p["slippage"])
+            at_risk = t["qty"] * ((t["entry_price"] - stop_fill) + t["entry_price"] * p["fee"] + stop_fill * p["fee"])
+            # The size uses equity just before the buy. The curve value for that bar is
+            # measured just after it, so it is lower by the entry fee and slippage (well
+            # under 0.2%). Allow that small gap, nothing more.
+            self.assertLessEqual(at_risk, equity_at_entry * 0.01 * 1.002 + 1e-6)
+            self.assertGreater(at_risk, equity_at_entry * 0.01 * 0.90)
+        for t in stop_trades:
+            # A plain stop-out loses 1% of the equity used for sizing ($100 on $10,000).
+            # The curve value for that bar is measured at its close, after both symbols
+            # moved, so it can be up to about 1% lower than the sizing equity.
+            self.assertLess(-t["pnl"], curve[t["entry_t"]] * 0.01 * 1.01 + 0.01)
+        # A gap through the stop can lose more than 1%; the reason says so.
+        for t in res["trades"]:
+            if t["exit_kind"] == "stop_gap":
+                self.assertIn("Hard stop hit at the open", t["exit_reason"])
+
+    def test_bad_settings_are_rejected_or_clamped(self):
+        with self.assertRaises(bt_engine.ParamError):
+            bt_engine.normalise_params({"stop_mode": "magic"})
+        with self.assertRaises(bt_engine.ParamError):
+            bt_engine.normalise_params({"entry_ma": "abc"})
+        p = bt_engine.normalise_params({"entry_ma": 0, "exit_ma": 10000, "fee": -1, "slippage": 5})
+        self.assertEqual(p["entry_ma"], 2)
+        self.assertEqual(p["exit_ma"], 400)
+        self.assertEqual(p["fee"], 0.0)
+        self.assertEqual(p["slippage"], 0.05)
+        self.assertEqual(bt_engine.normalise_params({"stop_mode": "pct", "stop_value": 2.0})["stop_value"], 0.5)
+
+    def test_empty_range_gives_no_trades(self):
+        docs = fixture_docs()
+        res = bt_engine.simulate([bt_engine.decode_series(d) for d in docs], bt_engine.DEFAULT_PARAMS,
+                                 T0 - 10 ** 6, T0 - 5 * 10 ** 5)
+        self.assertEqual(res["stats"]["trades"], 0)
+        self.assertEqual(res["trades"], [])
+        self.assertIsNone(res["stats"]["win_rate_pct"])
+
+
+class PageData(unittest.TestCase):
+    """The files the page loads: format, prices, live defaults, venue and split dates."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.index, cls.enc = builder.build(out_dir=cls.tmp.name, write=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_index_lists_the_paper_instruments_and_venues(self):
+        ids = [i["id"] for i in self.index["instruments"]]
+        for want in ("bot1", "crypto-xrp", "stock-nvda", "forex-eurusd"):
+            self.assertIn(want, ids)
+        series = self.index["series"]
+        self.assertEqual(series["btc-4h"]["symbol"], "BTC/USD")
+        self.assertEqual(series["eth-4h"]["symbol"], "ETH/USD")
+        self.assertEqual(series["xrp-4h"]["symbol"], "XRP/USD")
+        self.assertEqual(series["nvda-1d"]["symbol"], "NVDA")
+        self.assertEqual(series["eurusd-1d"]["symbol"], "EUR/USD")
+        for sid, m in series.items():
+            self.assertTrue(m["venue"])
+            if m["market"] == "crypto":
+                self.assertIn("Coinbase", m["venue"])
+            else:
+                self.assertIn("Yahoo", m["venue"])
+        self.assertEqual(self.index["splits"]["dev_start"], research.START)
+        self.assertEqual(self.index["splits"]["holdout_start"], research.HOLDOUT_START)
+        self.assertEqual(self.index["splits"]["holdout_end"], research.END)
+        self.assertEqual(self.index["costs"]["fee"], config.TAKER_FEE)
+        self.assertEqual(self.index["costs"]["slippage"], config.SLIPPAGE)
+
+    def test_default_settings_are_the_live_bot_settings(self):
+        reg = registry.load_registry(os.path.join(ROOT, "data", "bots.json"))
+        bots = {b["id"]: b for b in reg["bots"]}
+        for inst in self.index["instruments"]:
+            s = inst["default_settings"]
+            prof = profiles.get_profile(inst["profile"])
+            self.assertEqual(s["entry_ma"], prof["ma_period"])
+            self.assertEqual(s["exit_ma"], prof["exit_ma"])
+            self.assertEqual(s["breakout"], prof["breakout"])
+            self.assertEqual(s["slope_lb"], prof["slope_lb"])
+            self.assertEqual(s["atr_period"], prof["atr_period"])
+            self.assertEqual(s["stop_mode"], prof["stop_mode"])
+            self.assertEqual(s["stop_value"], prof["stop_value"])
+            self.assertEqual(s["risk_pct"], prof["risk_pct"])
+            self.assertEqual(s["fee"], config.TAKER_FEE)
+            self.assertEqual(s["slippage"], config.SLIPPAGE)
+            if inst["bot_id"]:
+                self.assertEqual(s["starting_balance"], float(bots[inst["bot_id"]]["wallet"]))
+                self.assertEqual(inst["symbols"], bots[inst["bot_id"]]["symbols"])
+
+    def test_candle_files_round_trip_and_match_the_csv_within_rounding(self):
+        for sid, doc in self.enc.items():
+            decoded = bt_engine.decode_series(doc)
+            csv_name = builder.SERIES[sid]["csv"]
+            with open(os.path.join(ROOT, "data", "backtest", csv_name), encoding="utf-8") as fh:
+                rows = list(__import__("csv").DictReader(fh))
+            self.assertEqual(len(decoded["bars"]), len(rows))
+            tol = 0.5 / (10 ** doc["dec"]) + 1e-9
+            for i in (0, 1, len(rows) // 2, len(rows) - 1):
+                b, r = decoded["bars"][i], rows[i]
+                self.assertEqual(b["t"], int(r["t"]))
+                for name in ("o", "h", "l", "c"):
+                    self.assertAlmostEqual(b[name], float(r[name]), delta=tol, msg=f"{sid} bar {i} {name}")
+            with open(os.path.join(self.tmp.name, f"{sid}.json"), encoding="utf-8") as fh:
+                saved = json.load(fh)
+            self.assertEqual(saved["n"], doc["n"])
+            self.assertEqual(saved["format"], "btpage-1")
+
+    def test_committed_page_data_is_current(self):
+        out_dir = os.path.join(ROOT, "docs", "data", "backtest")
+        path = os.path.join(out_dir, "index.json")
+        self.assertTrue(os.path.isfile(path), "run python3 tools/build_backtest_page.py")
+        with open(path, encoding="utf-8") as fh:
+            committed = json.load(fh)
+        self.assertEqual(committed["engine_version"], bt_engine.ENGINE_VERSION)
+        for sid, meta in committed["series"].items():
+            self.assertTrue(os.path.isfile(os.path.join(out_dir, meta["file"])), sid)
+            self.assertEqual(committed["series"][sid]["bars"], self.index["series"][sid]["bars"])
+            self.assertEqual(committed["series"][sid]["start_utc"], self.index["series"][sid]["start_utc"])
+        # The default result stored in the index is what the engine gives now.
+        for c_inst, fresh in zip(committed["instruments"], self.index["instruments"]):
+            self.assertEqual(c_inst["default_settings"], fresh["default_settings"])
+            self.assertEqual(c_inst["default_result"]["trades"], fresh["default_result"]["trades"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,9 +1,11 @@
 name: backtest-data
 
-# Manual only. Refresh the backtest data and results from Coinbase Exchange's
-# public candles (BTC-USD, ETH-USD; hourly resampled to 4h and 1d, 2016-06-01
-# onwards), run the tests and the backtest, and commit data/backtest/
-# (candles, sources.json, results.json). Pushes to the branch it was run on.
+# Manual only. Refresh the backtest data: Coinbase Exchange public candles
+# (BTC-USD, ETH-USD, XRP-USD; hourly resampled to 4h and 1d) and Yahoo Finance
+# daily candles (NVDA, EURUSD=X, 10 years). Runs the tests and the backtest,
+# rebuilds the files for the backtest page (docs/data/backtest/, read only) and
+# commits data/backtest/ (candles, sources.json, results.json) plus
+# docs/data/backtest/. Pushes to the branch it was run on.
 #
 # Start it from the Actions tab: workflow "backtest-data" -> Run workflow.
 
@@ -20,7 +22,7 @@ concurrency:
 jobs:
   backtest:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check out the repo
         uses: actions/checkout@v4
@@ -32,11 +34,16 @@ jobs:
         with:
           python-version: "3.12"
 
+      # Data first, then the tests: the test suite checks the page data against
+      # the fresh CSV files (and runs the browser engine under node).
+      - name: Download market history and build CSV files
+        run: python3 tools/fetch_history.py
+
+      - name: Build backtest page data (read only)
+        run: python3 tools/build_backtest_page.py
+
       - name: Unit tests
         run: python3 -m unittest discover -s tests
-
-      - name: Download Coinbase history and build CSV files
-        run: python3 tools/fetch_history.py
 
       - name: Run backtest
         run: python3 backtest.py
@@ -45,12 +52,12 @@ jobs:
         run: |
           git config user.name "paper-bot"
           git config user.email "paper-bot@users.noreply.github.com"
-          git add data/backtest
+          git add data/backtest docs/data/backtest
           if git diff --cached --quiet; then
             echo "No changes to commit."
             exit 0
           fi
-          git commit -m "backtest: refresh Coinbase history and results $(date -u +%Y-%m-%d)"
+          git commit -m "backtest: refresh market history, results and backtest page data $(date -u +%Y-%m-%d)"
           BRANCH="${GITHUB_REF_NAME}"
           for i in 1 2 3 4 5; do
             if git push origin "HEAD:${BRANCH}"; then

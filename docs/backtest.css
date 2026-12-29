@@ -1,0 +1,140 @@
+/* Backtest page extras. Base look comes from style.css. Phone first (360 px). */
+
+html, body { overflow-x: hidden; }
+.wrap.bt { max-width: 560px; padding-bottom: 24px; }
+
+.field { display: block; margin-bottom: 10px; }
+.field-label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  font-size: 16px;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--card2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+select.input {
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 21px, calc(100% - 13px) 21px;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 32px;
+}
+input[type="date"].input { min-width: 0; }
+
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.row2 .field { min-width: 0; }
+@media (max-width: 350px) { .row2 { grid-template-columns: 1fr; } }
+
+.btnrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.btnrow .btn { width: 100%; min-height: 48px; line-height: 46px; padding: 0 8px; font-size: 15px; }
+.btn.primary { background: #1f4f8f; border-color: #2f6fc4; color: #eaf2ff; }
+.btn.primary:active { background: #2a63ad; }
+.bt .banner.warn { font-weight: 500; line-height: 1.4; }
+.bt .card h2:first-child { margin-top: 0; }
+
+/* Results */
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.stat {
+  background: var(--card2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+.stat .label { display: block; font-size: 12px; color: var(--muted); }
+.stat b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; letter-spacing: -0.2px; }
+.stat .stat-sub { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; overflow-wrap: anywhere; }
+.stats-note { grid-column: 1 / -1; margin: 2px 0 0; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.tabbtn {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--card2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tabbtn.active { border-color: var(--accent); color: var(--accent); background: rgba(88, 166, 255, 0.12); }
+
+.chart-hint { margin: 0 0 6px; min-height: 18px; font-variant-numeric: tabular-nums; }
+.chart-canvas {
+  display: block;
+  width: 100%;
+  height: 330px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.chart-ctl { display: grid; grid-template-columns: 48px 48px 1fr; gap: 8px; margin: 8px 0; }
+.btn.smallbtn { min-height: 48px; line-height: 46px; padding: 0; font-size: 20px; }
+.btn.widebtn { font-size: 15px; }
+.eq-canvas {
+  display: block;
+  width: 100%;
+  height: 110px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+
+/* Biggest */
+.big-head { font-size: 13px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--muted); margin: 6px 0 6px; }
+.big-head:first-child { margin-top: 0; }
+.big-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.big-left { min-width: 0; }
+.big-left b { display: block; font-size: 14px; }
+.big-row .trade-pnl { white-space: nowrap; font-size: 14px; }
+.big-none { padding: 4px 0 8px; }
+
+/* Trades */
+#trades .trade { overflow-wrap: anywhere; }
+#trades .trade-pair { overflow-wrap: anywhere; }
+#trades .trade-pnl { white-space: nowrap; }
+
+/* Compare table */
+.cmp-wrap { padding: 10px 8px; overflow: hidden; }
+table.cmp { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+table.cmp th, table.cmp td { padding: 6px 3px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+table.cmp th { font-size: 13px; color: var(--text); }
+table.cmp th:first-child, table.cmp td:first-child { text-align: left; width: 30%; }
+table.cmp td.cmp-label { color: var(--muted); font-variant-numeric: normal; }
+table.cmp td.small { font-size: 11px; }
+.cmp-tag { display: inline-block; font-weight: 700; color: var(--accent); font-size: 15px; }
+.cmp-rm {
+  display: inline-block;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -10px -6px -10px 0;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font-size: 16px;
+  cursor: pointer;
+}
+.cmp-wrap p { margin: 10px 4px 2px; }
+
+.status-line { min-height: 0; margin: 0 2px 10px; }
+.bt .foot p { margin: 0 0 10px; }
+.bt .btn.back { margin-bottom: 12px; }
