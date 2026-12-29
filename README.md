@@ -271,9 +271,9 @@ Five numbers (plus ATR 14): **100, 5, 20, 3, 1.5**.
 
 | Symbol | Taker entry, 1x | Maker entry, 1x | Simply holding | Fees paid (taker / maker, 1x) |
 | --- | ---: | ---: | ---: | ---: |
-| BTC/USD | -67.08% | -55.23% | -45.72% | $5,905 / $4,756 |
-| ETH/USD | -12.53% | +2.47% | -48.46% | $4,639 / $3,955 |
-| XRP/USD | -62.65% | -44.48% | -60.15% | $4,131 / $4,001 |
+| BTC/USD | -67.08% | -55.23% | -45.56% | $5,905 / $4,756 |
+| ETH/USD | -12.53% | +2.47% | -48.16% | $4,639 / $3,955 |
+| XRP/USD | -62.64% | -44.45% | -60.06% | $4,131 / $4,001 |
 
   - Only **2 of 12 runs made money** (ETH, maker entry, 1x and 2x). Every taker
     run lost. Maker entries cut the fee per round trip from 0.90% to 0.61% and

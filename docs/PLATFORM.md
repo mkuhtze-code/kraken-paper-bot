@@ -203,9 +203,9 @@ ATR 14):
   2x leverage, taker entry, $10,000. It sits beside the five original bots,
   whose accounts, rules and wallets are unchanged.
 - **Backtest (12 months of 15m Coinbase candles, $10,000 each, not tuned):**
-  mostly losing. Taker 1x: BTC -67.08%, ETH -12.53%, XRP -62.65%; maker 1x:
-  BTC -55.23%, ETH +2.47%, XRP -44.48%; holding: BTC -45.72%, ETH -48.46%, XRP
-  -60.15%. Only 2 of 12 runs made money (ETH, maker). Fees were the biggest
+  mostly losing. Taker 1x: BTC -67.08%, ETH -12.53%, XRP -62.64%; maker 1x:
+  BTC -55.23%, ETH +2.47%, XRP -44.45%; holding: BTC -45.56%, ETH -48.16%, XRP
+  -60.06%. Only 2 of 12 runs made money (ETH, maker). Fees were the biggest
   cost ($4,000 to $5,900 per run at 1x). Full tables and plain words:
   `docs/DAYTRADING_BACKTEST.md` and the backtest page.
 
