@@ -127,22 +127,24 @@
     }).join("");
   }
 
-  function renderMarket(list) {
+  function renderMarket(list, settings) {
     var box = $("market");
     if (!list || !list.length) {
       box.innerHTML = '<div class="muted">No market check yet.</div>';
       return;
     }
+    var maN = (settings && settings.ma_period) || 100;
+    var brkN = (settings && settings.breakout) || 55;
     box.innerHTML = list.map(function (m) {
-      var chip = function (label, on) { return '<span class="chip ' + (on ? "yes" : "no") + '">' + (on ? "\u2713 " : "\u2717 ") + label + "</span>"; };
+      var chip = function (label, on) { return '<span class="chip ' + (on ? "yes" : "no") + '">' + (on ? "\u2713 " : "\u2717 ") + esc(label) + "</span>"; };
       return '<div class="mkt-pair">' +
         '<div class="mkt-head"><span>' + esc(m.pair) + "</span><span>" + price(m.price) + "</span></div>" +
         '<div class="chips">' +
-        chip("Above 50-bar avg", m.above_ma) +
-        chip("Fresh 20-bar high", m.fresh_high) +
-        chip("50-bar avg rising", m.ma_rising) +
+        chip("Above " + maN + "-bar avg", m.above_ma) +
+        chip("Fresh " + brkN + "-bar high", m.fresh_high) +
+        chip(maN + "-bar avg rising", m.ma_rising) +
         "</div>" +
-        '<div class="mkt-note">4h close ' + price(m.close) + " \u00b7 50-bar average " + price(m.ma) + " \u00b7 last 20-bar high " + price(m.prior_high) + "</div>" +
+        '<div class="mkt-note">4h close ' + price(m.close) + " \u00b7 " + esc(maN) + "-bar average " + price(m.ma) + " \u00b7 last " + esc(brkN) + "-bar high " + price(m.prior_high) + "</div>" +
         "</div>";
     }).join("");
   }
@@ -179,6 +181,7 @@
       if (r.kind === "trade") { tagCls = r.action === "BUY" ? "buy" : "sell"; tagTxt = r.action === "BUY" ? "Bought" : "Sold"; }
       else if (r.kind === "error") { tagCls = "err"; tagTxt = "Error"; }
       else if (r.action === "PAUSED" || r.action === "PAUSE") { tagCls = "pause"; tagTxt = "Paused"; }
+      else if (r.action === "RESET") { tagCls = "pause"; tagTxt = "Reset"; }
       else if (r.kind === "skip") { tagTxt = "Skip"; }
       else if (r.kind === "check") { tagTxt = "Check"; }
       else if (r.kind === "system") { tagTxt = "Bot"; }
@@ -261,9 +264,14 @@
 
     renderChart(d.curve, d.starting_balance);
     renderPositions(d.open_positions);
-    renderMarket(d.market);
+    renderMarket(d.market, d.settings);
     renderTrades(d.recent_trades);
     renderLog(d.recent_log);
+    var rulesEl = $("rules");
+    if (rulesEl && d.rules && d.settings) {
+      rulesEl.textContent = "Rules " + d.rules.name + ". Hard stop " + Number(d.settings.stop_pct).toFixed(0) +
+        "%, risk " + Number(d.settings.risk_pct).toFixed(0) + "% of equity per trade, exit on trend break.";
+    }
     $("updated").textContent = " Page data from " + (d.generated_at ? d.generated_at.replace("T", " ").replace("Z", " UTC") : "unknown") + ".";
   }
 
