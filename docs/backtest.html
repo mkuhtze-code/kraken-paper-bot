@@ -106,10 +106,12 @@
   <p id="status" class="small muted status-line" role="status"></p>
 
   <section class="card" id="daytrade-card">
-    <h2>Day trading rules: taker vs maker entry</h2>
+    <h2>Day trading rules: exit and entry variants, taker vs maker</h2>
     <p class="small muted">Precomputed with <code>tools/daytrade_report.py</code> on the same 12 months of 15m candles
-      with a 4h trend filter (BTC, ETH, XRP), $10,000 start each, 1x and 2x leverage. These rules go long and short in
-      day trading mode only; the interactive backtest above stays the long-only trend rules. Not tuned.</p>
+      with a 4h trend filter (BTC, ETH, XRP), $10,000 start each. Every trade is sized with the same loss calculator as
+      the live bot ($250 risk per trade, up to 2x leverage with a 50x ceiling, stop = 1.5 x ATR(14) or the swing beyond
+      the entry, 1.6x liquidation gap). 8 exits x 3 entry rules x taker/maker = all 48 rows per coin. These rules go
+      long and short in day trading mode only; the interactive backtest above stays the long-only trend rules. Not tuned.</p>
     <p class="small muted" id="dt-note"></p>
     <div id="daytrade"></div>
   </section>

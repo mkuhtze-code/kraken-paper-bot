@@ -24,12 +24,14 @@ unchanged. Other bots run beside it and never share money or state with it.
 | `crypto-xrp-15m` — Crypto XRP 15m (fast demo bot) | crypto | XRP/USD | Kraken 15m candles | `crypto` (3 x ATR stop) | $10,000 |
 | `crypto-btc-day` — Crypto BTC Day (day trading demo, 2x) | crypto | BTC/USD | Kraken 15m + 4h candles | `crypto-daytrade` (4h filter, 15m trigger) | $10,000 |
 
-Each bot also has a `leverage` setting: default 2, hard maximum 5, rejected
-above 5 with a clear error. The five original bots are set to `leverage: 1` so
-their position size is exactly as before. The day trading demo bot is 2x. Risk
-is always 1% of the bot's own equity to the stop, whatever the leverage: see
-**Leverage, liquidation and funding** below. The five original bots keep their
-accounts, rules and wallets; only `crypto-btc-day` is new.
+Each bot also has a `leverage` setting: default 2, and a per-bot
+`leverage_max` ceiling: default 5 for new bots, up to 50 for crypto bots,
+hard maximum 50 (rejected above 50 with a clear error). The five original bots
+are set to `leverage: 1` so their position size is exactly as before. Risk is
+set per bot: `risk_mode: "pct"` (1% of equity, the default on the old bots) or
+`risk_mode: "usd"` with `risk_value: 250` ($250 per trade, the demo day bot).
+See "Leverage, liquidation and funding" below. The five original bots keep
+their accounts, rules and wallets; only `crypto-btc-day` is new.
 
 Each bot also has a `timeframe`: the size of the **closed candles** it looks at
 (`15m`, `1h`, `4h` or `1d`). The first four bots keep their old timeframes (4h
@@ -244,11 +246,17 @@ Five numbers (plus ATR 14): **100, 5, 20, 3, 1.5**.
    - Short: the mirror image. A 3-candle bounce (their highest high is above the
      high of the 3 before them) and the signal candle closes below the lowest
      low of the 20 candles before it (a fresh 20-bar low).
-3. **Hard stop:** 1.5 x ATR(14) of the 15m candles, set at entry, never moved.
-4. **Exit:** the hard stop, **or** the 4h filter no longer allows the direction
-   (closed at the next 15m close / live check), **or** the liquidation price.
-5. **Risk:** 1% of the bot's equity to the stop, fees included, same as every
-   other bot.
+3. **Hard stop from the trade's own range:** 1.5 x ATR(14) of the 15m candles,
+   **or** the pullback/bounce swing beyond the entry (the lowest low of the 3
+   pullback candles for a long, the highest high of the 3 bounce candles for a
+   short) when that swing is further away. Set at entry, never moved.
+4. **Exit (current rule):** the hard stop, **or** the 4h filter no longer
+   allows the direction (closed at the next 15m close / live check), **or** the
+   liquidation price.
+5. **Risk:** the bot's risk setting: `risk_mode: "pct"` (1% of equity) or
+   `risk_mode: "usd"` (a dollar amount per trade, $250 on the demo bot). Size =
+   risk amount / stop distance, then cut to the leverage ceiling and the
+   liquidation gap (see the loss calculator below).
 
 - **Shorts are allowed only in this day trading mode** and are always labelled
   `SHORT` (in the log: `SELL SHORT`, on the bot page: a SHORT tag, in trades:
@@ -263,64 +271,85 @@ Five numbers (plus ATR 14): **100, 5, 20, 3, 1.5**.
   through it in 3 candles the order is **cancelled** and the trade is missed.
   The exit is always taker: 0.40% plus 0.05% slippage. The live dashboard shows
   a waiting order and both the fill and the cancel are in the log.
-- **What the backtest said (12 months of 15m Coinbase candles, 2025-12-30 to
-  2026-12-29, BTC/USD, ETH/USD and XRP/USD, $10,000 each):** the rules mostly
-  **lose**, and fees are the biggest cost. Full tables:
-  [`docs/DAYTRADING_BACKTEST.md`](docs/DAYTRADING_BACKTEST.md) and the backtest
-  page. Plain summary:
+- **What the variant test said (12 months of 15m Coinbase candles, 2025-12-30
+  to 2026-12-29, BTC/USD, ETH/USD and XRP/USD, $10,000 each, $250 risk per
+  trade, leverage up to 2x with a 50x ceiling):** 24 fixed variants (8 exits x
+  3 entry rules), taker and maker = 48 rows per coin, every one reported. Full
+  tables: [`docs/DAYTRADING_BACKTEST.md`](docs/DAYTRADING_BACKTEST.md) and the
+  backtest page. Plain summary:
 
-| Symbol | Taker entry, 1x | Maker entry, 1x | Simply holding | Fees paid (taker / maker, 1x) |
-| --- | ---: | ---: | ---: | ---: |
-| BTC/USD | -67.08% | -55.23% | -45.56% | $5,905 / $4,756 |
-| ETH/USD | -12.53% | +2.47% | -48.16% | $4,639 / $3,955 |
-| XRP/USD | -62.64% | -44.45% | -60.06% | $4,131 / $4,001 |
+| Entry rule | Exit | BTC/USD taker / maker | ETH/USD taker / maker | XRP/USD best |
+| --- | --- | ---: | ---: | ---: |
+| Current trigger | 4h flip (current) | -43.61% / -13.38% | +40.85% / +70.09% | -83.30% (taker) |
+| 2-candle confirmation | 4h flip (current) | **+46.46% / +71.81%** | **+82.86% / +104.93%** | -34.80% (maker) |
+| First 6h after fresh 4h breakout | 4h flip (current) | -10.29% / -6.05% | +3.59% / +5.57% | -36.49% (maker) |
+| Any entry | target 1.5x, 2x, 3x / trail 4h / time 8, 16, 32 | all lost | only fresh4h tiny gains (8 trades) | all lost |
 
-  - Only **2 of 12 runs made money** (ETH, maker entry, 1x and 2x). Every taker
-    run lost. Maker entries cut the fee per round trip from 0.90% to 0.61% and
-    improved every symbol, but they also miss trades that never fill.
-  - Trade counts were 88 to 152 per symbol, win rates 3% to 7%, worst drawdowns
-    29% to 71%. The 1.5 x ATR stop is tight, so most trades are small stop-outs
-    and a few big trend-ride wins cannot pay the fees.
-  - Leverage 2x made the same trades as 1x at the same 1% risk: the risk-sized
-    position (fees inside the 1% budget) was already smaller than 1x cash
-    allowed, so 2x only added the paper funding cost and a liquidation price.
-  - 6 of 12 runs beat simply holding, but holding lost 46% to 60% because
-    those 12 months were a down market. Beating a loss is not a profit.
-  - **No tuning was done.** What would need to change if this loses: a bigger
-    average win per trade (a profit target or a slower exit, not just the 4h
-    filter flip), fewer and better signals (a stricter trigger), or lower fees.
-    Do not add leverage to fix a losing edge.
+  - 19 of 144 runs made money after fees; 125 lost. 88 of 144 beat holding
+    (BTC -45.56%, ETH -48.16%, XRP -60.06%), but holding lost.
+  - **One rule pair made money on more than one coin, with both fee modes:
+    `confirm2` + `filter_flip`.** BTC: taker +46.46%, maker +71.81% (30/29
+    trades, win rate 16.7% / 20.7%, worst drawdown 28% / 24%). ETH: taker
+    +82.86%, maker +104.93% (27 trades, worst drawdown 26% / 28%). It lost on
+    XRP (-45.23% taker, -34.80% maker).
+  - **No profit target, trailing stop or time exit fixed the losing edge** on
+    BTC or XRP: they lose to the fee drag. On ETH a few fresh-breakout
+    combinations with 8 trades stayed +1% to +9%: too small to count.
+  - **XRP:** none of the 48 runs made money; the best was -4.35%.
+  - **Decision:** day trading stays on as a **paper demonstration bot only**,
+    `crypto-btc-day`, set to `day_entry: "confirm2"`, `day_exit: "filter_flip"`,
+    $250 risk per trade, leverage 2x, ceiling 50x. That is the one variant that
+    survived the honest test. It is a weak edge (2 of 3 coins, 28% drawdown).
+    No leverage raise, no extra coins, no tuning.
 
-## Leverage, liquidation and funding (paper estimates)
+## Leverage, loss calculator and liquidation gap (paper estimates)
 
-- `"leverage"` in `data/bots.json`: default **2**, hard maximum **5**; a value
-  above 5 (or below 1, or not a number) is rejected with a clear error. The
-  five original bots are explicitly `1`.
-- **The 1% rule does not bend.** Position size is worked out from the stop
-  distance first (fees inside the budget): `qty = (equity x 1%) / (stop
-  distance + entry fee + exit fee)`. Then the notional must fit the leverage cap
-  and the cash available: `margin used = notional / leverage` and
-  `margin + entry fee <= cash`. Leverage can only make a position **smaller**
-  than the risk budget allows, never bigger than 1% at risk. `1x` means no
-  borrowing.
+- `"leverage"` in `data/bots.json`: default **2**. Each bot has a ceiling
+  `"leverage_max"`: default **5** for new bots, up to **50** for crypto bots;
+  **50 is the hard maximum** and anything above 50 is rejected with a clear
+  error. `leverage` above the bot's own `leverage_max` is rejected too. The
+  five original bots are explicitly `leverage: 1`.
+- **Risk per trade is a per-bot setting:** `"risk_mode": "pct"` with
+  `"risk_value": 0.01` (1% of equity, the default on the old bots) or
+  `"risk_mode": "usd"` with `"risk_value": 250` ($250 per trade, the demo day
+  bot). Every trade risks the same money, not the same stop.
+- **The loss calculator** (`ledger.calc_trade`, live and backtest use the same
+  code): stop distance = the trade's own range (1.5 x ATR(14) or the swing
+  beyond the entry, whichever is further); `qty = risk amount / (stop distance
+  + entry fee + exit fee)`; then the size is cut to fit the leverage ceiling
+  (`min(leverage, leverage_max)`) and the cash (`margin + entry fee <= cash`);
+  then leverage is cut further (or the trade skipped and the reason logged) so
+  the stop distance is **at most 60% of the distance to the liquidation
+  price** (a 1.67x gap, at least the 1.6x gap). Leverage only limits the size,
+  it never raises the money at risk. `1x` means no borrowing.
 - **Liquidation price (paper estimate, no maintenance margin):**
   long = `entry x (1 - 1/leverage)`, short = `entry x (1 + 1/leverage)`.
-  At 2x a long is liquidated at half the entry price; at 5x at 80% of it. If a
-  bot's hard stop would sit **closer** than the liquidation price it is flagged
-  on the position (`liq_before_stop`).
+  At 2x a long is liquidated at half the entry price; at 5x at 80% of it.
 - **Liquidation check in the runner:** if the live price reaches the
   liquidation price before the stop, the runner closes the position **at the
   liquidation price**, logs `LIQUIDATION` in the decision log and records the
   trade with exit kind `liquidation`. It is never silent. The backtest does the
   same (liquidation is checked before the stop inside each candle).
 - **Funding (paper estimate):** 8% a year (`FUNDING_RATE_ANNUAL` in
-  `config.py`) on the borrowed part of a position (`notional - margin`),
-  accrued each tick and shown on the bot page and per position, labelled as a
-  paper estimate with the rate written down. 1x borrows nothing, so funding is 0.
-- **3x or more:** the bot page shows a plain warning banner (a move of
-  `100 / leverage` percent against the position reaches liquidation; the 1%
-  cap only holds if the stop fills; gaps can lose more). The home card also
-  tags the bot with its leverage.
+  `config.py`, about $0.22 per $1,000 borrowed per day) on the borrowed part of
+  a position (`notional - margin`), accrued each tick. 1x borrows nothing.
+- **3x or more:** the bot page shows a plain warning banner naming the
+  leverage, the move that reaches liquidation, the funding cost and the risk
+  setting. The home card also tags the bot with its leverage.
+- **Calculator block on the bot page** (`bot-calc`): entry, stop price, range
+  and stop distance, money at risk, position size, margin, leverage used,
+  liquidation price and distance to it, round-trip fee in dollars and funding
+  per day. The backtest sizes trades the same way.
+
+### Worked example: $500 own money at 50x
+
+You have **$500** and use **50x**, so the position is **$25,000**. Risk **$250**
+per trade = a **1% stop**. Taker fees are charged on the whole $25,000 both
+ways: about **$200** round trip, so a stop-out costs about **$450** in total.
+Maker entry with taker exit costs about **$140**, so a stop-out costs about
+**$390**. At 50x, liquidation is **about 2% away by price alone, about 1.2%
+away once taker fees are counted**; the 1% stop is nearer, so the stop must
+fire first. Full text in `docs/PLATFORM.md`.
 
 ## Maker entries (limit orders)
 
@@ -626,9 +655,11 @@ example and fee maths: see **The fee trap on fast bots** above.
 
 **Day trading table on the backtest page:** a separate section shows the day
 trading rules precomputed by `tools/daytrade_report.py` on 12 months of 15m
-candles for BTC/USD, ETH/USD and XRP/USD: taker vs maker entry, 1x and 2x
-leverage, with trades, win rate, fees paid, funding, worst drawdown, return,
-final equity and the buy-and-hold comparison. It scrolls sideways on a phone.
+candles for BTC/USD, ETH/USD and XRP/USD: 8 exits x 3 entry rules x taker/maker
+(all 48 rows per coin), sized the same way as the live calculator ($250 risk per
+trade, 2x leverage, 50x ceiling, 1.6x liquidation gap), with trades, win rate,
+average win, average loss, fees, worst drawdown, return and the buy-and-hold
+line. It scrolls sideways on a phone.
 The full tables and plain words are also in
 [`docs/DAYTRADING_BACKTEST.md`](docs/DAYTRADING_BACKTEST.md).
 
@@ -689,7 +720,7 @@ candles and settings.
 | `.github/workflows/bot.yml` | Scheduled workflow (`*/5` cron with a 10-minute guard): ticks all bots, commits state, logs and dashboard. |
 | `tools/external_tick/` | Optional free Cloudflare Worker cron that asks GitHub to start the tick every 15 minutes. Not required. |
 | `.github/workflows/backtest.yml` | Manual workflow: refreshes backtest data and page files, runs tests and results, commits `data/backtest` and `docs/data/backtest`. |
-| `tests/` | 167 unit tests (strategy, ledger, runner, Kraken client, backtest, platform, backtest page, timeframes, fees, schedule guard, phone pages, day trading rules, leverage maths, liquidation, maker fill/cancel, day trading backtest table). |
+| `tests/` | 190 unit tests (strategy, ledger, runner, Kraken client, backtest, platform, backtest page, timeframes, fees, schedule guard, phone pages, day trading rules, loss calculator maths, leverage ceiling and rejection, liquidation gap, maker fill/cancel, exit and entry variants, day trading backtest table). |
 | `docs/` | Static phone dashboard and backtest page (GitHub Pages), `docs/STRATEGY_REVIEW.md`, `docs/PLATFORM.md`, `docs/DAYTRADING_BACKTEST.md`. |
 | `data/bots/<id>/` | Per-bot state, decision log and news. |
 | `data/state.json`, `data/log.jsonl` | Old single-bot files, frozen after the move into bot 1 (kept as a record). |
@@ -700,7 +731,7 @@ candles and settings.
 Run locally (Python 3.12, no third-party packages):
 
 ```bash
-python3 -m unittest discover -s tests   # 167 tests, no network needed
+python3 -m unittest discover -s tests   # 190 tests, no network needed
 python3 runner.py --list                # show bots and profiles
 python3 runner.py                       # one paper check for every enabled bot
 python3 runner.py --pause --reason "stop for now"

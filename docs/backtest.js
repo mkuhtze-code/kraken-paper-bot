@@ -105,17 +105,20 @@
   function renderDaytrade(idx) {
     var box = $('daytrade');
     if (!box || !idx.daytrade) { return; }
-    var dt = idx.daytrade, pr = dt.params || {}, fc = dt.fees || {};
+    var dt = idx.daytrade, pr = dt.params || {}, fc = dt.fees || {}, st = dt.settings || {};
+    var exL = st.exit_labels || {}, enL = st.entry_labels || {};
     box.textContent = '';
     $('dt-note').textContent = 'Rules: 4h trend filter (close above/below the ' + pr.filter_ma + '-bar average and the average ' +
       'rising/falling over ' + pr.filter_slope_lb + ' bars), then a 15m trigger: ' + pr.pullback + '-candle pullback and a close ' +
       'above the ' + pr.breakout + '-bar high (long), or bounce and close below the ' + pr.breakout + '-bar low (short). Hard stop ' +
-      pr.stop_atr + ' x ATR(' + pr.atr_period + ') of the 15m candles; exit on the stop, when the 4h filter flips, or at the liquidation ' +
-      'price. Risk ' + (pr.risk_pct * 100) + '% of equity to the stop. Fees: taker entry ' + fc.taker_pct + '% + ' +
-      fc.slippage_exit_pct + '% slippage; maker entry ' + fc.maker_entry_pct + '% limit at the signal close (filled only if a later ' +
-      '15m candle trades through it within ' + fc.maker_fill_candles + ' candles, else cancelled); exit always ' + fc.taker_pct + '% + ' +
-      fc.slippage_exit_pct + '% slippage. Round trip: taker ' + fc.round_trip_taker_pct + '%, maker ' + fc.round_trip_maker_pct +
-      '% when filled. Funding (2x only): paper estimate ' + fc.funding_rate_annual_pct + '% a year on the borrowed part. Data: ' +
+      pr.stop_atr + ' x ATR(' + pr.atr_period + ') of the 15m candles, or the pullback/bounce swing when further. Size = risk ' +
+      'per trade (here $' + st.risk_value + ') / stop distance, cut to the ' + st.leverage_max + 'x leverage ceiling, the margin ' +
+      'available and the ' + st.liq_gap + 'x liquidation gap. 8 exit variants x 3 entry rules x taker/maker, all 48 rows per coin, ' +
+      'nothing tuned. Fees: taker entry ' + fc.taker_pct + '% + ' + fc.slippage_exit_pct + '% slippage; maker entry ' +
+      fc.maker_entry_pct + '% limit at the signal close (filled only if a later 15m candle trades through it within ' +
+      fc.maker_fill_candles + ' candles, else cancelled); exit always ' + fc.taker_pct + '% + ' + fc.slippage_exit_pct +
+      '% slippage. Round trip: taker ' + fc.round_trip_taker_pct + '%, maker ' + fc.round_trip_maker_pct +
+      '% when filled. Funding: paper estimate ' + fc.funding_rate_annual_pct + '% a year on the borrowed part. Data: ' +
       dt.window.start_utc.slice(0, 10) + ' to ' + dt.window.end_utc.slice(0, 10) + ' (' + dt.window.days + ' days, ' +
       dt.window.bars_15m + ' 15m candles; ' + dt.source + ').';
     Object.keys(dt.symbols).forEach(function (pair) {
@@ -124,21 +127,22 @@
       var wrap = el('div', 'dt-wrap');
       var t = el('table', 'dt-table');
       var tr = el('tr');
-      ['Entry', 'Lev', 'Trades', 'Win', 'Fees', 'Funding', 'Worst DD', 'Return', 'Final'].forEach(function (h) {
+      ['Entry rule', 'Exit', 'Entry', 'Trades', 'Win', 'Avg win', 'Avg loss', 'Fees', 'Worst DD', 'Return'].forEach(function (h) {
         tr.appendChild(el('th', null, h));
       });
       t.appendChild(tr);
       s.results.forEach(function (r) {
         var row = el('tr');
+        row.appendChild(el('td', null, enL[r.entry_rule] || r.entry_rule));
+        row.appendChild(el('td', null, exL[r.exit_rule] || r.exit_rule));
         row.appendChild(el('td', null, r.entry_mode));
-        row.appendChild(el('td', null, r.leverage + 'x'));
         row.appendChild(el('td', null, String(r.trades)));
         row.appendChild(el('td', null, r.win_rate_pct === null ? 'n/a' : fmtNum(r.win_rate_pct, 1) + '%'));
+        row.appendChild(el('td', null, fmtMoney(r.avg_win)));
+        row.appendChild(el('td', null, fmtMoney(-(r.avg_loss || 0))));
         row.appendChild(el('td', null, fmtMoney(r.fees_paid)));
-        row.appendChild(el('td', null, fmtMoney(r.funding_paid)));
         row.appendChild(el('td', null, fmtNum(r.max_drawdown_pct, 1) + '%'));
         row.appendChild(el('td', pnlClass(r.return_pct), fmtPct(r.return_pct)));
-        row.appendChild(el('td', null, fmtMoney(r.final_equity)));
         t.appendChild(row);
       });
       wrap.appendChild(t);
@@ -915,7 +919,7 @@
         '; tested once on ' + sp.holdout_start_date + ' to ' + sp.holdout_end_date + '.';
       $('fixed-note').textContent = 'Fixed, same as live: average slope check over ' + idx.fixed.slope_lb + ' bars, ATR(' +
         idx.fixed.atr_period + '), long only, no leverage here. Risk per trade is capped at ' + (idx.costs.risk_cap_pct * 100) + '%. ' +
-        'Day trading (long and short, 1x and 2x, taker vs maker) is in the table below.';
+        'Day trading (long and short, 8 exits x 3 entry rules x taker/maker, sized with the live loss calculator) is in the table below.';
       renderDaytrade(idx);
       $('reset').title = 'Put back the settings the live bot runs';
       sel.addEventListener('change', function () { selectInstrument(sel.value); });

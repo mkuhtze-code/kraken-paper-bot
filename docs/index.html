@@ -109,12 +109,19 @@
       </div>
       <p class="reason" id="bot-funding-note"></p>
       <p class="reason" id="bot-rules"></p>
+      <p class="reason" id="bot-note"></p>
     </section>
 
     <section class="card">
       <h2>Equity curve</h2>
       <div id="bot-chart" class="chart"></div>
       <div class="chart-axis muted small"><span id="bot-chart-start">&mdash;</span><span id="bot-chart-end">&mdash;</span></div>
+    </section>
+
+    <section class="card" id="bot-calc-card">
+      <h2>Loss calculator</h2>
+      <p class="small muted" id="bot-calc-note">How the size is set: risk amount / stop distance (from the trade's own range: 1.5 x ATR(14) or the swing beyond the entry, whichever is further), then cut to the bot's leverage ceiling, the margin available and the 1.6x liquidation gap.</p>
+      <div id="bot-calc"></div>
     </section>
 
     <section>

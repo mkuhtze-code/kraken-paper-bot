@@ -74,7 +74,13 @@
       "strategy": "daytrade",
       "profile": "crypto-daytrade",
       "leverage": 2,
+      "leverage_max": 50,
+      "risk_mode": "usd",
+      "risk_value": 250,
+      "day_entry": "confirm2",
+      "day_exit": "filter_flip",
       "maker_entry": false,
+      "note": "Day trading demo (paper only): $250 risk per trade, confirm2 entry. Weak edge: 2 of 3 coins in the backtest.",
       "enabled": true,
       "wallet": 10000
     }
