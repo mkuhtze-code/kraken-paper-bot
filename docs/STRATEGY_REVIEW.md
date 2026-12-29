@@ -74,7 +74,7 @@ to 2015:
   USD spot markets and track closely, but they are not identical. The live bot
   still reads Kraken. The first 2026 backtest was on Kraken data; the numbers
   in this review are on Coinbase data.
-- The older Kraken 2026 files and results are kept as
+- The summary of the older 2026 Kraken results is kept as
   `data/backtest/results_kraken_2026_v1.json` for reference.
 
 **Split, fixed before testing:**
@@ -199,15 +199,18 @@ old rules, but it is not evidence of a strong edge.
   downloads Coinbase history.
 - Tests: 56 (strategy, ledger, runner, Kraken client, backtest rules sync,
   and a test that an old-rules account is archived and reset).
-- **Paper account handling:** the live state is saved at
-  `data/state.json` with a rules version. On the first run after this change
-  the bot sees version 1 and version 2 differ, copies the old account to
-  `data/archive/state_rules_v1_to_v2_<timestamp>.json`, logs a `RESET` line,
-  and starts a fresh $10,000 paper account under the new rules. Any position
-  opened under the old rules is closed by that reset, never managed by rules
-  it was not opened with. Old log lines stay in `data/log.jsonl`.
+- **Paper account handling (what really happened on main):** the live account
+  was flat at $10,000 (cash only, no open position, no closed trades) and its
+  state file had no rules-version field, so the first v2 check
+  (2026-12-29 09:09 UTC) stamped it as rules version 2 and carried on with the
+  same $10,000. Nothing had to be closed or reset. For any account that does
+  carry an older rules version (for example one holding a position), the code
+  copies it to `data/archive/state_rules_v<old>_to_v<new>_<timestamp>.json`,
+  logs a `RESET` line and starts a fresh $10,000 paper account, so an old-rule
+  position is never managed by rules it was not opened with. Old log lines
+  stay in `data/log.jsonl`.
 - Dashboard: unchanged layout; a footer line now says which rules and stop are
-  active.
+  active, and the market check chips use the 100-bar / 55-bar numbers.
 
 ## 7. What would still make it fail
 
