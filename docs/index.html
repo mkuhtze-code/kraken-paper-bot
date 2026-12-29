@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0f14">
+<meta name="robots" content="noindex">
+<title>Paper Bot</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+  <header class="topbar">
+    <div>
+      <h1>Paper Bot</h1>
+      <p class="sub">Kraken 4h trend &middot; BTC &amp; ETH</p>
+    </div>
+    <span class="badge">PAPER ONLY</span>
+  </header>
+
+  <section id="paused" class="banner hidden" role="status"></section>
+  <section id="stale" class="banner warn hidden" role="status"></section>
+
+  <section class="card status">
+    <div class="status-row">
+      <span id="dot" class="dot"></span>
+      <div>
+        <div id="status-line" class="status-line">Loading&hellip;</div>
+        <div id="status-sub" class="muted small">Read-only status</div>
+      </div>
+    </div>
+    <button id="refresh" class="btn" type="button">Refresh now</button>
+  </section>
+
+  <section class="card hero">
+    <div class="label">Equity (virtual money)</div>
+    <div id="equity" class="big">&mdash;</div>
+    <div id="pnl" class="pnl">&mdash;</div>
+    <div class="grid3">
+      <div><span class="label">Cash</span><b id="cash">&mdash;</b></div>
+      <div><span class="label">Fees paid</span><b id="fees">&mdash;</b></div>
+      <div><span class="label">Max drawdown</span><b id="dd">&mdash;</b></div>
+    </div>
+    <div class="grid3">
+      <div><span class="label">Start</span><b id="start">&mdash;</b></div>
+      <div><span class="label">Peak</span><b id="peak">&mdash;</b></div>
+      <div><span class="label">Trades closed</span><b id="ntrades">&mdash;</b></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Equity curve</h2>
+    <div id="chart" class="chart"></div>
+    <div class="chart-axis muted small"><span id="chart-start">&mdash;</span><span id="chart-end">&mdash;</span></div>
+  </section>
+
+  <section>
+    <h2>Open positions</h2>
+    <div id="positions"></div>
+  </section>
+
+  <section class="card">
+    <h2>Market check</h2>
+    <div id="market"></div>
+  </section>
+
+  <section>
+    <h2>Last trades</h2>
+    <div id="trades"></div>
+  </section>
+
+  <section>
+    <h2>Last decisions</h2>
+    <div id="log" class="card log"></div>
+  </section>
+
+  <footer class="foot muted small">
+    Paper trading only. No real orders, no exchange keys, no money can move.
+    Not financial advice. No profit is promised.
+    <span id="updated"></span>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
