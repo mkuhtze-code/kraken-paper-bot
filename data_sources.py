@@ -48,8 +48,11 @@ def yahoo_symbol_name(market, symbol):
     return symbol  # NVDA -> NVDA
 
 
+KRAKEN_OHLC_INTERVALS = (1, 5, 15, 30, 60, 240, 720, 1440)
+
+
 class KrakenSource:
-    """Crypto: 4h closed candles and the live price from Kraken public API."""
+    """Crypto: closed candles (15m, 1h, 4h or 1d) and the live price from Kraken."""
 
     name = "kraken"
 
@@ -57,10 +60,19 @@ class KrakenSource:
         self.client = client or KrakenClient()
         self.sleep = timeout_sleep
 
-    def candles(self, symbol):
+    def candles(self, symbol, interval_minutes=CANDLE_INTERVAL):
+        """Closed candles for a symbol at the Kraken interval in minutes.
+
+        Kraken returns the last 720 candles (7.5 days at 15m, 30 days at 1h,
+        120 days at 4h, 720 days at 1d) and the newest, unfinished candle is
+        dropped. The runner asks for the bot's own timeframe.
+        """
         kp = kraken_pair_name(symbol)
+        interval = int(interval_minutes or CANDLE_INTERVAL)
+        if interval not in KRAKEN_OHLC_INTERVALS:
+            raise SourceError(f"Kraken does not offer an OHLC interval of {interval} minutes")
         data = self.client._request("https://api.kraken.com/0/public/OHLC",
-                                    {"pair": kp, "interval": CANDLE_INTERVAL})
+                                    {"pair": kp, "interval": interval})
         from kraken_api import parse_ohlc
         try:
             return parse_ohlc(data["result"], kp)

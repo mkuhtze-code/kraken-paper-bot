@@ -142,6 +142,18 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(by_id["stock-nvda"]["profile"], "stock")
         self.assertEqual(by_id["forex-eurusd"]["profile"], "forex")
         self.assertTrue(all(b["enabled"] is True for b in reg["bots"]))
+        # The existing 4 bots keep their old timeframes (default: 4h crypto, 1d stock/forex).
+        self.assertEqual(bot1["timeframe"], "4h")
+        self.assertEqual(by_id["crypto-xrp"]["timeframe"], "4h")
+        self.assertEqual(by_id["stock-nvda"]["timeframe"], "1d")
+        self.assertEqual(by_id["forex-eurusd"]["timeframe"], "1d")
+        # One fast demonstration bot: XRP on closed 15m candles, $10,000 paper wallet.
+        fast = by_id["crypto-xrp-15m"]
+        self.assertEqual(fast["name"], "Crypto XRP 15m")
+        self.assertEqual(fast["symbols"], ["XRP/USD"])
+        self.assertEqual(fast["timeframe"], "15m")
+        self.assertEqual(fast["wallet"], 10000.0)
+        self.assertEqual(fast["profile"], "crypto")
 
     def test_bad_entries_are_rejected(self):
         bad = [

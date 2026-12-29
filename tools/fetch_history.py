@@ -15,10 +15,18 @@ Source : GET https://api.exchange.coinbase.com/products/{PAIR}/candles
 Range  : 2016-06-01 00:00 UTC to the newest fully closed hour (ETH-USD has no
          Coinbase data before 2016-05-17, so both pairs start at the same date).
          XRP-USD starts 2019-02-01 (its Coinbase listing is 2019-02-26).
-Output : data/backtest/{BTCUSD,ETHUSD,XRPUSD}_240.csv  (4h candles)
-         data/backtest/{BTCUSD,ETHUSD,XRPUSD}_1440.csv (daily candles)
+Output : data/backtest/{BTCUSD,ETHUSD,XRPUSD}_240.csv  (4h candles, full range)
+         data/backtest/{BTCUSD,ETHUSD,XRPUSD}_1440.csv (daily candles, full range)
+         data/backtest/{BTCUSD,ETHUSD,XRPUSD}_60.csv   (1h candles, last 2 years)
+         data/backtest/XRPUSD_15.csv                   (15m candles, last 12 months)
          columns: t,o,h,l,c,v  (UTC epoch seconds)
          data/backtest/sources.json
+
+Fast timeframes for the backtest page: 10 years of 15m candles is too big
+for a phone page, so 15m history is the last 12 months (XRP/USD only, the
+fast demo bot's symbol) and 1h history is the last 2 years (BTC, ETH, XRP).
+The page prints that range above every result. 4h and daily history keep the
+full range.
 
 Stocks and forex (for the backtest page): daily candles from Yahoo Finance
 public chart JSON (no key), range 10y, interval 1d, today's unfinished bar
@@ -48,9 +56,13 @@ PRODUCTS = {
     "XRPUSD": ("XRP-USD", 1548979200),  # 2019-02-01 00:00 UTC
 }
 START = 1464739200  # 2016-06-01 00:00:00 UTC
-UA = "kraken-paper-bot-backtest/1.1 (public data; research)"
+UA = "kraken-paper-bot-backtest/1.2 (public data; research)"
 PAGE = 300  # max candles per request
 STEP = 3600
+# Windows for the fast-timeframe files the backtest page loads (see docstring).
+HOURLY_WINDOW_YEARS = 2       # 1h candles: last 2 years for BTC, ETH and XRP
+FIFTEEN_MIN_WINDOW_DAYS = 365  # 15m candles: last 12 months for XRP only
+FIFTEEN_MIN_PRODUCTS = {"XRPUSD": ("XRP-USD", 1548979200)}  # (Coinbase product, first hour)
 
 # Stocks and forex daily candles: key -> (Yahoo symbol, range, venue label).
 YAHOO_CHART = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
@@ -79,14 +91,14 @@ def _get(url, timeout=30, retries=6):
     raise RuntimeError(f"Coinbase request failed after retries: {url} ({last})")
 
 
-def fetch_hourly(product, start_ts, end_ts):
-    """Hourly candles [t, low, high, open, close, volume] from start to end (oldest first)."""
+def fetch_candles(product, start_ts, end_ts, granularity, step, page=PAGE):
+    """Candles [t, low, high, open, close, volume] from start to end. Returns (rows by t, requests)."""
     rows = {}
     cursor = start_ts
     requests = 0
     while cursor < end_ts:
-        end = min(cursor + PAGE * STEP, end_ts)
-        qs = urllib.parse.urlencode({"granularity": 3600, "start": cursor, "end": end})
+        end = min(cursor + page * step, end_ts)
+        qs = urllib.parse.urlencode({"granularity": granularity, "start": cursor, "end": end})
         data = _get(BASE.format(product=product) + "?" + qs)
         requests += 1
         if not isinstance(data, list):
@@ -102,6 +114,11 @@ def fetch_hourly(product, start_ts, end_ts):
         cursor = end
         time.sleep(0.12)
     return rows, requests
+
+
+def fetch_hourly(product, start_ts, end_ts):
+    """Hourly candles from start to end (oldest first)."""
+    return fetch_candles(product, start_ts, end_ts, 3600, STEP)
 
 
 def resample(hourly, size_seconds, min_hours):
@@ -181,7 +198,14 @@ def main():
         "source": "Coinbase Exchange public candles API (no key), hourly, resampled in this repo",
         "venue_note": "Prices are Coinbase Exchange (BTC-USD, ETH-USD, XRP-USD), not Kraken. The live paper bot reads Kraken.",
         "endpoint": "https://api.exchange.coinbase.com/products/{product}/candles",
+        "page_windows": {
+            "1h_years": HOURLY_WINDOW_YEARS,
+            "15m_days": FIFTEEN_MIN_WINDOW_DAYS,
+            "note": ("4h and daily history covers the full range; 1h history is the last 2 years (BTC, ETH, XRP); "
+                     "15m history is the last 12 months (XRP only)."),
+        },
         "pairs": {},
+        "fifteen_min": {},
     }
     summary["yahoo"] = {}
     for pair, (product, first_hour) in PRODUCTS.items():
@@ -194,23 +218,52 @@ def main():
             c4.pop()
         if c1d and c1d[-1]["t"] + 24 * 3600 > end_ts:
             c1d.pop()
+        h1_start = end_ts - HOURLY_WINDOW_YEARS * 365 * 86400
+        c1h = [b for t, b in sorted(hourly.items()) if t >= h1_start]
+        if c1h and c1h[-1]["t"] + STEP > end_ts:
+            c1h.pop()
         write_csv(os.path.join(OUT_DIR, f"{pair}_240.csv"), c4)
         write_csv(os.path.join(OUT_DIR, f"{pair}_1440.csv"), c1d)
+        write_csv(os.path.join(OUT_DIR, f"{pair}_60.csv"), c1h)
         gaps4 = sum(1 for a, b in zip(c4, c4[1:]) if b["t"] - a["t"] > 4 * 3600)
+        gaps1h = sum(1 for a, b in zip(c1h, c1h[1:]) if b["t"] - a["t"] > 3600)
         summary["pairs"][pair] = {
             "product": product,
             "hourly_candles": len(hourly),
             "requests": requests,
             "candles_4h": len(c4),
+            "candles_1h": len(c1h),
             "candles_1d": len(c1d),
             "skipped_partial_4h": skip4,
             "skipped_partial_1d": skip1d,
             "gaps_4h": gaps4,
+            "gaps_1h": gaps1h,
             "start_utc": fmt(c4[0]["t"]),
             "end_utc": fmt(c4[-1]["t"] + 4 * 3600 - 1),
+            "start_1h_utc": fmt(c1h[0]["t"]),
+            "end_1h_utc": fmt(c1h[-1]["t"] + 3600 - 1),
         }
         print(f"  hourly {len(hourly)} in {requests} requests; 4h {len(c4)} (gaps {gaps4}, partial skipped {skip4}); "
+              f"1h {len(c1h)} (last {HOURLY_WINDOW_YEARS} years, gaps {gaps1h}); "
               f"1d {len(c1d)}; {fmt(c4[0]['t'])} -> {fmt(c4[-1]['t'])} UTC")
+    # 15m candles: last 12 months, XRP only (a phone page cannot load 10 years of 15m).
+    for key, (product, first_hour) in FIFTEEN_MIN_PRODUCTS.items():
+        start15 = max(first_hour, end_ts - FIFTEEN_MIN_WINDOW_DAYS * 86400)
+        start15 = (start15 // 900) * 900
+        print(f"{key} ({product}, 15m, last {FIFTEEN_MIN_WINDOW_DAYS} days):")
+        rows15, requests15 = fetch_candles(product, start15, end_ts, 900, 900)
+        c15 = [rows15[t] for t in sorted(rows15)]
+        if c15 and c15[-1]["t"] + 900 > end_ts:
+            c15.pop()
+        write_csv(os.path.join(OUT_DIR, f"{key}_15.csv"), c15)
+        gaps15 = sum(1 for a, b in zip(c15, c15[1:]) if b["t"] - a["t"] > 900)
+        summary["fifteen_min"][key] = {
+            "product": product, "requests": requests15, "candles_15m": len(c15), "gaps_15m": gaps15,
+            "start_utc": fmt(c15[0]["t"]) if c15 else "", "end_utc": fmt(c15[-1]["t"] + 900 - 1) if c15 else "",
+            "window_days": FIFTEEN_MIN_WINDOW_DAYS,
+        }
+        print(f"  15m {len(c15)} in {requests15} requests (gaps {gaps15}); "
+              f"{fmt(c15[0]['t'])} -> {fmt(c15[-1]['t'])} UTC")
     now = int(time.time())
     for key, (ysym, rng, venue) in YAHOO_PRODUCTS.items():
         print(f"{key} ({ysym}, Yahoo daily, {rng}):")

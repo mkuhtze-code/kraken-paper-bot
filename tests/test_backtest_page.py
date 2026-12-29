@@ -378,13 +378,47 @@ class PageData(unittest.TestCase):
         self.assertEqual(self.index["splits"]["holdout_end"], research.END)
         self.assertEqual(self.index["costs"]["fee"], config.TAKER_FEE)
         self.assertEqual(self.index["costs"]["slippage"], config.SLIPPAGE)
+        # Fast timeframes exist with a stated shorter history.
+        for sid in ("xrp-15m", "btc-1h", "eth-1h", "xrp-1h", "btc-1d", "eth-1d", "xrp-1d"):
+            self.assertIn(sid, series)
+        self.assertIn("12 months", series["xrp-15m"]["range_note"])
+        for sid in ("btc-1h", "eth-1h", "xrp-1h"):
+            self.assertIn("2 years", series[sid]["range_note"])
+        # 15m history is a 12-month window (not 10 years): kept light for a phone.
+        span_15m = series["xrp-15m"]["end_ts"] - series["xrp-15m"]["start_ts"]
+        span_4h = series["xrp-4h"]["end_ts"] - series["xrp-4h"]["start_ts"]
+        self.assertLessEqual(span_15m, 366 * 86400)
+        self.assertGreaterEqual(span_15m, 360 * 86400)
+        self.assertLess(span_15m, span_4h)
+        self.assertLess(series["xrp-15m"]["bars"], 40000)  # far less than 10 years of 15m
+        for sid in ("btc-1h", "eth-1h", "xrp-1h"):
+            span_1h = series[sid]["end_ts"] - series[sid]["start_ts"]
+            self.assertLessEqual(span_1h, 2 * 366 * 86400 + 86400)
+            self.assertGreaterEqual(span_1h, 2 * 360 * 86400)
+        fast = [i for i in self.index["instruments"] if i["id"] == "crypto-xrp-15m"]
+        self.assertEqual(len(fast), 1)
+        self.assertEqual(fast[0]["timeframe"], "15m")
+        self.assertTrue(fast[0]["fast"])
+        self.assertIn("0.90%", fast[0]["fee_warning"])
+        self.assertIn("4.5%", fast[0]["fee_warning"])
+        self.assertEqual(fast[0]["series"], ["xrp-15m"])
+        self.assertIn("comparison", fast[0]["costs"]["maker_note"].lower())
+        slow = [i for i in self.index["instruments"] if i["id"] == "bot1"][0]
+        self.assertFalse(slow["fast"])
+        self.assertEqual(slow["fee_warning"], "")
+        # The fee assumption is not lowered for fast bots.
+        self.assertEqual(self.index["costs"]["fee"], 0.0040)
+        self.assertEqual(self.index["costs"]["slippage"], 0.0005)
+        self.assertEqual(self.index["costs"]["maker_fee"], 0.0025)
+        self.assertAlmostEqual(self.index["costs"]["round_trip_taker_pct"], 0.90, places=6)
+        self.assertAlmostEqual(self.index["costs"]["round_trip_maker_pct"], 0.60, places=6)
 
     def test_default_settings_are_the_live_bot_settings(self):
         reg = registry.load_registry(os.path.join(ROOT, "data", "bots.json"))
         bots = {b["id"]: b for b in reg["bots"]}
         for inst in self.index["instruments"]:
             s = inst["default_settings"]
-            prof = profiles.get_profile(inst["profile"])
+            prof = profiles.get_profile(inst["profile"], inst.get("market"), inst.get("timeframe"))
             self.assertEqual(s["entry_ma"], prof["ma_period"])
             self.assertEqual(s["exit_ma"], prof["exit_ma"])
             self.assertEqual(s["breakout"], prof["breakout"])
