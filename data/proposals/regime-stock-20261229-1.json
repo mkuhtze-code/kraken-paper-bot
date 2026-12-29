@@ -1,0 +1,38 @@
+{
+ "status": "proposal",
+ "note": "Proposal only. Nothing here changes a live bot. To use these settings, edit data/bots.json by hand.",
+ "run_id": "regime-stock-20261229-1",
+ "created_at": "2026-12-29T22:54:07Z",
+ "rule": "regime",
+ "market": "stock",
+ "symbols": [
+  "NVDA"
+ ],
+ "settings": {
+  "ma_days": 75,
+  "band_pct": 3,
+  "fee_mode": "maker"
+ },
+ "score": {
+  "fitness_pct": 386.9927,
+  "tune_pct": 654.6271,
+  "prove_pct": 386.9927
+ },
+ "median": {
+  "tune": 485.2355,
+  "prove": 315.0366,
+  "fitness": 312.2161
+ },
+ "neighbours_good": 5,
+ "variants_tried": 119,
+ "plateau_reason": "Centre of a broad cluster: all 5 one-step neighbours are good too (plateau median 377.75%).",
+ "sealed": {
+  "score_pct": -48.9952,
+  "hold_pct": 14.1191,
+  "dd_pct": 53.2745,
+  "beats_fees": false,
+  "beats_hold": false,
+  "opened_at": "2026-12-29T22:54:08Z",
+  "verdict": "Result: the chosen setting lost money after fees on the sealed block. The sealed block rejects the proposal; do not promote it."
+ }
+}
