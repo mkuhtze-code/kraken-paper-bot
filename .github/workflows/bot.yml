@@ -1,0 +1,77 @@
+name: paper-bot
+
+# Runs 24/7 on GitHub Actions (free for public repos).
+# Every 15 minutes: one paper check, then commit the state, log and dashboard.
+# To pause: run this workflow manually with mode = pause (or disable the workflow
+# in the Actions tab). To start again: run it with mode = resume.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "What to do"
+        type: choice
+        default: run
+        options:
+          - run
+          - pause
+          - resume
+
+permissions:
+  contents: write
+
+# Only one run at a time. A new run waits instead of overlapping, so two runs
+# can never trade the same candle at the same time.
+concurrency:
+  group: paper-bot
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repo (with full history for rebase)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Paper check
+        run: |
+          if [ "${{ github.event.inputs.mode }}" = "pause" ]; then
+            python runner.py --pause --reason "Paused by owner from GitHub Actions"
+          elif [ "${{ github.event.inputs.mode }}" = "resume" ]; then
+            python runner.py --resume
+          else
+            python runner.py
+          fi
+
+      - name: Commit state, log and dashboard
+        run: |
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          git add data/state.json data/log.jsonl docs/data/dashboard.json
+          if [ -f data/PAUSED ]; then git add data/PAUSED; fi
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "bot: tick $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:main; then
+              echo "Pushed."
+              exit 0
+            fi
+            echo "Push rejected, rebasing on the remote and retrying..."
+            git pull --rebase --autostash origin main || true
+            sleep 3
+          done
+          echo "Could not push after 5 tries."
+          exit 1
