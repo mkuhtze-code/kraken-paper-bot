@@ -21,15 +21,32 @@ ALLOWED_TIMEFRAMES = {"crypto": ("15m", "1h", "4h", "1d"), "stock": ("1d",), "fo
 # Virtual money at the start of the first bot. Nothing here is real.
 STARTING_BALANCE = 10000.0
 
-# Kraken spot fee schedule, lowest volume tier (under $10k of 30-day volume).
-MAKER_FEE = 0.0025  # 0.25 percent, limit orders that rest in the book
+# Fee schedule used by the paper bots and the backtests (lowest volume tier).
+# Taker: a market order that takes liquidity. Maker: a limit order that rests
+# in the book. Paper bots use TAKER unless the bot has "maker_entry": true.
+MAKER_FEE = 0.0016  # 0.16 percent, limit orders that rest in the book
 TAKER_FEE = 0.0040  # 0.40 percent, market orders that take liquidity
 
-# Every paper fill pays the taker fee. The maker rate is kept for a future
-# limit-order version and is not used for fills today.
-
-# Backtest only: price slip on each fill (0.05 percent, against us).
+# Backtest only: price slip on each fill (0.05 percent, against us). A maker
+# entry is a limit order and has no entry slippage; exits always pay it.
 SLIPPAGE = 0.0005
+
+# Maker entry model: the limit order sits at the signal price and fills only
+# if a later 15m candle trades through it within this many candles; otherwise
+# it is cancelled. Used by day trading bots with "maker_entry": true.
+MAKER_FILL_CANDLES = 3
+
+# Leverage (per bot, data/bots.json "leverage"). Risk stays 1% of the bot's
+# equity to the stop: leverage changes the position size, never the money at
+# risk. Hard maximum 5; a bot at 3 or more gets a plain warning on the pages.
+LEVERAGE_DEFAULT = 2.0
+LEVERAGE_MAX = 5.0
+LEVERAGE_WARN = 3.0
+
+# Paper estimate of the cost of borrowed money (margin funding): 8% a year
+# on the borrowed part (notional minus margin). Shown on the pages as a paper
+# estimate, never as a real funding rate.
+FUNDING_RATE_ANNUAL = 0.08
 
 # Scheduled-run guard (see runner.py --due-check and .github/workflows/bot.yml).
 # The workflow cron runs every 5 minutes; a tick is skipped when the last tick

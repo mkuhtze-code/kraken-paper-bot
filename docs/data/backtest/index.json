@@ -1,7 +1,7 @@
 {
  "format": "btpage-1",
  "engine_version": 1,
- "generated_at": "2026-12-29T20:23:30Z",
+ "generated_at": "2026-12-29T21:06:07Z",
  "paper_only": true,
  "how": "The page runs the rules in your browser on the candle file you pick (same code as bt_engine.py). Candles are loaded on demand, one symbol at a time. The trade list is exact for the chosen dates and settings. The chart draws only the candles in view.",
  "splits": {
@@ -17,9 +17,10 @@
  "costs": {
   "fee": 0.004,
   "slippage": 0.0005,
-  "maker_fee": 0.0025,
+  "maker_fee": 0.0016,
   "round_trip_taker_pct": 0.9,
-  "round_trip_maker_pct": 0.6,
+  "round_trip_maker_pct": 0.61,
+  "maker_fill_candles": 3,
   "fast_round_trips_per_day": 5,
   "starting_balance": 10000.0,
   "risk_cap_pct": 0.01
@@ -27,7 +28,7 @@
  "fixed": {
   "slope_lb": 5,
   "atr_period": 14,
-  "note": "Every profile uses a 5-bar average slope check and ATR(14). They are fixed on the page."
+  "note": "Every profile uses a 5-bar average slope check and ATR(14). They are fixed on the page. The interactive backtest is the long-only trend rules; the day trading rules (15m entries, 4h filter, long and short, 1x and 2x, taker vs maker) are precomputed by tools/daytrade_report.py."
  },
  "series": {
   "btc-4h": {
@@ -90,17 +91,17 @@
    "symbol": "NVDA",
    "market": "stock",
    "tf": "1d",
-   "bars": 2512,
+   "bars": 2511,
    "dec": 2,
-   "start_utc": "2016-12-29T14:30:00Z",
+   "start_utc": "2016-12-30T14:30:00Z",
    "end_utc": "2026-12-29T14:30:00Z",
-   "start_ts": 1483021800,
+   "start_ts": 1483108200,
    "end_ts": 1798554600,
    "venue": "Yahoo Finance daily candles for NVDA (Nasdaq listing, USD)",
    "source": "Yahoo Finance public chart JSON, range=10y interval=1d, today's open bar dropped",
    "range_note": "",
    "price_decimals": 2,
-   "candle_bytes": 53600
+   "candle_bytes": 53568
   },
   "eurusd-1d": {
    "file": "eurusd-1d.json",
@@ -128,13 +129,13 @@
    "tf": "15m",
    "bars": 35018,
    "dec": 4,
-   "start_utc": "2025-12-29T20:00:00Z",
-   "end_utc": "2026-12-29T20:00:00Z",
-   "start_ts": 1767038400,
-   "end_ts": 1798574400,
+   "start_utc": "2025-12-29T21:00:00Z",
+   "end_utc": "2026-12-29T21:00:00Z",
+   "start_ts": 1767042000,
+   "end_ts": 1798578000,
    "venue": "Coinbase Exchange (XRP-USD, from 2019-02-26)",
    "source": "Coinbase Exchange public candles API, 15m candles, last 12 months",
-   "range_note": "15m history covers the last 12 months only (Coinbase Exchange, XRP/USD).",
+   "range_note": "15m history covers the last 12 months only (Coinbase Exchange).",
    "price_decimals": 4,
    "candle_bytes": 747056
   },
@@ -146,10 +147,10 @@
    "tf": "1h",
    "bars": 17513,
    "dec": 2,
-   "start_utc": "2024-12-29T20:00:00Z",
-   "end_utc": "2026-12-29T20:00:00Z",
-   "start_ts": 1735502400,
-   "end_ts": 1798574400,
+   "start_utc": "2024-12-29T21:00:00Z",
+   "end_utc": "2026-12-29T21:00:00Z",
+   "start_ts": 1735506000,
+   "end_ts": 1798578000,
    "venue": "Coinbase Exchange (BTC-USD)",
    "source": "Coinbase Exchange public candles API, hourly candles, last 2 years",
    "range_note": "1h history covers the last 2 years only (Coinbase Exchange).",
@@ -164,10 +165,10 @@
    "tf": "1h",
    "bars": 17513,
    "dec": 2,
-   "start_utc": "2024-12-29T20:00:00Z",
-   "end_utc": "2026-12-29T20:00:00Z",
-   "start_ts": 1735502400,
-   "end_ts": 1798574400,
+   "start_utc": "2024-12-29T21:00:00Z",
+   "end_utc": "2026-12-29T21:00:00Z",
+   "start_ts": 1735506000,
+   "end_ts": 1798578000,
    "venue": "Coinbase Exchange (ETH-USD)",
    "source": "Coinbase Exchange public candles API, hourly candles, last 2 years",
    "range_note": "1h history covers the last 2 years only (Coinbase Exchange).",
@@ -182,10 +183,10 @@
    "tf": "1h",
    "bars": 17513,
    "dec": 4,
-   "start_utc": "2024-12-29T20:00:00Z",
-   "end_utc": "2026-12-29T20:00:00Z",
-   "start_ts": 1735502400,
-   "end_ts": 1798574400,
+   "start_utc": "2024-12-29T21:00:00Z",
+   "end_utc": "2026-12-29T21:00:00Z",
+   "start_ts": 1735506000,
+   "end_ts": 1798578000,
    "venue": "Coinbase Exchange (XRP-USD, from 2019-02-26)",
    "source": "Coinbase Exchange public candles API, hourly candles, last 2 years",
    "range_note": "1h history covers the last 2 years only (Coinbase Exchange).",
@@ -262,9 +263,10 @@
    "costs": {
     "fee": 0.004,
     "slippage": 0.0005,
-    "maker_fee": 0.0025,
+    "maker_fee": 0.0016,
     "round_trip_taker_pct": 0.9,
-    "round_trip_maker_pct": 0.6,
+    "round_trip_maker_pct": 0.61,
+    "maker_fill_candles": 3,
     "fast_round_trips_per_day": 5,
     "maker_note": ""
    },
@@ -318,9 +320,10 @@
    "costs": {
     "fee": 0.004,
     "slippage": 0.0005,
-    "maker_fee": 0.0025,
+    "maker_fee": 0.0016,
     "round_trip_taker_pct": 0.9,
-    "round_trip_maker_pct": 0.6,
+    "round_trip_maker_pct": 0.61,
+    "maker_fill_candles": 3,
     "fast_round_trips_per_day": 5,
     "maker_note": ""
    },
@@ -372,9 +375,10 @@
    "costs": {
     "fee": 0.004,
     "slippage": 0.0005,
-    "maker_fee": 0.0025,
+    "maker_fee": 0.0016,
     "round_trip_taker_pct": 0.9,
-    "round_trip_maker_pct": 0.6,
+    "round_trip_maker_pct": 0.61,
+    "maker_fill_candles": 3,
     "fast_round_trips_per_day": 5,
     "maker_note": ""
    },
@@ -398,9 +402,9 @@
     "starting_balance": 10000.0
    },
    "range": {
-    "start_ts": 1483021800,
+    "start_ts": 1483108200,
     "end_ts": 1798554599,
-    "start_date": "2016-12-29",
+    "start_date": "2016-12-30",
     "end_date": "2026-12-28"
    },
    "default_result": {
@@ -408,8 +412,8 @@
     "total_return_pct": 23.195726183885302,
     "max_drawdown_pct": 5.845968018405244,
     "win_rate_pct": 38.23529411764706,
-    "buy_hold_pct": 5265.613424393913,
-    "bars_in_range": 2512
+    "buy_hold_pct": 4956.801140975559,
+    "bars_in_range": 2511
    }
   },
   {
@@ -426,9 +430,10 @@
    "costs": {
     "fee": 0.004,
     "slippage": 0.0005,
-    "maker_fee": 0.0025,
+    "maker_fee": 0.0016,
     "round_trip_taker_pct": 0.9,
-    "round_trip_maker_pct": 0.6,
+    "round_trip_maker_pct": 0.61,
+    "maker_fill_candles": 3,
     "fast_round_trips_per_day": 5,
     "maker_note": ""
    },
@@ -475,16 +480,17 @@
    "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
    "timeframe": "15m",
    "fast": true,
-   "fee_warning": "Fast bot (15m candles): 0.40% fee per fill plus 0.05% slippage per fill = about 0.90% of the stake per round trip (buy and sell). 5 round trips a day costs about 4.5% of the stake a day. The live paper bot pays the 0.40% taker fee each way (0.80% per round trip, no slippage). A fast bot can trade many times a day; fees can eat the account.",
-   "fee_range_note": "15m history covers the last 12 months only (Coinbase Exchange, XRP/USD).",
+   "fee_warning": "Fast bot (15m candles): 0.40% taker fee per fill plus 0.05% slippage per fill = about 0.90% of the stake per round trip (buy and sell). 5 round trips a day costs about 4.5% of the stake a day. The live paper bot pays the 0.40% taker fee each way (0.80% per round trip, no slippage). A maker entry (limit order) cuts the round trip to about 0.61% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "fee_range_note": "15m history covers the last 12 months only (Coinbase Exchange).",
    "costs": {
     "fee": 0.004,
     "slippage": 0.0005,
-    "maker_fee": 0.0025,
+    "maker_fee": 0.0016,
     "round_trip_taker_pct": 0.9,
-    "round_trip_maker_pct": 0.6,
+    "round_trip_maker_pct": 0.61,
+    "maker_fill_candles": 3,
     "fast_round_trips_per_day": 5,
-    "maker_note": "Maker comparison only: a limit order that rests in the book pays 0.25% per fill, so a round trip costs about 0.60% of the stake instead of 0.90%. A maker fill is not guaranteed, and the live paper bots pay taker 0.40%."
+    "maker_note": "Maker entry mode (for comparison with the taker default): a limit order at the signal price pays 0.16% on entry and the exit still pays taker 0.40% plus 0.05% slippage, so a round trip costs about 0.61% of the stake instead of 0.90%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default."
    },
    "symbols": [
     "XRP/USD"
@@ -506,8 +512,8 @@
     "starting_balance": 10000.0
    },
    "range": {
-    "start_ts": 1767038400,
-    "end_ts": 1798574399,
+    "start_ts": 1767042000,
+    "end_ts": 1798577999,
     "start_date": "2025-12-29",
     "end_date": "2026-12-29"
    },
@@ -516,7 +522,7 @@
     "total_return_pct": -31.928192343641626,
     "max_drawdown_pct": 43.62625445900971,
     "win_rate_pct": 15.2317880794702,
-    "buy_hold_pct": -60.02539870386836,
+    "buy_hold_pct": -59.962463971232246,
     "bars_in_range": 35018
    }
   },
@@ -534,9 +540,10 @@
    "costs": {
     "fee": 0.004,
     "slippage": 0.0005,
-    "maker_fee": 0.0025,
+    "maker_fee": 0.0016,
     "round_trip_taker_pct": 0.9,
-    "round_trip_maker_pct": 0.6,
+    "round_trip_maker_pct": 0.61,
+    "maker_fill_candles": 3,
     "fast_round_trips_per_day": 5,
     "maker_note": ""
    },
@@ -588,9 +595,10 @@
    "costs": {
     "fee": 0.004,
     "slippage": 0.0005,
-    "maker_fee": 0.0025,
+    "maker_fee": 0.0016,
     "round_trip_taker_pct": 0.9,
-    "round_trip_maker_pct": 0.6,
+    "round_trip_maker_pct": 0.61,
+    "maker_fill_candles": 3,
     "fast_round_trips_per_day": 5,
     "maker_note": ""
    },
@@ -637,16 +645,17 @@
    "profile_label": "crypto: 1h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
    "timeframe": "1h",
    "fast": true,
-   "fee_warning": "Fast bot (1h candles): 0.40% fee per fill plus 0.05% slippage per fill = about 0.90% of the stake per round trip (buy and sell). 5 round trips a day costs about 4.5% of the stake a day. The live paper bot pays the 0.40% taker fee each way (0.80% per round trip, no slippage). A fast bot can trade many times a day; fees can eat the account.",
+   "fee_warning": "Fast bot (1h candles): 0.40% taker fee per fill plus 0.05% slippage per fill = about 0.90% of the stake per round trip (buy and sell). 5 round trips a day costs about 4.5% of the stake a day. The live paper bot pays the 0.40% taker fee each way (0.80% per round trip, no slippage). A maker entry (limit order) cuts the round trip to about 0.61% if it fills. A fast bot can trade many times a day; fees can eat the account.",
    "fee_range_note": "1h history covers the last 2 years only (Coinbase Exchange).",
    "costs": {
     "fee": 0.004,
     "slippage": 0.0005,
-    "maker_fee": 0.0025,
+    "maker_fee": 0.0016,
     "round_trip_taker_pct": 0.9,
-    "round_trip_maker_pct": 0.6,
+    "round_trip_maker_pct": 0.61,
+    "maker_fill_candles": 3,
     "fast_round_trips_per_day": 5,
-    "maker_note": "Maker comparison only: a limit order that rests in the book pays 0.25% per fill, so a round trip costs about 0.60% of the stake instead of 0.90%. A maker fill is not guaranteed, and the live paper bots pay taker 0.40%."
+    "maker_note": "Maker entry mode (for comparison with the taker default): a limit order at the signal price pays 0.16% on entry and the exit still pays taker 0.40% plus 0.05% slippage, so a round trip costs about 0.61% of the stake instead of 0.90%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default."
    },
    "symbols": [
     "BTC/USD"
@@ -668,8 +677,8 @@
     "starting_balance": 10000.0
    },
    "range": {
-    "start_ts": 1735502400,
-    "end_ts": 1798574399,
+    "start_ts": 1735506000,
+    "end_ts": 1798577999,
     "start_date": "2024-12-29",
     "end_date": "2026-12-29"
    },
@@ -678,7 +687,7 @@
     "total_return_pct": -30.68218417852662,
     "max_drawdown_pct": 33.48401969816658,
     "win_rate_pct": 16.129032258064516,
-    "buy_hold_pct": -49.30177017204594,
+    "buy_hold_pct": -49.31342411326123,
     "bars_in_range": 17513
    }
   },
@@ -691,16 +700,17 @@
    "profile_label": "crypto: 1h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
    "timeframe": "1h",
    "fast": true,
-   "fee_warning": "Fast bot (1h candles): 0.40% fee per fill plus 0.05% slippage per fill = about 0.90% of the stake per round trip (buy and sell). 5 round trips a day costs about 4.5% of the stake a day. The live paper bot pays the 0.40% taker fee each way (0.80% per round trip, no slippage). A fast bot can trade many times a day; fees can eat the account.",
+   "fee_warning": "Fast bot (1h candles): 0.40% taker fee per fill plus 0.05% slippage per fill = about 0.90% of the stake per round trip (buy and sell). 5 round trips a day costs about 4.5% of the stake a day. The live paper bot pays the 0.40% taker fee each way (0.80% per round trip, no slippage). A maker entry (limit order) cuts the round trip to about 0.61% if it fills. A fast bot can trade many times a day; fees can eat the account.",
    "fee_range_note": "1h history covers the last 2 years only (Coinbase Exchange).",
    "costs": {
     "fee": 0.004,
     "slippage": 0.0005,
-    "maker_fee": 0.0025,
+    "maker_fee": 0.0016,
     "round_trip_taker_pct": 0.9,
-    "round_trip_maker_pct": 0.6,
+    "round_trip_maker_pct": 0.61,
+    "maker_fill_candles": 3,
     "fast_round_trips_per_day": 5,
-    "maker_note": "Maker comparison only: a limit order that rests in the book pays 0.25% per fill, so a round trip costs about 0.60% of the stake instead of 0.90%. A maker fill is not guaranteed, and the live paper bots pay taker 0.40%."
+    "maker_note": "Maker entry mode (for comparison with the taker default): a limit order at the signal price pays 0.16% on entry and the exit still pays taker 0.40% plus 0.05% slippage, so a round trip costs about 0.61% of the stake instead of 0.90%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default."
    },
    "symbols": [
     "ETH/USD"
@@ -722,8 +732,8 @@
     "starting_balance": 10000.0
    },
    "range": {
-    "start_ts": 1735502400,
-    "end_ts": 1798574399,
+    "start_ts": 1735506000,
+    "end_ts": 1798577999,
     "start_date": "2024-12-29",
     "end_date": "2026-12-29"
    },
@@ -732,7 +742,7 @@
     "total_return_pct": -18.46512518772635,
     "max_drawdown_pct": 20.66170673818371,
     "win_rate_pct": 13.953488372093023,
-    "buy_hold_pct": -54.83632424879266,
+    "buy_hold_pct": -54.668632527380964,
     "bars_in_range": 17513
    }
   },
@@ -745,16 +755,17 @@
    "profile_label": "crypto: 1h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
    "timeframe": "1h",
    "fast": true,
-   "fee_warning": "Fast bot (1h candles): 0.40% fee per fill plus 0.05% slippage per fill = about 0.90% of the stake per round trip (buy and sell). 5 round trips a day costs about 4.5% of the stake a day. The live paper bot pays the 0.40% taker fee each way (0.80% per round trip, no slippage). A fast bot can trade many times a day; fees can eat the account.",
+   "fee_warning": "Fast bot (1h candles): 0.40% taker fee per fill plus 0.05% slippage per fill = about 0.90% of the stake per round trip (buy and sell). 5 round trips a day costs about 4.5% of the stake a day. The live paper bot pays the 0.40% taker fee each way (0.80% per round trip, no slippage). A maker entry (limit order) cuts the round trip to about 0.61% if it fills. A fast bot can trade many times a day; fees can eat the account.",
    "fee_range_note": "1h history covers the last 2 years only (Coinbase Exchange).",
    "costs": {
     "fee": 0.004,
     "slippage": 0.0005,
-    "maker_fee": 0.0025,
+    "maker_fee": 0.0016,
     "round_trip_taker_pct": 0.9,
-    "round_trip_maker_pct": 0.6,
+    "round_trip_maker_pct": 0.61,
+    "maker_fill_candles": 3,
     "fast_round_trips_per_day": 5,
-    "maker_note": "Maker comparison only: a limit order that rests in the book pays 0.25% per fill, so a round trip costs about 0.60% of the stake instead of 0.90%. A maker fill is not guaranteed, and the live paper bots pay taker 0.40%."
+    "maker_note": "Maker entry mode (for comparison with the taker default): a limit order at the signal price pays 0.16% on entry and the exit still pays taker 0.40% plus 0.05% slippage, so a round trip costs about 0.61% of the stake instead of 0.90%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default."
    },
    "symbols": [
     "XRP/USD"
@@ -776,8 +787,8 @@
     "starting_balance": 10000.0
    },
    "range": {
-    "start_ts": 1735502400,
-    "end_ts": 1798574399,
+    "start_ts": 1735506000,
+    "end_ts": 1798577999,
     "start_date": "2024-12-29",
     "end_date": "2026-12-29"
    },
@@ -786,7 +797,7 @@
     "total_return_pct": 7.8883378495406165,
     "max_drawdown_pct": 16.01821023767002,
     "win_rate_pct": 18.30985915492958,
-    "buy_hold_pct": -65.40231805161584,
+    "buy_hold_pct": -65.30568519282171,
     "bars_in_range": 17513
    }
   },
@@ -804,9 +815,10 @@
    "costs": {
     "fee": 0.004,
     "slippage": 0.0005,
-    "maker_fee": 0.0025,
+    "maker_fee": 0.0016,
     "round_trip_taker_pct": 0.9,
-    "round_trip_maker_pct": 0.6,
+    "round_trip_maker_pct": 0.61,
+    "maker_fill_candles": 3,
     "fast_round_trips_per_day": 5,
     "maker_note": ""
    },
@@ -858,9 +870,10 @@
    "costs": {
     "fee": 0.004,
     "slippage": 0.0005,
-    "maker_fee": 0.0025,
+    "maker_fee": 0.0016,
     "round_trip_taker_pct": 0.9,
-    "round_trip_maker_pct": 0.6,
+    "round_trip_maker_pct": 0.61,
+    "maker_fill_candles": 3,
     "fast_round_trips_per_day": 5,
     "maker_note": ""
    },
@@ -912,9 +925,10 @@
    "costs": {
     "fee": 0.004,
     "slippage": 0.0005,
-    "maker_fee": 0.0025,
+    "maker_fee": 0.0016,
     "round_trip_taker_pct": 0.9,
-    "round_trip_maker_pct": 0.6,
+    "round_trip_maker_pct": 0.61,
+    "maker_fill_candles": 3,
     "fast_round_trips_per_day": 5,
     "maker_note": ""
    },
@@ -952,5 +966,376 @@
     "bars_in_range": 1958
    }
   }
- ]
+ ],
+ "daytrade": {
+  "generated_at": "2026-12-29T21:06:03Z",
+  "paper_only": true,
+  "source": "Coinbase Exchange public candles (data/backtest/*_15.csv, *_240.csv), not Kraken",
+  "params": {
+   "filter_ma": 100,
+   "filter_slope_lb": 5,
+   "breakout": 20,
+   "pullback": 3,
+   "stop_atr": 1.5,
+   "atr_period": 14,
+   "risk_pct": 0.01
+  },
+  "rules": "Day trading rules: 4h trend filter (close above/below the 100-bar average and the average rising/falling over 5 bars), then a 15m trigger (3-candle pullback, then a fresh 20-bar high for long / fresh 20-bar low for short), hard stop 1.5 x ATR(14) of the 15m candles, exit on the stop or when the 4h filter flips. Risk 1% of equity to the stop.",
+  "fees": {
+   "maker_entry_pct": 0.16,
+   "taker_pct": 0.4,
+   "slippage_exit_pct": 0.05,
+   "round_trip_taker_pct": 0.9,
+   "round_trip_maker_pct": 0.61,
+   "maker_fill_candles": 3,
+   "funding_rate_annual_pct": 8.0
+  },
+  "starting_balance": 10000.0,
+  "window": {
+   "start_utc": "2025-12-30T21:00:00Z",
+   "end_utc": "2026-12-29T21:00:00Z",
+   "days": 364.0,
+   "bars_15m": 34922
+  },
+  "symbols": {
+   "BTC/USD": {
+    "pair": "BTC/USD",
+    "first_close": 87990.59,
+    "last_close": 47902.24,
+    "buy_hold_pct": -45.55981497566955,
+    "buy_hold_final": 5444.018502433045,
+    "results": [
+     {
+      "pair": "BTC/USD",
+      "leverage": 1.0,
+      "entry_mode": "taker",
+      "trades": 152,
+      "wins": 5,
+      "losses": 147,
+      "win_rate_pct": 3.289473684210526,
+      "long_trades": 74,
+      "short_trades": 78,
+      "return_pct": -67.07941812602235,
+      "final_equity": 3292.058187397765,
+      "max_drawdown_pct": 68.21735993280785,
+      "fees_paid": 5904.506079681759,
+      "funding_paid": 0.0,
+      "profit_factor": 0.235844420859152,
+      "exposure_pct": 37.89084870003436,
+      "exit_kinds": {
+       "filter_flip": 8,
+       "stop": 144
+      },
+      "maker_orders_placed": 0,
+      "maker_orders_filled": 0,
+      "maker_orders_cancelled": 0
+     },
+     {
+      "pair": "BTC/USD",
+      "leverage": 2.0,
+      "entry_mode": "taker",
+      "trades": 152,
+      "wins": 5,
+      "losses": 147,
+      "win_rate_pct": 3.289473684210526,
+      "long_trades": 74,
+      "short_trades": 78,
+      "return_pct": -67.50700286949268,
+      "final_equity": 3249.299713050732,
+      "max_drawdown_pct": 68.62276148328277,
+      "fees_paid": 5884.913724646648,
+      "funding_paid": 65.24932393483462,
+      "profit_factor": 0.23063506262865086,
+      "exposure_pct": 37.89084870003436,
+      "exit_kinds": {
+       "filter_flip": 8,
+       "stop": 144
+      },
+      "maker_orders_placed": 0,
+      "maker_orders_filled": 0,
+      "maker_orders_cancelled": 0
+     },
+     {
+      "pair": "BTC/USD",
+      "leverage": 1.0,
+      "entry_mode": "maker",
+      "trades": 134,
+      "wins": 6,
+      "losses": 128,
+      "win_rate_pct": 4.477611940298507,
+      "long_trades": 64,
+      "short_trades": 70,
+      "return_pct": -55.2279744545159,
+      "final_equity": 4477.202554548409,
+      "max_drawdown_pct": 57.21068259934016,
+      "fees_paid": 4755.773229679089,
+      "funding_paid": 0.0,
+      "profit_factor": 0.3341396391541781,
+      "exposure_pct": 41.338334669568205,
+      "exit_kinds": {
+       "filter_flip": 8,
+       "stop": 122,
+       "stop_gap": 4
+      },
+      "maker_orders_placed": 134,
+      "maker_orders_filled": 134,
+      "maker_orders_cancelled": 0
+     },
+     {
+      "pair": "BTC/USD",
+      "leverage": 2.0,
+      "entry_mode": "maker",
+      "trades": 134,
+      "wins": 6,
+      "losses": 128,
+      "win_rate_pct": 4.477611940298507,
+      "long_trades": 64,
+      "short_trades": 70,
+      "return_pct": -57.8654266791478,
+      "final_equity": 4213.4573320852205,
+      "max_drawdown_pct": 59.973231238216286,
+      "fees_paid": 4978.165964675106,
+      "funding_paid": 102.23288390792635,
+      "profit_factor": 0.328682951174251,
+      "exposure_pct": 41.338334669568205,
+      "exit_kinds": {
+       "filter_flip": 8,
+       "stop": 122,
+       "stop_gap": 4
+      },
+      "maker_orders_placed": 134,
+      "maker_orders_filled": 134,
+      "maker_orders_cancelled": 0
+     }
+    ]
+   },
+   "ETH/USD": {
+    "pair": "ETH/USD",
+    "first_close": 2957.77,
+    "last_close": 1533.35,
+    "buy_hold_pct": -48.158578929396135,
+    "buy_hold_final": 5184.1421070603865,
+    "results": [
+     {
+      "pair": "ETH/USD",
+      "leverage": 1.0,
+      "entry_mode": "taker",
+      "trades": 88,
+      "wins": 6,
+      "losses": 82,
+      "win_rate_pct": 6.8181818181818175,
+      "long_trades": 47,
+      "short_trades": 41,
+      "return_pct": -12.528414547530954,
+      "final_equity": 8747.158545246904,
+      "max_drawdown_pct": 33.336902855911696,
+      "fees_paid": 4638.843575389896,
+      "funding_paid": 0.0,
+      "profit_factor": 0.826681369113747,
+      "exposure_pct": 48.871835986714004,
+      "exit_kinds": {
+       "filter_flip": 7,
+       "stop": 81
+      },
+      "maker_orders_placed": 0,
+      "maker_orders_filled": 0,
+      "maker_orders_cancelled": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "leverage": 2.0,
+      "entry_mode": "taker",
+      "trades": 88,
+      "wins": 6,
+      "losses": 82,
+      "win_rate_pct": 6.8181818181818175,
+      "long_trades": 47,
+      "short_trades": 41,
+      "return_pct": -13.655641252515737,
+      "final_equity": 8634.435874748426,
+      "max_drawdown_pct": 33.721469692859294,
+      "fees_paid": 4613.149329110994,
+      "funding_paid": 118.9238639038936,
+      "profit_factor": 0.8106429928830894,
+      "exposure_pct": 48.871835986714004,
+      "exit_kinds": {
+       "filter_flip": 7,
+       "stop": 81
+      },
+      "maker_orders_placed": 0,
+      "maker_orders_filled": 0,
+      "maker_orders_cancelled": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "leverage": 1.0,
+      "entry_mode": "maker",
+      "trades": 84,
+      "wins": 6,
+      "losses": 78,
+      "win_rate_pct": 7.142857142857142,
+      "long_trades": 43,
+      "short_trades": 41,
+      "return_pct": 2.474676315139468,
+      "final_equity": 10247.467631513948,
+      "max_drawdown_pct": 28.6762070166993,
+      "fees_paid": 3954.5135492935524,
+      "funding_paid": 0.0,
+      "profit_factor": 1.0342225466109516,
+      "exposure_pct": 50.20902531210629,
+      "exit_kinds": {
+       "filter_flip": 7,
+       "stop": 75,
+       "stop_gap": 2
+      },
+      "maker_orders_placed": 86,
+      "maker_orders_filled": 84,
+      "maker_orders_cancelled": 2
+     },
+     {
+      "pair": "ETH/USD",
+      "leverage": 2.0,
+      "entry_mode": "maker",
+      "trades": 84,
+      "wins": 6,
+      "losses": 78,
+      "win_rate_pct": 7.142857142857142,
+      "long_trades": 43,
+      "short_trades": 41,
+      "return_pct": 4.738112931382155,
+      "final_equity": 10473.811293138215,
+      "max_drawdown_pct": 30.036443234141768,
+      "fees_paid": 4153.142076072643,
+      "funding_paid": 167.78074746913282,
+      "profit_factor": 1.0626592877738714,
+      "exposure_pct": 50.20902531210629,
+      "exit_kinds": {
+       "filter_flip": 7,
+       "stop": 75,
+       "stop_gap": 2
+      },
+      "maker_orders_placed": 86,
+      "maker_orders_filled": 84,
+      "maker_orders_cancelled": 2
+     }
+    ]
+   },
+   "XRP/USD": {
+    "pair": "XRP/USD",
+    "first_close": 1.8687,
+    "last_close": 0.7463,
+    "buy_hold_pct": -60.063145502220806,
+    "buy_hold_final": 3993.6854497779195,
+    "results": [
+     {
+      "pair": "XRP/USD",
+      "leverage": 1.0,
+      "entry_mode": "taker",
+      "trades": 129,
+      "wins": 6,
+      "losses": 123,
+      "win_rate_pct": 4.651162790697675,
+      "long_trades": 38,
+      "short_trades": 91,
+      "return_pct": -62.63519421492838,
+      "final_equity": 3736.480578507161,
+      "max_drawdown_pct": 70.87843355237592,
+      "fees_paid": 4131.117100208046,
+      "funding_paid": 0.0,
+      "profit_factor": 0.13267384944445235,
+      "exposure_pct": 31.805165798064255,
+      "exit_kinds": {
+       "end_of_data": 1,
+       "filter_flip": 7,
+       "stop": 121
+      },
+      "maker_orders_placed": 0,
+      "maker_orders_filled": 0,
+      "maker_orders_cancelled": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "leverage": 2.0,
+      "entry_mode": "taker",
+      "trades": 129,
+      "wins": 5,
+      "losses": 124,
+      "win_rate_pct": 3.875968992248062,
+      "long_trades": 38,
+      "short_trades": 91,
+      "return_pct": -62.97675678304996,
+      "final_equity": 3702.324321695004,
+      "max_drawdown_pct": 71.05445976918581,
+      "fees_paid": 4118.122653292274,
+      "funding_paid": 50.53404336934196,
+      "profit_factor": 0.12818189437141866,
+      "exposure_pct": 31.805165798064255,
+      "exit_kinds": {
+       "end_of_data": 1,
+       "filter_flip": 7,
+       "stop": 121
+      },
+      "maker_orders_placed": 0,
+      "maker_orders_filled": 0,
+      "maker_orders_cancelled": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "leverage": 1.0,
+      "entry_mode": "maker",
+      "trades": 115,
+      "wins": 7,
+      "losses": 108,
+      "win_rate_pct": 6.086956521739131,
+      "long_trades": 34,
+      "short_trades": 81,
+      "return_pct": -44.45443572790742,
+      "final_equity": 5554.556427209257,
+      "max_drawdown_pct": 64.24472775290576,
+      "fees_paid": 4000.742975887397,
+      "funding_paid": 0.0,
+      "profit_factor": 0.4269670170920514,
+      "exposure_pct": 33.89840215337037,
+      "exit_kinds": {
+       "end_of_data": 1,
+       "filter_flip": 8,
+       "stop": 105,
+       "stop_gap": 1
+      },
+      "maker_orders_placed": 117,
+      "maker_orders_filled": 115,
+      "maker_orders_cancelled": 2
+     },
+     {
+      "pair": "XRP/USD",
+      "leverage": 2.0,
+      "entry_mode": "maker",
+      "trades": 115,
+      "wins": 7,
+      "losses": 108,
+      "win_rate_pct": 6.086956521739131,
+      "long_trades": 34,
+      "short_trades": 81,
+      "return_pct": -46.41757447738608,
+      "final_equity": 5358.242552261392,
+      "max_drawdown_pct": 65.23892423002411,
+      "fees_paid": 4049.896798002599,
+      "funding_paid": 88.41328395338145,
+      "profit_factor": 0.40762603914729784,
+      "exposure_pct": 33.89840215337037,
+      "exit_kinds": {
+       "end_of_data": 1,
+       "filter_flip": 8,
+       "stop": 105,
+       "stop_gap": 1
+      },
+      "maker_orders_placed": 117,
+      "maker_orders_filled": 115,
+      "maker_orders_cancelled": 2
+     }
+    ]
+   }
+  },
+  "plain_words": "2 of 12 runs made money and 10 lost. The winners: ETH/USD maker 1x (+2.47%), ETH/USD maker 2x (+4.74%). It depends on the symbol, the fee assumption and the leverage. Fees are the biggest single cost. At 1x the taker runs paid $14,674 in fees over 369 trades; the maker runs paid $12,711 over 333 filled trades (4 maker limits were never filled and were cancelled, so those trades were missed). Maker entries cut the fee per round trip from 0.90% to 0.61% when they fill, but they miss trades, so the maker 1x result was better than taker 1x on 3 of 3 symbols. Leverage 2x made exactly the same trades as 1x at the same 1% risk: the risk-sized position (with fees counted inside the 1% budget) was already smaller than 1x cash and the 2x cap allow, so 2x did not make the position bigger. It only added the paper funding cost ($593 across all 2x runs) and a liquidation price. Leverage only lets a position grow when the risk-sized position is bigger than 1x cash can buy (a very tight stop); it never raises the 1% risk. 6 of 12 runs beat simply holding the same coin over the same window. Holding lost on all three coins because the 12 months were a down market, so beating it is not the same as making money. What would need to change if this loses: a bigger average win per trade (a profit target or a slower exit, not just the 4h filter flip), fewer and better signals (a stricter trigger), or lower fees. Do not add leverage to fix a losing edge."
+ }
 }

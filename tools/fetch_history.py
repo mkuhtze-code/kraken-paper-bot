@@ -23,7 +23,7 @@ Output : data/backtest/{BTCUSD,ETHUSD,XRPUSD}_240.csv  (4h candles, full range)
          data/backtest/sources.json
 
 Fast timeframes for the backtest page: 10 years of 15m candles is too big
-for a phone page, so 15m history is the last 12 months (XRP/USD only, the
+for a phone page, so 15m history is the last 12 months (BTC, ETH and XRP; the
 fast demo bot's symbol) and 1h history is the last 2 years (BTC, ETH, XRP).
 The page prints that range above every result. 4h and daily history keep the
 full range.
@@ -61,8 +61,12 @@ PAGE = 300  # max candles per request
 STEP = 3600
 # Windows for the fast-timeframe files the backtest page loads (see docstring).
 HOURLY_WINDOW_YEARS = 2       # 1h candles: last 2 years for BTC, ETH and XRP
-FIFTEEN_MIN_WINDOW_DAYS = 365  # 15m candles: last 12 months for XRP only
-FIFTEEN_MIN_PRODUCTS = {"XRPUSD": ("XRP-USD", 1548979200)}  # (Coinbase product, first hour)
+FIFTEEN_MIN_WINDOW_DAYS = 365  # 15m candles: last 12 months for BTC, ETH and XRP
+FIFTEEN_MIN_PRODUCTS = {  # key -> (Coinbase product, first hour)
+    "BTCUSD": ("BTC-USD", 1464739200),
+    "ETHUSD": ("ETH-USD", 1464739200),
+    "XRPUSD": ("XRP-USD", 1548979200),
+}
 
 # Stocks and forex daily candles: key -> (Yahoo symbol, range, venue label).
 YAHOO_CHART = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
@@ -184,6 +188,14 @@ def write_csv(path, candles):
             w.writerow([c["t"], c["o"], c["h"], c["l"], c["c"], c["v"]])
 
 
+def load_json(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def fmt(ts):
     return time.strftime("%Y-%m-%d %H:%M", time.gmtime(ts))
 
@@ -202,13 +214,14 @@ def main():
             "1h_years": HOURLY_WINDOW_YEARS,
             "15m_days": FIFTEEN_MIN_WINDOW_DAYS,
             "note": ("4h and daily history covers the full range; 1h history is the last 2 years (BTC, ETH, XRP); "
-                     "15m history is the last 12 months (XRP only)."),
+                     "15m history is the last 12 months (BTC, ETH and XRP)."),
         },
         "pairs": {},
         "fifteen_min": {},
     }
     summary["yahoo"] = {}
-    for pair, (product, first_hour) in PRODUCTS.items():
+    only15 = "--only-15m" in sys.argv
+    for pair, (product, first_hour) in ([] if only15 else PRODUCTS.items()):
         print(f"{pair} ({product}):")
         hourly, requests = fetch_hourly(product, first_hour, end_ts)
         c4, skip4 = resample(hourly, 4 * 3600, min_hours=2)
@@ -246,7 +259,7 @@ def main():
         print(f"  hourly {len(hourly)} in {requests} requests; 4h {len(c4)} (gaps {gaps4}, partial skipped {skip4}); "
               f"1h {len(c1h)} (last {HOURLY_WINDOW_YEARS} years, gaps {gaps1h}); "
               f"1d {len(c1d)}; {fmt(c4[0]['t'])} -> {fmt(c4[-1]['t'])} UTC")
-    # 15m candles: last 12 months, XRP only (a phone page cannot load 10 years of 15m).
+    # 15m candles: last 12 months, BTC/ETH/XRP (a phone page cannot load 10 years of 15m).
     for key, (product, first_hour) in FIFTEEN_MIN_PRODUCTS.items():
         start15 = max(first_hour, end_ts - FIFTEEN_MIN_WINDOW_DAYS * 86400)
         start15 = (start15 // 900) * 900
@@ -279,6 +292,16 @@ def main():
             "start_utc": fmt(bars[0]["t"]), "end_utc": fmt(bars[-1]["t"]),
         }
         print(f"  1d {len(bars)}; {fmt(bars[0]['t'])} -> {fmt(bars[-1]['t'])} UTC")
+    if only15:
+        old = load_json(os.path.join(OUT_DIR, "sources.json")) or {}
+        for k in ("pairs", "yahoo"):
+            if k in old:
+                summary[k] = old[k]
+        if old.get("started_at"):
+            summary["started_at"] = old["started_at"]
+        summary["source"] = old.get("source", summary["source"])
+        summary["venue_note"] = old.get("venue_note", summary["venue_note"])
+        summary["request_budget"] = old.get("request_budget", {})
     with open(os.path.join(OUT_DIR, "sources.json"), "w", encoding="utf-8") as fh:
         json.dump(summary, fh, indent=2)
     return 0

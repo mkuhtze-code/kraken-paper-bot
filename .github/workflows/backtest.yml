@@ -39,6 +39,9 @@ jobs:
       - name: Download market history and build CSV files
         run: python3 tools/fetch_history.py
 
+      - name: Day trading report (15m, 4h filter, taker vs maker, 1x vs 2x)
+        run: python3 tools/daytrade_report.py
+
       - name: Build backtest page data (read only)
         run: python3 tools/build_backtest_page.py
 
@@ -52,7 +55,7 @@ jobs:
         run: |
           git config user.name "paper-bot"
           git config user.email "paper-bot@users.noreply.github.com"
-          git add data/backtest docs/data/backtest
+          git add data/backtest docs/data/backtest docs/DAYTRADING_BACKTEST.md
           if git diff --cached --quiet; then
             echo "No changes to commit."
             exit 0

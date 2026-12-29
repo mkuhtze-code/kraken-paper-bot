@@ -409,9 +409,9 @@ class PageData(unittest.TestCase):
         # The fee assumption is not lowered for fast bots.
         self.assertEqual(self.index["costs"]["fee"], 0.0040)
         self.assertEqual(self.index["costs"]["slippage"], 0.0005)
-        self.assertEqual(self.index["costs"]["maker_fee"], 0.0025)
+        self.assertEqual(self.index["costs"]["maker_fee"], 0.0016)
         self.assertAlmostEqual(self.index["costs"]["round_trip_taker_pct"], 0.90, places=6)
-        self.assertAlmostEqual(self.index["costs"]["round_trip_maker_pct"], 0.60, places=6)
+        self.assertAlmostEqual(self.index["costs"]["round_trip_maker_pct"], 0.61, places=6)
 
     def test_default_settings_are_the_live_bot_settings(self):
         reg = registry.load_registry(os.path.join(ROOT, "data", "bots.json"))
