@@ -151,6 +151,60 @@
     if (dt.plain_words) { box.appendChild(el('p', 'small muted', dt.plain_words)); }
   }
 
+  // Research loop runs (precomputed by research/run.js). READ ONLY.
+  function renderResearch(idx) {
+    var box = $('research');
+    if (!box) { return; }
+    var runs = idx.research || [];
+    box.textContent = '';
+    var note = $('rs-note');
+    if (!runs.length) {
+      if (note) { note.textContent = 'No research run yet. Run node research/run.js search --rule day --market crypto --population 300 --generations 3.'; }
+      return;
+    }
+    if (note) {
+      note.textContent = 'Median = median return after fees of all variants tried (fitness = the lower of the tune and prove return). ' +
+        'Share beating fees = variants with fitness above 0 after fees. Chosen settings = centre of a broad cluster (all one-step ' +
+        'neighbours good); a spike is rejected and no proposal is written. The sealed block is opened once, after the choice, ' +
+        'and never changes it.';
+    }
+    var wrap = el('div', 'dt-wrap');
+    var t = el('table', 'dt-table');
+    var tr = el('tr');
+    ['Date', 'Rule', 'Tried', 'Median', 'Beat fees', 'Chosen settings', 'Sealed block'].forEach(function (h) {
+      tr.appendChild(el('th', null, h));
+    });
+    t.appendChild(tr);
+    runs.forEach(function (r) {
+      var row = el('tr');
+      row.appendChild(el('td', null, (r.created_at || '').slice(0, 10)));
+      row.appendChild(el('td', null, r.rule + ' / ' + r.market));
+      row.appendChild(el('td', null, String(r.variants_tried)));
+      row.appendChild(el('td', pnlClass(r.median_fitness_pct), fmtPct(r.median_fitness_pct)));
+      row.appendChild(el('td', null, r.share_beat_fees === null ? 'n/a' : fmtNum(r.share_beat_fees * 100, 1) + '%'));
+      row.appendChild(el('td', null, r.chosen ? r.chosen.settings_text : 'No proposal (spike or no edge)'));
+      var sealedText = 'Not opened yet';
+      if (r.sealed) {
+        sealedText = fmtPct(r.sealed.score_pct) + ' vs hold ' + fmtPct(r.sealed.hold_pct) + ' | ' + r.variants_tried + ' tried';
+      }
+      row.appendChild(el('td', null, sealedText));
+      t.appendChild(row);
+    });
+    wrap.appendChild(t);
+    box.appendChild(wrap);
+    runs.forEach(function (r) {
+      var line = (r.run_id || '') + ': ';
+      if (r.chosen) {
+        line += 'chosen ' + r.chosen.settings_text + ' (fitness ' + fmtPct(r.chosen.fitness_pct) + ', tune ' +
+          fmtPct(r.chosen.tune_pct) + ', prove ' + fmtPct(r.chosen.prove_pct) + ', ' + r.chosen.neighbours + ' good neighbours). ';
+      } else {
+        line += 'no proposal: ' + (r.spike_reason || 'no broad cluster') + ' ';
+      }
+      line += 'Proposal only: nothing here changes a live bot.';
+      box.appendChild(el('p', 'small muted', line));
+    });
+  }
+
   function settingsFromForm() {
     var mode = $('stop-mode').value;
     var rawStop = Number($('stop-value').value);
@@ -921,6 +975,7 @@
         idx.fixed.atr_period + '), long only, no leverage here. Risk per trade is capped at ' + (idx.costs.risk_cap_pct * 100) + '%. ' +
         'Day trading (long and short, 8 exits x 3 entry rules x taker/maker, sized with the live loss calculator) is in the table below.';
       renderDaytrade(idx);
+      renderResearch(idx);
       $('reset').title = 'Put back the settings the live bot runs';
       sel.addEventListener('change', function () { selectInstrument(sel.value); });
       $('run').addEventListener('click', function () { runBacktest(false); });

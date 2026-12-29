@@ -237,6 +237,58 @@ def public_stats(stats):
     return {k: v for k, v in stats.items() if k not in ("biggest_wins", "biggest_losses")}
 
 
+def research_runs(research_dir=None):
+    """Summaries of the research loop runs (data/research/*.json) for the page.
+
+    Read only. The full variant list stays in data/research/<run-id>.json; the
+    page only gets the run row: date, rule, variants tried, median, share
+    beating fees, chosen settings and the sealed block result once opened.
+    """
+    rdir = research_dir or os.path.join(ROOT, "data", "research")
+    out = []
+    if not os.path.isdir(rdir):
+        return out
+    for name in sorted(os.listdir(rdir)):
+        if not name.endswith(".json"):
+            continue
+        with open(os.path.join(rdir, name), "r", encoding="utf-8") as fh:
+            run = json.load(fh)
+        if run.get("format") != "research-1":
+            continue
+        s = run["summary"]
+        prop = run.get("proposal")
+        sealed = run.get("sealed")
+        chosen = None
+        if prop:
+            chosen = {"settings_text": bounds_text(run), "fitness_pct": prop["score"],
+                      "tune_pct": prop["tune"], "prove_pct": prop["prove"],
+                      "neighbours": prop.get("neighbours")}
+        out.append({
+            "run_id": run["run_id"], "created_at": run["created_at"], "rule": run["rule"],
+            "rule_label": run.get("rule_label", ""), "market": run["market"], "symbols": run.get("symbols", []),
+            "variants_tried": run["variants_tried"], "population": run.get("population_per_generation"),
+            "generations_run": run.get("generations_run"), "stop_reason": run.get("stop_reason"),
+            "median_fitness_pct": s["fitness"]["median"], "median_tune_pct": s["tune"]["median"],
+            "median_prove_pct": s["prove"]["median"], "share_beat_fees": s["fitness"]["beat_fees_share"],
+            "chosen": chosen, "spike": bool(run.get("spike")), "spike_reason": run.get("spike_reason"),
+            "sealed": None if not sealed else {
+                "opened_at": sealed["opened_at"], "score_pct": sealed["score"], "hold_pct": sealed["hold_median"],
+                "dd_pct": sealed["dd"], "beats_fees": sealed["beats_fees"], "beats_hold": sealed["beats_hold"],
+                "variants_tried": sealed["variants_tried"]},
+            "report": f"data/research/{run['run_id']}.md", "proposal_file": run.get("proposal_file"),
+        })
+    out.sort(key=lambda r: (r["created_at"], r["run_id"]))
+    return out
+
+
+def bounds_text(run):
+    """Plain text of the proposed settings, in the rule's own setting order."""
+    order = [s["name"] for s in run.get("bounds", {}).get("settings", [])]
+    settings = (run.get("proposal") or {}).get("settings", {})
+    names = order or list(settings.keys())
+    return ", ".join(f"{k} {settings[k]}" for k in names)
+
+
 def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
     global SRC_DIR
     SRC_DIR = src_dir
@@ -327,6 +379,7 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
     if os.path.exists(day_path):
         with open(day_path, "r", encoding="utf-8") as fh:
             index["daytrade"] = json.load(fh)
+    index["research"] = research_runs()
     if write:
         for sid, doc in enc.items():
             with open(os.path.join(out_dir, f"{sid}.json"), "w", encoding="utf-8") as fh:

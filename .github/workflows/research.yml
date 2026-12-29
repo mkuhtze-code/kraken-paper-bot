@@ -1,0 +1,92 @@
+name: research-loop
+
+# Manual only (workflow_dispatch). Runs the strategy search loop on cached candles in
+# plain Node (worker threads, no browser) and commits the run report
+# (data/research/<run-id>.json and .md), the proposal file (data/proposals/)
+# and the rebuilt backtest page index. It proposes settings only and never
+# changes a live bot. The sealed block is NOT opened here: that is a separate
+# command, run once after the choice (node research/run.js sealed --run-id ...).
+#
+# Start it from the Actions tab: workflow "research-loop" -> Run workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      rule:
+        description: "Rule family"
+        required: true
+        default: "day"
+        type: choice
+        options: [day, trend]
+      market:
+        description: "Market (day rule: crypto only; trend rule: crypto, stock, forex)"
+        required: true
+        default: "crypto"
+        type: choice
+        options: [crypto, stock, forex]
+      population:
+        description: "Variants per generation (300 to 1000)"
+        required: true
+        default: "300"
+      generations:
+        description: "Maximum generations (1 to 8)"
+        required: true
+        default: "3"
+      seed:
+        description: "Random seed"
+        required: false
+        default: "1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: research-loop-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run the search loop (headless, cached candles, worker threads)
+        run: |
+          node research/run.js search \
+            --rule "${{ inputs.rule }}" \
+            --market "${{ inputs.market }}" \
+            --population "${{ inputs.population }}" \
+            --generations "${{ inputs.generations }}" \
+            --seed "${{ inputs.seed }}"
+
+      - name: Build backtest page data (read only)
+        run: python3 tools/build_backtest_page.py
+
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests
+
+      - name: Commit the run report, proposal and page data
+        run: |
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          git add data/research data/proposals docs/data/backtest/index.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "research: ${{ inputs.rule }} ${{ inputs.market }} run (population ${{ inputs.population }}, generations ${{ inputs.generations }})"
+            git push
+          fi
