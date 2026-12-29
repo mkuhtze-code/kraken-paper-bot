@@ -1,6 +1,6 @@
 {
- "generated_at": "2026-12-29T07:56:29Z",
- "heartbeat_ts": 1798530989,
+ "generated_at": "2026-12-29T07:58:20Z",
+ "heartbeat_ts": 1798531100,
  "paper_only": true,
  "paused": false,
  "paused_reason": "",
@@ -23,11 +23,15 @@
   {
    "t": "2026-12-29T07:56:29Z",
    "e": 10000.0
+  },
+  {
+   "t": "2026-12-29T07:58:20Z",
+   "e": 10000.0
   }
  ],
  "market": [
   {
-   "price": 48526.0,
+   "price": 48483.5,
    "candle_time": "2026-12-29T00:00:00Z",
    "close": 49090.2,
    "ma": 47929.187999999995,
@@ -35,11 +39,11 @@
    "above_ma": true,
    "fresh_high": false,
    "ma_rising": true,
-   "as_of": "2026-12-29T07:56:29Z",
+   "as_of": "2026-12-29T07:58:20Z",
    "pair": "BTC/USD"
   },
   {
-   "price": 1555.47,
+   "price": 1555.1,
    "candle_time": "2026-12-29T00:00:00Z",
    "close": 1581.2,
    "ma": 1543.3817999999999,
@@ -47,7 +51,7 @@
    "above_ma": true,
    "fresh_high": false,
    "ma_rising": true,
-   "as_of": "2026-12-29T07:56:29Z",
+   "as_of": "2026-12-29T07:58:20Z",
    "pair": "ETH/USD"
   }
  ],
@@ -109,11 +113,85 @@
    "kind": "system",
    "action": "DONE",
    "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
+  },
+  {
+   "ts": "2026-12-29T07:58:20Z",
+   "run": "2026-12-29T07:58:20Z",
+   "pair": "ALL",
+   "kind": "system",
+   "action": "START",
+   "reason": "Paper check started 2026-12-29T07:58:20Z UTC. PAPER ONLY: no real orders, no keys. Pairs: BTC/USD, ETH/USD. Candles: 240 minutes."
+  },
+  {
+   "ts": "2026-12-29T07:58:20Z",
+   "run": "2026-12-29T07:58:20Z",
+   "pair": "BTC/USD",
+   "kind": "check",
+   "action": "CANDLE",
+   "reason": "Latest closed 4h candle (2026-12-29T00:00:00Z) closed at $49,090.20. Live price $48,483.50.",
+   "candle_time": "2026-12-29T00:00:00Z"
+  },
+  {
+   "ts": "2026-12-29T07:58:20Z",
+   "run": "2026-12-29T07:58:20Z",
+   "pair": "BTC/USD",
+   "kind": "check",
+   "action": "SIGNAL",
+   "reason": "No entry: close 49,090.20 is not a fresh higher high (last 20-bar high is 51,340.00).",
+   "candle_time": "2026-12-29T00:00:00Z",
+   "close": 49090.2,
+   "ma": 47929.187999999995,
+   "prior_high": 51340.0
+  },
+  {
+   "ts": "2026-12-29T07:58:20Z",
+   "run": "2026-12-29T07:58:20Z",
+   "pair": "BTC/USD",
+   "kind": "skip",
+   "action": "SKIP",
+   "reason": "No new closed 4h candle since the last check (last closed: 2026-12-29T00:00:00Z). Each candle is evaluated once, so a rerun cannot repeat a trade."
+  },
+  {
+   "ts": "2026-12-29T07:58:20Z",
+   "run": "2026-12-29T07:58:20Z",
+   "pair": "ETH/USD",
+   "kind": "check",
+   "action": "CANDLE",
+   "reason": "Latest closed 4h candle (2026-12-29T00:00:00Z) closed at $1,581.20. Live price $1,555.10.",
+   "candle_time": "2026-12-29T00:00:00Z"
+  },
+  {
+   "ts": "2026-12-29T07:58:20Z",
+   "run": "2026-12-29T07:58:20Z",
+   "pair": "ETH/USD",
+   "kind": "check",
+   "action": "SIGNAL",
+   "reason": "No entry: close 1,581.20 is not a fresh higher high (last 20-bar high is 1,616.59).",
+   "candle_time": "2026-12-29T00:00:00Z",
+   "close": 1581.2,
+   "ma": 1543.3817999999999,
+   "prior_high": 1616.59
+  },
+  {
+   "ts": "2026-12-29T07:58:20Z",
+   "run": "2026-12-29T07:58:20Z",
+   "pair": "ETH/USD",
+   "kind": "skip",
+   "action": "SKIP",
+   "reason": "No new closed 4h candle since the last check (last closed: 2026-12-29T00:00:00Z). Each candle is evaluated once, so a rerun cannot repeat a trade."
+  },
+  {
+   "ts": "2026-12-29T07:58:20Z",
+   "run": "2026-12-29T07:58:20Z",
+   "pair": "ALL",
+   "kind": "system",
+   "action": "DONE",
+   "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
   }
  ],
  "last_check": {
-  "time": "2026-12-29T07:56:29Z",
-  "ts": 1798530989,
+  "time": "2026-12-29T07:58:20Z",
+  "ts": 1798531100,
   "ok": true,
   "errors": []
  },
