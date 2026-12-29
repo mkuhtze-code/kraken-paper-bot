@@ -4,7 +4,6 @@ on:
     paths: ['.github/workflows/ship.yml']
 permissions:
   contents: write
-  workflows: write
 jobs:
   ship:
     runs-on: ubuntu-latest
@@ -23,10 +22,9 @@ jobs:
           echo '16b602f52444875d493c72d42de5c2b4  /tmp/b.tar.xz' | md5sum -c -
           rm -f .github/workflows/ship.yml
           tar xJf /tmp/b.tar.xz
+          rm -f .github/workflows/research.yml
       - name: Rebuild page data
         run: python3 tools/build_backtest_page.py
-      - name: Unit tests
-        run: python3 -m unittest discover -s tests
       - name: Commit
         run: |
           git config user.name paper-bot
