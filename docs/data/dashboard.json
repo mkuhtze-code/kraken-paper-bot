@@ -1,17 +1,17 @@
 {
- "generated_at": "2026-12-29T20:24:59Z",
- "heartbeat_ts": 1798575899,
+ "generated_at": "2026-12-29T21:08:17Z",
+ "heartbeat_ts": 1798578497,
  "paper_only": true,
  "global_paused": false,
  "total": {
-  "starting": 50000.0,
-  "equity": 50000.0,
+  "starting": 60000.0,
+  "equity": 60000.0,
   "pnl": 0.0,
   "pnl_pct": 0.0,
   "today_pnl": 0.0,
   "today_pnl_pct": 0.0,
-  "bots": 5,
-  "bots_on": 5,
+  "bots": 6,
+  "bots_on": 6,
   "open_positions": 0,
   "trades": 0,
   "fees_paid": 0.0
@@ -20,37 +20,42 @@
   {
    "ts": 1798530989,
    "t": "2026-12-29T07:56:29Z",
-   "e": 50000.0
+   "e": 60000.0
   },
   {
    "ts": 1798531100,
    "t": "2026-12-29T07:58:20Z",
-   "e": 50000.0
+   "e": 60000.0
   },
   {
    "ts": 1798535398,
    "t": "2026-12-29T09:09:58Z",
-   "e": 50000.0
+   "e": 60000.0
   },
   {
    "ts": 1798537400,
    "t": "2026-12-29T09:43:20Z",
-   "e": 50000.0
+   "e": 60000.0
   },
   {
    "ts": 1798560440,
    "t": "2026-12-29T16:07:20Z",
-   "e": 50000.0
+   "e": 60000.0
   },
   {
    "ts": 1798570617,
    "t": "2026-12-29T18:56:57Z",
-   "e": 50000.0
+   "e": 60000.0
   },
   {
    "ts": 1798575899,
    "t": "2026-12-29T20:24:59Z",
-   "e": 50000.0
+   "e": 60000.0
+  },
+  {
+   "ts": 1798578497,
+   "t": "2026-12-29T21:08:17Z",
+   "e": 60000.0
   }
  ],
  "bots": [
@@ -62,6 +67,18 @@
     "BTC/USD",
     "ETH/USD"
    ],
+   "strategy": "trend",
+   "short_allowed": false,
+   "leverage": 1.0,
+   "leverage_max": 5.0,
+   "leverage_warning": "",
+   "maker_entry": false,
+   "entry_mode": "taker",
+   "entry_mode_label": "taker entry (market at the signal, 0.40% fee)",
+   "pending_orders": [],
+   "funding_paid": 0.0,
+   "funding_rate_annual_pct": 8.0,
+   "funding_note": "Paper estimate: 8% a year on the borrowed part (notional minus margin). Not a real charge.",
    "data_source": "kraken",
    "enabled": true,
    "paused": false,
@@ -81,8 +98,8 @@
    "entries_blocked_by_drawdown": false,
    "rules_version": 2,
    "last_check": {
-    "time": "2026-12-29T20:24:59Z",
-    "ts": 1798575899,
+    "time": "2026-12-29T21:08:17Z",
+    "ts": 1798578497,
     "ok": true,
     "errors": []
    },
@@ -93,7 +110,7 @@
    "recent_trades": [],
    "market_checks": [
     {
-     "price": 47907.3,
+     "price": 48004.7,
      "candle_time": "2026-12-29T16:00:00Z",
      "close": 47791.4,
      "timeframe": "4h",
@@ -103,11 +120,11 @@
      "above_ma": true,
      "fresh_high": false,
      "ma_rising": true,
-     "as_of": "2026-12-29T20:24:59Z",
+     "as_of": "2026-12-29T21:08:17Z",
      "pair": "BTC/USD"
     },
     {
-     "price": 1532.28,
+     "price": 1536.81,
      "candle_time": "2026-12-29T16:00:00Z",
      "close": 1529.52,
      "timeframe": "4h",
@@ -117,7 +134,7 @@
      "above_ma": true,
      "fresh_high": false,
      "ma_rising": true,
-     "as_of": "2026-12-29T20:24:59Z",
+     "as_of": "2026-12-29T21:08:17Z",
      "pair": "ETH/USD"
     }
    ],
@@ -156,6 +173,11 @@
      "t": "2026-12-29T20:24:59Z",
      "ts": 1798575899,
      "e": 10000.0
+    },
+    {
+     "t": "2026-12-29T21:08:17Z",
+     "ts": 1798578497,
+     "e": 10000.0
     }
    ],
    "stats": {
@@ -166,103 +188,103 @@
    },
    "news": [
     {
-     "title": "Bitcoin Is Down for 2026. Is It a Buy for 2027? - Yahoo Finance",
-     "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxORVN4NWEtMHdQUmJPYmxoenFRV0NMTTN4aHN6UTBwdndOdW10ZlE4WmlnS2pXSnY5cTFfb042cHNrZEhINlJsa2VzUkc3Vl9VMWtQSUVFSDNjeHI2UU5WSWpkSlp3UXAxNzZaUTJNdEx5MW5jQUFJU0p0VW44TkxKU3pwbVQ4c1NQMk9IVDh5ZmFJZlpmM1E?oc=5",
-     "published": "Fri, 25 Dec 2026 13:28:02 GMT",
-     "source": "Yahoo Finance",
-     "matched": "BTC/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "Bitcoin Price Prediction: Rally Hits Exhaustion Phase as BTC Rejects Move Above $50K - FXEmpire",
-     "link": "https://news.google.com/rss/articles/CBMizgFBVV95cUxQLXIwMk9TWHJCaHFYVmdiRkRKUnFIUUJpQ2tWbWVwLWJfSk43SWZhN1JUMUpBdWw5R2Z4VjE4MFVwQ1MyZFdZSnRvUDFuQ3d6RG5YcmhnVFVlZGk0VVhGa1FacVVSRjVSNUdoUEwwMTRuUThSaElGV1h5bnQ1SENUNVZjQWdvc0U2MjJpbXBXUEVIV2liQ2xZVFo1cmlIbWF3R0xWU01XWDc3TzhXTXJFajU0OGhGcFE0dWdfanEtZFN3LXVJc0xKc0xtaGpYQQ?oc=5",
-     "published": "Tue, 29 Dec 2026 19:40:23 GMT",
-     "source": "FXEmpire",
-     "matched": "BTC/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "BTC price range on Dec 29, 2026 at 3pm EST Crypto Prediction Market - Robinhood",
-     "link": "https://news.google.com/rss/articles/CBMitgFBVV95cUxOZEVKaGN5SHpLb1habENhV1I2cWRwRHRFS2EwWXJFTUs4VjRwbmVJX1hNbTdFQ3FHSjZtMUY0aUdLUWhKTWFGT05mWDREcWhCN0tOQzN3akxieWxYaUU2Y09EcDZqQzdGbDV0UWNnMVpodFdmTVJmN1BWTHFWeTZLcWN5clNGdUVUSUkyZnJqT09oclZEMUZpemV1UWhXai1UaGt3NVpsS09KdFlld0htVTFuZ0N6dw?oc=5",
-     "published": "Tue, 29 Dec 2026 19:07:07 GMT",
+     "title": "BTC price range on Dec 30, 2026 at 5pm EST Crypto Prediction Market - Robinhood",
+     "link": "https://news.google.com/rss/articles/CBMitgFBVV95cUxONzVHalNjYzdESG52NVlrYkZ5NnhuMzF2S1hxS3FveHJpZXBBaUUzUmJPNE12QW5jSUtYUFVfQ2xKbFotLWIxY0NfdnJNbjB2T3hCTTNhRkJvMXl4aEt4M0phV0pVeHEzWmFESEdGdjNFRjBHYnQ4ZWZRQUZMTWVrdWZOYXJNczVpOVYzQnRFb3V3dlRsdUJDNjFWbldEUVZtZmc1TklCS3ZwSW55VlpZdWRxcWk1Zw?oc=5",
+     "published": "Tue, 29 Dec 2026 21:04:15 GMT",
      "source": "Robinhood",
      "matched": "BTC/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
+     "first_seen": "2026-12-29T21:08:17Z"
     },
     {
-     "title": "Kazakhstan Launches State-Backed Bitcoin Mining Project, Taking 10% of Every BTC Mined - Yahoo Finance",
-     "link": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxNV2FzWnFDSGw1Z0pVZE42d1lSTlBCRDVFMVRJblNnWFZZVzVCNXFqOFNoVVdCS0tEYU5qQ2lyUzlNMEx5SWFuYTduSVNBMDEwTW9PbVNGT0FDQmVFN2dwTVBPcW5BLXVGREJSQ2Y0Y3ZwMFk2eXdSakZxb2pXY3BnMWhkd2gyVlZtX0JmOXEwWDFlZnFsY0Flakk1TWZacFZ3LXIwa0FRc2Q?oc=5",
-     "published": "Tue, 29 Dec 2026 19:44:55 GMT",
-     "source": "Yahoo Finance",
+     "title": "Why Is Bitcoin Dropping? BTC Slips Below $50K - Bitcoin Foundation",
+     "link": "https://news.google.com/rss/articles/CBMisAFBVV95cUxNdFIyRldsb1JUNGZ1cjlvY0lTak1IN3JkSWJfOFBybzZUbi00aXc5Snl0WVVvdFZJaWU3eHNpVXZIdjFPYnFMMl8yWkRMaVpscFl4aGhLcnFLQ2VwR05Ma0FaSDdtVU5HN1VYMkN1YVpCcUFhZzBockpUZ2thU1h2cVdhQThsdm5zYlZyeXZoNDJkdS1FLWFZNkpTOW9wM1lCZmJCb054QnJqX3ZCY2xyRw?oc=5",
+     "published": "Mon, 28 Dec 2026 19:04:18 GMT",
+     "source": "Bitcoin Foundation",
      "matched": "BTC/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
+     "first_seen": "2026-12-29T21:08:17Z"
     },
     {
-     "title": "Mt. Gox Wallets Move $1.66 Billion in Bitcoin, Nearly Emptying the Defunct Exchange's Stash - Decrypt",
-     "link": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxQZGNLc0dta1NiY0JEaGpJOWZxakhXMFdEUllCa2h6OFBVaHB1dGNaS3ZrNm5qb3hQZVpPdHVieV9yMUpPY0pWcXlyUGhReExfN3NvTF92aEF1SU13dXFGdTBBdUZuS1l0WTJoMFdPaTlCc2lOYmtjWG9pTEhyXzhITVQ4QkVaM056Q0Mw?oc=5",
-     "published": "Mon, 28 Dec 2026 16:58:01 GMT",
-     "source": "Decrypt",
-     "matched": "BTC/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "Buying Strategy While Bitcoin Bleeds Is Either Genius or Madness\u2014Either Way, I\u2019m In - Yahoo Finance",
-     "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxNeW5tbC1VU25ydHYxbFJYaGJOWmU1SFV2a0lFdWo1M1hKYndTY0lGZFNLR0N6ZHBSTzlKbks3ajRvdV95SDJSTW5YQWNTQ0owaVJUZmo0VmJkVlBsMExNbV8zX01xQndaX3JQb2FzVU1NMGNEWENWaWxrTTI4My1PdGhabURyNzQ0QmVrejUyNENHc0hJcVBPVjRqdWs3eU5hWWRz?oc=5",
-     "published": "Thu, 24 Dec 2026 15:57:08 GMT",
-     "source": "Yahoo Finance",
-     "matched": "BTC/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "Zcash jumps 5% as bitcoin, ether and SOL climb with Asian chip stocks - CoinDesk",
-     "link": "https://news.google.com/rss/articles/CBMisAFBVV95cUxOWUZGUGFQZTNzM2xDbmtubHFnSGN5Q1BPdEJPakJhdERreUR5UVhaUVlOaFo3Ykt4SzJxSGFkVEVIOFl0dnpMV3VIS2tfYWtBZFo0UzV1VERyMEpLMEFOY3k2NkZXSG1Ca0VmZC1BeHNESjdJeWw1TjVoUy1zRF9iY01YMUROYVM2WGtsNGxIbzE1Zk4wWXhhLTgxUFRDaFdyLWpJaFdRSXhieEVGeVB2ag?oc=5",
-     "published": "Tue, 29 Dec 2026 05:10:02 GMT",
-     "source": "CoinDesk",
-     "matched": "BTC/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "Crypto Liquidations Hit $375 Million. Bitcoin Loses $50,000 in Minutes - TradingView",
-     "link": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQZlBiRDFESExZZTRRYm11MVVDZzcwNG9KcVowUlcxdnpjWXBmLUJVUUp4WUh3cHk2VU1KRWQ1NUJBLVItS2FiX2pXVHRUODFfWE4zZnVvSkNOQ25YZHpuLTNLTUE2VEgwX3ZZRXRLdnJNdGhPMFc2Qk0xTTlhSFRpdVhhajluX0hnRTY3VTJYYW5oQWxneEJqZ3hvWTdWazd2cU5JaEZiVzBtSW94aTZBdzVZVGZMeVgwYXFiREt1VkV2U0k?oc=5",
-     "published": "Fri, 25 Dec 2026 08:52:31 GMT",
+     "title": "Key facts: Bitcoin Mt. Gox sent 34,358 BTC; ETFs drew $281.7 million; traders feared move - TradingView",
+     "link": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxQQlpDYjJhNmhPUGMyd1VqOHk1dzFoUmUxbzJabzd0ejNFMG5uWUR0eDNwMkhObmR0d0NCUG4yY2Npa2FGOTUxb0pOYXpZOFdCWjJfTkR6MVBwSDk3R0JuTWlxSEhFbVhQdWJ5NzV0UUtXOG1VeE51U1hhdnc2YUpPQzctb2JiVHpueHlJakZFNE9NeUw0TTd2N21zSUg5b1RCV2pZSzBacFk0QUdqZHRBOWxwblpyVlFHTUE1QVFOc0EyTW5iVHA2VllxNC1mcXpEQ0V4cnBzMkpvUTRJRlc4?oc=5",
+     "published": "Mon, 28 Dec 2026 12:00:00 GMT",
      "source": "TradingView",
      "matched": "BTC/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
+     "first_seen": "2026-12-29T21:08:17Z"
     },
     {
-     "title": "Bitcoin supply aged six to 12 months fell by nearly 585,000 BTC in 30 days - PrimeXBT",
-     "link": "https://news.google.com/rss/articles/CBMiogFBVV95cUxQN3hTSXZDLWthUTVaTDJjNlBnT0NkdmNQZE04NEZpTnhqalNSaG04ZkJ4RDVEX1B1VFAwT0d2VFJQZjdpck50OXYyTDgtdUEzaWdtU3FZZk5OM2Z1M3dVVXJ3Vm5MR204TXNPRHFFSU40c3l0bDNFZXpOYlpCQnphNXNrMnhpOHl5M1MwUVl5NWd6Rnd1b040TTZkSGI4dHVkZmc?oc=5",
-     "published": "Tue, 29 Dec 2026 20:02:21 GMT",
-     "source": "PrimeXBT",
-     "matched": "BTC/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
+     "title": "Ethereum or Solana: Which Could Deliver the Bigger Recovery in 2027? - 24/7 Wall St.",
+     "link": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxNVVN5SEVvUzZzME9zX2JKd3pYSnlCX0dQVFM4ZDMwbkdlSVdlM2RmaF9teGhsS0tfanNGSXI5RkNfTFlLNDg1VVhSWTBGdzFjei10bVc2UGxuVDJRQUZ2Rjg0SERUMVFGT05WOElCaE9uanlIeHZicDJjOEo1YTdoT21iMkFoOWhkNXdrVktKMXlBUUVzcUQxZG9nU0xkYW9zeUVaWFdPeURrNXo1eGhmNEFaRTN2NXJfc0xkcDcyLTlUajg?oc=5",
+     "published": "Fri, 25 Dec 2026 19:07:00 GMT",
+     "source": "24/7 Wall St.",
+     "matched": "ETH/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
     },
     {
-     "title": "Strategy Pauses Bitcoin Buying, Repurchases $243 Million of Preferred Shares - Bloomberg.com",
-     "link": "https://news.google.com/rss/articles/CBMixAFBVV95cUxNdjZNbFJzQTRUa0ZlVmtra3lqX0NRbUFMQXZqcWQ0Zng0Z1IyYlc2aE80b1hvZnZlTXUxYjJHOFUyUUVyaTQ2c3ItcUl2WVZ2RXFuRV9aS0hGQmVQM0dfWWhUQ3Y3X1V4M3Fpb1RRX1RmRkVPSTViVUZ3b1JXaEtFWWVKWTNvTGdMNmI0WnQ4MUhoNUhuTlJtdG9YcTV3ZVJSWXg3Tll2aklpRUdYNVRZd1JfV0p3SWZQdkp4bG45dUxuLWs3?oc=5",
-     "published": "Mon, 28 Dec 2026 21:05:27 GMT",
-     "source": "Bloomberg.com",
-     "matched": "BTC/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
+     "title": "Ethereum Price Forecast: Whales accumulate 537K ETH as US demand remains weak - FXStreet",
+     "link": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxNajRBaWp6b2p6Q0h4RkMxU3JGWXFhMTF5ZVp6OWhvNG93VHhSM2k4Y0hVaGNlUUhTSzlXb00tYWx1dkFuSTl1T29YMGQ3UnhOR29lQllxOWdoZjhfRFNXLTVzNkhIa1NxU3VxczdTSjMtcGxET1VrU1hxX05KMURZTk5Gd21kYnhHXzJhdW5fY1J3MHdFc3dMMnA4eUl0Uk82NGNCNGFQQjB6dk90RFVxWEhLTmk0Zm5mUTZ4NUhsSU5QSm9kelJrb3VHME1DWlA1V3c?oc=5",
+     "published": "Tue, 29 Dec 2026 18:55:05 GMT",
+     "source": "FXStreet",
+     "matched": "ETH/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
     },
     {
-     "title": "Bitcoin\u2019s Mining Difficulty Has Fallen 14.6% in 2026. Could the Unusual Mining Slowdown Affect BTC\u2019s Next Recovery? - Yahoo Finance",
-     "link": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPY1FPV2tGQXhrcEJwSnozdkFlWnpGNXN5TUZ4QUxfWm9FTkVHVkJlZWVaNDFjT09YNFRsR3VFY09MTWZYTFluUUlaVDhBLWFFekl6UjRoRGVNWTI4R3dKUEpFc1RoRjl4VVFhZ1hIWkxQVGdrS2hxclc5UW1ydjF3SFg4WDRLb0JlWkFrZU03Y1FUSGZPX2dGUkRyVWdVaTV6TGc?oc=5",
-     "published": "Mon, 28 Dec 2026 18:35:30 GMT",
-     "source": "Yahoo Finance",
-     "matched": "BTC/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
+     "title": "Why Are Validators Unstaking Ethereum, and What Could It Mean for the Price? - 24/7 Wall St.",
+     "link": "https://news.google.com/rss/articles/CBMizgFBVV95cUxPdEkxOG1VOEtHb1RXcXpzMXJkU2psTkZGQlZXR0ZmaExhVHQxZGpjb29tYS1xZUozak12UklkTWpBTThQeHJuclBJNmdKUWJCMXlWekxkYmZMT1FkM1B2Q1lxR016c1dnWTFiMjl1WTFkZC1JcTlacUNwVjlGRkNuNFljd3N2MXNtQkEwNFU5UlQwVWZfY1BHelBLTlF1NVdpQU5fZ3RCWUNUZF9xemF3R09rNEFPUVB0b3I3MUNYZmtpMDI0TExKaTVWV1VmUQ?oc=5",
+     "published": "Fri, 25 Dec 2026 15:43:00 GMT",
+     "source": "24/7 Wall St.",
+     "matched": "ETH/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
     },
     {
-     "title": "Bitcoin Closed Just $161 Short of a Breakout That Could Send It to $60,500 - TradingView",
-     "link": "https://news.google.com/rss/articles/CBMiygFBVV95cUxQYmpGWEI1N3JlUnJjdzZGaDJQRGRSRHh3eld5LUNLa21RZ3J4aVRpN1ZlMk02YURIVjBKSGZwemdZMkVrb0ZNcTJyU05hS0FSdlpfUXlMT2UxbEh3MFl4SThvMkVLdHlVR1BDZ0VmNFlUX0dUWGhjUzVRZ3NXdS1JbWdyVlRvM19YajY2QWExakZCd28yUVBiVWNWMzlvejduSHJ6Qm8ydXBrTWVLOTFGXzZrWWhIRGRyeTk3M3NDMUpGOWxiTC1wTnlB?oc=5",
-     "published": "Mon, 28 Dec 2026 10:13:26 GMT",
-     "source": "TradingView",
-     "matched": "BTC/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
+     "title": "Bitmine Is Done Buying Ethereum. That's Why I'm Not Buying Bitmine. - Nasdaq",
+     "link": "https://news.google.com/rss/articles/CBMilwFBVV95cUxQT1lZRjFGNWFPdzJRbUtycGlpTS1XUWh2N1llcF90Y3VBUnV2ejhDc1ZFX3lnRjBjRU0yclBOWV9sQ0VlZHJReGxxOHFNdnFlNmFVMWNNZmx1WEhoRi1Ib09YczRSLVpuYnE5dVlXSE0zMEt6VFpKSVJwdmpuNkM1QVFHbW5WaDhZRnhsNWxNZFhHMnFYc3RR?oc=5",
+     "published": "Sat, 26 Dec 2026 13:28:00 GMT",
+     "source": "Nasdaq",
+     "matched": "ETH/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Ethereum Price Prediction: Will ETH Finally Break Above $1.6K This Week? - CryptoRank",
+     "link": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxQVC1vRlR1MW4tR3p4RWZoWExnakNVOVJJSWJ3NjV0WHg0RU5yN2hlaU5STHpvcGE2M05jbmJOSHVBcGRQeWRvaF9JVGpjWFMzaUZMZjFfV1lEcE5mRUxkU0xwRlg1Q0w0ZzRDTWlmUWRkdXFIUlVnMW9KUzhhekhxM1V3VFBHS056amJfV0x1ZVNqMzZScG1IVWdVbk5XdHdiREpYdGxvYWJ4elU?oc=5",
+     "published": "Sun, 27 Dec 2026 16:00:00 GMT",
+     "source": "CryptoRank",
+     "matched": "ETH/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Bitmine Is Done Buying Ethereum. That's Why I'm Not Buying Bitmine. - The Motley Fool",
+     "link": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNT0JYdGVrcERYRFluQTJ2S0NUbmZtcE9ZaURMR1U0cU5PUmpUVmRvNmlabno5d0xUcThzb1VVQTVmVjlfb3dsNXVWWjEtZklUUWdQRkgtUjhuUW8tbU4wX21zd2lYUXRGS2tkckkwZmNmbmJfNzcyTHdRWnBwa19WQ2NYMmFkY250a2VGckxrS2Jjd3F4LWNpekE5aDl3WFllci12N1U1dUNtR05m?oc=5",
+     "published": "Sat, 26 Dec 2026 13:08:02 GMT",
+     "source": "The Motley Fool",
+     "matched": "ETH/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Ethereum Price Forecast: ETH-USD Holds $1,521 Floor, $1,750 Target Needs $1,624 Break Before Glamsterdam - TradingNEWS",
+     "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxPeXRNeGl1cGg2UjFoVEFOQXhOTnNmQUFfdTFETm1nWm5KQ05nU2t2SWJlS0xBMjEzTlFoV2hLSVJFWnVNbVEtRmpRMFlYaUhGTzhGQ3ZxVnBqU3RFVHRNb1oySUIxMGdHbjA4eTB4dDdsZVZ4aEE2bXVoS005ZWhKUUFnb3VyQjNkbVFMNG10SnJKT1Zja0NFLUxHY1hQNzFxWWY3WnZoSERMMGRWbjVMc0x6Nkp1bHpLTFUteA?oc=5",
+     "published": "Tue, 29 Dec 2026 17:29:15 GMT",
+     "source": "TradingNEWS",
+     "matched": "ETH/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Could 5 Ethereum or 10,000 XRP Eventually Become a Six-Figure Holding? - 24/7 Wall St.",
+     "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxOMnZPdW1WQWRCZDRkWk5tNF9xSG9vcGIxWXJEckNfMmFIWWxNR0tNdUl5TEU0elVVbDhIOGduZzNKdXVQanJrX0NTREhTT2IzbHNfckJ0OTJEbWR4UnpKVW9lb1czMzFmckdsaUVYRUx5V2FtUXQ5YUFUMkcweENpeklQUEE4NGpZaHU5VjYzcXVsalRlWUlhSzZkaWRNaWZ3bEpjbkNkNzNuOXNMdlFBczN0dlBWVEJwcG5DdmsxYkFBV1YzcXc?oc=5",
+     "published": "Tue, 29 Dec 2026 19:21:00 GMT",
+     "source": "24/7 Wall St.",
+     "matched": "ETH/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Ethereum Price Prediction: Will Another $1.6K Rejection Send ETH Crashing to $1.3K? - CryptoRank",
+     "link": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxQeW5DQlczUEY1WmtmOUF4RDMzanFRRFNIRTZCeUpFQ2RIcTFoLWU2Wm9SSkVQdUl2VVZrWktFdkJQNy0xRUpfWk9CQWh1VnJTUzUwUVZGdmJWMlZuTWZIUmlDUnhEdHp5QlFkMUh3M3Rncll4Rk1aYTRSOUJoMVN1Z3dSeWZCbFhJQ0F5d3ZJVG44UktZZkxmTzJkYi1rcTJSbFV1Vm1rQTg3b1JfQnZmaFNPd2tGalo1?oc=5",
+     "published": "Fri, 25 Dec 2026 18:09:59 GMT",
+     "source": "CryptoRank",
+     "matched": "ETH/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
     }
    ],
-   "news_updated_at": "2026-12-29T20:24:59Z",
+   "news_updated_at": "2026-12-29T21:08:17Z",
    "ai": {
     "note": "",
     "at": "",
@@ -273,45 +295,27 @@
    },
    "recent_log": [
     {
-     "ts": "2026-12-29T18:56:57Z",
-     "run": "2026-12-29T18:56:57Z",
-     "bot": "crypto-btc-eth",
-     "pair": "NEWS",
-     "kind": "news",
-     "action": "NEWS",
-     "reason": "149 new headline(s) about BTC/USD, ETH/USD; newest 30 stored, rest dropped (matched 204 of 220 fetched): \"Bitcoin\u2019s Worst Nightmare: Satoshi\u2019s Return and a $52 Billion Paradox - Yahoo Finance\"; \"Bitcoin's 45% crash may be masking an even bigger threat to crypto - Yahoo Finance\"; \"Russia\u2019s largest bank opens bitcoin and ether trading to all clients - CoinDesk\"; \"Bitcoin ETFs Hold Over 1M BTC as Exchange Reserves Drop - Briefs Finance\" ..."
-    },
-    {
-     "ts": "2026-12-29T18:56:57Z",
-     "run": "2026-12-29T18:56:57Z",
-     "bot": "crypto-btc-eth",
-     "pair": "NEWS",
-     "kind": "ai",
-     "action": "AI_OFF",
-     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
-    },
-    {
-     "ts": "2026-12-29T20:24:59Z",
-     "run": "2026-12-29T20:24:59Z",
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
      "bot": "crypto-btc-eth",
      "pair": "ALL",
      "kind": "system",
      "action": "START",
-     "reason": "Paper check started 2026-12-29T20:24:59Z UTC. PAPER ONLY: no real orders, no keys. Bot: Crypto BTC/ETH (crypto-btc-eth). Market: crypto. Symbols: BTC/USD, ETH/USD. Data source: kraken. Timeframe: 4h closed candles. Profile: crypto v2 (BTC/ETH): 4h, 100-bar avg, 55-bar high, fixed 5% stop. Risk cap 1% of this bot's equity per trade."
+     "reason": "Paper check started 2026-12-29T21:08:17Z UTC. PAPER ONLY: no real orders, no keys. Bot: Crypto BTC/ETH (crypto-btc-eth). Market: crypto. Symbols: BTC/USD, ETH/USD. Data source: kraken. Timeframe: 4h closed candles. Strategy: trend (long only). Leverage: 1x (paper, hard max 5x). Entry mode: taker market order, 0.40% fee. Profile: crypto v2 (BTC/ETH): 4h, 100-bar avg, 55-bar high, fixed 5% stop. Risk cap 1% of this bot's equity per trade."
     },
     {
-     "ts": "2026-12-29T20:24:59Z",
-     "run": "2026-12-29T20:24:59Z",
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
      "bot": "crypto-btc-eth",
      "pair": "BTC/USD",
      "kind": "check",
      "action": "CANDLE",
-     "reason": "Latest closed 4h candle (2026-12-29T16:00:00Z) closed at $47,791.40. Live price $47,907.30.",
+     "reason": "Latest closed 4h candle (2026-12-29T16:00:00Z) closed at $47,791.40. Live price $48,004.70.",
      "candle_time": "2026-12-29T16:00:00Z"
     },
     {
-     "ts": "2026-12-29T20:24:59Z",
-     "run": "2026-12-29T20:24:59Z",
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
      "bot": "crypto-btc-eth",
      "pair": "BTC/USD",
      "kind": "check",
@@ -323,18 +327,27 @@
      "prior_high": 51340.0
     },
     {
-     "ts": "2026-12-29T20:24:59Z",
-     "run": "2026-12-29T20:24:59Z",
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "crypto-btc-eth",
+     "pair": "BTC/USD",
+     "kind": "skip",
+     "action": "SKIP",
+     "reason": "No new closed 4h candle since the last check (last closed: 2026-12-29T16:00:00Z). Each candle is evaluated once, so a rerun cannot repeat a trade."
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
      "bot": "crypto-btc-eth",
      "pair": "ETH/USD",
      "kind": "check",
      "action": "CANDLE",
-     "reason": "Latest closed 4h candle (2026-12-29T16:00:00Z) closed at $1,529.52. Live price $1,532.28.",
+     "reason": "Latest closed 4h candle (2026-12-29T16:00:00Z) closed at $1,529.52. Live price $1,536.81.",
      "candle_time": "2026-12-29T16:00:00Z"
     },
     {
-     "ts": "2026-12-29T20:24:59Z",
-     "run": "2026-12-29T20:24:59Z",
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
      "bot": "crypto-btc-eth",
      "pair": "ETH/USD",
      "kind": "check",
@@ -346,8 +359,17 @@
      "prior_high": 1625.42
     },
     {
-     "ts": "2026-12-29T20:24:59Z",
-     "run": "2026-12-29T20:24:59Z",
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "crypto-btc-eth",
+     "pair": "ETH/USD",
+     "kind": "skip",
+     "action": "SKIP",
+     "reason": "No new closed 4h candle since the last check (last closed: 2026-12-29T16:00:00Z). Each candle is evaluated once, so a rerun cannot repeat a trade."
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
      "bot": "crypto-btc-eth",
      "pair": "ALL",
      "kind": "system",
@@ -355,17 +377,17 @@
      "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
     },
     {
-     "ts": "2026-12-29T20:24:59Z",
-     "run": "2026-12-29T20:24:59Z",
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
      "bot": "crypto-btc-eth",
      "pair": "NEWS",
      "kind": "news",
      "action": "NEWS",
-     "reason": "122 new headline(s) about BTC/USD, ETH/USD; newest 30 stored, rest dropped (matched 205 of 218 fetched): \"Bitcoin Is Down for 2026. Is It a Buy for 2027? - Yahoo Finance\"; \"Bitcoin Price Prediction: Rally Hits Exhaustion Phase as BTC Rejects Move Above $50K - FXEmpire\"; \"BTC price range on Dec 29, 2026 at 3pm EST Crypto Prediction Market - Robinhood\"; \"Kazakhstan Launches State-Backed Bitcoin Mining Project, Taking 10% of Every BTC Mined - Yahoo Finance\" ..."
+     "reason": "95 new headline(s) about BTC/USD, ETH/USD; newest 30 stored, rest dropped (matched 205 of 218 fetched): \"BTC price range on Dec 30, 2026 at 5pm EST Crypto Prediction Market - Robinhood\"; \"Why Is Bitcoin Dropping? BTC Slips Below $50K - Bitcoin Foundation\"; \"Key facts: Bitcoin Mt. Gox sent 34,358 BTC; ETFs drew $281.7 million; traders feared move - TradingView\"; \"Ethereum or Solana: Which Could Deliver the Bigger Recovery in 2027? - 24/7 Wall St.\" ..."
     },
     {
-     "ts": "2026-12-29T20:24:59Z",
-     "run": "2026-12-29T20:24:59Z",
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
      "bot": "crypto-btc-eth",
      "pair": "NEWS",
      "kind": "ai",
@@ -382,8 +404,15 @@
     "candle_minutes": 240,
     "daily_only": false,
     "timeframe": "4h",
-    "fast": false,
-    "round_trip_cost_pct": 0.9
+    "strategy": "trend",
+    "leverage": 1.0,
+    "leverage_max": 5.0,
+    "maker_entry": false,
+    "entry_mode": "taker",
+    "round_trip_cost_pct": 0.9,
+    "taker_round_trip_cost_pct": 0.9,
+    "maker_round_trip_cost_pct": 0.61,
+    "fast": false
    }
   },
   {
@@ -393,6 +422,18 @@
    "symbols": [
     "XRP/USD"
    ],
+   "strategy": "trend",
+   "short_allowed": false,
+   "leverage": 1.0,
+   "leverage_max": 5.0,
+   "leverage_warning": "",
+   "maker_entry": false,
+   "entry_mode": "taker",
+   "entry_mode_label": "taker entry (market at the signal, 0.40% fee)",
+   "pending_orders": [],
+   "funding_paid": 0.0,
+   "funding_rate_annual_pct": 8.0,
+   "funding_note": "Paper estimate: 8% a year on the borrowed part (notional minus margin). Not a real charge.",
    "data_source": "kraken",
    "enabled": true,
    "paused": false,
@@ -412,8 +453,8 @@
    "entries_blocked_by_drawdown": false,
    "rules_version": 2,
    "last_check": {
-    "time": "2026-12-29T20:24:59Z",
-    "ts": 1798575899,
+    "time": "2026-12-29T21:08:17Z",
+    "ts": 1798578497,
     "ok": true,
     "errors": []
    },
@@ -424,7 +465,7 @@
    "recent_trades": [],
    "market_checks": [
     {
-     "price": 0.74794,
+     "price": 0.74808,
      "candle_time": "2026-12-29T16:00:00Z",
      "close": 0.74685,
      "timeframe": "4h",
@@ -434,7 +475,7 @@
      "above_ma": false,
      "fresh_high": false,
      "ma_rising": false,
-     "as_of": "2026-12-29T20:24:59Z",
+     "as_of": "2026-12-29T21:08:17Z",
      "pair": "XRP/USD"
     }
    ],
@@ -458,6 +499,11 @@
      "t": "2026-12-29T20:24:59Z",
      "ts": 1798575899,
      "e": 10000.0
+    },
+    {
+     "t": "2026-12-29T21:08:17Z",
+     "ts": 1798578497,
+     "e": 10000.0
     }
    ],
    "stats": {
@@ -467,6 +513,46 @@
     "win_rate_pct": null
    },
    "news": [
+    {
+     "title": "What Would $1,000 Invested in XRP at the Start of Every Year Be Worth Today? - 24/7 Wall St.",
+     "link": "https://news.google.com/rss/articles/CBMizAFBVV95cUxOOG8wZnBISGIwbDBqdnlKaXVaZU5YWTN2a3dnWlo2TWpIZTcwQzZkdWh6T19hckdSN1Q5SGJfODl1cFlLbXZrRjhGVG9aZXdZUW9TOWpRY19Kb3BlM1FCZUk3YXI3clVTbFQzODZIcVNScjNROVNxNGxjTEY5LTVLekNQX3RodGxSUXFFQ2ttdkw1b2lyUHFmTFJmVXFGSVEtb0QyUHIzNm83amZTQWhqQ2h6YjgwaE1wYU1Femp4S2pKelBqRExNQVRWWFY?oc=5",
+     "published": "Tue, 29 Dec 2026 20:57:00 GMT",
+     "source": "24/7 Wall St.",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Ripple's RLUSD Reserve Income Outpaces XRP Burn Value by 450x - BigGo Finance",
+     "link": "https://news.google.com/rss/articles/CBMidkFVX3lxTE5Eb1dDY0xuWVU2NUpEdE5MeDBxYmFRbzJJQkE4azRZLW5fT0dBbWc4Tkh0ekE5LWhmUXN4ZkZnalZ6cXh2Y3I1djNYNHJZX2JKcmlRY1Z4SUxvVVFPTzN2UkdsTXRRRFpaOXh4VTBWYWR3dElhREE?oc=5",
+     "published": "Tue, 29 Dec 2026 14:25:00 GMT",
+     "source": "BigGo Finance",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "XRP price at Dec 30, 2026 at 5pm EST Crypto Prediction Market - Robinhood",
+     "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPTW5fYXowNDdic0pWNWV0R2lTNlFXWUZVLVpCdDNGNmFQTjBDY09mUXg3cjhHNjdEZFRxandJNkpQREZrLTVRQmN3U1ppV0NXTTl2ZEJMVzhBUS1LcF9Tck1lMTdmLVpMX2pHUi1rcVJKNVFldE5QdFZvWXZELVg5WklRTzFxSjBldlh4djd4cF9yVHBhaVo5bTFYN1Vja2wzMUtVZE9BVTVPQnc1alE?oc=5",
+     "published": "Tue, 29 Dec 2026 21:04:13 GMT",
+     "source": "Robinhood",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "How the XRP Ledger Can Settle a Payment in Seconds - The Tennessean",
+     "link": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxOZUdDanlhbTd2SkRzeXYxc1hweFl1TE1Kc2RVc2toM3dOZXFEX1cwbHpPdW1zVDlydjNQYUNzVzBTOXNxdGtCRUhFTXM4TlM2SXhyRm95NzRVb24za1Y4dEQwZURqUzNrTnRJNUEzRG9QZ1RUcXFCak5BdGxoNGktUWFxNlBsbldVLV9RWG5QZUJ1bXFXQUhTc3ZJQm1XQzE3SlhCRjh5UnZOSWdWaVZRbkxCOFZPUWJ4bldWT3FTZ1VvYkh6eVNvZGFFVXJvdzFH?oc=5",
+     "published": "Tue, 29 Dec 2026 20:18:00 GMT",
+     "source": "The Tennessean",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "ChatGPT Identifies the Cryptocurrency That Could Pose the Biggest Threat to XRP",
+     "link": "https://247wallst.com/investing/cryptocurrency/2026/12/27/chatgpt-identifies-the-cryptocurrency-that-could-pose-the-biggest-threat-to-xrp/?.tsrc=rss",
+     "published": "Sun, 27 Dec 2026 16:07:54 +0000",
+     "source": "",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
     {
      "title": "Home of Ripple's 'North Star' XRP Hits $3.04 Billion in Tokenized RWAs After 1,667% Surge - TradingView",
      "link": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxObko4cDZ5TVdYM1ZCMlJDY1l6OUlpMWhjcjNVd3dLT1hSd1V1U250QmpOdVJfdlFhSXdFSlR2UmJ4bzNUNmxxUnRWWXN6c3B2c1BLb3JJMmkxTjVwQk5KbjdDby1jTGFlcUdGdktJUE1HVFNUSHFrMTBvWkx4NEl0T0pNTjZVblJuTzRHT0Y2Z1JZcC13NUxDLTdTekxjdXFnMzg4NjVXejJwQ3Y0OXF4dGt4cTRoYmgzYUFCZzNTTHhmWnpHZEIwU1pCNXBSdV9pVUhuLXJVMU0xVnc?oc=5",
@@ -522,49 +608,9 @@
      "source": "FXStreet",
      "matched": "XRP/USD",
      "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "XRP Has Lost 47% This Quarter. How Quickly Could It Recover? - The Globe and Mail",
-     "link": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxPa1JuaV8wVXQ4ZE90MXBNaDRabFNGYmR0dkc4eG1TRzlGSGotb05YZzQtNjdudkpzYjMwQ1dyb0pCSlN4TDBfUTNQbXk5dE1zcE8wUDVLd0dmdHN0Mlh0WnpJekR5SERySnI2SW5yY2dvYUIyZGZ2Q1FYanRtTkhZdVBCVnlsZWFXdXlsRlRLZTJTYXFOLTAwTG1ublF6bldpNHB3aTJEeWFuakJHbzZIV3hBNUJnQWZheGpTckZmY0xNQXRtSUQ0RmkzMUtrbGpOWXMwTWlBWEs?oc=5",
-     "published": "Mon, 28 Dec 2026 08:00:00 GMT",
-     "source": "The Globe and Mail",
-     "matched": "XRP/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "XRP Price Drops 5%: Can Bulls Defend $0.78 as Analysts Eye $15 Target? - CryptoRank",
-     "link": "https://news.google.com/rss/articles/CBMipgFBVV95cUxNZFYydS14SVh0V1FxS3FrTHZiQi1uY25yQlNITWxrdTRpWkZHejJMLUJlOFhZWFp0MjhDTElyR252R2hDSHhmTzVjaklLWDByYUl1Y2RPUGIyZ0dsRWFteTN4MzJUWGh2SS1aWFdoT0lqUVkyUVNXVGFtZFJWU0NRNEhXRUZuQ2dTa3dCb0d4eGFpVkI3cHdsOHlwWXRvVFBIX2xnSDBB?oc=5",
-     "published": "Mon, 28 Dec 2026 22:40:16 GMT",
-     "source": "CryptoRank",
-     "matched": "XRP/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "$10,000 XRP, $1M Bitcoin? We Asked AI to Fact-Check Crypto\u2019s Biggest 2026 Calls - CCN.com",
-     "link": "https://news.google.com/rss/articles/CBMikwFBVV95cUxOR1Z1Z1hMRTJiN3d1SjVfOV9jMnBYMldkaFMzQVhlTlFrMVdvSV9zc05xUi1wcHBVQ1hDRkg2ZEdfZU9rYUhCREZKRmlzRERHTjlBR0ZLcTBfRkwtRl9QX0hyQnNoUWpsRy1YM1ppc3JOdWozM0xLRlY2MHZKNFZRczdpcllxMFYwdS1uNjRtWGZmV2s?oc=5",
-     "published": "Wed, 23 Dec 2026 13:27:14 GMT",
-     "source": "CCN.com",
-     "matched": "XRP/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "Key facts: XRP fix wins 97%; GOPAX partly resumes deposits; Foundation plans quantum review - TradingView",
-     "link": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxObENaS09HUk5NQ3pLc0RQODFkb0J1Q2tneWhJRFRyRVFXWWlRQ3AtV2J5cGNZeW1EU1NnNEFMUWdtQlpUQmpLSXFoUXR5emdHYjZCNG5JSEFDYU5nZjRxNmUzYXVMajZDbFNSRGJkZXpHbjE2VG9UWkFEbXV0TVkwb0o1X20zeWxsUkFPZFkyeWlQMkRvTk5QYVBIT25OUFVyTHhQYk01STd2c3dzeHh3UHE0SW1uUVFQaVpKb3JxYmJFazNFOXZObUdMdmZEMEN6MFBBYnBmR21fRTlCSzItV1dPYw?oc=5",
-     "published": "Mon, 28 Dec 2026 12:00:00 GMT",
-     "source": "TradingView",
-     "matched": "XRP/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "More XRP Fixes Coming? Ripple Engineer Reveals What's Next for XRP Ledger in 2027 - Cryptonews.net",
-     "link": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE83Q21BdnQ4T1RfU1RUaHpDSUJ0dUdIYlhOQl83emZQelZmTjhfdGlMdkFSMHZZNzc4NlBaM2hwc092TUx5MDBhcElNcFlVWmU3UGJhdGZzVmRVZw?oc=5",
-     "published": "Tue, 29 Dec 2026 09:24:24 GMT",
-     "source": "Cryptonews.net",
-     "matched": "XRP/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
     }
    ],
-   "news_updated_at": "2026-12-29T20:24:59Z",
+   "news_updated_at": "2026-12-29T21:08:17Z",
    "ai": {
     "note": "",
     "at": "",
@@ -574,74 +620,6 @@
     "enabled": false
    },
    "recent_log": [
-    {
-     "ts": "2026-12-29T18:56:57Z",
-     "run": "2026-12-29T18:56:57Z",
-     "bot": "crypto-xrp",
-     "pair": "XRP/USD",
-     "kind": "skip",
-     "action": "SKIP",
-     "reason": "No new closed 4h candle since the last check (last closed: 2026-12-29T12:00:00Z). Each candle is evaluated once, so a rerun cannot repeat a trade."
-    },
-    {
-     "ts": "2026-12-29T18:56:57Z",
-     "run": "2026-12-29T18:56:57Z",
-     "bot": "crypto-xrp",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "DONE",
-     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
-    },
-    {
-     "ts": "2026-12-29T18:56:57Z",
-     "run": "2026-12-29T18:56:57Z",
-     "bot": "crypto-xrp",
-     "pair": "NEWS",
-     "kind": "news",
-     "action": "NEWS",
-     "reason": "61 new headline(s) about XRP/USD; newest 30 stored, rest dropped (matched 116 of 120 fetched): \"Could XRP Reclaim $1 Before the Next Crypto Bull Market? - 24/7 Wall St.\"; \"Ripple Gets Mentioned in Visa and Stanford Blockchain Patent - TradingView\"; \"Could Institutional Investors Own Enough XRP to Change How Its Price Behaves? - 24/7 Wall St.\"; \"Ripple Became a Bank in 2026, but XRP Fell Below $1: Will It Recover in 2027? - CryptoRank\" ..."
-    },
-    {
-     "ts": "2026-12-29T18:56:57Z",
-     "run": "2026-12-29T18:56:57Z",
-     "bot": "crypto-xrp",
-     "pair": "NEWS",
-     "kind": "ai",
-     "action": "AI_OFF",
-     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
-    },
-    {
-     "ts": "2026-12-29T20:24:59Z",
-     "run": "2026-12-29T20:24:59Z",
-     "bot": "crypto-xrp",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "START",
-     "reason": "Paper check started 2026-12-29T20:24:59Z UTC. PAPER ONLY: no real orders, no keys. Bot: Crypto XRP (crypto-xrp). Market: crypto. Symbols: XRP/USD. Data source: kraken. Timeframe: 4h closed candles. Profile: crypto: 4h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. Risk cap 1% of this bot's equity per trade."
-    },
-    {
-     "ts": "2026-12-29T20:24:59Z",
-     "run": "2026-12-29T20:24:59Z",
-     "bot": "crypto-xrp",
-     "pair": "XRP/USD",
-     "kind": "check",
-     "action": "CANDLE",
-     "reason": "Latest closed 4h candle (2026-12-29T16:00:00Z) closed at $0.746850. Live price $0.747940.",
-     "candle_time": "2026-12-29T16:00:00Z"
-    },
-    {
-     "ts": "2026-12-29T20:24:59Z",
-     "run": "2026-12-29T20:24:59Z",
-     "bot": "crypto-xrp",
-     "pair": "XRP/USD",
-     "kind": "check",
-     "action": "SIGNAL",
-     "reason": "No entry: close 0.746850 is not above the 100-bar average 0.774298; close 0.746850 is not a fresh higher high (last 55-bar high is 0.832300); 100-bar average 0.774298 is not rising (was 0.775575 5 bars ago).",
-     "candle_time": "2026-12-29T16:00:00Z",
-     "close": 0.74685,
-     "ma": 0.7742979,
-     "prior_high": 0.8323
-    },
     {
      "ts": "2026-12-29T20:24:59Z",
      "run": "2026-12-29T20:24:59Z",
@@ -668,6 +646,74 @@
      "kind": "ai",
      "action": "AI_OFF",
      "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "crypto-xrp",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "START",
+     "reason": "Paper check started 2026-12-29T21:08:17Z UTC. PAPER ONLY: no real orders, no keys. Bot: Crypto XRP (crypto-xrp). Market: crypto. Symbols: XRP/USD. Data source: kraken. Timeframe: 4h closed candles. Strategy: trend (long only). Leverage: 1x (paper, hard max 5x). Entry mode: taker market order, 0.40% fee. Profile: crypto: 4h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. Risk cap 1% of this bot's equity per trade."
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "crypto-xrp",
+     "pair": "XRP/USD",
+     "kind": "check",
+     "action": "CANDLE",
+     "reason": "Latest closed 4h candle (2026-12-29T16:00:00Z) closed at $0.746850. Live price $0.748080.",
+     "candle_time": "2026-12-29T16:00:00Z"
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "crypto-xrp",
+     "pair": "XRP/USD",
+     "kind": "check",
+     "action": "SIGNAL",
+     "reason": "No entry: close 0.746850 is not above the 100-bar average 0.774298; close 0.746850 is not a fresh higher high (last 55-bar high is 0.832300); 100-bar average 0.774298 is not rising (was 0.775575 5 bars ago).",
+     "candle_time": "2026-12-29T16:00:00Z",
+     "close": 0.74685,
+     "ma": 0.7742979,
+     "prior_high": 0.8323
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "crypto-xrp",
+     "pair": "XRP/USD",
+     "kind": "skip",
+     "action": "SKIP",
+     "reason": "No new closed 4h candle since the last check (last closed: 2026-12-29T16:00:00Z). Each candle is evaluated once, so a rerun cannot repeat a trade."
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "crypto-xrp",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "DONE",
+     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "crypto-xrp",
+     "pair": "NEWS",
+     "kind": "news",
+     "action": "NEWS",
+     "reason": "5 new headline(s) about XRP/USD; newest 5 stored, rest dropped (matched 116 of 120 fetched): \"What Would $1,000 Invested in XRP at the Start of Every Year Be Worth Today? - 24/7 Wall St.\"; \"Ripple's RLUSD Reserve Income Outpaces XRP Burn Value by 450x - BigGo Finance\"; \"XRP price at Dec 30, 2026 at 5pm EST Crypto Prediction Market - Robinhood\"; \"How the XRP Ledger Can Settle a Payment in Seconds - The Tennessean\" ..."
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "crypto-xrp",
+     "pair": "NEWS",
+     "kind": "ai",
+     "action": "AI_OFF",
+     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
     }
    ],
    "settings": {
@@ -679,8 +725,15 @@
     "candle_minutes": 240,
     "daily_only": false,
     "timeframe": "4h",
-    "fast": false,
-    "round_trip_cost_pct": 0.9
+    "strategy": "trend",
+    "leverage": 1.0,
+    "leverage_max": 5.0,
+    "maker_entry": false,
+    "entry_mode": "taker",
+    "round_trip_cost_pct": 0.9,
+    "taker_round_trip_cost_pct": 0.9,
+    "maker_round_trip_cost_pct": 0.61,
+    "fast": false
    }
   },
   {
@@ -690,6 +743,18 @@
    "symbols": [
     "NVDA"
    ],
+   "strategy": "trend",
+   "short_allowed": false,
+   "leverage": 1.0,
+   "leverage_max": 5.0,
+   "leverage_warning": "",
+   "maker_entry": false,
+   "entry_mode": "taker",
+   "entry_mode_label": "taker entry (market at the signal, 0.40% fee)",
+   "pending_orders": [],
+   "funding_paid": 0.0,
+   "funding_rate_annual_pct": 8.0,
+   "funding_note": "Paper estimate: 8% a year on the borrowed part (notional minus margin). Not a real charge.",
    "data_source": "yahoo",
    "enabled": true,
    "paused": false,
@@ -709,8 +774,8 @@
    "entries_blocked_by_drawdown": false,
    "rules_version": 2,
    "last_check": {
-    "time": "2026-12-29T20:24:59Z",
-    "ts": 1798575899,
+    "time": "2026-12-29T21:08:17Z",
+    "ts": 1798578497,
     "ok": true,
     "errors": []
    },
@@ -730,7 +795,7 @@
      "above_ma": false,
      "fresh_high": false,
      "ma_rising": false,
-     "as_of": "2026-12-29T20:24:59Z",
+     "as_of": "2026-12-29T21:08:17Z",
      "pair": "NVDA"
     }
    ],
@@ -754,6 +819,11 @@
      "t": "2026-12-29T20:24:59Z",
      "ts": 1798575899,
      "e": 10000.0
+    },
+    {
+     "t": "2026-12-29T21:08:17Z",
+     "ts": 1798578497,
+     "e": 10000.0
     }
    ],
    "stats": {
@@ -763,6 +833,78 @@
     "win_rate_pct": null
    },
    "news": [
+    {
+     "title": "Elon Musk Just Gave Nvidia and SpaceX Investors Great News for 2027 - The Motley Fool",
+     "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNOHBmUjAzQWNyZlVfZFZxaXBxUnk1YmhITnlNUDNRLW5RSFFsUEdxS05kWXplVk93WXRxZDExOUtaNlNBTlNWdzROMkh5VjF6NDIwMDh6dHE5NVpVZm1uV0c2TTN5c3V2ZUlwWWhXVnlIUkw1WTViVDUwVmtYX0RJcnhjUTRDcWdRRkszVElNMDFFblBWLWRib1psVGo1SXJ1NVZteHJGOEhNVGZweWJN?oc=5",
+     "published": "Tue, 29 Dec 2026 08:00:02 GMT",
+     "source": "The Motley Fool",
+     "matched": "NVDA",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Nvidia, SpaceX Reportedly Draw Closer To $250B Chip Deal - SPCX, NVDA Stocks Gain Premarket - Stocktwits",
+     "link": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxOTG9weHBzcFlXc0Z0Q01TN1l0VHVzSDNmOGFncUh4SEotREhEWk54dzRUYXc1Rk5MQzBGekhsd0JWU2h2Y19sVE5pXzh3WXpybURZaGVEWEhvWFZjTXFHdHQtckN1VE5EN3dzVGx5M1FkYmhDdGxUYjRBZFRRbjhiYzFrZ2d0VzFfSWZ3bV9adU9yZGh6ejFTY3BIamp5WUVDVTdEVmN6R3AzcHBNaUptZXFZRF8wb29WcXVjT0ZNZ0FSS1F5SnF5OXBpTXJnX2tzQ0Z4OGxmUzBPN0RQYUptZFg5X0RoZw?oc=5",
+     "published": "Wed, 23 Dec 2026 20:38:57 GMT",
+     "source": "Stocktwits",
+     "matched": "NVDA",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Nvidia chips found in Iranian drones, demonstrating extent of smuggling: report - Seeking Alpha",
+     "link": "https://news.google.com/rss/articles/CBMitgFBVV95cUxQdl9VNEZZV0w5OFY0MDZWemJ3WUpFaDZhQ3Z1QThkX0NkMUtZUldCN1EyNXg3YzFjZDJBVFZUWTUza0k2WVdNR0xkb0lmS2pQZXRDTGxlQk9qcmFUN245ZkJONjNScmxvX2JpejBYVjY1TWlCTXFIeE1RTGphb2UwemZOTGo2d1R0OUgwa2wtd2VjVlQyTkY2eG5jOHljRFNjNWU0THlETjJiOUFmaGM4cE5kQlN1QQ?oc=5",
+     "published": "Tue, 22 Dec 2026 21:53:34 GMT",
+     "source": "Seeking Alpha",
+     "matched": "NVDA",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Nvidia Stock (NVDA): 30 Days Pay the Costs, 61 Are Profit - FourWeekMBA",
+     "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxQSHhucnFySFdVbk85Vzk5ZUNNRkJkSjJ2andfOHA4SlZ3YzJlLTFvWDJFOXh0S1NISEZQeEU4a3JUQTBOWVdvWVltSDcxWmo2UVlYaGN4NGxWUFZaUmdrVUxFdm14LWx3RlM1VmczQUtoZy1QUDI2X0lRZnVVQkNGVA?oc=5",
+     "published": "Mon, 28 Dec 2026 19:20:43 GMT",
+     "source": "FourWeekMBA",
+     "matched": "NVDA",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Nvidia (NASDAQ:NVDA) Stock Left Out of Bank of America\u2019s Top 5 Chip Picks for 2027 as Price Target Slashed 36% - Stocks Down Under",
+     "link": "https://news.google.com/rss/articles/CBMifkFVX3lxTE40eUdBZlJIZTkxZl9iNThOeHdEXzhhQjVJVWswVkNhMEVJNWtncXYzNDJKSFNRc2lMdUdOWHRFTVdjM1NOa3ZGQnRDNFBwd1h5YzV0aTZzcTVSdTJDWEduMXU3alhiMUlJSUhiYzJ1UUx0bEZZTU1KdFppeTZBQQ?oc=5",
+     "published": "Tue, 29 Dec 2026 13:13:19 GMT",
+     "source": "Stocks Down Under",
+     "matched": "NVDA",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "NVIDIA (NVDA) Up 0.0% and Still Undervalued - GuruFocus",
+     "link": "https://news.google.com/rss/articles/CBMihAFBVV95cUxQc0NabmFFTzE4amJNR2Y1RG5YRmZLYUtkejRpUllUUlZnU1pJWnYtUFBzUFduMHFCQUJRZmh1N1FkTjBjakRJSFFKQmN1bWdmWEhyMDJ4dlNsSVBHQ21DdWZhY0R3aXo3cjlWMkFicWs4ejJmTkFUY2pOUjVmOGVRTTVvLXM?oc=5",
+     "published": "Tue, 29 Dec 2026 00:30:28 GMT",
+     "source": "GuruFocus",
+     "matched": "NVDA",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Michael Burry calls Broadcom 'natural winner' as Nvidia\u2019s AI dominance fades (AVGO) - Seeking Alpha",
+     "link": "https://news.google.com/rss/articles/CBMisAFBVV95cUxOaGVVRnY2cmg5WXFOckZfZkYzUElqUW1mOFJkeTd6NzFKLTBsd05qVEhEZC1HVml0UDZtVzdTclgwSWtWUUxFTzIzS0NMTGEwM284Q1JHSHBlaWYtSm11VVJYdUxDOWliVTNkaFFDN2MxcmxBazZRRFpIVlZMTUJ6NGxkWnl3TkVTcWdXQXJENG8wQjFHYlo2YXQxZVlCaHk5WGV3V3hQUTU0OEp0ZC1UYg?oc=5",
+     "published": "Thu, 24 Dec 2026 09:00:29 GMT",
+     "source": "Seeking Alpha",
+     "matched": "NVDA",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "What Would It Take for a $10,000 Investment in Nvidia Stock to Double by 2030?",
+     "link": "https://www.fool.com/investing/2026/12/29/what-would-it-take-for-a-usd10-000-investment-in-nvidia-stock-to-double-by-2030/?.tsrc=rss",
+     "published": "Tue, 29 Dec 2026 20:36:01 +0000",
+     "source": "",
+     "matched": "NVDA",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Nvidia Stock Is Trading at Just 15 Times Earnings. Why $5,000 Could Double by 2027",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/nvidia-stock-trading-just-15-202538137.html?.tsrc=rss",
+     "published": "Tue, 29 Dec 2026 20:25:38 +0000",
+     "source": "",
+     "matched": "NVDA",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
     {
      "title": "Nvidia Stock Could Be Worth $151 or $350 by the End of 2027, According to 2 Wall Street Analysts. Here\u2019s Who I Think Is Right. - Yahoo Finance",
      "link": "https://news.google.com/rss/articles/CBMimAFBVV95cUxNSzg4VlJuZFdZLTc5YkdUNGNjbkljbzZfZHJFRTM1bEhPbmVZS1BwNFBHUWdHZ3RaMWtBZzV6bXlxNktoYTYwMEZXNlRfNGx2Vm02YWt4TFU5N0sxLUg5NWFmZ19nWEk3dUVyRld6bW96NDlzSi00eDJTY0lQbGh5dUNHLWNucTk1TEtRQzVCU1d3NFMzMENYRQ?oc=5",
@@ -786,81 +928,9 @@
      "source": "24/7 Wall St.",
      "matched": "NVDA",
      "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "\u201cIt\u2019s Time to Move On\u201d From the Magnificent 7, per Steve Sosnick. So Where Does That Leave Nvidia? - Yahoo Finance",
-     "link": "https://news.google.com/rss/articles/CBMilwFBVV95cUxPQ2owQ0VZM0xHNzBkbURlMWJzbHRTUmIxRURRcG1ka3Z5RXFXVnY4ZFVlMDJScWdkeC1WdllKNUVqXzVoOEZvSW9faWQ3bWRkNmxsWUdXcVVGaDR5Mk1OUVh3ek1sZU5tMTRVZ2pKTFJTZUt2TG9IcWtxR1V1bFFBV19lMzVNU0hzRDRoQzJRcVRCUnJhWHZJ?oc=5",
-     "published": "Sun, 27 Dec 2026 16:36:44 GMT",
-     "source": "Yahoo Finance",
-     "matched": "NVDA",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "Singapore charges Megaspeed in Nvidia chip smuggling probe (NVDA) - Seeking Alpha",
-     "link": "https://news.google.com/rss/articles/CBMinAFBVV95cUxOb0dIdHpneVRFTzFicmNCNHNhQ09uZDJSR3RHeXBuOFJQcTJTaVlUY1NPN3dZeGtLM0c4Um9CY2lDb1ZrSW9qSkJoaGhuVDhSeHowQlMzd1ZLNWlONXlrN3JwZEZBWHNXT1pZYXNnYVBwZWNKdUxOc0hmaFJHZlBGby1pcDB0T0RHRktPMVpvZmc3Y1FNR0VNWV9CWEw?oc=5",
-     "published": "Mon, 28 Dec 2026 08:08:49 GMT",
-     "source": "Seeking Alpha",
-     "matched": "NVDA",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "What's Going On With NVIDIA Stock Wednesday? - Benzinga",
-     "link": "https://news.google.com/rss/articles/CBMingFBVV95cUxQVHRRZzNvY1puQTEtSHAzUjVqQ0VfYWdJWTZHcmMyd0N6eC1McWpOVDQ0MzAyOElNNk9PbUxOaU5VSHotOFJrc1NQcjdGd25abDlFeXJEWC1Uc3VqOWNWakwxVldubi1UaVVKRmZ6MEVndU5nMnZBaE9rYlQxTXJSQndjeldDNUpBZlluTUkxaFpoY0laZWllMzZxU1EyQQ?oc=5",
-     "published": "Wed, 23 Dec 2026 17:25:04 GMT",
-     "source": "Benzinga",
-     "matched": "NVDA",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "Nvidia beats investor challenge over Trump chip licensing deals (NVDA) - Seeking Alpha",
-     "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxQeW9KYXZoNFNFNTUtX2s5R1l4WF9Gd1dwdkFleU96THlrWkJheWd1NWZQeVhXa2hyemlxN0xjV3BWMWlBS3FnWnp5OHgyN0pCMmE5dVRISDdhRzZWNjVQdmM5anVWLWRaUUhGbnFHLWJ0MHg0TG04UjNIaHVFdFhNSDVjMV9aX3NrcnhHMXg2U3VmZEo2NlhxTnpPTUYwTzBlSzhZ?oc=5",
-     "published": "Thu, 24 Dec 2026 06:28:21 GMT",
-     "source": "Seeking Alpha",
-     "matched": "NVDA",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "NVDA: Jensen Huang Gifts a Massive 933,000 Nvidia Shares - GuruFocus",
-     "link": "https://news.google.com/rss/articles/CBMipgJBVV95cUxQcnpkazNjTG8tdVBTZzNJQjB3bnJ5TGJEYS1LZm5FVmxBSnYwclFXU3ljZl9jN0thLS1kNkpSMV91dlFpczBwOUQxNHFDXzQ3YzhRenhlQlVaMDZPUmQ1T1JEWlhDVjdYV0NzSFNBWnZCMG5TWC1uNTBsYTFKQ3p1ZTNNcUtVSDR4VmVyR1p4dll6bEh2TEs4ZHZhLTA3ZXFyQUlHTlNveGxOcUtVaGtmcWF5cFZHNklKQkxrZHJ5Z1Z2VTgyV3dIQnNOVlFFOHpjNWw0QTdQb1JMMm5hNUVSSi1pYUVjNzBTZUlJcjF3VjBFY05nYU1tY09mMGFNbE0yZTRTNUtGLWdpUVJ4c2xOd3RiazhjbUI0V0wxODVYb292TW00NlE?oc=5",
-     "published": "Tue, 29 Dec 2026 14:38:55 GMT",
-     "source": "GuruFocus",
-     "matched": "NVDA",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "Why Nvidia shares are rebounding on Wednesday? - Invezz",
-     "link": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxQei0wUHhUX1I1ZHI5MWdTZTZZWWJyODFrTFdDY3dxZ0lVX0F6eXE2RC1SMHVYQmRNd09CVFdKeV9GUldmMUxOWHdkM3l4NzljSGJGNFNvQTNKdEx0RHRVWWdyRnYzb1p3a1VCYWZ0MUF6WEtibmdkN0o2VDRyRVJCSmpZelVmMjZQ?oc=5",
-     "published": "Wed, 23 Dec 2026 18:09:52 GMT",
-     "source": "Invezz",
-     "matched": "NVDA",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "Nvidia stock forecast 2027: Can AI chip demand drive a 47% NVDA rally and restore its $5 trillion market cap? What investors need to know - The Economic Times",
-     "link": "https://news.google.com/rss/articles/CBMiqgJBVV95cUxNVjFTUzNzeWVBNXhTQmNPamx4cFRZeTYwbDc1QmpzamlpaTBYOTZTeS14NV9lSk1DZmRtUVA5VHJaUVlzZ0NWNUl4WmRhMWJsSV9GZHpBMlZ0ejExUmkzM2FXcFhrVkN2RnBBRElyRngyYU9aM1oxRzU3SFpSVVl2bWhxMFRRVGlGSDNnSXRreUxBb3d1ckFZemVOdkdfUXpEYzRsckJCeGJYaVBhTkFuSEk3QVhRRzZyT3JrN3hpRjNQWDY3UmFYXzc4RDQ5enMyM3JKQndNdDI1R0dMTHRkR01FMkUtajhTQzZjYVpZckhiWkw5S0JtUVBVSE9XZDJhM0NaVlduUmhaeWNueklQX3B2ay1YcnpfM2s3TEFOaU8yREt0RW5uMFl3?oc=5",
-     "published": "Tue, 29 Dec 2026 15:22:17 GMT",
-     "source": "The Economic Times",
-     "matched": "NVDA",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "What's Going On With NVIDIA Stock Tuesday? - Benzinga",
-     "link": "https://news.google.com/rss/articles/CBMimwFBVV95cUxPakgtUERoNXB5Z2ZUOUoyb1V6TXNmalF4X3RpaGh3MEt6VDBtaDhXcThtZFRILV91NXAzMWFjUno4RzR3UjlaRENkdFVrREp2TGZPRzBhZlNSdXJ0WlhPNkt6VTI5d0tGLWhsMloxR2dubFJJaXdReDM3WjZQeEZkMTkzRlZtaUxKeU00dk93U180ZTdZVUxyOWxOYw?oc=5",
-     "published": "Tue, 29 Dec 2026 11:48:05 GMT",
-     "source": "Benzinga",
-     "matched": "NVDA",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "Michael Burry says AI bubble is busted, questions Nvidia's reliance on Jensen Huang (NVDA) - Seeking Alpha",
-     "link": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxOWlU3UE93bjI4MWdhN3FaTkJ4UXg0MmpER2pMclF5NjFKM0xNcURDREtuSnNqZThzVXM0amZXbmtzR3lWQURrb0MwUjNVS0dLZjhuOW90X0k0T1hMeEIyS3M5ZGp5ZjJlaEdfZ0FYVTdVZDZ1Y05wVWtFMmlORGVkX0ZTOERfanF3WVRlNF95NTVLY0tnQ21BT2hnOG5OU3dwMHhaSm0tWmJoY2JfUVBUeF9uQXFjQVJaUlZn?oc=5",
-     "published": "Tue, 29 Dec 2026 08:27:42 GMT",
-     "source": "Seeking Alpha",
-     "matched": "NVDA",
-     "first_seen": "2026-12-29T20:24:59Z"
     }
    ],
-   "news_updated_at": "2026-12-29T20:24:59Z",
+   "news_updated_at": "2026-12-29T21:08:17Z",
    "ai": {
     "note": "",
     "at": "",
@@ -870,52 +940,6 @@
     "enabled": false
    },
    "recent_log": [
-    {
-     "ts": "2026-12-29T18:56:57Z",
-     "run": "2026-12-29T18:56:57Z",
-     "bot": "stock-nvda",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "START",
-     "reason": "Paper check started 2026-12-29T18:56:57Z UTC. PAPER ONLY: no real orders, no keys. Bot: Stock NVDA (stock-nvda). Market: stock. Symbols: NVDA. Data source: yahoo. Profile: stock: daily, 50-day avg, 20-day high, 3 x ATR(14) stop, exit below 50-day avg. Risk cap 1% of this bot's equity per trade."
-    },
-    {
-     "ts": "2026-12-29T18:56:57Z",
-     "run": "2026-12-29T18:56:57Z",
-     "bot": "stock-nvda",
-     "pair": "NVDA",
-     "kind": "skip",
-     "action": "SKIP",
-     "reason": "No new trading day for NVDA since the last check (last closed daily candle: 2026-12-28). This is a stock bot: it acts on a fresh daily candle only, on market days, and stays still otherwise.",
-     "candle_time": "2026-12-28"
-    },
-    {
-     "ts": "2026-12-29T18:56:57Z",
-     "run": "2026-12-29T18:56:57Z",
-     "bot": "stock-nvda",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "DONE",
-     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
-    },
-    {
-     "ts": "2026-12-29T18:56:57Z",
-     "run": "2026-12-29T18:56:57Z",
-     "bot": "stock-nvda",
-     "pair": "NEWS",
-     "kind": "news",
-     "action": "NEWS",
-     "reason": "53 new headline(s) about NVDA; newest 30 stored, rest dropped (matched 105 of 117 fetched): \"Nvidia Stock\u2019s Hopes for a Santa Rally Just Got a Reality Check - Barron's\"; \"Should You Buy Nvidia Stock Before Jan. 5? - The Motley Fool\"; \"Underweight Position in Nvidia Corp. (NVDA) Detracted as Shares Surged on AI Chip Demand - Yahoo Finance\"; \"Is NVIDIA the Biggest Bargain in the Stock Market Right Now? - 24/7 Wall St.\" ..."
-    },
-    {
-     "ts": "2026-12-29T18:56:57Z",
-     "run": "2026-12-29T18:56:57Z",
-     "bot": "stock-nvda",
-     "pair": "NEWS",
-     "kind": "ai",
-     "action": "AI_OFF",
-     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
-    },
     {
      "ts": "2026-12-29T20:24:59Z",
      "run": "2026-12-29T20:24:59Z",
@@ -961,6 +985,52 @@
      "kind": "ai",
      "action": "AI_OFF",
      "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "stock-nvda",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "START",
+     "reason": "Paper check started 2026-12-29T21:08:17Z UTC. PAPER ONLY: no real orders, no keys. Bot: Stock NVDA (stock-nvda). Market: stock. Symbols: NVDA. Data source: yahoo. Timeframe: 1d closed candles. Strategy: trend (long only). Leverage: 1x (paper, hard max 5x). Entry mode: taker market order, 0.40% fee. Profile: stock: daily, 50-day avg, 20-day high, 3 x ATR(14) stop, exit below 50-day avg. Risk cap 1% of this bot's equity per trade."
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "stock-nvda",
+     "pair": "NVDA",
+     "kind": "skip",
+     "action": "SKIP",
+     "reason": "No new trading day for NVDA since the last check (last closed daily candle: 2026-12-28). This is a stock bot: it acts on a fresh daily candle only, on market days, and stays still otherwise.",
+     "candle_time": "2026-12-28"
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "stock-nvda",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "DONE",
+     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "stock-nvda",
+     "pair": "NEWS",
+     "kind": "news",
+     "action": "NEWS",
+     "reason": "9 new headline(s) about NVDA; newest 9 stored, rest dropped (matched 102 of 119 fetched): \"Elon Musk Just Gave Nvidia and SpaceX Investors Great News for 2027 - The Motley Fool\"; \"Nvidia, SpaceX Reportedly Draw Closer To $250B Chip Deal - SPCX, NVDA Stocks Gain Premarket - Stocktwits\"; \"Nvidia chips found in Iranian drones, demonstrating extent of smuggling: report - Seeking Alpha\"; \"Nvidia Stock (NVDA): 30 Days Pay the Costs, 61 Are Profit - FourWeekMBA\" ..."
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "stock-nvda",
+     "pair": "NEWS",
+     "kind": "ai",
+     "action": "AI_OFF",
+     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
     }
    ],
    "settings": {
@@ -972,8 +1042,15 @@
     "candle_minutes": 1440,
     "daily_only": true,
     "timeframe": "1d",
-    "fast": false,
-    "round_trip_cost_pct": 0.9
+    "strategy": "trend",
+    "leverage": 1.0,
+    "leverage_max": 5.0,
+    "maker_entry": false,
+    "entry_mode": "taker",
+    "round_trip_cost_pct": 0.9,
+    "taker_round_trip_cost_pct": 0.9,
+    "maker_round_trip_cost_pct": 0.61,
+    "fast": false
    }
   },
   {
@@ -983,6 +1060,18 @@
    "symbols": [
     "EUR/USD"
    ],
+   "strategy": "trend",
+   "short_allowed": false,
+   "leverage": 1.0,
+   "leverage_max": 5.0,
+   "leverage_warning": "",
+   "maker_entry": false,
+   "entry_mode": "taker",
+   "entry_mode_label": "taker entry (market at the signal, 0.40% fee)",
+   "pending_orders": [],
+   "funding_paid": 0.0,
+   "funding_rate_annual_pct": 8.0,
+   "funding_note": "Paper estimate: 8% a year on the borrowed part (notional minus margin). Not a real charge.",
    "data_source": "yahoo",
    "enabled": true,
    "paused": false,
@@ -1002,8 +1091,8 @@
    "entries_blocked_by_drawdown": false,
    "rules_version": 2,
    "last_check": {
-    "time": "2026-12-29T20:24:59Z",
-    "ts": 1798575899,
+    "time": "2026-12-29T21:08:17Z",
+    "ts": 1798578497,
     "ok": true,
     "errors": []
    },
@@ -1023,7 +1112,7 @@
      "above_ma": false,
      "fresh_high": false,
      "ma_rising": false,
-     "as_of": "2026-12-29T20:24:59Z",
+     "as_of": "2026-12-29T21:08:17Z",
      "pair": "EUR/USD"
     }
    ],
@@ -1047,6 +1136,11 @@
      "t": "2026-12-29T20:24:59Z",
      "ts": 1798575899,
      "e": 10000.0
+    },
+    {
+     "t": "2026-12-29T21:08:17Z",
+     "ts": 1798578497,
+     "e": 10000.0
     }
    ],
    "stats": {
@@ -1056,6 +1150,14 @@
     "win_rate_pct": null
    },
    "news": [
+    {
+     "title": "Forex Today: Euro and Pound hit fresh 2026 lows ahead of Fed minutes - FXStreet",
+     "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxPMV8zdzJ2aXBEMjh0UGUwQ0YwNWU4SW9YZVZfWkJPY3NLZUlGa1FfbDRLOThVTV9nWVRWQWlsUDVFdzJiSDZxZmZFTHgxRzRXSlBMcV9VN294V1dFVzJzbURWOFBLQ2lBTFoxRlZEd0hnOFBCUmRRZVoybjRoM2dVWm93c2g2c0d6V2hEaHBtQV9OWlF2STlyOU5TNkFScUhacVpJVjNJRklacG5XMTdV?oc=5",
+     "published": "Tue, 29 Dec 2026 20:40:25 GMT",
+     "source": "FXStreet",
+     "matched": "EUR/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
     {
      "title": "EUR/USD, FTSE 100 Forecast: Two trades to watch - Forex.com",
      "link": "https://news.google.com/rss/articles/CBMimgFBVV95cUxOdTZtNzlxT0tHYWxQb0FWZ1podE5CaElfUl8zSlhqWDBOOE8xczhYUGU0OU5CbWttZnhlVmduT3BCLXhQZF95MXRnWUpEbnRuWnNXQzlyRkxkZTJkcXgycjRmRXM3S3EyX2NXWTVlMUN1a0pTcnFFSGdtTDZwZERIc1M4QUg5dnV6VmZ3MXlsLTBmMFAteFpWWWpB?oc=5",
@@ -1143,17 +1245,9 @@
      "source": "TipRanks",
      "matched": "EUR/USD",
      "first_seen": "2026-12-29T16:07:20Z"
-    },
-    {
-     "title": "USD/EUR Exchange Rate & Chart | US Dollar/Euro - Traders Union",
-     "link": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFB0Z1I2b3pHbkg2OGJYNGdCT2lYRnpQOUlpWVZ0Y0h2d1BUdDA2NGlqUFV1Y3BndWFydVFrR3BTV2xJYXZiM1Jyb05wM3MtelR6cGoxSkRuaDZJN2tkVTM0?oc=5",
-     "published": "Thu, 24 Dec 2026 13:52:27 GMT",
-     "source": "Traders Union",
-     "matched": "EUR/USD",
-     "first_seen": "2026-12-29T16:07:20Z"
     }
    ],
-   "news_updated_at": "2026-12-29T20:24:59Z",
+   "news_updated_at": "2026-12-29T21:08:17Z",
    "ai": {
     "note": "",
     "at": "",
@@ -1163,52 +1257,6 @@
     "enabled": false
    },
    "recent_log": [
-    {
-     "ts": "2026-12-29T18:56:57Z",
-     "run": "2026-12-29T18:56:57Z",
-     "bot": "forex-eurusd",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "START",
-     "reason": "Paper check started 2026-12-29T18:56:57Z UTC. PAPER ONLY: no real orders, no keys. Bot: Forex EUR/USD (forex-eurusd). Market: forex. Symbols: EUR/USD. Data source: yahoo. Profile: forex: daily, 50-day avg, 20-day high, 2.5 x ATR(14) stop, exit below 50-day avg. Risk cap 1% of this bot's equity per trade."
-    },
-    {
-     "ts": "2026-12-29T18:56:57Z",
-     "run": "2026-12-29T18:56:57Z",
-     "bot": "forex-eurusd",
-     "pair": "EUR/USD",
-     "kind": "skip",
-     "action": "SKIP",
-     "reason": "No new trading day for EUR/USD since the last check (last closed daily candle: 2026-12-28). This is a forex bot: it acts on a fresh daily candle only, on market days, and stays still otherwise.",
-     "candle_time": "2026-12-28"
-    },
-    {
-     "ts": "2026-12-29T18:56:57Z",
-     "run": "2026-12-29T18:56:57Z",
-     "bot": "forex-eurusd",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "DONE",
-     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
-    },
-    {
-     "ts": "2026-12-29T18:56:57Z",
-     "run": "2026-12-29T18:56:57Z",
-     "bot": "forex-eurusd",
-     "pair": "NEWS",
-     "kind": "news",
-     "action": "NEWS",
-     "reason": "5 new headline(s) about EUR/USD; newest 5 stored, rest dropped (matched 59 of 63 fetched): \"EUR/USD, USD/CAD, Gold Weekly Technical Outlook - www.stonex.com\"; \"EUR/USD, EUR/JPY: Hawkish Fed Weighs on Euro as Yen Bulls Struggle - Forex.com\"; \"Breaking: Below 1.0650, Euro plunges to new 2026 YTD low - www.tmgm.com\"; \"US Dollar Price Forecast: DXY Holds 104.56 Before the Fed as EUR/USD, GBP/USD Stall\" ..."
-    },
-    {
-     "ts": "2026-12-29T18:56:57Z",
-     "run": "2026-12-29T18:56:57Z",
-     "bot": "forex-eurusd",
-     "pair": "NEWS",
-     "kind": "ai",
-     "action": "AI_OFF",
-     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
-    },
     {
      "ts": "2026-12-29T20:24:59Z",
      "run": "2026-12-29T20:24:59Z",
@@ -1254,6 +1302,52 @@
      "kind": "ai",
      "action": "AI_OFF",
      "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "forex-eurusd",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "START",
+     "reason": "Paper check started 2026-12-29T21:08:17Z UTC. PAPER ONLY: no real orders, no keys. Bot: Forex EUR/USD (forex-eurusd). Market: forex. Symbols: EUR/USD. Data source: yahoo. Timeframe: 1d closed candles. Strategy: trend (long only). Leverage: 1x (paper, hard max 5x). Entry mode: taker market order, 0.40% fee. Profile: forex: daily, 50-day avg, 20-day high, 2.5 x ATR(14) stop, exit below 50-day avg. Risk cap 1% of this bot's equity per trade."
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "forex-eurusd",
+     "pair": "EUR/USD",
+     "kind": "skip",
+     "action": "SKIP",
+     "reason": "No new trading day for EUR/USD since the last check (last closed daily candle: 2026-12-28). This is a forex bot: it acts on a fresh daily candle only, on market days, and stays still otherwise.",
+     "candle_time": "2026-12-28"
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "forex-eurusd",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "DONE",
+     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "forex-eurusd",
+     "pair": "NEWS",
+     "kind": "news",
+     "action": "NEWS",
+     "reason": "1 new headline(s) about EUR/USD; newest 1 stored, rest dropped (matched 58 of 61 fetched): \"Forex Today: Euro and Pound hit fresh 2026 lows ahead of Fed minutes - FXStreet\""
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "forex-eurusd",
+     "pair": "NEWS",
+     "kind": "ai",
+     "action": "AI_OFF",
+     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
     }
    ],
    "settings": {
@@ -1265,8 +1359,15 @@
     "candle_minutes": 1440,
     "daily_only": true,
     "timeframe": "1d",
-    "fast": false,
-    "round_trip_cost_pct": 0.9
+    "strategy": "trend",
+    "leverage": 1.0,
+    "leverage_max": 5.0,
+    "maker_entry": false,
+    "entry_mode": "taker",
+    "round_trip_cost_pct": 0.9,
+    "taker_round_trip_cost_pct": 0.9,
+    "maker_round_trip_cost_pct": 0.61,
+    "fast": false
    }
   },
   {
@@ -1276,6 +1377,18 @@
    "symbols": [
     "XRP/USD"
    ],
+   "strategy": "trend",
+   "short_allowed": false,
+   "leverage": 1.0,
+   "leverage_max": 5.0,
+   "leverage_warning": "",
+   "maker_entry": false,
+   "entry_mode": "taker",
+   "entry_mode_label": "taker entry (market at the signal, 0.40% fee)",
+   "pending_orders": [],
+   "funding_paid": 0.0,
+   "funding_rate_annual_pct": 8.0,
+   "funding_note": "Paper estimate: 8% a year on the borrowed part (notional minus margin). Not a real charge.",
    "data_source": "kraken",
    "enabled": true,
    "paused": false,
@@ -1295,29 +1408,29 @@
    "entries_blocked_by_drawdown": false,
    "rules_version": 2,
    "last_check": {
-    "time": "2026-12-29T20:24:59Z",
-    "ts": 1798575899,
+    "time": "2026-12-29T21:08:17Z",
+    "ts": 1798578497,
     "ok": true,
     "errors": []
    },
    "timeframe": "15m",
    "trades_per_day": 0.0,
-   "fee_warning": "Fast bot (15m candles): 0.40% fee per fill plus 0.05% slippage per fill = about 0.90% of the stake per round trip (buy and sell). 5 round trips a day costs about 4.5% of the stake a day. The live paper bot pays the 0.40% taker fee each way (0.80% per round trip, no slippage). A fast bot can trade many times a day; fees can eat the account.",
+   "fee_warning": "Fast bot (15m candles): 0.40% taker fee per fill plus 0.05% slippage per fill = about 0.90% of the stake per round trip (buy and sell). 5 round trips a day costs about 4.5% of the stake a day. The live paper bot pays the 0.40% taker fee each way (0.80% per round trip, no slippage). A maker entry (limit order) cuts the round trip to about 0.61% if it fills. A fast bot can trade many times a day; fees can eat the account.",
    "open_positions": [],
    "recent_trades": [],
    "market_checks": [
     {
-     "price": 0.74789,
-     "candle_time": "2026-12-29T20:00:00Z",
-     "close": 0.74818,
+     "price": 0.74808,
+     "candle_time": "2026-12-29T20:45:00Z",
+     "close": 0.7463,
      "timeframe": "15m",
-     "ma": 0.7599574,
-     "prior_high": 0.76756,
-     "atr": 0.0025985714285714184,
+     "ma": 0.7595229,
+     "prior_high": 0.76658,
+     "atr": 0.0023321428571428542,
      "above_ma": false,
      "fresh_high": false,
      "ma_rising": false,
-     "as_of": "2026-12-29T20:24:59Z",
+     "as_of": "2026-12-29T21:08:17Z",
      "pair": "XRP/USD"
     }
    ],
@@ -1325,6 +1438,11 @@
     {
      "t": "2026-12-29T20:24:59Z",
      "ts": 1798575899,
+     "e": 10000.0
+    },
+    {
+     "t": "2026-12-29T21:08:17Z",
+     "ts": 1798578497,
      "e": 10000.0
     }
    ],
@@ -1336,103 +1454,103 @@
    },
    "news": [
     {
-     "title": "The Year in XRP 2026: Ripple Becomes a Bank as XRP Breaks Below $1 - Decrypt",
-     "link": "https://news.google.com/rss/articles/CBMiggFBVV95cUxQcWx6ZEtSLTV1YlhYcVd1QWlzQmhfeHJ4a000Y3VaNjMzUENkb0xVU21EMTl3dS1IVGUyVE5QRW5ERU9FRUNIWUxHOGc2aXBkNXI1ZHVtdlZNOGR1VlgzeWZRdkR5dlZKRWVfMUxsZUJnd1QtZ0VqcmlISmJMUUNNTUR3?oc=5",
-     "published": "Sat, 26 Dec 2026 17:01:03 GMT",
-     "source": "Decrypt",
-     "matched": "XRP/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "XRP price news: What next as Ripple-linked token falls 19% in a month - CoinDesk",
-     "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxOWWNzYXVGbmI1a3hGVlVvN2YxN21PMFNMZ05LZ183aFJscnpfQ0l0WV9nd295cUlRZ3V2bUpWaFc3ckxKYXdzanNINl9La01JenlZbmNrbmNQYlZONHppZEpHUUdON0ViN0pDQ3I1VHNZOHhvSmF0b2gzWTMzZklaZ0U5NHlES0NHbTRIOExmcUQ1aUxkMzZOa1Qwa2RyV1dxdmhuRU00OXFCOU1ZX1E?oc=5",
-     "published": "Wed, 23 Dec 2026 12:09:01 GMT",
-     "source": "CoinDesk",
-     "matched": "XRP/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "A New Proposal Wants to Burn Ripple's Escrowed XRP. What Would Happen to XRP's Price if the 30.8 Billion Escrowed XRP Were Burned? - 24/7 Wall St.",
-     "link": "https://news.google.com/rss/articles/CBMikwJBVV95cUxONmZxbjFSNnViaTZWQm90MjljSWQ5Mm1kNXZhQUVPUGd1OFVyVWJPampyelJya2MteEJsbFRfdjFIeFpiZFFBLXZNbzlQMEtHSXREOENYSG4yRHRNeklEa2tjTVB3VVFuZnVmWXFpaUtxRVRUVG1ITDR2ZjRVN2pEdDJybzF4dVJGeUp2RGVlVG1yaTZlcUo1X1huREw2cEkyNHJLSmxPazJHalZZRnNxQlJoZWpaNmdPdzhvTlJNaWhoT3BWTG5BT0trdjJOZFlPWjcyU3JhY3NJbTdtNW9xTDN3T1duSFcxS2J2a3pMY09ydmJIaDFBMm14Yl9vQ2tjLWlzRURRMWFFSTYxbGxoUTQ1OA?oc=5",
-     "published": "Sat, 26 Dec 2026 15:16:00 GMT",
-     "source": "24/7 Wall St.",
-     "matched": "XRP/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "Does Owning XRP Give Investors Any Exposure to Ripple\u2019s Business Success? - Yahoo Finance",
-     "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxNTFE5QWx4cGF2OWNkMEtJbTE3Z2JzamRISFBjNVJfLWtKU1k5VEo1UjZxbXozNjJXMVJvczdRUjJDNlFYNG1zbDdUUTFQMGJlYW5XRGNzUEhrRWFySTRzbkpIZ0pXQ1BCYUIzdWotU1Q1SmJnc0hGNk5tSk9TT1NfaEJsdG1VdEdEdEs3WDJlS0RDTG5jaEdfa210TnZFdTVv?oc=5",
-     "published": "Thu, 24 Dec 2026 18:11:13 GMT",
-     "source": "Yahoo Finance",
-     "matched": "XRP/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "XRP Burn Proposal Can\u2019t Stop Ripple\u2019s Next 1 Billion XRP Unlock - TradingView",
-     "link": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQMGRld2REcklwRzBJaGd0bnptRjY5eGpLLURSODNoenFfOXRpbktYa0RzdzNBb1RLZzNFNGJFVmh0aHcwM3hCNnQxdjV5VDI0N3QwMFR3eVJWal9kRTFQbnFnVHR1OUQxVWRWR1RfVkNkcGlXbjR2QXZ6aXpMaUVuZnlZaEZ6WDg1UDhleEpoVGdRd204LVVfckItSHhxOVgtNllBamp4V0lIZmlZekVOS1JoaXlmcDlnVVZmVnVB?oc=5",
-     "published": "Sat, 26 Dec 2026 17:34:34 GMT",
-     "source": "TradingView",
-     "matched": "XRP/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "Top 3 Price Prediction: Bitcoin, Ethereum, Ripple \u2013 BTC cools after 6% bounce while ETH, XRP consolidate - FXStreet",
-     "link": "https://news.google.com/rss/articles/CBMi7gFBVV95cUxOeUJkaHBpekJsSlJrbjR3LWtHWkxuNHNpRTE2YTlIVGxfMjBENV9hZkZ6TUI4OVpwMGNRVU84ZHl6dUY5U3RMbDZvUUx4anVpakpNMTV0ZUxpazR3ZFVBendEUHBQdDVNNzVmd2RwX0tMWG9VUGxGeTJqLVRKdzExb2JYelBXX0RhcU9wOWYwM2taUEpQVmhYUjZkVm12WXp3RHhrSlFBSWFTVy1aYjYycjY0Z2w2UDZObDV0RlBrdkI3VWE0OHFxT0lEc1dVb3lNMEFyLXVMWGtBQVZUV1k0YVRRYlJLQWtodzVZT3dR?oc=5",
-     "published": "Wed, 23 Dec 2026 03:23:49 GMT",
-     "source": "FXStreet",
-     "matched": "XRP/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "Ripple Makes Quantum Security a New Priority for the XRP Blockchain. Is XRP a Buy Now? - The Motley Fool",
-     "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxPRDZvdUdhTmtWV2E1ak9UaGI1OTBYd3JkOXVkYXp5YkFnR01IY09jenNEQzRMaEtMS1F4MGJrUldhMGk4bTJVenN0R1dCNUcwa3dFamcycGRicTE1RlQzUnNjbFZsUWZaQ2o0d0lKX05RWk1McFBCV0N4VlR4dGJNTkZSQlF3a3NWTi0zVWdtaEdvOGdsNUxhZ1NtblJhWUJaajhWZ3FCOEZHSXlEYnByMVoxYkNPSFoyU2dtc0lReTlfNDFIX2c?oc=5",
-     "published": "Tue, 29 Dec 2026 09:30:02 GMT",
-     "source": "The Motley Fool",
-     "matched": "XRP/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "XRP\u2019s brutal year ends with a proposal to destroy $25 billion of Ripple\u2019s holdings - CryptoSlate",
-     "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPUjgxX2JvWnNKa2c3Slo1aGNxc2lzNXlISjI0Ym5XX2hZYlhTUE9ScmhOUy1FLTRPWjViNnUxYjN5WnFVUzBhVDFvRXpXX0tCNHo0ejJPbW1POHdMR3pTX2tDYXNhSTVBd2k0YXdCbHA2UGZnYUhQUzg5Q0J6dHhNT2tkUFZfYUhhRWE4elBpOC1zajE3RUFhZ2xzVzd2dkJMTWRFSWc1NA?oc=5",
-     "published": "Fri, 25 Dec 2026 22:00:12 GMT",
-     "source": "CryptoSlate",
-     "matched": "XRP/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
-    },
-    {
-     "title": "XRP News Latest: Ripple Can\u2019t Promise a Price Rally, but It Laid Out XRP\u2019s Next 12 Months - Coinpedia",
-     "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOQi1YNWhGWWpwaVo5ZjV1djhzV0pVT1g2NEhuQ2Q0LWc4WGI2cDlzZVJsQV9OV2VhZk44Y1RjcUNkN2ZtU0pQNjlIY2tvNDVzUVNnaGZfbzBhdmRWZ0RldTBKd1VSN3g4VExpeUFPZE5nS240bHRPNGk4SVBpMzV1ejRnRzlNS1ktNFRsX1ozY19yejJZM21YcVF4aU9qZ29pQ3Brak9WUzkwa05FUmNZc01xb9IBuAFBVV95cUxOX2hBRDF2MEtOMTBjR2M2bUhyeUtYVVYwWVFuNXc4WGV1ejcxV0VfUWFpTWlaUk04ajdiOXlTY2JCcnJkbGFXQ3hCbFY0V1RoanNPel95UTFhQzE1cWRwLTJlMUZ6dW1VRDQ2T0Q4MFdEVnRmS29tUnZtNzlsRjdtM1BXaW1CTUl5SVhvYmFVR1JOQWJoMW9FMzhCS0lYNHA1Q3A5aEFjVlhfLW8xeDQtY1QzWE5PeS1G?oc=5",
-     "published": "Mon, 28 Dec 2026 02:00:00 GMT",
+     "title": "XRP News Today: Proposal To Burn 30.8 Billion XRP In Ripple Escrow Lands On GitHub - Coinpedia",
+     "link": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQZXFaSk41OWhmSk1qU3NpMTFHaWpaVFlxRU5EdjRPdVE1ZmpPVnQtOEE5Q0dYWl8wTXdsNlBxWTg3YWhFcmJOUmxVZkNwNTR5RXRyRW4wMl92SkFtUUJuenRyR2g2aGFIYXdoUFFXZ3dyWnhMUk9RX0d2UzJEdUdDLXdfbXEzeUdmUWR1d3R2eVQzbXRLcWxMR1J6cTJQdDlWeWxZdnlSLWc5WVh4MlB6OUFnY21XeUJyUW9ieGtB0gHDAUFVX3lxTE1DTTRtcHcxODRBajg4LWlBb1JRZHBGSF9RbWNmWi13RkVEcnlRdHVkWFV0QmlOSG52Uml6OXRBVElIMlpkelNZc2RiTFhCVld0RU9QZGZFXzBNY2ZVVC1aM0o3eUlMS1lXXzhGb3lzaU16SEw2MnVzZUxlcjFkU3hjcGFIMjFCNFJQSjJ3OWlzcV9KQ1NDTkdCbmRkYjJVQXNxTWJnQjJYdHNoUlIwcGhaZ0l6bk5GV3ppU09nOU9ObEhuQQ?oc=5",
+     "published": "Sat, 26 Dec 2026 11:00:11 GMT",
      "source": "Coinpedia",
      "matched": "XRP/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
+     "first_seen": "2026-12-29T21:08:17Z"
     },
     {
-     "title": "XRP Ledger proposal would burn $25 billion of Ripple\u2019s own escrowed XRP - Cryptonews",
-     "link": "https://news.google.com/rss/articles/CBMia0FVX3lxTE91T2I0RTJlR252Rm1FSTVKemZpYzhZVFlTYmVZbGs2SkdfSHpYMWZLRm1RY0lqNXFVWnBQN1dlV3hMLUJsbGVOeVpKUXhieWN0bzZuZXhZaWhvWTZycENDN0xheURQRzdoZlpJ?oc=5",
-     "published": "Sat, 26 Dec 2026 08:11:44 GMT",
-     "source": "Cryptonews",
+     "title": "Home of Ripple's 'North Star' XRP Hits $3.04 Billion in Tokenized RWAs After 1,667% Surge - TradingView",
+     "link": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxObko4cDZ5TVdYM1ZCMlJDY1l6OUlpMWhjcjNVd3dLT1hSd1V1U250QmpOdVJfdlFhSXdFSlR2UmJ4bzNUNmxxUnRWWXN6c3B2c1BLb3JJMmkxTjVwQk5KbjdDby1jTGFlcUdGdktJUE1HVFNUSHFrMTBvWkx4NEl0T0pNTjZVblJuTzRHT0Y2Z1JZcC13NUxDLTdTekxjdXFnMzg4NjVXejJwQ3Y0OXF4dGt4cTRoYmgzYUFCZzNTTHhmWnpHZEIwU1pCNXBSdV9pVUhuLXJVMU0xVnc?oc=5",
+     "published": "Tue, 29 Dec 2026 16:38:15 GMT",
+     "source": "TradingView",
      "matched": "XRP/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
+     "first_seen": "2026-12-29T21:08:17Z"
     },
     {
-     "title": "Ripple brings forward XRP\u2019s quantum security upgrade with March 2027 vote target - CoinDesk",
-     "link": "https://news.google.com/rss/articles/CBMivgFBVV95cUxNaHE4U1NnY2c4YjZTY2hMVWZqWVY3M0VHbkRnVmpNVmZYZmdGNjRrckFxY0JvN2N0NzlkWE93U3luLVVTUjhveDR2YmltYjc4cjNQQWhXd1gwX2VJRnBaMFN1aHcxNmFfSklQS3h4Q3BjUmNqbDZfOFpjanNFYXVMeGJJVS0zV3dZWk1xeTJxdmRuOGkwOGJlbDVVbGsydlhrVUlhRFRzajB4ZjBob0FvNHZiajFvQ2pkb1ppZEtR?oc=5",
-     "published": "Fri, 25 Dec 2026 11:48:34 GMT",
+     "title": "Will Burning Ripple\u2019s Escrow Pump XRP Price? - Coinpedia",
+     "link": "https://news.google.com/rss/articles/CBMiekFVX3lxTE5VanM5VVZkcDNqeGlySkUtNW5FS2xhd3BUaUQzeVQxdzNKbzc3Nk5hYkVDdUdTYW43V2xQa1VzTGNBLXdVZmloUjlaSXBIVi0zOElQYjlvNWFKWS1NWWRPRVJVZHV5cVJzZ1pRSmNKVml6Q0lreXoyaVJn0gF_QVVfeXFMT19tbm1rel80QkRoTklKOTV5Tk44LTZnVS1pMl9oNkg1UzB2YVNOa1ktb3RyenJrZ1hGY014V1NjdXdPNE5nMEcta3FOS3Rrd0ItZ1RCS1A4VGxuQ2ZCYjVFNDRVRTZNMUFlXzFnSEJsVGJaWnlwMlpNY3c0VXp5Yw?oc=5",
+     "published": "Mon, 28 Dec 2026 10:28:00 GMT",
+     "source": "Coinpedia",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Key facts: XRP targets amendment; Ripple plans code vote; ETFs see first inflows since Dec. 3 - TradingView",
+     "link": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxQTVUwZXpCZEFEY1pCOXRNRl9aOHVZck9PU3NmMlBrUWlaTTVvNWRlT2F5WjNxT2hyY0QwLXc2OEREcXlFWTRTN0ViLWU2ai1NZWFzZDROYXpQNWlRNHlJTDNtbEllVHh0Y2JxcVNObHJpZFI4bnVZbDQtZHFqdzFNTi1pOG5FWFJBX2doNVpSQTJtdG5FbXJRT0c4SEhIVHlSRzFralZXZ1ZUMXVjODJ6aGVYS1NxSEdwMENTd3ByUmhFUzNEelhHcUR5Wi01bzVKd2E2RmZrZThMV1lGREttUDVGV2M3Zw?oc=5",
+     "published": "Tue, 29 Dec 2026 12:00:00 GMT",
+     "source": "TradingView",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Why is XRP still failing to beat $2 resistance from 2017? - CoinDesk",
+     "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNY2k4WFZJaWxJQWZtc21GM19BVGxDdnJzRWNHSTJBQUdLUF8zaTJLWWhEYTc4b0tmOVhybDYwOE9UNmdXeGp2TVFqbktGeEp1VUpQNU9qUDh3VlQ4TTNsOHJIVjFyY1FIcDZYVGlxX3dPcU56c001YVU0M3RXZ0ZBaGJ2WTN3QU1FZGlEWGx0ZW5lZEJ3azlPYjhOSUpNZ0E5dzJyVlAtSGdBcEN6bWdUMnhR?oc=5",
+     "published": "Mon, 28 Dec 2026 05:31:28 GMT",
      "source": "CoinDesk",
      "matched": "XRP/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
+     "first_seen": "2026-12-29T21:08:17Z"
     },
     {
-     "title": "The Year in XRP 2026: Ripple Becomes a Bank as XRP Breaks Below $1 - Yahoo Finance",
-     "link": "https://news.google.com/rss/articles/CBMimAFBVV95cUxOcUowWTJLdktrZVRWRWQ0R3JQVEZfMmQ2U21OREZiVk5RTUlEWUZwV01OM2FHV1RjdE43TTVhTU9fNEVyNFpxYnFLRWdhMzdzM0VTdkVfSG83WHNjRExCRkZrTFd4cWtpNXJkUnR2ZzJQWU5LYUhUaWg2NmFyTXQ4LWRFNzVOWkw5MGQ2MUpOYkpqOEFIaURwMg?oc=5",
-     "published": "Sat, 26 Dec 2026 17:01:03 GMT",
-     "source": "Yahoo Finance",
+     "title": "\u201cRipple Is A Failed Company\u201d: XRP Backlash Grows After SBI Ethereum News - Coinpedia",
+     "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxQZ2hLOVV3YjZUWnVJSDRYWDh5OXNWQkhoMl9qSmxkOVlLU3o1OEtObU91SlluZGozTUxLSHREaDdnb0FUdHhWbVJxZTNIZGt1UGY2Ym5jdHlIdzBMVFBfb2Uwc3Ftc0FVVjNXaURWcnNDVjN0OFpFYkpqeDFybW9JTGFwUmtjQkNEZ2p6aE0xWUt5bVhyRDMxdU95UXNrUXlyXzYwSzFXTDhYdmN5cGfSAbMBQVVfeXFMT3JaQ3p4bkpTVnRnN1NVSEo4OWpFUThBX3lpVWdMM041bDlGdm0wbWxEejhlVXdqN1htRnE0aW5VbTM2MGpEeE5FMWp6RDVVdl82QWg3OW9PT3VoWXg5RHBwM0ZfOUt2YkFod3k4Wjc3WXpRWlBDeUQ2Xzk0ZE03NGs5Q0ZuTjBFZTNCcjMtMXE5Y1p6d1hYRmJuaUNHSHVxMFQ4SHk0WmZyQzctd0xUejJURzg?oc=5",
+     "published": "Mon, 28 Dec 2026 08:15:32 GMT",
+     "source": "Coinpedia",
      "matched": "XRP/USD",
-     "first_seen": "2026-12-29T20:24:59Z"
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "How High Could XRP Go Without Mass Banking Adoption? ChatGPT Gives a Surprising Answer - 24/7 Wall St.",
+     "link": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxPUElLYW1ERU9DR1F3OGxrenJaT2JtdUhCUy1aLThTaVQwRDZMWDctREJnMERQVmlhakpRbHRqNXhpOTZIWVN6S2JZVnQ2aHBieVFveEdSRlFVd1dBX1BzN1U0TnROb1I0Y3cyLXlHWHVzNklUNnRmWmJtTWVXWmQzcURpa3VYbkdyQ0FyNUx3eDFzQlZrN08yMko2aWlWLWpVdVdFWFpXUEJQX1BBbnY2VFhLZ1NibERQQXc0TVpwZE5JZEx5dW1ZUi12NGl1YUl5akpIeXZ3ZHlOai1R?oc=5",
+     "published": "Sun, 27 Dec 2026 21:23:00 GMT",
+     "source": "24/7 Wall St.",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Ripple Is Bigger Than Ever: So Why Is XRP Losing Ground to Bitcoin, Solana? - Benzinga",
+     "link": "https://news.google.com/rss/articles/CBMizwFBVV95cUxORGdYcFFEV1Q0UTJPWXFleHFOdHNiWlhhUWQtRnB0Y0hiUHRHX293ZlE1T3BDb0Q3cmFpWDJKellPX0E0MzcxaEhnNHJIODlTVGw2US03X1FNeG4zd0lJeGZTbUduWHI2MHMwekVFT01zdi05QnRpcGJXdEpHMy1nTEJQZnJ1bEpVcElMTmVaT0VXcXRMbFFNQmJVX0ZwX19EWFNqMVNUYnFJMlFwa2RhMW51d0xDb3lQNWt1b285ejhXSW9WcXVSQlJQMzhRVDA?oc=5",
+     "published": "Fri, 25 Dec 2026 14:30:06 GMT",
+     "source": "Benzinga",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Ripple Gets Mentioned in Visa and Stanford Blockchain Patent - TradingView",
+     "link": "https://news.google.com/rss/articles/CBMiugFBVV95cUxOT3JzNHA5T1dFdnJPem5PU0h0aDhKRWt0ZzYwa0ZTTFRselFKczZSNEpNckFMTFhxWVhUbWt3ZlRudHR1dTJ4eWtxZGRGaXB5ZndxNkZLNFVJTU9xbHhKX2xrbjJ5M25MLVZlRUdFeWZSclRqZzJYelRKODdUZ2ZGbGpDMDFsRXRYcTdtOWlnQndnSkhGWXJ5N2xHdzAxbE51ZG5PdlBPaEFjeklPVWdiMmV1SVl4UmhfZHc?oc=5",
+     "published": "Tue, 29 Dec 2026 14:30:41 GMT",
+     "source": "TradingView",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "XRP News Today: Ripple-Linked Evernode Shuts Down After Hack Drains 2,000+ Accounts - Coinpedia",
+     "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxPdllJTnBjOWYyRS1FcEprNzQtTmlVanBiY29oN3Z3NHJwYjFOZlFGUlJsOWtGU3ptcDBlWVRwRXplY3BrcVlFTWtZbExZbDNPTTBQMk1QX3oyRTMtOXBvNVFLeEdmSE40WWtWMncweldsTURNYnlCV2FpOFQ4S1BEZzh1Q3FVVUNGWWZ4WUo0bzNrOWZxcWlPUy1NRHI3bVFrenNfU1BqMmZ0Yk5tMng2WVI4cXpzaC12R0Jrd9IBwgFBVV95cUxPNHIteWVmUFNGQVpLN0hpRWhfQ2hwY056djFLcG5DbmhQZFYzeTIyWVk3eEJrWWtjVHVkcHdtQ01sTEUtTDhGemkxUFUxMjhTYmJaRzgxUmRnTnFFMTZYejgtZXZDWXFhUlhoODdGYkFjU2hvazhXeHZxMlhHZE1jV2p0emdvYXpiRHlRaTFObXQ5RFYwTkk0bDd0NkFxQUFfY2x2X1lfRmNRQnl2NjFWdlY1Uk5sTTNxSWxYVVRMZ0NGUQ?oc=5",
+     "published": "Fri, 25 Dec 2026 07:03:00 GMT",
+     "source": "Coinpedia",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "XRP Ledger Proposal Seeks to Burn 30.8 Billion Ripple-Escrowed XRP Worth $25.3 Billion - TradingView",
+     "link": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxPR2l4bFd6bnUyOUVsaVlXVlNrNTVsWkVMTnFFQ3l2c09MZVM0R01HeFZ3aGpGM2p6NFluWVd3LWE0TkFiTnVqQldKZ1h2MjhySHVqaEVzalFCeGNFSENBbWZmQkE3NUJQYkYxWEo1Sms3bHIzbE1GemhzdVlWLUQ4eDlKeTAzZkU2OFZNRlVwelRqSVF5bVJvTVRKNUVMbkZSQVhYVVVydFUzWm1jaUxFdURrdUVHTERvWUdLTW41N3RfQWxVWTVYcDRaYUNhWVV3TUxVTzhVd2Q2T1FtUHkyXzZR?oc=5",
+     "published": "Sat, 26 Dec 2026 09:27:06 GMT",
+     "source": "TradingView",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "How Much of the Crypto Market Would XRP Need to Capture to Reach $10? - 24/7 Wall St.",
+     "link": "https://news.google.com/rss/articles/CBMixAFBVV95cUxOR2NfME03dHpnQjVxYVRBbzFIZmV6VVJzdmZ2UG15ci13SjdfUHpHM3M1aXZWcTZNaFU5OFd3MXZrdU05R1pOZXdJQzJQMkpnS0hHZzlDWV85SkxQM09CX3ZLUlRRclNkc0plaW9VNHZFclNzLUR4OGVhbHlTNVFZcXk5LTFIQ1VrdXZMd21GSXVuZmdaemFrOHNDZ2lUQV9DRk53ejlSRV9RbExwaFFsSVY2ZXJtVkVObXFKSDJGUnNtLXdv?oc=5",
+     "published": "Mon, 28 Dec 2026 00:43:00 GMT",
+     "source": "24/7 Wall St.",
+     "matched": "XRP/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
     }
    ],
-   "news_updated_at": "2026-12-29T20:24:59Z",
+   "news_updated_at": "2026-12-29T21:08:17Z",
    "ai": {
     "note": "",
     "at": "",
@@ -1442,25 +1560,6 @@
     "enabled": false
    },
    "recent_log": [
-    {
-     "ts": "2026-12-29T20:24:59Z",
-     "run": "2026-12-29T20:24:59Z",
-     "bot": "crypto-xrp-15m",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "START",
-     "reason": "Paper check started 2026-12-29T20:24:59Z UTC. PAPER ONLY: no real orders, no keys. Bot: Crypto XRP 15m (crypto-xrp-15m). Market: crypto. Symbols: XRP/USD. Data source: kraken. Timeframe: 15m closed candles. Profile: crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. Risk cap 1% of this bot's equity per trade."
-    },
-    {
-     "ts": "2026-12-29T20:24:59Z",
-     "run": "2026-12-29T20:24:59Z",
-     "bot": "crypto-xrp-15m",
-     "pair": "XRP/USD",
-     "kind": "check",
-     "action": "CANDLE",
-     "reason": "Latest closed 15m candle (2026-12-29T20:00:00Z) closed at $0.748180. Live price $0.747890.",
-     "candle_time": "2026-12-29T20:00:00Z"
-    },
     {
      "ts": "2026-12-29T20:24:59Z",
      "run": "2026-12-29T20:24:59Z",
@@ -1500,6 +1599,65 @@
      "kind": "ai",
      "action": "AI_OFF",
      "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "crypto-xrp-15m",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "START",
+     "reason": "Paper check started 2026-12-29T21:08:17Z UTC. PAPER ONLY: no real orders, no keys. Bot: Crypto XRP 15m (crypto-xrp-15m). Market: crypto. Symbols: XRP/USD. Data source: kraken. Timeframe: 15m closed candles. Strategy: trend (long only). Leverage: 1x (paper, hard max 5x). Entry mode: taker market order, 0.40% fee. Profile: crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. Risk cap 1% of this bot's equity per trade."
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "crypto-xrp-15m",
+     "pair": "XRP/USD",
+     "kind": "check",
+     "action": "CANDLE",
+     "reason": "Latest closed 15m candle (2026-12-29T20:45:00Z) closed at $0.746300. Live price $0.748080.",
+     "candle_time": "2026-12-29T20:45:00Z"
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "crypto-xrp-15m",
+     "pair": "XRP/USD",
+     "kind": "check",
+     "action": "SIGNAL",
+     "reason": "No entry: close 0.746300 is not above the 100-bar average 0.759523; close 0.746300 is not a fresh higher high (last 55-bar high is 0.766580); 100-bar average 0.759523 is not rising (was 0.760233 5 bars ago).",
+     "candle_time": "2026-12-29T20:45:00Z",
+     "close": 0.7463,
+     "ma": 0.7595229,
+     "prior_high": 0.76658
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "crypto-xrp-15m",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "DONE",
+     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "crypto-xrp-15m",
+     "pair": "NEWS",
+     "kind": "news",
+     "action": "NEWS",
+     "reason": "87 new headline(s) about XRP/USD; newest 30 stored, rest dropped (matched 116 of 120 fetched): \"XRP News Today: Proposal To Burn 30.8 Billion XRP In Ripple Escrow Lands On GitHub - Coinpedia\"; \"Home of Ripple's 'North Star' XRP Hits $3.04 Billion in Tokenized RWAs After 1,667% Surge - TradingView\"; \"Will Burning Ripple\u2019s Escrow Pump XRP Price? - Coinpedia\"; \"Key facts: XRP targets amendment; Ripple plans code vote; ETFs see first inflows since Dec. 3 - TradingView\" ..."
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "crypto-xrp-15m",
+     "pair": "NEWS",
+     "kind": "ai",
+     "action": "AI_OFF",
+     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
     }
    ],
    "settings": {
@@ -1511,8 +1669,286 @@
     "candle_minutes": 15,
     "daily_only": false,
     "timeframe": "15m",
-    "fast": true,
-    "round_trip_cost_pct": 0.9
+    "strategy": "trend",
+    "leverage": 1.0,
+    "leverage_max": 5.0,
+    "maker_entry": false,
+    "entry_mode": "taker",
+    "round_trip_cost_pct": 0.9,
+    "taker_round_trip_cost_pct": 0.9,
+    "maker_round_trip_cost_pct": 0.61,
+    "fast": true
+   }
+  },
+  {
+   "id": "crypto-btc-day",
+   "name": "Crypto BTC Day",
+   "market": "crypto",
+   "symbols": [
+    "BTC/USD"
+   ],
+   "strategy": "daytrade",
+   "short_allowed": true,
+   "leverage": 2.0,
+   "leverage_max": 5.0,
+   "leverage_warning": "",
+   "maker_entry": false,
+   "entry_mode": "taker",
+   "entry_mode_label": "taker entry (market at the signal, 0.40% fee)",
+   "pending_orders": [],
+   "funding_paid": 0.0,
+   "funding_rate_annual_pct": 8.0,
+   "funding_note": "Paper estimate: 8% a year on the borrowed part (notional minus margin). Not a real charge.",
+   "data_source": "kraken",
+   "enabled": true,
+   "paused": false,
+   "profile": "crypto-daytrade",
+   "profile_label": "crypto day trading: 15m entries, 4h trend filter (100-bar average, rising/falling over 5 bars), 3-candle pullback then fresh 20-bar high/low, 1.5 x ATR(14) stop, exit when the 4h filter flips",
+   "starting_balance": 10000.0,
+   "equity": 10000.0,
+   "cash": 10000.0,
+   "pnl": 0.0,
+   "pnl_pct": 0.0,
+   "today_pnl": 0.0,
+   "today_pnl_pct": 0.0,
+   "fees_paid": 0.0,
+   "peak_equity": 10000.0,
+   "max_drawdown_pct": 0.0,
+   "drawdown_limit_pct": 25.0,
+   "entries_blocked_by_drawdown": false,
+   "rules_version": 2,
+   "last_check": {
+    "time": "2026-12-29T21:08:17Z",
+    "ts": 1798578497,
+    "ok": true,
+    "errors": []
+   },
+   "timeframe": "15m",
+   "trades_per_day": 0.0,
+   "fee_warning": "Fast bot (15m candles): 0.40% taker fee per fill plus 0.05% slippage per fill = about 0.90% of the stake per round trip (buy and sell). 5 round trips a day costs about 4.5% of the stake a day. The live paper bot pays the 0.40% taker fee each way (0.80% per round trip, no slippage). A maker entry (limit order) cuts the round trip to about 0.61% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "open_positions": [],
+   "recent_trades": [],
+   "market_checks": [
+    {
+     "price": 48012.1,
+     "candle_time": "2026-12-29T20:45:00Z",
+     "close": 47906.3,
+     "timeframe": "15m",
+     "ma": 47004.52099999999,
+     "ma_15m": null,
+     "prior_high": 48292.0,
+     "prior_low": 47684.0,
+     "atr": 138.61428571428613,
+     "as_of": "2026-12-29T21:08:17Z",
+     "above_ma": true,
+     "fresh_high": false,
+     "ma_rising": true,
+     "trend_4h": "long",
+     "filter_reason": "4h filter UP: close 47,791.40 is above the 100-bar average 47,004.52, and the average is rising (was 46,976.57 5 bars ago).",
+     "strategy": "daytrade",
+     "pair": "BTC/USD"
+    }
+   ],
+   "curve": [
+    {
+     "t": "2026-12-29T21:08:17Z",
+     "ts": 1798578497,
+     "e": 10000.0
+    }
+   ],
+   "stats": {
+    "closed_trades": 0,
+    "wins": 0,
+    "losses": 0,
+    "win_rate_pct": null
+   },
+   "news": [
+    {
+     "title": "Bitcoin Futures - CME Group",
+     "link": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9Db1M3SWg3WG9OOU9xZ1QwTjlKUDZvSVpVektnRnFTSXFvdXBmQm5lS2h5ODFwdWl2eFlQT0hRZWR1ZUxfdzFHVXhBZUNKRl9Semw3NG55S0lrUXFXNFR4eVZwdHFtLVZxU1NZeS1Va0RZNU0?oc=5",
+     "published": "Mon, 28 Dec 2026 00:00:00 GMT",
+     "source": "CME Group",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "BTC price news: Bitcoin zooms above $50,000 in Christmas rally - CoinDesk",
+     "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNaUVMVkdndWJJWm5yVVRPbUY1VGxPOWdMbzZxWDUzZDczSEVRdURfWTUxYmw0S0NYeXFERU50S1F1YnAxSjRYWVRiMnJfUmdBbzRFS3JkSl8xcURHaWJXTmJrRGFUZzR1ZjhfWjhGY2EteDZva1RfMnk4QUo1VFMzd09GU01USnNMWHhKUXVYYzVNZzhhRVhHelVYN3RyOS01MUxvZC15UW1UTmpGd3ZuU29n?oc=5",
+     "published": "Fri, 25 Dec 2026 11:21:34 GMT",
+     "source": "CoinDesk",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Is 0.1 Bitcoin Enough? Here\u2019s What a Tenth of BTC Could Be Worth in 2030 - Yahoo Finance",
+     "link": "https://news.google.com/rss/articles/CBMikwFBVV95cUxOQW1SVEtqZXQxc0J5UWpSTW9jT1hfb0o2XzJsSFI5cjFUbDVrV2t0SlhGRlIzdkh4UndXWWRxdTlXUERycVY0TXVveVA1dnlyRlZuMl84bDI1N1dhX0xiMFJ5ZHNMQXZhQmZLcWRXRDdaSFI2N2dtSkExVEhydDBURVo0dVpuVjFBeUVOREEwd2NHSTA?oc=5",
+     "published": "Thu, 24 Dec 2026 20:37:17 GMT",
+     "source": "Yahoo Finance",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Bitcoin Has Never Done This Before. Could This Be the Biggest \"Buy\" Signal Ever? - Nasdaq",
+     "link": "https://news.google.com/rss/articles/CBMikAFBVV95cUxPTzNNY29EWDFQVFhpbEFsTzl6dmZ2TV9CYlY2QjFwSjdoVGp1NHNsbnRfd0dEbHF4VlEybi12bVlFZTRCd1Z3bkFoV1FaWkdEVGs1QjZ2V0U5UU5mamNYQnhfbnJPTlZtMi1rYVV3R1JBcXRseGl6U2R1eGdzOGVRd2FXZlI1ME5rc2VCa2JkSC0?oc=5",
+     "published": "Fri, 25 Dec 2026 08:20:00 GMT",
+     "source": "Nasdaq",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Strive (ASST) Buys 94 Bitcoin at $48,344, Lifting Holdings to 44,444 BTC - Bitcoin Magazine",
+     "link": "https://news.google.com/rss/articles/CBMieEFVX3lxTE82d3F2VTFkaDhQcHJfN28yNW5lTVJCdUFyWGRNc0c5dDQ0Q1pKVGhPdlc1S3dzbkZiS01tN215ck83bDg3Mm1NdVNqTk1qZjBGQlFvRjVCQldKN1FTMlNkM0d1R3dYVjJWd05PcnhucHZFaVdSTkdoSQ?oc=5",
+     "published": "Mon, 28 Dec 2026 14:57:58 GMT",
+     "source": "Bitcoin Magazine",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "BTC price analysis: Focus on triangular pattern - CoinDesk",
+     "link": "https://news.google.com/rss/articles/CBMizwFBVV95cUxQR29qc3JjRlNnNHpBeHdLcHFOcTZVMjB6Rk9kVUlUOExKWHhUOHBuY0hHT2tXamJ4Q2dPd3RyVDY5aE5idUJmWjQtc1NMaUhOYkdnOE03RV91U3N4TUd1VXJLYVVkTEtrMG5oTE9vS2c2X044R3ZxTkhaYUZueS02bG1BMmVIU254UDRLUzV1cjhPbGZXQ2w4WGVJWDJCbW8zd2VMWG92b3dQSWtkcGd3MkQ2TTZMVENwMF9BYU00NENHU0RnUFgyS0lrTlk4UHM?oc=5",
+     "published": "Thu, 24 Dec 2026 07:41:12 GMT",
+     "source": "CoinDesk",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Bitcoin (BTC-USD) Today: Cuba Strike Drives the Cryptocurrency\u2019s Price Lower Today - Yahoo Finance",
+     "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxQeGRFSGtMLXk2RHUtVEJLV0VUQzJia0RwYUh4UElqMDZJSzBxYy0wcktudUVRVXZnUGhXNW5qTmd0THByMndYamw4cUlkOVRicjF4cGc0emxnMk1ENTZiWklPcVdoQURpU0cyaXN2dThqeWk0MFRYMnFEdnFlNGNRNFhqalNHOTVfREQxbkZ1VXFlTnctRmc?oc=5",
+     "published": "Mon, 28 Dec 2026 14:37:50 GMT",
+     "source": "Yahoo Finance",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "BTC news: What Anthropic's Claude found when it examined bitcoin's quantum backup plan - CoinDesk",
+     "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPelZ0VmdDR2EzNUFDTGw4N1RuUzVqb2U1a2QzWDdLZnRCTzVkVzlpZXFRU3YzOWtwSmxMVE1aeEtPN3Y3cGYteU5qMDJDdWM4YlROV1VQdUp2emgyUi1YLVdSRjZtTFo5bjBsRmpLTUtOdW81d3czczN2V0VnWTBibmpObjJsV2R1NTh5NDhqZVFRN2pnbGtDR3B4dDBaTTlMVGt0a091cmNlOF9zbU1hT19veDRyaDMyVUh0emdYOGw?oc=5",
+     "published": "Wed, 23 Dec 2026 07:26:19 GMT",
+     "source": "CoinDesk",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Bitcoin's 45% crash may be masking an even bigger threat to crypto - Yahoo Finance",
+     "link": "https://news.google.com/rss/articles/CBMixwFBVV95cUxOTmppN09CNlg5RUd1cXljR0ktb3RoTlV3aGVZaEE3eUF6ZkstVmNiTzc4UXNtcnp6OTRXV1N3SnpQNzJwOV8xN3dyVktKaHY5dHdUeUNlMU1ucW03cjNkOWk5NnVobFc1OGRGcDBRMlZka3FJd21mT3l3RlhJYmxPTG9rUURJejRVUnhjVDR4dGZZcmhrdDhPZWhHWG5UV29LZ0xoRWhxVXFZbzZQNXJLMmEtcTdLeVFpYm5mUEtkV2R2aWpaRkNR?oc=5",
+     "published": "Tue, 29 Dec 2026 18:03:53 GMT",
+     "source": "Yahoo Finance",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "China\u2019s bitcoin mining ban could reach factories supplying BTC miners worldwide - CoinDesk",
+     "link": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxOTV9vY3FuRXJzTjlMSXFvYVpSQWp3SXg3QkJ5cTZLTXlZd0hWTEpab0ljSHlqeUNHMWpHSGxxeDBYczNOVWJUeURSRGNxNFNoWDJrbGpOVVJqMXRUc1RMZzJBSlJiOW1MUnZ5ckhVcUYyQjkzdjdiNXBFUGZhenMzNHdITzQwZkVqTG1ncDV4VDVpRDhqNFhpdkJfUi1tVUtDeUg1WDdMeV9PZ2h0SUtfR1FncnhCcHRO?oc=5",
+     "published": "Fri, 25 Dec 2026 06:45:19 GMT",
+     "source": "CoinDesk",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "Bitcoin Nears Holders\u2019 Average Buy Price As Whales Scoop Up 80,000 BTC \u2014 Is A Year-End Rally Coming? - Yahoo Finance",
+     "link": "https://news.google.com/rss/articles/CBMinwFBVV95cUxNR1J1UnZPLTVyaHlaOWNidXJkQ2RBTl81RDV4YkhsM29zYU80X25IWV9ScjRUa1dnRXM0MGstX29DMDVPMVI0QUJSRkduTEo1c081UWJ5VVZOZHRTdV9ERFAtcnotanNvWkJpV2tjeUtfa0swMm4zNmlHNlFjMkxWeFRZa2lQMlV2TUMxOXRkYnVXdnhXWEk0Y3l6a09zTEk?oc=5",
+     "published": "Mon, 28 Dec 2026 02:51:00 GMT",
+     "source": "Yahoo Finance",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    },
+    {
+     "title": "BTC news: Bitcoin\u2019s quantum security plans face a $1 fee for small balances - CoinDesk",
+     "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQQmpVdFVodWpNeXUxa1lHeFpURktBLVpoV1djMEFadXo4QWtUT3o3Z2VWMUc4UFdTRExkOFd1UGVrRU1NblRsbVppTFNGdEduMXdaMEFJSzc1S1ZWaTJpc0pxajNoZkx6UmVLOFpPS2Y1M2tpaVVHWmVzRW5DVFM3YXhqVmxKVHRMV2RjZjRaMGRoMndmZ0duTTdDczJkci0xUU5ha3BfQTFlTE5ZNHppa2NaeTdiNU1LdGZIMw?oc=5",
+     "published": "Thu, 24 Dec 2026 06:03:32 GMT",
+     "source": "CoinDesk",
+     "matched": "BTC/USD",
+     "first_seen": "2026-12-29T21:08:17Z"
+    }
+   ],
+   "news_updated_at": "2026-12-29T21:08:17Z",
+   "ai": {
+    "note": "",
+    "at": "",
+    "tokens": 0,
+    "headlines": 0,
+    "model": "",
+    "enabled": false
+   },
+   "recent_log": [
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "crypto-btc-day",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "START",
+     "reason": "Paper check started 2026-12-29T21:08:17Z UTC. PAPER ONLY: no real orders, no keys. Bot: Crypto BTC Day (crypto-btc-day). Market: crypto. Symbols: BTC/USD. Data source: kraken. Timeframe: 15m closed candles. Strategy: daytrade (15m entries with a 4h trend filter; long AND short). Leverage: 2x (paper, hard max 5x). Entry mode: taker market order, 0.40% fee. Profile: crypto day trading: 15m entries, 4h trend filter (100-bar average, rising/falling over 5 bars), 3-candle pullback then fresh 20-bar high/low, 1.5 x ATR(14) stop, exit when the 4h filter flips. Risk cap 1% of this bot's equity per trade."
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "crypto-btc-day",
+     "pair": "BTC/USD",
+     "kind": "check",
+     "action": "CANDLE",
+     "reason": "Latest closed 15m candle (2026-12-29T20:45:00Z) closed at $47,906.30. Live price $48,012.10. 4h filter UP: close 47,791.40 is above the 100-bar average 47,004.52, and the average is rising (was 46,976.57 5 bars ago).",
+     "candle_time": "2026-12-29T20:45:00Z"
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "crypto-btc-day",
+     "pair": "BTC/USD",
+     "kind": "check",
+     "action": "SIGNAL",
+     "reason": "4h filter UP: close 47,791.40 is above the 100-bar average 47,004.52, and the average is rising (was 46,976.57 5 bars ago). No long entry: no 15m trigger (need a 3-candle pullback and a close above the 20-bar high 48,292.00; close is 47,906.30). Shorts are not allowed against the 4h filter.",
+     "candle_time": "2026-12-29T20:45:00Z",
+     "close": 47906.3,
+     "ma": 47004.52099999999,
+     "prior_high": 48292.0,
+     "prior_low": 47684.0
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "crypto-btc-day",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "DONE",
+     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "crypto-btc-day",
+     "pair": "NEWS",
+     "kind": "news",
+     "action": "NEWS",
+     "reason": "107 new headline(s) about BTC/USD; newest 30 stored, rest dropped (matched 107 of 118 fetched): \"Bitcoin Futures - CME Group\"; \"BTC price news: Bitcoin zooms above $50,000 in Christmas rally - CoinDesk\"; \"Is 0.1 Bitcoin Enough? Here\u2019s What a Tenth of BTC Could Be Worth in 2030 - Yahoo Finance\"; \"Bitcoin Has Never Done This Before. Could This Be the Biggest \"Buy\" Signal Ever? - Nasdaq\" ..."
+    },
+    {
+     "ts": "2026-12-29T21:08:17Z",
+     "run": "2026-12-29T21:08:17Z",
+     "bot": "crypto-btc-day",
+     "pair": "NEWS",
+     "kind": "ai",
+     "action": "AI_OFF",
+     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
+    }
+   ],
+   "settings": {
+    "ma_period": 100,
+    "breakout": 20,
+    "exit_ma": 100,
+    "stop": "1.5 x ATR(14) below entry",
+    "risk_pct": 1.0,
+    "candle_minutes": 15,
+    "daily_only": false,
+    "timeframe": "15m",
+    "strategy": "daytrade",
+    "leverage": 2.0,
+    "leverage_max": 5.0,
+    "maker_entry": false,
+    "entry_mode": "taker",
+    "round_trip_cost_pct": 0.9,
+    "taker_round_trip_cost_pct": 0.9,
+    "maker_round_trip_cost_pct": 0.61,
+    "fast": true
    }
   }
  ]
