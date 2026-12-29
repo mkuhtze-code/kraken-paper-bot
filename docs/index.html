@@ -81,6 +81,7 @@
     <div id="bot-paused" class="banner hidden" role="status"></div>
     <div id="bot-stale" class="banner warn hidden" role="status"></div>
     <div id="bot-fee-warn" class="banner warn hidden" role="status"></div>
+    <div id="bot-lev-warn" class="banner warn hidden" role="status"></div>
 
     <section class="card hero">
       <div class="label" id="bot-name">&mdash;</div>
@@ -101,6 +102,12 @@
         <div><span class="label">Timeframe</span><b id="bot-tf">&mdash;</b></div>
         <div><span class="label">Round trip cost</span><b id="bot-rt">&mdash;</b></div>
       </div>
+      <div class="grid3">
+        <div><span class="label">Leverage</span><b id="bot-lev">&mdash;</b></div>
+        <div><span class="label">Maker entry</span><b id="bot-mode">&mdash;</b></div>
+        <div><span class="label">Funding paid</span><b id="bot-funding">&mdash;</b></div>
+      </div>
+      <p class="reason" id="bot-funding-note"></p>
       <p class="reason" id="bot-rules"></p>
     </section>
 
@@ -139,13 +146,14 @@
 
   <footer class="foot muted small">
     <span id="rules" class="rules-line"></span>
-    Paper trading only. No real orders, no broker keys, no leverage, no money can move.
+    Paper trading only. No real orders, no broker keys, no real money can move. Leverage, liquidation prices and funding
+    are paper estimates (funding: 8% a year on the borrowed part).
     News and AI notes are shown for reading only and never change a buy or sell decision.
     Not financial advice. No profit is promised.
     <span id="updated"></span>
     <br><a href="backtest.html" style="color:var(--accent)">Backtest page</a>
   </footer>
 </main>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

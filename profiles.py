@@ -1,6 +1,8 @@
 """One clear default rule set per market (plus the unchanged bot-1 profile).
 
-PAPER ONLY. No profile uses leverage or shorting. Every profile has:
+PAPER ONLY. Only the "crypto-daytrade" profile uses shorting (and only in
+day trading mode); leverage is a per-bot setting in data/bots.json, never a
+profile rule. Every trend profile has:
   * a moving-average trend filter (close above the average, average rising),
   * a breakout high (close above the last N highs),
   * a hard stop set at entry (fixed percent, or a multiple of ATR(14)),
@@ -24,6 +26,17 @@ PROFILES = {
         "candle_minutes": 240, "ma_period": 100, "breakout": 55, "slope_lb": 5, "exit_ma": 100,
         "stop_mode": "pct", "stop_value": 0.05, "atr_period": 14, "risk_pct": 0.01,
         "daily_only": False,
+    },
+    # Day trading profile: 15m entries filtered by the 4h trend. Shorts allowed
+    # here only. The rules live in daytrade.py; these numbers are the same ones.
+    "crypto-daytrade": {
+        "market": "crypto",
+        "label": ("crypto day trading: 15m entries, 4h trend filter (100-bar average, rising/falling over 5 bars), "
+                  "3-candle pullback then fresh 20-bar high/low, 1.5 x ATR(14) stop, exit when the 4h filter flips"),
+        "candle_minutes": 15, "ma_period": 100, "breakout": 20, "slope_lb": 5, "exit_ma": 100,
+        "stop_mode": "atr", "stop_value": 1.5, "atr_period": 14, "risk_pct": 0.01,
+        "daily_only": False, "strategy": "daytrade", "pullback": 3,
+        "filter_ma": 100, "filter_slope_lb": 5,
     },
     # Default crypto profile for new crypto bots (for example XRP): ATR stop on 4h candles.
     "crypto": {
@@ -82,6 +95,8 @@ def get_profile(name, market=None, timeframe=None):
             raise ProfileError(f"unknown timeframe {timeframe!r}")
         if p["market"] != "crypto" and tf != "1d":
             raise ProfileError(f"{p['market']} bots can only use daily candles (timeframe 1d)")
+        if p.get("strategy") == "daytrade" and tf != "15m":
+            raise ProfileError("day trading uses 15m entries with a 4h trend filter (timeframe 15m)")
         p["timeframe"] = tf
     else:
         p["timeframe"] = base_tf
@@ -90,6 +105,7 @@ def get_profile(name, market=None, timeframe=None):
         p["label"] = p["label"].replace("4h,", f"{p['timeframe']},", 1)
     p["risk_pct"] = min(float(p.get("risk_pct", RISK_CAP_PCT)), RISK_CAP_PCT)
     p["daily_only"] = bool(p.get("daily_only"))
+    p["strategy"] = p.get("strategy", "trend")
     return p
 
 

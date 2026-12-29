@@ -1,8 +1,9 @@
 # Bot platform: how it works (plain English)
 
 This page explains the multi-bot paper-trading platform. **Paper only:** no real
-orders, no broker keys, no leverage, no money can move. Nothing here is
-financial advice.
+orders, no broker keys, no money can move. Leverage, liquidation prices,
+funding and maker fills are paper estimates only. Nothing here is financial
+advice.
 
 The platform runs several independent bots from one repo. Each bot has its own
 paper wallet, its own rules profile, its own state and log, its own news feed
@@ -45,7 +46,10 @@ and its own page on the dashboard.
 | `timeframe` | Optional. Size of the **closed candles** the bot looks at: `15m`, `1h`, `4h` or `1d`. Crypto bots can use all four. Stock and forex bots can only use `1d` (free daily candles). Default when left out: `4h` for crypto, `1d` for stock and forex, so the first four bots keep working as before. `15m` is the fastest the 5 to 15 minute tick can support; this is not high-frequency trading. |
 | `enabled` | `true` runs the bot. `false` keeps it on the dashboard as OFF and never ticks it. |
 | `wallet` | Paper wallet balance in virtual dollars at the start. |
-| `profile` | Rules profile name: `crypto`, `stock`, `forex`, or `crypto-btceth-v2` for bot 1. |
+| `profile` | Rules profile name: `crypto`, `stock`, `forex`, `crypto-btceth-v2` for bot 1, or `crypto-daytrade` for day trading bots. |
+| `strategy` | Optional: `trend` (default, the rules above, long only) or `daytrade` (day trading: 15m entries, 4h trend filter, long AND short). Day trading is crypto only, needs `timeframe: "15m"` and profile `crypto-daytrade`; anything else is rejected with a clear error. |
+| `leverage` | Optional number, default **2**, hard maximum **5**. A value above 5 (or below 1, or not a number) is rejected with a clear error: "leverage 6 is above the hard maximum of 5". Risk stays 1% of the bot's own equity to the stop; leverage only caps the position size. `1` means no borrowing. The five original bots are set to `1`. |
+| `maker_entry` | Optional `true` or `false`, default `false` (taker entry 0.40%). `true` places the entry as a limit order at the signal price (maker fee 0.16%), filled only if a later candle trades through it within 3 candles, otherwise cancelled. |
 
 3. Commit. The next scheduled run starts the new bot with its own
    `data/bots/<id>/` folder (state, log, news). It shows up on the dashboard
@@ -112,6 +116,7 @@ when the trend breaks.
 | `crypto` | crypto (XRP and other coins) | closed candles of the bot's timeframe (`15m`, `1h`, `4h` default, or `1d`) | close above 100-bar average, fresh 55-bar high, average rising vs 5 bars ago | 3 x ATR(14) below entry | price at or below stop, or a close below the 100-bar average | 1% | any hour |
 | `stock` | stock | closed daily (1d only) | close above 50-day average, fresh 20-day high, average rising vs 5 days ago | 3 x ATR(14) below entry | daily open or low at the stop, or a daily close below the 50-day average | 1% | on a new trading day only |
 | `forex` | forex | closed daily (1d only) | close above 50-day average, fresh 20-day high, average rising vs 5 days ago | 2.5 x ATR(14) below entry | daily open or low at the stop, or a daily close below the 50-day average | 1% | on a new trading day only |
+| `crypto-daytrade` | crypto day trading (`strategy: daytrade`) | 4h trend filter + 15m trigger | 4h close above 100-bar average and the average rising over 5 bars = long only; below and falling = short only. Then on 15m: 3-candle pullback and a close above the 20-bar high (long), or 3-candle bounce and a close below the 20-bar low (short) | 1.5 x ATR(14) of the 15m candles, above entry for a short and below for a long | hard stop, the liquidation price, or the 4h filter no longer allows the direction | 1% | any hour, once per closed 15m candle |
 
 Details:
 
@@ -143,8 +148,10 @@ Details:
   the whole stake, not on the 1% risked at the stop. A worked example is in the
   README ("The fee trap on fast bots"): a $10,000 account with a 0.6% stop puts
   about $7,100 into the trade and pays about $64 per round trip. The fee
-  assumption is not lowered for fast bots. A maker fee (0.25%, 0.60% per round
-  trip) is shown only as a labelled comparison; the paper bots pay taker.
+  assumption is not lowered for fast bots. A bot can use **maker entry**
+  (limit order at the signal price: 0.16% entry, exit still taker 0.40% plus
+  0.05% slippage = 0.61% per filled round trip); see the "maker entry" field.
+  Existing bots keep the taker default.
 - **Stock and forex bots trade on market days only.** They use closed daily
   candles and never a live price. When the newest closed daily candle is the
   same as last time, the bot logs: "No new trading day for ... since the last
@@ -159,6 +166,98 @@ Details:
 - **Rules version changes:** if a bot's saved `rules_version` differs from the
   code, that bot's account is archived under `data/bots/<id>/archive/` and a
   fresh paper account starts. Other bots are not touched.
+
+### Day trading bots (PART A)
+
+A bot with `"strategy": "daytrade"`, `"timeframe": "15m"` and profile
+`crypto-daytrade` runs the rules in `daytrade.py`. Only five numbers (plus
+ATR 14):
+
+1. **4h trend filter** on closed 4h candles (last 100 closed 4h candles):
+   - long allowed only when the 4h close is **above** its 100-bar average and
+     that average is higher than 5 bars ago (rising);
+   - short allowed only when the 4h close is **below** its 100-bar average and
+     that average is lower than 5 bars ago (falling);
+   - otherwise no trade.
+2. **15m trigger** on the last closed 15m candle (the signal candle), only in
+   the direction the 4h filter allows:
+   - long: the 3 candles before the signal made a pullback (their lowest low
+     is below the lowest low of the 3 candles before them) and the signal
+     closes above the highest high of the 20 candles before it (fresh 20-bar
+     high);
+   - short: the 3 candles before the signal made a bounce (their highest high
+     is above the high of the 3 before them) and the signal closes below the
+     lowest low of the 20 candles before it (fresh 20-bar low).
+3. **Hard stop:** 1.5 x ATR(14) of the 15m candles, set at entry, never moved.
+4. **Exit:** the hard stop, **or** the 4h filter no longer allows the direction
+   (closed at the live price / next 15m close), **or** the liquidation price.
+5. **Risk:** 1% of the bot's own equity to the stop, fees included.
+
+- **Shorts only here, and always labelled.** The log says `SELL SHORT ...`, the
+  bot page puts a **SHORT** tag on the position and the trade, and trades read
+  "Shorted ... covered". Every trend bot is long only; a trend bot never opens
+  a short even in a falling market.
+- **Entries only on a new closed 15m candle**, once per candle (a rerun cannot
+  repeat a trade). The 4h filter uses closed 4h candles only.
+- **The demo bot `crypto-btc-day`** (Crypto BTC Day) is BTC/USD, 15m, 4h filter,
+  2x leverage, taker entry, $10,000. It sits beside the five original bots,
+  whose accounts, rules and wallets are unchanged.
+- **Backtest (12 months of 15m Coinbase candles, $10,000 each, not tuned):**
+  mostly losing. Taker 1x: BTC -67.08%, ETH -12.53%, XRP -62.65%; maker 1x:
+  BTC -55.23%, ETH +2.47%, XRP -44.48%; holding: BTC -45.72%, ETH -48.46%, XRP
+  -60.15%. Only 2 of 12 runs made money (ETH, maker). Fees were the biggest
+  cost ($4,000 to $5,900 per run at 1x). Full tables and plain words:
+  `docs/DAYTRADING_BACKTEST.md` and the backtest page.
+
+### Leverage, liquidation and funding (PART B)
+
+- **The 1% rule does not bend.** Size comes from the stop distance first,
+  fees included: `qty = (equity x 1%) / (stop distance + entry fee + exit fee)`.
+  Then the notional must fit the leverage cap and the cash available:
+  `margin used = notional / leverage`, and `margin + entry fee <= cash`.
+  Leverage can only make a position smaller than the risk budget allows, never
+  bigger than 1% at risk. `1x` means no borrowing.
+- **Liquidation price (paper estimate, isolated margin, no maintenance
+  margin):** long = `entry x (1 - 1/leverage)`, short = `entry x (1 + 1/leverage)`.
+  At 2x a long is liquidated at half the entry; at 5x at 80% of it. If the hard
+  stop is closer than the liquidation price, the position is flagged
+  (`liq_before_stop`) and the page shows both distances.
+- **Runner liquidation check:** on every tick, for every open position, if the
+  price has reached the liquidation price (before the stop) the runner closes
+  the position **at the liquidation price**, logs `LIQUIDATION` with the reason,
+  and records the trade with exit kind `liquidation`. Never silent. The
+  backtest simulator checks liquidation before the stop inside each candle.
+- **Funding (paper estimate):** `FUNDING_RATE_ANNUAL = 0.08` in `config.py`,
+  i.e. 8% a year on the borrowed part (`notional - margin`), accrued each tick.
+  Every place it is shown it is labelled as a paper estimate with the rate
+  written down. 1x borrows nothing, so funding is 0.
+- **3x or more:** the bot page shows a plain warning banner: a move of
+  `100 / leverage` percent against the position reaches liquidation; the 1%
+  risk cap only holds if the stop fills; gaps and fast moves can lose more. The
+  home card tags the bot with its leverage.
+- **Shown on the bot page and dashboard:** leverage (with the 5x max), position
+  size in dollars, margin used, liquidation price, distance to liquidation,
+  funding cost so far with the rate and the "paper estimate" label, entry mode
+  (maker or taker), and the leverage warning when it applies.
+
+### Maker entries (PART C)
+
+- Per-bot setting `"maker_entry": true|false` (default `false`: taker market
+  entry 0.40%, the honest default for the existing bots).
+- With maker entry the signal places a paper **limit order at the signal
+  price** (the signal close), with no entry slippage. It fills only if a
+  **later** candle trades through it (`low <= limit` for a long, `high >= limit`
+  for a short) within **3 candles** (`MAKER_FILL_CANDLES`), at the limit price
+  with the **maker fee 0.16%**. If no candle trades through it in 3 candles the
+  order is **cancelled** and the trade is missed.
+- The **exit is always taker**: 0.40% fee plus 0.05% slippage.
+- Round trip: **0.61%** with a filled maker entry (0.16% + 0.40% + 0.05%)
+  instead of **0.90%** with taker both ways (0.40% + 0.05% + 0.40% + 0.05%).
+- The bot page labels the mode ("maker entry" or "taker entry"), shows any
+  waiting limit order (limit, stop if filled, candles left), and the log records
+  `LIMIT` (placed), `MAKER LIMIT FILLED` and `CANCEL` (not filled in time).
+- The backtest page shows **both fee paths** for the same day trading rules
+  side by side (taker and maker, 1x and 2x) in a precomputed table.
 
 ## 3. Where the data comes from
 
@@ -277,15 +376,23 @@ no sideways scroll, all buttons at least 44 px tall). The page only reads
 
 - Equity chart with the starting balance as a dashed line.
 - Numbers: equity, PnL since start, today's change, cash, fees paid, max
-  drawdown, trades, **trades per day**, **timeframe** and **round trip cost**
-  (0.90%). For a 15m or 1h bot a plain **fee warning** sits above the numbers:
-  0.40% fee + 0.05% slippage per fill = 0.90% per round trip, 5 round trips a
-  day costs about 4.5% of the stake a day.
-- Open positions: hard stop, distance to stop in percent, last price, size,
-  money at risk, and why the bot bought.
+  drawdown, trades, **trades per day**, **timeframe**, **round trip cost**
+  (0.90% taker, 0.61% maker entry), **leverage** (with the max of 5x), **maker
+  entry** (yes/no and fee) and **funding paid** (paper estimate, 8% a year on
+  the borrowed part). For a 15m or 1h bot a plain **fee warning** sits above
+  the numbers: 0.40% fee + 0.05% slippage per fill = 0.90% per round trip, 5
+  round trips a day costs about 4.5% of the stake a day. A bot at 3x or more
+  also gets a plain **leverage warning** banner.
+- Open positions: leverage, position size in dollars, margin used, liquidation
+  price and distance to it (paper estimate), funding cost so far with the rate,
+  entry mode, hard stop, distance to stop in percent, last price, entry price,
+  size, money at risk, and why the bot bought (or shorted: positions and trades
+  carry a **SHORT** tag). A waiting maker limit order is shown too.
 - Market check: pass or fail for each buy test, with the numbers behind it.
-- Last trades: buy and sell price, profit or loss, exit tag (stop loss, stop
-  gap, trend break) and the plain exit reason.
+  For day trading bots: the 4h trend (long/short/flat) and the 15m trigger.
+- Last trades: buy and sell price, side (SHORT tag for shorts), leverage,
+  profit or loss, exit tag (stop loss, stop gap, trend break, 4h flip,
+  **liquidation**) and the plain exit reason.
 - News list with the newest AI note (or "AI notes are off") and matched symbol.
 - Last decisions: the newest log lines for that bot, including the news and
   AI lines.
@@ -318,8 +425,10 @@ Nothing on this page can place an order or move paper money.
 | Fee and slippage per fill (%) | Costs charged on every buy and sell. | 0.40% and 0.05% |
 
 Fixed, same as live: the average slope check uses 5 bars, ATR uses 14 bars,
-long only, no leverage, one position per symbol. **Reset to live bot
-settings** puts the settings of the selected bot back (the dates stay).
+long only, no leverage in this interactive backtest, one position per symbol.
+**Reset to live bot settings** puts the settings of the selected bot back (the
+dates stay). The day trading rules (15m entries, 4h filter, long and short, 1x
+and 2x, taker vs maker) are precomputed in a separate table on the same page.
 
 **What it shows**
 
@@ -397,9 +506,21 @@ result: 0.40% fee + 0.05% slippage per fill = 0.90% of the stake per round trip,
 and 5 round trips a day costs about 4.5% of the stake a day. It also shows
 trades a day next to trades, and the same warning text on each fast bot's
 dashboard page. The fee assumption is not lowered for fast bots: 0.40% taker
-and 0.05% slippage stay. A **Use maker fee 0.25% to compare** button labels a
-maker-fee comparison (0.60% per round trip, limit orders only, not what the
-paper bots pay); press Reset to live bot settings to go back to 0.40%.
+and 0.05% slippage stay. A **Use maker fee 0.16% to compare** button labels a
+maker-fee comparison (0.61% per round trip: maker entry 0.16% + taker exit
+0.40% + 0.05% exit slippage; limit orders only, and a maker fill may not
+happen); press Reset to live bot settings to go back to 0.40%.
+
+**Day trading table on the page**
+
+A section under the setup card shows the day trading rules (15m entries, 4h
+trend filter) precomputed by `tools/daytrade_report.py` on 12 months of 15m
+candles for BTC/USD, ETH/USD and XRP/USD: taker and maker entry, 1x and 2x
+leverage, with trades, win rate, fees paid, funding, worst drawdown, return,
+final equity and the buy-and-hold line for the same window. It is honest about
+losses: most runs lost money and fees were the biggest cost. The table scrolls
+sideways on a phone (`dt-wrap`), inside the page, with no sideways scroll of
+the page itself. The same numbers are in `docs/DAYTRADING_BACKTEST.md`.
 
 **The warning on shared data**
 
@@ -430,7 +551,7 @@ result on shared data is not proof.
 python3 -m unittest discover -s tests
 ```
 
-126 tests, no network needed. They cover: two bots running independently
+167 tests, no network needed. They cover: two bots running independently
 without sharing state; a paused bot does not trade while another bot does; the
 global kill switch; risk never over 1% per bot (all four profiles); the 25%
 drawdown rule per bot; no duplicate trade for the same candle on reruns; stock
@@ -459,18 +580,43 @@ trades once per closed 15m candle (reruns on the same candle and a rerun after a
 stop-out do nothing, a new candle can trade); the stop and size come from the
 15m ATR; changing timeframe resets the last-candle guard and logs it; the
 dashboard snapshot has trades per day, timeframe, fast flag and the fee
-warning; the fee maths (0.90% per round trip, 4.5% for 5 a day, maker 0.60%,
-assumptions unchanged); the scheduled-run guard (recent tick skips, old tick
+warning; the fee maths (0.90% per round trip, 4.5% for 5 a day, maker entry
+0.61%, assumptions unchanged); the scheduled-run guard (recent tick skips, old tick
 runs, CLI exit codes, the workflow has the 5-minute cron and guard); the
 dashboard wording ("No check since HH:MM, the schedule may be delayed", bot
 state on its own line, Refresh now works); the backtest page fee warning and
 maker comparison; and both pages fit 360 px with touch targets of 44 px or
-more and no fixed width wider than the phone.
+more and no fixed width wider than the phone. Day trading additions
+(`tests/test_daytrade.py`): the 4h filter (long, short, flat, not enough
+history, rising average required), the 15m pullback-and-breakout trigger (long
+and short, no trigger without pullback or breakout close), combined entry
+(direction must match; shorts refused against an up-trending 4h filter and
+longs against a falling one), the 1.5 x ATR stop, registry leverage (default 2,
+5 allowed, 6 / 0 / text rejected with "hard maximum of 5"), maker_entry boolean
+check, day trading only for crypto 15m with the daytrade profile, the five
+original bots unchanged at 1x / trend / taker and the demo bot in
+`data/bots.json`; leverage maths (liquidation price long and short at 2x and
+5x, margin = notional / leverage, cash, borrowed part), the 1% risk cap under
+1x to 5x, leverage capping the position (tight stop: 2x bigger than 1x) without
+raising risk above 1%, short position maths, stop-closer-than-liquidation
+flag, rejected bad stops and duplicate candles, funding estimate on the
+borrowed part (8% a year, 0 at 1x); maker fee maths (0.16%, 0.40%, 0.05%,
+0.61% vs 0.90%); the simulator (taker/maker, 1x/2x, 1% risk on every trade,
+liquidation before stop); the runner (day long with leverage/margin/liquidation
+shown, labelled short, trend bot never shorts, liquidation at the liquidation
+price logged as LIQUIDATION, stop above liquidation is a stop, 4h flip exit,
+maker limit fill at the limit with maker fee, maker limit cancelled after 3
+candles, snapshot fields and the 3x warning); the dashboard page fields and the
+backtest page day trading table; and the day trading table in
+`docs/data/backtest/index.json` (3 symbols, taker/maker, 1x/2x, fees, win
+rate, drawdown, buy and hold).
 
 ## 9. Limits and what is not here
 
-- **Paper only.** No real orders, no broker or exchange keys, no leverage, no
-  shorting, no money.
+- **Paper only.** No real orders, no broker or exchange keys, no money.
+  Leverage, liquidation prices, funding and maker fills are paper estimates:
+  there is no exchange, no order book, no maintenance margin and no real
+  funding rate. Shorting exists only in day trading mode.
 - **Stock and forex trade on market days only**, from daily candles. Signals
   are checked once a day after the close. A stop for a stock or forex bot is
   tested against the next day's open and low, not against live prices.
@@ -503,8 +649,13 @@ more and no fixed width wider than the phone.
 - **Fast bots are not high-frequency trading.** The runner ticks every 5 to 15
   minutes, so 15m candles are the fastest supported. A 15m or 1h bot trades the
   same rules more often, and fees of 0.90% of the stake per round trip (0.80%
-  on the live paper fills) can eat an account that trades many times a day.
-  Fees are shown on every fast bot page and on the backtest page.
+  on the live paper fills, 0.61% with a filled maker entry) can eat an account
+  that trades many times a day. Fees are shown on every fast bot page and on
+  the backtest page. The day trading rules lost money on 12 months of data;
+  see `docs/DAYTRADING_BACKTEST.md`.
+- **Liquidation is checked against the live price on each tick, not every
+  trade.** Between ticks the price can pass the liquidation price; the paper
+  loss is booked at the liquidation price on the next tick.
 - **No per-bot deposit/withdraw or editing of balances from the dashboard.**
   Change `wallet` in `data/bots.json` before a bot's first run if you want
   another starting balance.

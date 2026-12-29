@@ -195,7 +195,10 @@
       var lc = b.last_check;
       return '<a class="botcard" href="#/bot/' + encodeURIComponent(b.id) + '">' +
         '<div class="botcard-head"><span class="botname">' + esc(b.name) + '</span><span class="estate ' + cls + '">' + state + "</span></div>" +
-        '<div class="botmeta muted small">' + esc(marketName(b.market)) + " \u00b7 " + esc(b.symbols.join(", ")) + " \u00b7 " + esc(tfShort(b.timeframe)) + "</div>" +
+        '<div class="botmeta muted small">' + esc(marketName(b.market)) + " \u00b7 " + esc(b.symbols.join(", ")) + " \u00b7 " + esc(tfShort(b.timeframe)) +
+        " \u00b7 " + esc(Number(b.leverage || 1) + "x") + (b.strategy === "daytrade" ? " \u00b7 day trade (long/short)" : "") +
+        (b.maker_entry ? " \u00b7 maker entry" : "") +
+        (b.leverage_warning ? ' <span class="tag stop">' + esc(Number(b.leverage) + "x leverage") + "</span>" : "") + "</div>" +
         '<div class="botcard-nums">' +
         '<div><span class="label">Equity</span><b>' + usd(b.equity) + "</b></div>" +
         '<div><span class="label">Since start</span><b class="' + tone(b.pnl) + '">' + pct(b.pnl_pct) + "</b></div>" +
@@ -233,36 +236,78 @@
     $("bot-tpd").textContent = b.trades_per_day == null ? "\u2014" : Number(b.trades_per_day).toFixed(2);
     $("bot-tf").textContent = st.timeframe || b.timeframe || "\u2014";
     $("bot-rt").textContent = st.round_trip_cost_pct == null ? "\u2014" : Number(st.round_trip_cost_pct).toFixed(2) + "%";
+    $("bot-lev").textContent = Number(b.leverage || 1) + "x (max " + Number(b.leverage_max || 5) + "x)";
+    $("bot-mode").textContent = b.maker_entry ? "Yes: limit at the signal price, 0.16% fee" : "No: taker 0.40% fee";
+    $("bot-funding").textContent = usd(b.funding_paid) + " (paper est.)";
+    $("bot-funding-note").textContent = b.funding_note || "";
+    var levWarn = $("bot-lev-warn");
+    if (levWarn) {
+      if (b.leverage_warning) { levWarn.className = "banner warn"; levWarn.textContent = b.leverage_warning; }
+      else { levWarn.className = "banner warn hidden"; levWarn.textContent = ""; }
+    }
     var feeWarn = $("bot-fee-warn");
     if (feeWarn) {
       if (b.fee_warning) { feeWarn.className = "banner warn"; feeWarn.textContent = b.fee_warning; }
       else { feeWarn.className = "banner warn hidden"; feeWarn.textContent = ""; }
     }
+    var dayMode = b.strategy === "daytrade";
     $("bot-rules").innerHTML = "<b>Rules:</b> " + esc(b.profile_label) + ". Risk " + Number(st.risk_pct).toFixed(0) +
-      "% of this bot's equity per trade (cap 1%), hard stop " + esc(st.stop) + ", exit when a candle closes below the " +
-      esc(st.exit_ma) + "-bar average. " + (st.daily_only ? "Daily candles only: acts on a new trading day." :
-        "Checked every 5 to 15 minutes on closed " + esc(tfName(st.timeframe)) + " candles; a buy is checked once per closed candle.") +
-      " Round trip cost (fee plus slippage): " + (st.round_trip_cost_pct == null ? "\u2014" : Number(st.round_trip_cost_pct).toFixed(2) + "%") +
+      "% of this bot's equity per trade (cap 1%), hard stop " + esc(st.stop) + ", " +
+      (dayMode ? "exit when the 4h trend filter flips or the stop is hit. This is a DAY TRADING bot: it can go LONG or SHORT (shorts are labelled). " +
+        "Leverage " + Number(b.leverage || 1) + "x: the 1% risk to the stop stays the same, the position size and margin change. "
+        : "exit when a candle closes below the " + esc(st.exit_ma) + "-bar average. This bot is long only. ") +
+      (st.daily_only ? "Daily candles only: acts on a new trading day." :
+        "Checked every 5 to 15 minutes on closed " + esc(tfName(st.timeframe)) + " candles; an entry is checked once per closed candle.") +
+      " Entry: " + esc(b.entry_mode_label || (b.maker_entry ? "maker entry" : "taker entry")) +
+      ". Round trip cost (fee plus slippage): " + (st.round_trip_cost_pct == null ? "\u2014" : Number(st.round_trip_cost_pct).toFixed(2) + "%") +
       ". Data source: " + esc(b.data_source) + ".";
     chart($("bot-chart"), $("bot-chart-start"), $("bot-chart-end"), b.curve, b.starting_balance);
 
-    $("bot-positions").innerHTML = (b.open_positions || []).length ? b.open_positions.map(function (p) {
+    var pending = (b.pending_orders || []).map(function (o) {
+      return '<article class="pos"><div class="pos-head"><span class="pos-pair">' + esc(o.pair) + ' <span class="tag info">LIMIT WAITING</span></span></div>' +
+        '<div class="kv"><span>Maker limit order</span><b>' + (o.side === "short" ? "SELL SHORT at " : "BUY at ") + price(o.limit, b.market) + "</b></div>" +
+        '<div class="kv"><span>Hard stop if filled</span><b>' + price(o.stop, b.market) + "</b></div>" +
+        '<p class="reason">Fills only if a later candle trades through the limit within ' + esc(o.expires_candles) +
+        " candles (maker fee 0.16%, no entry slippage); otherwise it is cancelled. Placed " + esc(shortTime(o.placed_at)) + ".</p></article>";
+    }).join("");
+    $("bot-positions").innerHTML = pending + ((b.open_positions || []).length ? b.open_positions.map(function (p) {
+      var isShort = p.side === "short";
+      var liqRows = "";
+      if (p.liquidation_price) {
+        liqRows = '<div class="kv stop"><span>Liquidation price (paper est.)</span><b>' + price(p.liquidation_price, b.market) + "</b></div>" +
+          '<div class="kv dist"><span>Distance to liquidation</span><b>' + Number(p.distance_to_liquidation_pct).toFixed(2) + "%</b></div>";
+      }
       return '<article class="pos">' +
-        '<div class="pos-head"><span class="pos-pair">' + esc(p.pair) + '</span>' +
+        '<div class="pos-head"><span class="pos-pair">' + esc(p.pair) + (isShort ? ' <span class="tag sell">SHORT</span>' : "") + '</span>' +
         '<span class="pos-pnl ' + tone(p.unrealized_pnl) + '">' + signedUsd(p.unrealized_pnl) + " (" + pct(p.unrealized_pnl_pct) + ")</span></div>" +
+        '<div class="kv"><span>Leverage</span><b>' + Number(p.leverage || 1) + "x</b></div>" +
+        '<div class="kv"><span>Position size</span><b>' + usd(p.notional) + "</b></div>" +
+        '<div class="kv"><span>Margin used</span><b>' + usd(p.margin_used) + "</b></div>" +
+        liqRows +
+        '<div class="kv"><span>Funding cost so far (paper est.)</span><b>' + usd(p.funding_cost) + " at " + Number(p.funding_rate_annual_pct || 8).toFixed(0) + "% a year on the borrowed part</b></div>" +
+        '<div class="kv"><span>Entry mode</span><b>' + (p.fee_mode === "maker" ? "maker entry (0.16%)" : "taker entry (0.40%)") + "</b></div>" +
         '<div class="kv stop"><span>Hard stop</span><b>' + price(p.stop_price, b.market) + "</b></div>" +
         '<div class="kv dist"><span>Distance to stop</span><b>' + Number(p.distance_to_stop_pct).toFixed(2) + "%</b></div>" +
         '<div class="kv"><span>Last price</span><b>' + price(p.last_price, b.market) + "</b></div>" +
-        '<div class="kv"><span>Bought at</span><b>' + price(p.entry_price, b.market) + "</b></div>" +
-        '<div class="kv"><span>Amount</span><b>' + qty(p.qty) + " (" + usd(p.market_value) + ")</b></div>" +
+        '<div class="kv"><span>' + (isShort ? "Sold short at" : "Bought at") + '</span><b>' + price(p.entry_price, b.market) + "</b></div>" +
+        '<div class="kv"><span>Amount</span><b>' + qty(p.qty) + " (" + usd(p.notional) + ")</b></div>" +
         '<div class="kv"><span>Risk at stop</span><b>' + usd(p.risk_amount) + " (" + Number(p.risk_pct).toFixed(2) + "% of equity)</b></div>" +
         '<div class="kv"><span>Opened</span><b>' + shortTime(p.entry_time) + "</b></div>" +
-        '<p class="reason"><b>Why bought:</b> ' + esc(p.entry_reason) + "</p></article>";
-    }).join("") : '<div class="empty">No open position. The bot is waiting for a confirmed up-trend.</div>';
+        '<p class="reason"><b>Why ' + (isShort ? "shorted" : "bought") + ':</b> ' + esc(p.entry_reason) + "</p></article>";
+    }).join("") : '<div class="empty">No open position. The bot is waiting for a signal that meets all its rules.</div>');
 
     var mk = b.market_checks || [];
     $("bot-market").innerHTML = mk.length ? mk.map(function (m) {
       var chip = function (label, on) { return '<span class="chip ' + (on ? "yes" : "no") + '">' + (on ? "\u2713 " : "\u2717 ") + esc(label) + "</span>"; };
+      if (b.strategy === "daytrade") {
+        var trend = m.trend_4h || "flat";
+        return '<div class="mkt-pair"><div class="mkt-head"><span>' + esc(m.pair) + '</span><span>' + price(m.price, b.market) + "</span></div>" +
+          '<div class="chips">' + chip("4h trend: " + trend, trend !== "flat") + chip("15m long trigger", m.fresh_high) + "</div>" +
+          '<div class="mkt-note">' + esc(m.filter_reason || "") + " Close " + price(m.close, b.market) +
+          " \u00b7 4h avg " + price(m.ma, b.market) + " \u00b7 20-bar high " + price(m.prior_high, b.market) +
+          " \u00b7 20-bar low " + price(m.prior_low, b.market) + " \u00b7 ATR " + price(m.atr, b.market) +
+          (m.candle_time ? " \u00b7 candle " + esc(m.candle_time) : "") + "</div></div>";
+      }
       return '<div class="mkt-pair"><div class="mkt-head"><span>' + esc(m.pair) + '</span><span>' + price(m.price, b.market) + "</span></div>" +
         '<div class="chips">' + chip("Above " + st.ma_period + "-bar avg", m.above_ma) + chip("Fresh " + st.breakout + "-bar high", m.fresh_high) + chip(st.ma_period + "-bar avg rising", m.ma_rising) + "</div>" +
         '<div class="mkt-note">Close ' + price(m.close, b.market) + " \u00b7 " + esc(st.ma_period) + "-bar avg " + price(m.ma, b.market) +
@@ -270,16 +315,22 @@
         (m.candle_time ? " \u00b7 candle " + esc(m.candle_time) : "") + "</div></div>";
     }).join("") : '<div class="muted">No market check yet.</div>';
 
-    var tagText = { stop: "Stop loss", stop_gap: "Stop gap", trend_break: "Trend break", end_of_data: "End of data" };
-    var tagClass = { stop: "stop", stop_gap: "stop", trend_break: "trend", end_of_data: "end" };
+    var tagText = { stop: "Stop loss", stop_gap: "Stop gap", trend_break: "Trend break", end_of_data: "End of data",
+                    liquidation: "Liquidation", filter_flip: "4h flip" };
+    var tagClass = { stop: "stop", stop_gap: "stop", trend_break: "trend", end_of_data: "end",
+                     liquidation: "stop", filter_flip: "trend" };
     $("bot-trades").innerHTML = (b.recent_trades || []).length ? b.recent_trades.map(function (t) {
       var cls = t.pnl > 0 ? "win" : t.pnl < 0 ? "loss" : "";
       return '<article class="trade ' + cls + '">' +
-        '<div class="trade-head"><span class="trade-pair">' + esc(t.pair) + "<small>" + qty(t.qty) + "</small></span>" +
+        '<div class="trade-head"><span class="trade-pair">' + esc(t.pair) +
+        (t.side === "short" ? ' <span class="tag sell">SHORT</span>' : "") + "<small>" + qty(t.qty) +
+        (Number(t.leverage || 1) > 1 ? " \u00b7 " + Number(t.leverage) + "x" : "") + "</small></span>" +
         '<span class="trade-pnl ' + tone(t.pnl) + '">' + signedUsd(t.pnl) + " (" + pct(t.pnl_pct) + ")</span></div>" +
-        '<div class="trade-line">Bought ' + price(t.entry_price, b.market) + " \u2192 sold " + price(t.exit_price, b.market) +
+        '<div class="trade-line">' + (t.side === "short" ? "Shorted " : "Bought ") + price(t.entry_price, b.market) +
+        (t.side === "short" ? " \u2192 covered " : " \u2192 sold ") + price(t.exit_price, b.market) +
         '<span class="tag ' + (tagClass[t.exit_kind] || "end") + '">' + esc(tagText[t.exit_kind] || t.exit_kind) + "</span></div>" +
-        '<div class="trade-line muted">' + shortTime(t.entry_time) + " \u2192 " + shortTime(t.exit_time) + " \u00b7 fees " + usd(t.fees) + "</div>" +
+        '<div class="trade-line muted">' + shortTime(t.entry_time) + " \u2192 " + shortTime(t.exit_time) + " \u00b7 fees " + usd(t.fees) +
+        (t.funding ? " \u00b7 funding " + usd(t.funding) : "") + (t.fee_mode === "maker" ? " \u00b7 maker entry" : "") + "</div>" +
         '<p class="reason"><b>Exit:</b> ' + esc(t.exit_reason) + "</p></article>";
     }).join("") : '<div class="empty">No closed trades yet. A trade is listed here once the bot sells.</div>';
 
@@ -302,6 +353,9 @@
     $("bot-log").innerHTML = (b.recent_log || []).length ? b.recent_log.slice().reverse().map(function (r) {
       var tagCls = "info", tagTxt = esc(r.kind);
       if (r.kind === "trade") { tagCls = r.action === "BUY" ? "buy" : "sell"; tagTxt = r.action === "BUY" ? "Bought" : "Sold"; }
+      if (r.action === "LIQUIDATION") { tagCls = "stop"; tagTxt = "Liquidation"; }
+      else if (r.action === "SHORT") { tagCls = "sell"; tagTxt = "Shorted"; }
+      else if (r.action === "LIMIT" || r.action === "CANCEL") { tagCls = "info"; tagTxt = r.action === "LIMIT" ? "Limit order" : "Cancelled"; }
       else if (r.kind === "error") { tagCls = "err"; tagTxt = "Error"; }
       else if (r.kind === "ai") { tagCls = "info"; tagTxt = r.action === "AI_OFF" ? "AI off" : "AI"; }
       else if (r.kind === "news") { tagCls = "info"; tagTxt = "News"; }

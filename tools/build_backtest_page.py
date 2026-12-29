@@ -46,7 +46,7 @@ BARS_4H = 4 * 3600
 BARS_1H = 3600
 BARS_15M = 900
 BARS_1D = 86400
-NOTE_15M = "15m history covers the last 12 months only (Coinbase Exchange, XRP/USD)."
+NOTE_15M = "15m history covers the last 12 months only (Coinbase Exchange)."
 NOTE_1H = "1h history covers the last 2 years only (Coinbase Exchange)."
 
 # Candles: id -> how to read the CSV and what to say on the page about it.
@@ -266,6 +266,7 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
         "fee": config.TAKER_FEE, "slippage": config.SLIPPAGE, "maker_fee": config.MAKER_FEE,
         "round_trip_taker_pct": round(fees.round_trip_pct(), 2),
         "round_trip_maker_pct": round(fees.maker_round_trip_pct(), 2),
+        "maker_fill_candles": config.MAKER_FILL_CANDLES,
         "fast_round_trips_per_day": fees.FAST_ROUND_TRIPS_PER_DAY,
     }
     instruments = []
@@ -317,9 +318,15 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
         "costs": dict(cost_info, starting_balance=config.STARTING_BALANCE,
                       risk_cap_pct=bt_engine.MAX_RISK_PCT),
         "fixed": {"slope_lb": 5, "atr_period": 14,
-                  "note": "Every profile uses a 5-bar average slope check and ATR(14). They are fixed on the page."},
+                  "note": ("Every profile uses a 5-bar average slope check and ATR(14). They are fixed on the page. "
+                           "The interactive backtest is the long-only trend rules; the day trading rules (15m entries, 4h filter, "
+                           "long and short, 1x and 2x, taker vs maker) are precomputed by tools/daytrade_report.py.")},
         "series": series_meta, "instruments": instruments,
     }
+    day_path = os.path.join(src_dir, "daytrade_results.json")
+    if os.path.exists(day_path):
+        with open(day_path, "r", encoding="utf-8") as fh:
+            index["daytrade"] = json.load(fh)
     if write:
         for sid, doc in enc.items():
             with open(os.path.join(out_dir, f"{sid}.json"), "w", encoding="utf-8") as fh:

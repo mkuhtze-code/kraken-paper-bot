@@ -74,7 +74,8 @@ def make_paths(tmp, bots):
 
 def fast_bot(**extra):
     entry = {"id": "crypto-xrp-15m", "name": "Crypto XRP 15m", "market": "crypto", "symbol": "XRP/USD",
-             "data_source": "kraken", "timeframe": "15m", "enabled": True, "wallet": 10000, "profile": "crypto"}
+             "data_source": "kraken", "timeframe": "15m", "enabled": True, "wallet": 10000, "profile": "crypto",
+             "leverage": 1, "maker_entry": False}
     entry.update(extra)
     return entry
 
@@ -270,13 +271,16 @@ class FeeMathsTests(unittest.TestCase):
     def test_fee_assumptions_are_not_lowered(self):
         self.assertEqual(config.TAKER_FEE, 0.0040)
         self.assertEqual(config.SLIPPAGE, 0.0005)
-        self.assertEqual(config.MAKER_FEE, 0.0025)
+        self.assertEqual(config.MAKER_FEE, 0.0016)
+        self.assertEqual(config.SLIPPAGE, 0.0005)
 
     def test_round_trip_and_five_round_trips_a_day(self):
         self.assertAlmostEqual(fees.round_trip_pct(), 0.90, places=9)          # 2 x (0.40% + 0.05%)
         self.assertAlmostEqual(fees.round_trip_pct(0.004, 0.0), 0.80, places=9)  # live paper fills: no slippage
         self.assertAlmostEqual(fees.daily_cost_pct(5), 4.5, places=9)          # 5 round trips a day
-        self.assertAlmostEqual(fees.maker_round_trip_pct(), 0.60, places=9)    # comparison only
+        self.assertAlmostEqual(fees.maker_round_trip_pct(), 0.61, places=9)    # maker 0.16 + taker 0.40 + exit slip 0.05
+        self.assertAlmostEqual(fees.round_trip_for(True), 0.61, places=9)
+        self.assertAlmostEqual(fees.round_trip_for(False), 0.90, places=9)
 
     def test_fee_warning_only_for_fast_bots(self):
         for tf in ("15m", "1h"):
@@ -288,7 +292,8 @@ class FeeMathsTests(unittest.TestCase):
         self.assertEqual(fees.fee_warning_text("4h"), "")
         self.assertEqual(fees.fee_warning_text("1d"), "")
         self.assertIn("comparison", fees.maker_note_text().lower())
-        self.assertIn("0.25%", fees.maker_note_text())
+        self.assertIn("0.16%", fees.maker_note_text())
+        self.assertIn("0.61%", fees.maker_note_text())
 
     def test_trades_per_day(self):
         day = 86400
@@ -373,7 +378,7 @@ class PhonePagesTests(unittest.TestCase):
         html = self.read("backtest.html")
         self.assertIn('id="fee-warn"', html)
         self.assertIn('id="fee-note"', html)
-        self.assertIn("use maker fee 0.25% to compare", js.lower())
+        self.assertIn("use maker fee 0.16% to compare", js.lower())
         self.assertIn("for comparison only", js)
         self.assertIn("Trades a day", js)
         self.assertIn("range_note", js)
