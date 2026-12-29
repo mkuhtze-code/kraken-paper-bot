@@ -1,0 +1,11 @@
+# Optional free second trigger for the paper-bot tick. See worker.js and
+# README.md "If ticks are late". Cloudflare Workers free plan is enough.
+# Deploy from this folder:
+#   npx wrangler secret put GITHUB_TOKEN
+#   npx wrangler deploy
+name = "paper-bot-tick"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[triggers]
+crons = ["*/15 * * * *"]

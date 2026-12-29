@@ -50,13 +50,15 @@ class FakeKraken:
         self.prices = {}
         self.candles_by = {}
         self.fail = set()
+        self.intervals = []
 
     def price(self, symbol):
         if symbol in self.fail:
             raise RuntimeError("kraken down")
         return self.prices[symbol]
 
-    def candles(self, symbol):
+    def candles(self, symbol, interval=240):
+        self.intervals.append((symbol, interval))
         if symbol in self.fail:
             raise RuntimeError("kraken down")
         return list(self.candles_by[symbol])

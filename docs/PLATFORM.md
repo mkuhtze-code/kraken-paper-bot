@@ -9,7 +9,7 @@ paper wallet, its own rules profile, its own state and log, its own news feed
 and its own page on the dashboard.
 
 - Bot list: `data/bots.json`
-- One check: `runner.py` (GitHub Actions, every 15 minutes)
+- One check: `runner.py` (GitHub Actions: the workflow wakes every 5 minutes, a guard skips the run when the last tick finished less than 10 minutes ago, so a check lands about every 10 to 15 minutes)
 - Dashboard: `docs/index.html` (GitHub Pages, phone first)
 - Old single-bot guide: `README.md`
 
@@ -27,6 +27,7 @@ and its own page on the dashboard.
   "symbol": "AMD",
   "source_symbol": "AMD",
   "data_source": "yahoo",
+  "timeframe": "1d",
   "enabled": true,
   "wallet": 10000,
   "profile": "stock"
@@ -41,6 +42,7 @@ and its own page on the dashboard.
 | `symbol` | One symbol, or a list of symbols for one bot (bot 1 uses `["BTC/USD", "ETH/USD"]`). Crypto: `BTC/USD`, `ETH/USD`, `XRP/USD`, `SOL/USD`, `ADA/USD`, `DOGE/USD`. Stock: the ticker, for example `NVDA`. Forex: `EUR/USD`, `GBP/USD`, `USD/JPY`. |
 | `source_symbol` | Optional, stock or forex only. The ticker used by the data source. By default it is worked out from `symbol`: `NVDA` stays `NVDA`, and `EUR/USD` becomes `EURUSD=X` (`GBP/USD` -> `GBPUSD=X`, `USD/JPY` -> `USDJPY=X`). Add it only if you need a different ticker. |
 | `data_source` | `kraken` for crypto, `yahoo` for stock and forex. The runner refuses a wrong pairing. |
+| `timeframe` | Optional. Size of the **closed candles** the bot looks at: `15m`, `1h`, `4h` or `1d`. Crypto bots can use all four. Stock and forex bots can only use `1d` (free daily candles). Default when left out: `4h` for crypto, `1d` for stock and forex, so the first four bots keep working as before. `15m` is the fastest the 5 to 15 minute tick can support; this is not high-frequency trading. |
 | `enabled` | `true` runs the bot. `false` keeps it on the dashboard as OFF and never ticks it. |
 | `wallet` | Paper wallet balance in virtual dollars at the start. |
 | `profile` | Rules profile name: `crypto`, `stock`, `forex`, or `crypto-btceth-v2` for bot 1. |
@@ -78,8 +80,21 @@ when the bot is resumed.
   The other bots still run.
 - **No double trades:** a bot records the last candle it processed
   (`last_processed_candle`) and trades a candle once. A rerun, an overlapping
-  run or a retry logs a skip instead of a second trade. The workflow also runs
-  one job at a time.
+  run or a retry logs a skip instead of a second trade. The ledger also keeps
+  `entry_keys` (pair + candle time), so the same pair and candle can never be
+  traded twice. The workflow also runs one job at a time. When a bot's
+  `timeframe` changes, the last-candle guard is reset and the change is logged
+  (`TIMEFRAME`); the entry keys are kept.
+- **Ticks:** the workflow cron is `*/5 * * * *`, but the run starts with
+  `python3 runner.py --due-check 600`. If the last tick finished less than 10
+  minutes ago (from `docs/data/dashboard.json` `heartbeat_ts`), the run stops
+  before any bot check and commits nothing. A late burst of runs therefore does
+  no harm; a check lands about every 10 to 15 minutes. Pause/resume runs and
+  manual runs with `force = true` skip the guard. GitHub's schedule is best
+effort: on 2026-12-29 the old `*/15` cron fired only once in about 8 hours.
+  The README has an optional, free second trigger (cron-job.org or a Cloudflare
+  Worker cron) that calls the workflow dispatch API every 15 minutes. It is not
+  needed for the bots to run.
 - The 25% drawdown rule is per bot. After a 25% fall from that bot's own equity
   peak it takes no new entries. Exits still run.
 
@@ -93,10 +108,10 @@ when the trend breaks.
 
 | Profile | Market | Candles | Buy tests | Hard stop | Exit | Risk per trade | Trades |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `crypto-btceth-v2` | crypto (bot 1 only) | closed 4h | close above 100-bar average, fresh 55-bar high, average rising vs 5 bars ago | fixed 5% below entry (rules v2, unchanged) | price at or below stop, or a 4h close below the 100-bar average | 1% | any hour |
-| `crypto` | crypto (XRP and other coins) | closed 4h | close above 100-bar average, fresh 55-bar high, average rising vs 5 bars ago | 3 x ATR(14) below entry | price at or below stop, or a 4h close below the 100-bar average | 1% | any hour |
-| `stock` | stock | closed daily | close above 50-day average, fresh 20-day high, average rising vs 5 days ago | 3 x ATR(14) below entry | daily open or low at the stop, or a daily close below the 50-day average | 1% | on a new trading day only |
-| `forex` | forex | closed daily | close above 50-day average, fresh 20-day high, average rising vs 5 days ago | 2.5 x ATR(14) below entry | daily open or low at the stop, or a daily close below the 50-day average | 1% | on a new trading day only |
+| `crypto-btceth-v2` | crypto (bot 1 only) | closed candles of the bot's timeframe (4h today) | close above 100-bar average, fresh 55-bar high, average rising vs 5 bars ago | fixed 5% below entry (rules v2, unchanged) | price at or below stop, or a close below the 100-bar average | 1% | any hour |
+| `crypto` | crypto (XRP and other coins) | closed candles of the bot's timeframe (`15m`, `1h`, `4h` default, or `1d`) | close above 100-bar average, fresh 55-bar high, average rising vs 5 bars ago | 3 x ATR(14) below entry | price at or below stop, or a close below the 100-bar average | 1% | any hour |
+| `stock` | stock | closed daily (1d only) | close above 50-day average, fresh 20-day high, average rising vs 5 days ago | 3 x ATR(14) below entry | daily open or low at the stop, or a daily close below the 50-day average | 1% | on a new trading day only |
+| `forex` | forex | closed daily (1d only) | close above 50-day average, fresh 20-day high, average rising vs 5 days ago | 2.5 x ATR(14) below entry | daily open or low at the stop, or a daily close below the 50-day average | 1% | on a new trading day only |
 
 Details:
 
@@ -108,9 +123,28 @@ Details:
 - **ATR** is the 14-bar average true range: the normal size of a bar's move.
   A quiet market gets a tight stop, a jumpy market a wide one, and the position
   size adjusts with it.
-- **Crypto bots run any hour.** Every 15 minutes they check the live price for
-  exits (stop hit) and the trend-break exit on the newest closed 4h candle. A
-  buy is checked once per new closed 4h candle.
+- **Crypto bots run any hour.** Every tick (about every 10 to 15 minutes) they
+  check the live price for exits (stop hit) and the trend-break exit on the
+  newest closed candle of their timeframe. A buy is checked once per new closed
+  candle of that timeframe (15m, 1h, 4h or 1d). Kraken is asked for that
+  interval and returns the last 720 candles (7.5 days at 15m, 30 days at 1h,
+  120 days at 4h, 720 days at 1d) with the unfinished candle dropped.
+- **Timeframe and stops:** the rule numbers stay the same on every timeframe.
+  Stops and size come from the ATR(14) of that timeframe's candles, so a 15m
+  stop is much tighter than a 4h stop, and the 1% risk cap and hard stop always
+  apply. The 15m demo bot (`crypto-xrp-15m`, "Crypto XRP 15m") is XRP/USD on
+  closed 15m candles with the `crypto` profile and a $10,000 paper wallet.
+- **Trades per day:** the dashboard shows closed trades per day (closed trades
+  divided by days since the bot started, one day minimum). It shows 0.00 for a
+  new bot until its first closed trade.
+- **Fee trap on fast bots:** one fill pays 0.40% taker fee (0.05% slippage in
+  the backtest). A round trip is 2 x (0.40% + 0.05%) = 0.90% of the stake. Five
+  round trips a day costs about 4.5% of the stake a day. The fee is charged on
+  the whole stake, not on the 1% risked at the stop. A worked example is in the
+  README ("The fee trap on fast bots"): a $10,000 account with a 0.6% stop puts
+  about $7,100 into the trade and pays about $64 per round trip. The fee
+  assumption is not lowered for fast bots. A maker fee (0.25%, 0.60% per round
+  trip) is shown only as a labelled comparison; the paper bots pay taker.
 - **Stock and forex bots trade on market days only.** They use closed daily
   candles and never a live price. When the newest closed daily candle is the
   same as last time, the bot logs: "No new trading day for ... since the last
@@ -130,7 +164,7 @@ Details:
 
 | Market | Source | What | Key needed |
 | --- | --- | --- | --- |
-| crypto | Kraken public API | live Ticker price and closed 4h OHLC candles | no |
+| crypto | Kraken public API | live Ticker price and closed OHLC candles at the bot's timeframe (15m, 1h, 4h or 1d) | no |
 | stock | Yahoo Finance chart JSON (`query1.finance.yahoo.com/v8/finance/chart/<TICKER>?range=2y&interval=1d`) | 2 years of daily candles; today's unfinished bar is dropped | no |
 | forex | Yahoo Finance chart JSON (`EURUSD=X`, `GBPUSD=X`, ...) | 2 years of daily candles; today's unfinished bar is dropped | no |
 
@@ -147,7 +181,9 @@ Details:
 - **Limits:** free data is daily candles for stock and forex. There are no
   intraday stock or forex candles in this piece. Signals for stock and forex
   therefore arrive at most once a day, after the market has closed. Crypto uses
-  4-hour candles and a live price, so it can react within 15 minutes.
+  closed candles of its own timeframe (15m, 1h, 4h or 1d) plus a live price, so
+  a stop can be checked on each tick (about every 10 to 15 minutes). 15m is the
+  fastest timeframe this runner can support; it is not high-frequency trading.
 
 ## 4. News per bot
 
@@ -230,13 +266,21 @@ no sideways scroll, all buttons at least 44 px tall). The page only reads
 - One combined equity line across all bots (dashed line = total start).
 - A card per bot: equity, profit or loss since start, today's change, ON /
   PAUSED / OFF badge, and "last checked X ago". Tap a card to open the bot.
-- A status card ("Last checked X ago", green/amber/red dot), a "Refresh now"
-  button, and a warning when checks are more than 90 minutes old or a pause is
-  on.
+- A status card ("Last checked X ago", green/amber/red dot) with the **bot
+  state on its own line** (for example "Bot state: 5 of 5 ON, not paused"), a
+  "Refresh now" button, and a warning when a pause is on. When the last check is
+  older than 45 minutes the page says "No check since HH:MM, the schedule may be
+  delayed"; the bot state stays visible separately so an old check time is not
+  read as a pause. Refresh now reloads the dashboard data.
 
 **Bot page**
 
 - Equity chart with the starting balance as a dashed line.
+- Numbers: equity, PnL since start, today's change, cash, fees paid, max
+  drawdown, trades, **trades per day**, **timeframe** and **round trip cost**
+  (0.90%). For a 15m or 1h bot a plain **fee warning** sits above the numbers:
+  0.40% fee + 0.05% slippage per fill = 0.90% per round trip, 5 round trips a
+  day costs about 4.5% of the stake a day.
 - Open positions: hard stop, distance to stop in percent, last price, size,
   money at risk, and why the bot bought.
 - Market check: pass or fail for each buy test, with the numbers behind it.
@@ -255,9 +299,12 @@ Nothing on this page can place an order or move paper money.
 
 **What you can pick**
 
-- Bot 1 (Crypto BTC/ETH: BTC/USD and ETH/USD together, 4h), Crypto XRP
-  (XRP/USD, 4h), Stock NVDA (NVDA, daily), Forex EUR/USD (EUR/USD, daily),
-  and BTC/USD or ETH/USD alone.
+- Each live bot with its own timeframe: Bot 1 (Crypto BTC/ETH: BTC/USD and
+  ETH/USD together, 4h), Crypto XRP (XRP/USD, 4h), Stock NVDA (NVDA, daily),
+  Forex EUR/USD (EUR/USD, daily) and Crypto XRP 15m (XRP/USD, 15m).
+- Standalone picks (no live bot uses them): BTC/USD or ETH/USD alone on 4h,
+  BTC/USD, ETH/USD or XRP/USD alone on 1h, and BTC/USD, ETH/USD or XRP/USD
+  alone on 1d.
 - The date range (UTC days, both ends included).
 - The rule settings, kept to the real ones:
 
@@ -311,26 +358,48 @@ wire):
 
 | File | Size |
 | --- | --- |
-| Page: HTML, CSS, scripts, index | about 88 KB uncompressed (HTML 6 KB, CSS 14 KB, scripts 58 KB, index 9 KB); about 23 KB compressed on the wire in the test browser |
-| BTC/USD or ETH/USD, 4h (23,000 candles) | 604 KB each |
-| XRP/USD, 4h (11,745 candles) | 306 KB |
+| Page: HTML, CSS, scripts, index | about 88 KB uncompressed (HTML 6 KB, CSS 14 KB, scripts 58 KB, index 9 KB, plus the index file); about 24 KB compressed on the wire in the test browser |
+| BTC/USD or ETH/USD, 4h (23,178 candles) | 604 KB each |
+| XRP/USD, 4h (11,747 candles) | 306 KB |
 | NVDA, daily (2,512 candles) | 66 KB |
 | EUR/USD, daily (2,599 candles) | 68 KB |
+| XRP/USD, 15m, last 12 months (35,018 candles) | 912 KB |
+| BTC/USD, ETH/USD or XRP/USD, 1h, last 2 years (17,513 candles) | 456 KB each |
+| BTC/USD, ETH/USD or XRP/USD, daily, full range | 51 to 81 KB each |
 
 So the first pick (bot 1) loads about 1.2 MB of candle data at most once (the
-browser caches it); XRP loads 306 KB; NVDA and EUR/USD load about 67 KB each.
-The page footer shows the size of what was loaded.
+browser caches it); XRP 4h loads 306 KB; NVDA and EUR/USD load about 67 KB
+each; the XRP 15m demo bot loads 912 KB; a 1h pick loads 456 KB. Only one pick
+is loaded at a time. The page footer shows the size of what was loaded.
 
 **Data and range on the page**
 
 - Crypto 4h: Coinbase Exchange hourly candles resampled to 4h UTC. BTC/USD and
   ETH/USD from 2016-06-01; XRP/USD from 2019-02-26 (its Coinbase listing).
+- Crypto daily: the same hourly candles resampled to 1d UTC (full range).
+- Crypto **1h**: Coinbase hourly candles, **last 2 years only**
+  (BTC/USD, ETH/USD, XRP/USD).
+- Crypto **15m**: Coinbase 15m candles, **last 12 months only**, XRP/USD only.
+  Ten years of 15m candles is too big for a phone page, so the 15m history is
+  one year; the page prints "15m history covers the last 12 months only" above
+  every result.
 - Stock and forex daily: Yahoo Finance chart JSON, 10 years: NVDA from
   2016-12-29, EUR/USD from 2016-12-29. Today's unfinished bar is dropped.
 - Prices in the page files are rounded: BTC, ETH and NVDA to 2 decimals,
   XRP to 4, EUR/USD to 5. Fees, slippage, risk and the rules are exact.
 - The pages are rebuilt by the **backtest-data** workflow
   (`tools/fetch_history.py` then `tools/build_backtest_page.py`).
+
+**Fast bots and fees on the page**
+
+When you pick a 15m or 1h bot, the page shows a plain fee warning above the
+result: 0.40% fee + 0.05% slippage per fill = 0.90% of the stake per round trip,
+and 5 round trips a day costs about 4.5% of the stake a day. It also shows
+trades a day next to trades, and the same warning text on each fast bot's
+dashboard page. The fee assumption is not lowered for fast bots: 0.40% taker
+and 0.05% slippage stay. A **Use maker fee 0.25% to compare** button labels a
+maker-fee comparison (0.60% per round trip, limit orders only, not what the
+paper bots pay); press Reset to live bot settings to go back to 0.40%.
 
 **The warning on shared data**
 
@@ -361,7 +430,7 @@ result on shared data is not proof.
 python3 -m unittest discover -s tests
 ```
 
-107 tests, no network needed. They cover: two bots running independently
+126 tests, no network needed. They cover: two bots running independently
 without sharing state; a paused bot does not trade while another bot does; the
 global kill switch; risk never over 1% per bot (all four profiles); the 25%
 drawdown rule per bot; no duplicate trade for the same candle on reruns; stock
@@ -381,6 +450,22 @@ under node) gives the same numbers as the Python engine; the engine calls
 signals; risk is capped at 1% and the money at risk per trade never passes it;
 the page candle files match the CSV prices within rounding; the default
 settings equal the live bot settings; the venue and split dates are recorded.
+
+The fast-bot tests (19 more) check: the `timeframe` field (defaults keep the
+old bots as they are; crypto accepts 15m, 1h, 4h, 1d; stock and forex only 1d;
+bad values rejected); the profile keeps the same rules, ATR stop and 1% risk cap
+on a new timeframe; the runner asks Kraken for the bot's own interval; a 15m bot
+trades once per closed 15m candle (reruns on the same candle and a rerun after a
+stop-out do nothing, a new candle can trade); the stop and size come from the
+15m ATR; changing timeframe resets the last-candle guard and logs it; the
+dashboard snapshot has trades per day, timeframe, fast flag and the fee
+warning; the fee maths (0.90% per round trip, 4.5% for 5 a day, maker 0.60%,
+assumptions unchanged); the scheduled-run guard (recent tick skips, old tick
+runs, CLI exit codes, the workflow has the 5-minute cron and guard); the
+dashboard wording ("No check since HH:MM, the schedule may be delayed", bot
+state on its own line, Refresh now works); the backtest page fee warning and
+maker comparison; and both pages fit 360 px with touch targets of 44 px or
+more and no fixed width wider than the phone.
 
 ## 9. Limits and what is not here
 
@@ -408,8 +493,18 @@ settings equal the live bot settings; the venue and split dates are recorded.
   chosen on, is not proof.
 - **The AI note is text from a language model.** It can be wrong or miss
   context. It is not advice and not a signal.
-- **GitHub Actions schedule** can be late at busy times, and the schedule only
-  runs when GitHub runs it. A stale-data banner appears after 90 minutes.
+- **GitHub Actions schedule** is best effort and can be late or skip ticks;
+  on 2026-12-29 the `*/15` cron fired once in about 8 hours. The workflow now
+  runs on a `*/5` cron with a 10-minute guard, so a tick lands about every 10 to
+  15 minutes when GitHub is on time. After 45 minutes without a check the
+  dashboard says "No check since HH:MM, the schedule may be delayed" and shows
+  the bot state separately. A free, optional second trigger (cron-job.org or a
+  Cloudflare Worker cron) is documented in the README.
+- **Fast bots are not high-frequency trading.** The runner ticks every 5 to 15
+  minutes, so 15m candles are the fastest supported. A 15m or 1h bot trades the
+  same rules more often, and fees of 0.90% of the stake per round trip (0.80%
+  on the live paper fills) can eat an account that trades many times a day.
+  Fees are shown on every fast bot page and on the backtest page.
 - **No per-bot deposit/withdraw or editing of balances from the dashboard.**
   Change `wallet` in `data/bots.json` before a bot's first run if you want
   another starting balance.

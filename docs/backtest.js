@@ -70,6 +70,35 @@
       box.className = 'banner warn';
       box.appendChild(el('span', null, msgs.join(' ')));
     }
+    showFeeWarning();
+  }
+
+  // Fast bots (15m, 1h): the fee warning with the worked maths, and a labelled
+  // maker-fee comparison. The default fee stays the taker 0.40% + 0.05% slip.
+  function showFeeWarning() {
+    var box = $('fee-warn');
+    if (!box) { return; }
+    box.textContent = '';
+    box.className = 'banner warn hidden';
+    var inst = state.inst;
+    if (!inst || !inst.fee_warning) { return; }
+    box.className = 'banner warn';
+    box.appendChild(el('span', null, inst.fee_warning + (inst.fee_range_note ? ' ' + inst.fee_range_note : '')));
+    var costs = inst.costs || {};
+    if (costs.maker_note) {
+      box.appendChild(el('div', 'small', costs.maker_note));
+      var btn = el('button', 'btn', 'Use maker fee 0.25% to compare');
+      btn.type = 'button';
+      btn.id = 'maker-fee';
+      btn.addEventListener('click', function () {
+        $('fee').value = +(costs.maker_fee * 100).toFixed(2);
+        $('fee-note').textContent = 'Fee field is set to the maker rate (' + (costs.maker_fee * 100).toFixed(2) +
+          '%) for comparison only: a limit order that rests in the book pays it, a maker fill is not guaranteed, ' +
+          'and the live paper bots pay taker ' + (costs.fee * 100).toFixed(2) + '%. Press Run backtest or Add to compare.';
+        runBacktest(false);
+      });
+      box.appendChild(btn);
+    }
   }
 
   function settingsFromForm() {
@@ -97,6 +126,8 @@
     $('risk').value = +(settings.risk_pct * 100).toFixed(4);
     $('fee').value = +(settings.fee * 100).toFixed(4);
     $('slip').value = +(settings.slippage * 100).toFixed(4);
+    var feeNote = $('fee-note');
+    if (feeNote) { feeNote.textContent = ''; }
     updateStopUnit();
   }
 
@@ -181,6 +212,7 @@
 
   function runBacktest(silent) {
     if (!state.inst) { return; }
+    showWarnings();
     var s = Math.floor(Date.parse($('start').value + 'T00:00:00Z') / 1000);
     var e = Math.floor(Date.parse($('end').value + 'T23:59:59Z') / 1000);
     if (!isFinite(s) || !isFinite(e) || e <= s) { setStatus('Pick a start date before the end date.'); return; }
@@ -215,7 +247,13 @@
     });
     var firstBar = st.first_bar_t;
     var lastBar = st.last_bar_t;
-    $('meta-line').textContent = venueParts.join('; ') + '. Trading dates ' + isoDay(firstBar) + ' to ' + isoDay(lastBar) +
+    var rangeNotes = [];
+    inst.series.forEach(function (sid) {
+      var rn = state.index.series[sid].range_note;
+      if (rn && rangeNotes.indexOf(rn) < 0) { rangeNotes.push(rn); }
+    });
+    $('meta-line').textContent = venueParts.join('; ') + '. ' + (rangeNotes.length ? rangeNotes.join(' ') + ' ' : '') +
+      'Trading dates ' + isoDay(firstBar) + ' to ' + isoDay(lastBar) +
       ' (' + st.bars_in_range + ' candles in range). Prices rounded: ' +
       inst.series.map(function (sid) { return state.index.series[sid].symbol + ' ' + state.index.series[sid].dec + ' dp'; }).join(', ') + '.';
 
@@ -248,7 +286,9 @@
     var box = $('stats');
     box.textContent = '';
     var bh = st.buy_hold_pct;
+    var spanDays = Math.max(1, (st.last_bar_t - st.first_bar_t) / 86400);
     box.appendChild(statCard('Trades', String(st.trades), st.wins + ' wins, ' + st.losses + ' losses'));
+    box.appendChild(statCard('Trades a day', (st.trades / spanDays).toFixed(2), 'over ' + Math.round(spanDays) + ' days'));
     box.appendChild(statCard('Win rate', st.win_rate_pct === null ? 'n/a' : st.win_rate_pct.toFixed(1) + '%', null));
     box.appendChild(statCard('Total return', fmtPct(st.total_return_pct), 'final ' + fmtMoney(st.final_equity), pnlClass(st.total_return_pct)));
     box.appendChild(statCard('Buy and hold', fmtPct(bh), 'same dates, fees once', pnlClass(bh === null ? 0 : bh)));
@@ -755,6 +795,11 @@
     row('Risk per trade', function (c) { return (c.settings.risk_pct * 100).toFixed(2) + '%'; });
     row('Fee / slippage', function (c) { return (c.settings.fee * 100).toFixed(2) + '% / ' + (c.settings.slippage * 100).toFixed(2) + '%'; }, 'small');
     row('Trades', function (c) { return String(c.result.stats.trades); }, 'num');
+    row('Trades a day', function (c) {
+      var s2 = c.result.stats;
+      var dd = Math.max(1, (s2.last_bar_t - s2.first_bar_t) / 86400);
+      return (s2.trades / dd).toFixed(2);
+    }, 'num');
     row('Win rate', function (c) { return c.result.stats.win_rate_pct === null ? 'n/a' : c.result.stats.win_rate_pct.toFixed(1) + '%'; }, 'num');
     row('Total return', function (c) { return fmtPct(c.result.stats.total_return_pct); }, 'num');
     row('Max drawdown', function (c) { return '-' + c.result.stats.max_drawdown_pct.toFixed(1) + '%'; }, 'num');

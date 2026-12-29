@@ -28,6 +28,7 @@
         <div>
           <div id="status-line" class="status-line">Loading&hellip;</div>
           <div id="status-sub" class="muted small">Read-only status</div>
+          <div id="status-state" class="status-state">Bot state: &mdash;</div>
         </div>
       </div>
       <button id="refresh" class="btn" type="button">Refresh now</button>
@@ -71,6 +72,7 @@
         <div>
           <div id="bot-status-line" class="status-line">Loading&hellip;</div>
           <div id="bot-status-sub" class="muted small">Read-only status</div>
+          <div id="bot-status-state" class="status-state">Bot state: &mdash;</div>
         </div>
       </div>
       <button id="bot-refresh" class="btn" type="button">Refresh now</button>
@@ -78,6 +80,7 @@
 
     <div id="bot-paused" class="banner hidden" role="status"></div>
     <div id="bot-stale" class="banner warn hidden" role="status"></div>
+    <div id="bot-fee-warn" class="banner warn hidden" role="status"></div>
 
     <section class="card hero">
       <div class="label" id="bot-name">&mdash;</div>
@@ -92,6 +95,11 @@
         <div><span class="label">Start</span><b id="bot-start">&mdash;</b></div>
         <div><span class="label">Max drawdown</span><b id="bot-dd">&mdash;</b></div>
         <div><span class="label">Trades closed</span><b id="bot-ntrades">&mdash;</b></div>
+      </div>
+      <div class="grid3">
+        <div><span class="label">Trades per day</span><b id="bot-tpd">&mdash;</b></div>
+        <div><span class="label">Timeframe</span><b id="bot-tf">&mdash;</b></div>
+        <div><span class="label">Round trip cost</span><b id="bot-rt">&mdash;</b></div>
       </div>
       <p class="reason" id="bot-rules"></p>
     </section>
@@ -138,6 +146,6 @@
     <br><a href="backtest.html" style="color:var(--accent)">Backtest page</a>
   </footer>
 </main>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

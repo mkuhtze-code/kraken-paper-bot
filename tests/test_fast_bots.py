@@ -1,0 +1,412 @@
+"""Tests for fast bots (timeframes), fee maths, the scheduled-run guard and the
+360 px dashboard/backtest wording."""
+
+import datetime as dt
+import json
+import os
+import re
+import shutil
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+
+import config  # noqa: E402
+import fees  # noqa: E402
+import profiles  # noqa: E402
+import registry  # noqa: E402
+import rules  # noqa: E402
+import runner  # noqa: E402
+
+NOW = dt.datetime(2026, 12, 29, 10, 0, 0, tzinfo=dt.timezone.utc)
+TS = int(NOW.timestamp())
+STEP_15M = 15 * 60
+T0 = TS - 400 * STEP_15M  # long ago, 15m bars
+
+
+def bars_15m(closes, start=T0):
+    return [{"t": start + i * STEP_15M, "o": c, "h": c * 1.001, "l": c * 0.999, "c": c, "v": 1.0}
+            for i, c in enumerate(closes)]
+
+
+def uptrend_15m(n=130):
+    """Rising closes so the average is rising; the last bar is a fresh high."""
+    closes = [100.0 + i * 0.05 for i in range(n - 1)]
+    closes.append(round(closes[-1] * 1.01, 4))
+    return bars_15m(closes)
+
+
+def next_bar_15m(prev, close):
+    return {"t": prev["t"] + STEP_15M, "o": prev["c"], "h": close * 1.001, "l": close * 0.999,
+            "c": close, "v": 1.0}
+
+
+class FakeKraken:
+    def __init__(self):
+        self.prices = {}
+        self.candles_by = {}
+        self.intervals = []
+
+    def price(self, symbol):
+        return self.prices[symbol]
+
+    def candles(self, symbol, interval=240):
+        self.intervals.append((symbol, interval))
+        return list(self.candles_by[symbol])
+
+
+class OfflineNews:
+    def __call__(self, req, timeout=15):
+        raise OSError("offline in tests")
+
+
+def make_paths(tmp, bots):
+    wr = runner.Paths(tmp)
+    os.makedirs(os.path.join(tmp, "data"), exist_ok=True)
+    doc = {"version": 1, "bots": [registry.normalise_bot(b) for b in bots]}
+    registry.save_registry(doc, wr.registry)
+    return wr
+
+
+def fast_bot(**extra):
+    entry = {"id": "crypto-xrp-15m", "name": "Crypto XRP 15m", "market": "crypto", "symbol": "XRP/USD",
+             "data_source": "kraken", "timeframe": "15m", "enabled": True, "wallet": 10000, "profile": "crypto"}
+    entry.update(extra)
+    return entry
+
+
+def read_jsonl(path):
+    with open(path, "r", encoding="utf-8") as fh:
+        return [json.loads(line) for line in fh if line.strip()]
+
+
+class TimeframeTests(unittest.TestCase):
+    def test_defaults_keep_existing_bots_the_same(self):
+        crypto = registry.normalise_bot({"id": "c-x", "market": "crypto", "symbol": "XRP/USD", "data_source": "kraken"})
+        stock = registry.normalise_bot({"id": "s-x", "market": "stock", "symbol": "NVDA", "data_source": "yahoo"})
+        forex = registry.normalise_bot({"id": "f-x", "market": "forex", "symbol": "EUR/USD", "data_source": "yahoo"})
+        self.assertEqual(crypto["timeframe"], "4h")
+        self.assertEqual(stock["timeframe"], "1d")
+        self.assertEqual(forex["timeframe"], "1d")
+
+    def test_crypto_accepts_all_four_timeframes(self):
+        for tf in ("15m", "1h", "4h", "1d"):
+            b = registry.normalise_bot({"id": "c-x", "market": "crypto", "symbol": "XRP/USD",
+                                        "data_source": "kraken", "timeframe": tf})
+            self.assertEqual(b["timeframe"], tf)
+
+    def test_bad_or_unavailable_timeframes_are_rejected(self):
+        bad = [
+            {"id": "c-x", "market": "crypto", "symbol": "XRP/USD", "data_source": "kraken", "timeframe": "5m"},
+            {"id": "c-x", "market": "crypto", "symbol": "XRP/USD", "data_source": "kraken", "timeframe": "30m"},
+            {"id": "s-x", "market": "stock", "symbol": "NVDA", "data_source": "yahoo", "timeframe": "15m"},
+            {"id": "s-x", "market": "stock", "symbol": "NVDA", "data_source": "yahoo", "timeframe": "1h"},
+            {"id": "f-x", "market": "forex", "symbol": "EUR/USD", "data_source": "yahoo", "timeframe": "4h"},
+        ]
+        for entry in bad:
+            with self.assertRaises(registry.RegistryError):
+                registry.normalise_bot(entry)
+
+    def test_profile_timeframe_sets_candles_and_keeps_rules_and_risk_cap(self):
+        base = profiles.get_profile("crypto")
+        p = profiles.get_profile("crypto", "crypto", "15m")
+        self.assertEqual(p["timeframe"], "15m")
+        self.assertEqual(p["candle_minutes"], 15)
+        self.assertIn("15m", p["label"])
+        self.assertEqual((p["ma_period"], p["breakout"], p["exit_ma"]), (base["ma_period"], base["breakout"], base["exit_ma"]))
+        self.assertEqual((p["stop_mode"], p["stop_value"]), (base["stop_mode"], base["stop_value"]))
+        self.assertEqual(p["risk_pct"], 0.01)
+        self.assertFalse(p["daily_only"])
+        one_h = profiles.get_profile("crypto", "crypto", "1h")
+        self.assertEqual(one_h["candle_minutes"], 60)
+        self.assertEqual(profiles.get_profile("crypto", "crypto", "1d")["candle_minutes"], 1440)
+        bot1 = profiles.get_profile("crypto-btceth-v2", "crypto", "15m")
+        self.assertEqual(bot1["stop_mode"], "pct")
+        self.assertEqual(bot1["stop_value"], 0.05)
+        self.assertEqual(bot1["candle_minutes"], 15)
+        with self.assertRaises(profiles.ProfileError):
+            profiles.get_profile("stock", "stock", "15m")
+        with self.assertRaises(profiles.ProfileError):
+            profiles.get_profile("crypto", "crypto", "7m")
+
+    def test_snapshot_reports_timeframe_fast_flag_fee_warning_and_trades_per_day(self):
+        tmp = tempfile.mkdtemp(prefix="paperbot-fast-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        paths = make_paths(tmp, [
+            fast_bot(),
+            {"id": "crypto-xrp", "market": "crypto", "symbol": "XRP/USD", "data_source": "kraken",
+             "enabled": True, "wallet": 10000, "profile": "crypto"},
+        ])
+        k = FakeKraken()
+        k.prices = {"XRP/USD": 108.0}
+        k.candles_by = {"XRP/USD": uptrend_15m()}
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("AI_API_KEY", None)
+            runner.run_once(sources={"kraken": k}, paths=paths, now=NOW, news_opener=OfflineNews())
+        d = json.load(open(paths.dashboard))
+        bots = {b["id"]: b for b in d["bots"]}
+        fast = bots["crypto-xrp-15m"]
+        self.assertEqual(fast["timeframe"], "15m")
+        self.assertEqual(fast["settings"]["timeframe"], "15m")
+        self.assertEqual(fast["settings"]["candle_minutes"], 15)
+        self.assertTrue(fast["settings"]["fast"])
+        self.assertIn("0.90%", fast["fee_warning"])
+        self.assertIn("4.5%", fast["fee_warning"])
+        self.assertIn("0.40%", fast["fee_warning"])
+        self.assertGreaterEqual(fast["trades_per_day"], 0.0)
+        self.assertEqual(fast["fee_warning"], fees.fee_warning_text("15m"))
+        self.assertAlmostEqual(fast["settings"]["round_trip_cost_pct"], 0.90, places=6)
+        slow = bots["crypto-xrp"]
+        self.assertEqual(slow["timeframe"], "4h")
+        self.assertFalse(slow["settings"]["fast"])
+        self.assertEqual(slow["fee_warning"], "")
+        self.assertIn("trades_per_day", slow)
+        with open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8") as fh:
+            html = fh.read()
+        for i in ("bot-tpd", "bot-tf", "bot-fee-warn", "bot-status-state", "status-state"):
+            self.assertIn('id="' + i + '"', html)
+
+
+class FastBotRunnerTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="paperbot-15m-")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        env = mock.patch.dict(os.environ, {}, clear=False)
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("AI_API_KEY", None)
+
+    def run_once(self, paths, k, now=NOW):
+        return runner.run_once(sources={"kraken": k}, paths=paths, now=now, news_opener=OfflineNews())
+
+    def test_asks_kraken_for_the_bots_own_interval(self):
+        paths = make_paths(self.tmp, [fast_bot()])
+        k = FakeKraken()
+        k.prices = {"XRP/USD": uptrend_15m()[-1]["c"]}
+        k.candles_by = {"XRP/USD": uptrend_15m()}
+        self.run_once(paths, k)
+        self.assertEqual(k.intervals, [("XRP/USD", 15)])
+        logs = read_jsonl(paths.bot_log("crypto-xrp-15m"))
+        self.assertTrue(any("Timeframe: 15m closed candles" in r["reason"] for r in logs))
+        self.assertTrue(any("Latest closed 15m candle" in r["reason"] for r in logs))
+
+    def test_one_trade_per_closed_15m_candle(self):
+        paths = make_paths(self.tmp, [fast_bot()])
+        k = FakeKraken()
+        bars = uptrend_15m()
+        k.candles_by = {"XRP/USD": bars}
+        k.prices = {"XRP/USD": bars[-1]["c"]}
+        self.run_once(paths, k)
+        s = json.load(open(paths.bot_state("crypto-xrp-15m")))
+        self.assertIn("XRP/USD", s["positions"])
+        self.assertEqual(s["timeframe"], "15m")
+        self.assertEqual(s["last_processed_candle"]["XRP/USD"], bars[-1]["t"])
+        pos = s["positions"]["XRP/USD"]
+        self.assertEqual(pos["entry_candle"], bars[-1]["t"])
+        # The stop and the size come from the 15m ATR, with the 1% risk cap kept.
+        p = profiles.get_profile("crypto", "crypto", "15m")
+        atr15 = rules.atr(bars, p["atr_period"])
+        self.assertAlmostEqual(pos["stop_price"], bars[-1]["c"] - p["stop_value"] * atr15, places=9)
+        self.assertLessEqual(pos["risk_pct_of_equity"], 1.0 + 1e-9)
+        self.assertGreater(pos["risk_pct_of_equity"], 0.90)
+        # Reruns on the same closed 15m candle (a late burst of ticks) do nothing.
+        later = NOW + dt.timedelta(minutes=3)
+        self.run_once(paths, k, now=later)
+        self.run_once(paths, k, now=later + dt.timedelta(minutes=2))
+        s2 = json.load(open(paths.bot_state("crypto-xrp-15m")))
+        self.assertEqual(s2["positions"]["XRP/USD"]["qty"], pos["qty"])
+        self.assertEqual(s2["cash"], s["cash"])
+        logs = read_jsonl(paths.bot_log("crypto-xrp-15m"))
+        self.assertEqual(sum(1 for r in logs if r["action"] == "BUY"), 1)
+        self.assertTrue(any("No new closed 15m candle" in r["reason"] for r in logs))
+        # A stop-out on the same candle is not re-bought by a rerun on that candle.
+        k.prices["XRP/USD"] = pos["stop_price"] * 0.99
+        self.run_once(paths, k, now=later + dt.timedelta(minutes=4))
+        s3 = json.load(open(paths.bot_state("crypto-xrp-15m")))
+        self.assertNotIn("XRP/USD", s3["positions"])
+        self.assertEqual(s3["trades"][-1]["exit_kind"], "stop")
+        k.prices["XRP/USD"] = bars[-1]["c"]
+        self.run_once(paths, k, now=later + dt.timedelta(minutes=5))
+        logs = read_jsonl(paths.bot_log("crypto-xrp-15m"))
+        self.assertEqual(sum(1 for r in logs if r["action"] == "BUY"), 1)
+        # A new closed 15m candle with the trend still up can trade again.
+        bars2 = list(bars) + [next_bar_15m(bars[-1], bars[-1]["c"] + 1.0)]
+        k.candles_by["XRP/USD"] = bars2
+        k.prices["XRP/USD"] = bars2[-1]["c"]
+        self.run_once(paths, k, now=later + dt.timedelta(minutes=16))
+        s4 = json.load(open(paths.bot_state("crypto-xrp-15m")))
+        self.assertIn("XRP/USD", s4["positions"])
+        self.assertEqual(s4["positions"]["XRP/USD"]["entry_candle"], bars2[-1]["t"])
+        self.assertEqual(s4["last_processed_candle"]["XRP/USD"], bars2[-1]["t"])
+        logs = read_jsonl(paths.bot_log("crypto-xrp-15m"))
+        self.assertEqual(sum(1 for r in logs if r["action"] == "BUY"), 2)
+
+    def test_changing_timeframe_resets_the_last_candle_guard_only(self):
+        paths = make_paths(self.tmp, [fast_bot(timeframe="4h")])
+        k = FakeKraken()
+        k.prices = {"XRP/USD": uptrend_15m()[-1]["c"]}
+        k.candles_by = {"XRP/USD": uptrend_15m()}
+        self.run_once(paths, k)
+        s = json.load(open(paths.bot_state("crypto-xrp-15m")))
+        self.assertEqual(s["timeframe"], "4h")
+        self.assertEqual(k.intervals[0], ("XRP/USD", 240))
+        keys_before = list(s["entry_keys"])
+        # The same bot is switched to 15m candles.
+        paths = make_paths(self.tmp, [fast_bot(timeframe="15m")])
+        self.run_once(paths, k)
+        s2 = json.load(open(paths.bot_state("crypto-xrp-15m")))
+        self.assertEqual(s2["timeframe"], "15m")
+        self.assertEqual(s2["last_processed_candle"]["XRP/USD"], uptrend_15m()[-1]["t"])
+        self.assertEqual(s2["entry_keys"][:len(keys_before)], keys_before)
+        logs = read_jsonl(paths.bot_log("crypto-xrp-15m"))
+        self.assertTrue(any(r["action"] == "TIMEFRAME" and "from 4h to 15m" in r["reason"] for r in logs))
+
+
+class FeeMathsTests(unittest.TestCase):
+    def test_fee_assumptions_are_not_lowered(self):
+        self.assertEqual(config.TAKER_FEE, 0.0040)
+        self.assertEqual(config.SLIPPAGE, 0.0005)
+        self.assertEqual(config.MAKER_FEE, 0.0025)
+
+    def test_round_trip_and_five_round_trips_a_day(self):
+        self.assertAlmostEqual(fees.round_trip_pct(), 0.90, places=9)          # 2 x (0.40% + 0.05%)
+        self.assertAlmostEqual(fees.round_trip_pct(0.004, 0.0), 0.80, places=9)  # live paper fills: no slippage
+        self.assertAlmostEqual(fees.daily_cost_pct(5), 4.5, places=9)          # 5 round trips a day
+        self.assertAlmostEqual(fees.maker_round_trip_pct(), 0.60, places=9)    # comparison only
+
+    def test_fee_warning_only_for_fast_bots(self):
+        for tf in ("15m", "1h"):
+            text = fees.fee_warning_text(tf)
+            self.assertIn("0.90%", text)
+            self.assertIn("4.5%", text)
+            self.assertIn(tf, text)
+            self.assertIn("0.40%", text)
+        self.assertEqual(fees.fee_warning_text("4h"), "")
+        self.assertEqual(fees.fee_warning_text("1d"), "")
+        self.assertIn("comparison", fees.maker_note_text().lower())
+        self.assertIn("0.25%", fees.maker_note_text())
+
+    def test_trades_per_day(self):
+        day = 86400
+        self.assertAlmostEqual(fees.trades_per_day(10, TS - 5 * day, TS), 2.0)
+        self.assertAlmostEqual(fees.trades_per_day(0, TS - 5 * day, TS), 0.0)
+        # A brand new bot counts over one day at least, so 1 trade is 1.0 a day, not 100.
+        self.assertAlmostEqual(fees.trades_per_day(1, TS - 3600, TS), 1.0)
+        self.assertAlmostEqual(fees.trades_per_day(3, 0, TS), 3.0)
+
+
+class ScheduleGuardTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="paperbot-guard-")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.paths = runner.Paths(self.tmp)
+        os.makedirs(os.path.dirname(self.paths.dashboard), exist_ok=True)
+
+    def write_heartbeat(self, ts):
+        with open(self.paths.dashboard, "w", encoding="utf-8") as fh:
+            json.dump({"heartbeat_ts": ts, "generated_at": runner.iso_from_ts(ts), "bots": []}, fh)
+
+    def test_due_when_no_tick_yet(self):
+        due, age = runner.due_for_schedule(self.paths, NOW, 600)
+        self.assertTrue(due)
+        self.assertIsNone(age)
+
+    def test_skips_when_last_tick_is_recent_and_runs_when_old(self):
+        self.write_heartbeat(TS - 5 * 60)
+        self.assertFalse(runner.due_for_schedule(self.paths, NOW, 600)[0])
+        self.write_heartbeat(TS - 9 * 60)
+        self.assertFalse(runner.due_for_schedule(self.paths, NOW, 600)[0])
+        self.write_heartbeat(TS - 10 * 60)
+        due, age = runner.due_for_schedule(self.paths, NOW, 600)
+        self.assertTrue(due)
+        self.assertEqual(age, 600)
+        self.write_heartbeat(TS - 30 * 60)
+        self.assertTrue(runner.due_for_schedule(self.paths, NOW, 600)[0])
+
+    def test_due_check_cli_exit_codes(self):
+        real = runner.Paths
+        with mock.patch.object(runner, "Paths", return_value=self.paths):
+            self.assertEqual(runner.main(["--due-check", "600"]), 0)  # no tick yet -> due
+            self.write_heartbeat(int(dt.datetime.now(dt.timezone.utc).timestamp()) - 120)
+            self.assertEqual(runner.main(["--due-check", "600"]), runner.DUE_SKIP_EXIT)
+        self.assertIs(real, runner.Paths)
+
+    def test_workflow_uses_5_minute_cron_with_guard(self):
+        path = os.path.join(ROOT, ".github", "workflows", "bot.yml")
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn('cron: "*/5 * * * *"', text)
+        self.assertNotIn('cron: "*/15 * * * *"', text)
+        self.assertIn("runner.py --due-check 600", text)
+        self.assertIn("steps.guard.outputs.due == 'true'", text)
+        self.assertIn("force", text)
+        # Pause/resume and forced runs bypass the guard.
+        self.assertIn('"$MODE" = "pause"', text)
+        self.assertIn('"$FORCE" = "true"', text)
+
+
+class PhonePagesTests(unittest.TestCase):
+    """The dashboard and backtest page at 360 px: honest wording, touch sizes, no overflow."""
+
+    def read(self, name):
+        with open(os.path.join(ROOT, "docs", name), encoding="utf-8") as fh:
+            return fh.read()
+
+    def test_dashboard_says_schedule_may_be_delayed_and_shows_state_separately(self):
+        js = self.read("app.js")
+        self.assertIn("the schedule may be delayed", js)
+        self.assertIn("No check since ", js)
+        self.assertNotIn("No check for over 90 minutes", js)
+        self.assertNotIn("The schedule may be paused", js)
+        self.assertIn("Bot state: ", js)
+        self.assertIn("hhmm", js)
+        self.assertIn("Refresh now", self.read("index.html"))
+        # Refresh still fetches the dashboard data with cache busting.
+        self.assertIn('fetch(DATA_URL + "?t=" + Date.now()', js)
+
+    def test_backtest_page_shows_fast_bot_fee_warning_and_maker_comparison(self):
+        js = self.read("backtest.js")
+        html = self.read("backtest.html")
+        self.assertIn('id="fee-warn"', html)
+        self.assertIn('id="fee-note"', html)
+        self.assertIn("use maker fee 0.25% to compare", js.lower())
+        self.assertIn("for comparison only", js)
+        self.assertIn("Trades a day", js)
+        self.assertIn("range_note", js)
+
+    def test_pages_fit_360px_with_44px_touch_targets(self):
+        style = self.read("style.css")
+        bt = self.read("backtest.css")
+        index = self.read("index.html")
+        backtest = self.read("backtest.html")
+        for html in (index, backtest):
+            self.assertIn('name="viewport" content="width=device-width, initial-scale=1"', html)
+        self.assertIn("overflow-x: hidden", style)
+        self.assertIn("overflow-x: hidden", bt)
+        # Buttons and inputs are at least 44 px tall (xs/small btn class kept at 48).
+        for css, sel in ((style, ".btn"), (bt, ".input"), (bt, ".tabbtn"), (bt, ".cmp-rm"),
+                         (bt, ".btn.smallbtn"), (bt, ".bt .banner .btn")):
+            self.assertIn(sel, css)
+        def min_height(css, sel):
+            m = re.search(re.escape(sel) + r"\s*\{[^}]*min-height:\s*(\d+)px", css)
+            self.assertIsNotNone(m, sel)
+            return int(m.group(1))
+        self.assertGreaterEqual(min_height(style, ".btn"), 44)
+        self.assertGreaterEqual(min_height(bt, ".input"), 44)
+        self.assertGreaterEqual(min_height(bt, ".tabbtn"), 44)
+        self.assertGreaterEqual(min_height(bt, ".cmp-rm"), 44)
+        self.assertGreaterEqual(min_height(bt, ".btn.smallbtn"), 44)
+        self.assertGreaterEqual(min_height(bt, ".bt .banner .btn"), 44)
+        # Grids and cards never force a width wider than the phone.
+        for name in ("style.css", "backtest.css"):
+            css = self.read(name)
+            for width in re.findall(r"(?<![a-z-])(?:min-width|width):\s*(\d+)px", css):
+                self.assertLessEqual(int(width), 360, name)
+
+
+if __name__ == "__main__":
+    unittest.main()

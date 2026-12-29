@@ -27,15 +27,16 @@ import sys
 import time
 
 import ai as ai_module
+import fees as fees_module
 import ledger
 import news as news_module
 import registry as registry_module
 import rules
 from ai import GeminiAI
 from config import (AI_MAX_HEADLINES_PER_CALL, BOTS_DIR, DASHBOARD_PATH, LEGACY_BOT_ID, LEGACY_LOG,
-                    LEGACY_STATE, MAX_TOTAL_DRAWDOWN_PCT, NEWS_MAX_ITEMS_STORED,
-                    NEWS_MIN_MINUTES_BETWEEN_FETCHES, PAUSED_FILE, REGISTRY_PATH, RULES_NAME,
-                    RULES_VERSION, STARTING_BALANCE)
+                    LEGACY_STATE, MAX_TOTAL_DRAWDOWN_PCT, MIN_TICK_INTERVAL_SECONDS,
+                    NEWS_MAX_ITEMS_STORED, NEWS_MIN_MINUTES_BETWEEN_FETCHES, PAUSED_FILE,
+                    REGISTRY_PATH, RULES_NAME, RULES_VERSION, STARTING_BALANCE)
 from data_sources import SourceError, get_source
 from kraken_api import KrakenError
 from profiles import get_profile, stop_description
@@ -43,6 +44,7 @@ from profiles import get_profile, stop_description
 ROOT = os.path.dirname(os.path.abspath(__file__))
 LOG_TAIL = 10
 DAILY_MARKETS = ("stock", "forex")
+DUE_SKIP_EXIT = 3  # exit code of --due-check when the last tick was too recent
 
 
 class Paths:
@@ -87,6 +89,23 @@ def iso_from_ts(ts):
 
 def day_str(ts):
     return time.strftime("%Y-%m-%d", time.gmtime(ts))
+
+
+def tf_label(profile):
+    """Short candle timeframe label: 15m, 1h, 4h or 1d."""
+    return profile.get("timeframe") or {15: "15m", 60: "1h", 240: "4h", 1440: "1d"}.get(
+        int(profile.get("candle_minutes", 240)), f"{profile.get('candle_minutes')}m")
+
+
+def _iso_ts(text):
+    """Epoch seconds for an ISO UTC stamp (0 if missing or bad)."""
+    if not text:
+        return 0
+    try:
+        when = dt.datetime.strptime(str(text), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+        return int(when.timestamp())
+    except ValueError:
+        return 0
 
 
 def price_text(bot, value):
@@ -258,7 +277,8 @@ def _try_entry(state, bot, profile, symbol, price, candle_ts, candle_time, entry
 
 
 def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, prices, ts):
-    """Crypto symbol: live price every run, 4h closed candles, entry once per candle."""
+    """Crypto symbol: live price every run, closed candles of the bot's timeframe, entry once per candle."""
+    tf = tf_label(profile)
     try:
         price = source.price(symbol)
     except Exception as exc:  # noqa: BLE001
@@ -266,7 +286,7 @@ def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, price
         return
     prices[symbol] = price
     try:
-        candles = source.candles(symbol)
+        candles = source.candles(symbol, profile["candle_minutes"])
     except Exception as exc:  # noqa: BLE001
         rec.add(symbol, "error", "ERROR", f"Could not get candles ({exc}).")
         candles = None
@@ -278,13 +298,13 @@ def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, price
         exit_chk = rules.evaluate_exit(candles, profile)
         entry_chk = rules.evaluate_entry(candles, profile)
         state.setdefault("market", {})[symbol] = {
-            "price": price, "candle_time": candle_time, "close": last["c"],
+            "price": price, "candle_time": candle_time, "close": last["c"], "timeframe": tf,
             "ma": entry_chk.get("ma"), "prior_high": entry_chk.get("prior_high"), "atr": entry_chk.get("atr"),
             "above_ma": entry_chk.get("above_ma"), "fresh_high": entry_chk.get("fresh_high"),
             "ma_rising": entry_chk.get("ma_rising"), "as_of": now_iso,
         }
         rec.add(symbol, "check", "CANDLE",
-                f"Latest closed {profile['candle_minutes'] // 60}h candle ({candle_time}) closed at {price_text(bot, last['c'])}. Live price {price_text(bot, price)}.",
+                f"Latest closed {tf} candle ({candle_time}) closed at {price_text(bot, last['c'])}. Live price {price_text(bot, price)}.",
                 candle_time=candle_time)
     else:
         last, candle_time, exit_chk, entry_chk = None, None, None, None
@@ -319,7 +339,7 @@ def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, price
             close=last["c"], ma=entry_chk.get("ma"), prior_high=entry_chk.get("prior_high"))
     if state["last_processed_candle"].get(symbol) == last["t"]:
         rec.add(symbol, "skip", "SKIP",
-                f"No new closed {profile['candle_minutes'] // 60}h candle since the last check (last closed: {candle_time}). "
+                f"No new closed {tf} candle since the last check (last closed: {candle_time}). "
                 f"Each candle is evaluated once, so a rerun cannot repeat a trade.")
         return
     state["last_processed_candle"][symbol] = last["t"]
@@ -453,18 +473,31 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
     """Run one check for one bot. Returns its log records. Never raises for data errors."""
     bid = bot["id"]
     now_iso = iso(now)
-    profile = get_profile(bot.get("profile"), bot["market"])
+    profile = get_profile(bot.get("profile"), bot["market"], bot.get("timeframe"))
+    tf = tf_label(profile)
     rec = Recorder(bid, now)
     os.makedirs(paths.bot_dir(bid), exist_ok=True)
     migrated = migrate_legacy_account(paths, bid)
     state = load_state(paths.bot_state(bid), now_iso, bot["wallet"])
     state["profile"] = profile["name"]
     state, reset = migrate_rules(state, paths, bid, profile, now_iso, ts)
+    prev_tf = state.get("timeframe")
+    tf_changed = bool(prev_tf) and prev_tf != tf
+    if tf_changed:
+        # The last-candle guard was for another candle size. Reset it; the
+        # entry_keys guard still stops the same pair and candle trading twice.
+        state["last_processed_candle"] = {}
+    state["timeframe"] = tf
 
     rec.add("ALL", "system", "START",
             f"Paper check started {now_iso} UTC. PAPER ONLY: no real orders, no keys. Bot: {bot['name']} ({bid}). "
             f"Market: {bot['market']}. Symbols: {', '.join(bot['symbols'])}. Data source: {bot['data_source']}. "
+            f"Timeframe: {tf} closed candles. "
             f"Profile: {profile['label']}. Risk cap 1% of this bot's equity per trade.")
+    if tf_changed:
+        rec.add("ALL", "system", "TIMEFRAME",
+                f"Timeframe changed from {prev_tf} to {tf}. The last-candle guard was reset. "
+                f"Each pair and candle is still traded at most once (entry keys are kept).")
     if migrated:
         rec.add("ALL", "system", "MIGRATED",
                 f"Old single-bot account copied into this bot (data/bots/{bid}/) with its balance, trades, "
@@ -560,7 +593,7 @@ def _today_baseline(state, today):
 
 def bot_snapshot(bot, paths, now):
     bid = bot["id"]
-    profile = get_profile(bot.get("profile"), bot["market"])
+    profile = get_profile(bot.get("profile"), bot["market"], bot.get("timeframe"))
     state = load_state(paths.bot_state(bid), iso(now), bot["wallet"])
     news_doc = _read_json(paths.bot_news(bid)) or {"items": [], "ai": {}}
     prices = {s: info.get("price") for s, info in (state.get("market") or {}).items() if info.get("price")}
@@ -593,6 +626,8 @@ def bot_snapshot(bot, paths, now):
                               "exit_reason": t["exit_reason"], "entry_reason": t["entry_reason"],
                               "pnl": round(t["pnl"], 2), "pnl_pct": t["pnl_pct"], "fees": round(t["fees"], 2)})
     wins = sum(1 for t in trades if t["pnl"] > 0)
+    created_ts = _iso_ts(state.get("created_at")) or int(now.timestamp())
+    trades_per_day = round(fees_module.trades_per_day(len(trades), created_ts, int(now.timestamp())), 2)
     market_checks = []
     for sym in bot["symbols"]:
         info = (state.get("market") or {}).get(sym)
@@ -616,6 +651,8 @@ def bot_snapshot(bot, paths, now):
         "max_drawdown_pct": state["max_drawdown_pct"], "drawdown_limit_pct": MAX_TOTAL_DRAWDOWN_PCT,
         "entries_blocked_by_drawdown": max(state["max_drawdown_pct"], ((state["peak_equity"] - equity) / state["peak_equity"] * 100.0) if state["peak_equity"] > 0 else 0.0) >= MAX_TOTAL_DRAWDOWN_PCT,
         "rules_version": state.get("rules_version"), "last_check": state.get("last_check"),
+        "timeframe": profile["timeframe"], "trades_per_day": trades_per_day,
+        "fee_warning": fees_module.fee_warning_text(profile["timeframe"]),
         "open_positions": positions, "recent_trades": recent_trades, "market_checks": market_checks, "curve": curve,
         "stats": {"closed_trades": len(trades), "wins": wins, "losses": len(trades) - wins,
                   "win_rate_pct": (wins / len(trades) * 100.0) if trades else None},
@@ -627,7 +664,10 @@ def bot_snapshot(bot, paths, now):
         "recent_log": tail_jsonl(paths.bot_log(bid), LOG_TAIL),
         "settings": {"ma_period": profile["ma_period"], "breakout": profile["breakout"], "exit_ma": profile["exit_ma"],
                      "stop": stop_description(profile), "risk_pct": profile["risk_pct"] * 100.0,
-                     "candle_minutes": profile["candle_minutes"], "daily_only": profile["daily_only"]},
+                     "candle_minutes": profile["candle_minutes"], "daily_only": profile["daily_only"],
+                     "timeframe": profile["timeframe"],
+                     "fast": profile["timeframe"] in fees_module.FAST_TIMEFRAMES,
+                     "round_trip_cost_pct": round(fees_module.round_trip_pct(), 2)},
     }
 
 
@@ -734,6 +774,32 @@ def run_once(sources=None, paths=None, now=None, ai_client=None, news_opener=Non
     return records
 
 
+def last_tick_ts(paths):
+    """Finish time of the last tick that wrote the dashboard, or 0."""
+    doc = _read_json(paths.dashboard) or {}
+    ts = int(doc.get("heartbeat_ts") or 0)
+    if not ts:
+        for b in doc.get("bots") or []:
+            lc = b.get("last_check") or {}
+            ts = max(ts, int(lc.get("ts") or 0))
+    return ts
+
+
+def due_for_schedule(paths, now=None, min_seconds=MIN_TICK_INTERVAL_SECONDS):
+    """(due, age_seconds) for a scheduled run.
+
+    A tick is due when no tick ran yet, or the last tick finished at least
+    min_seconds ago. The workflow cron runs every 5 minutes; this guard makes a
+    late burst of runs harmless (they stop before any bot check).
+    """
+    now = now or utcnow()
+    last = last_tick_ts(paths)
+    if not last:
+        return True, None
+    age = int(now.timestamp()) - last
+    return age >= int(min_seconds), age
+
+
 def set_pause(paths, paused, reason="", bot_id=None, now=None):
     """Global kill switch (bot_id None) or one bot's pause switch."""
     paths = paths or Paths()
@@ -787,11 +853,22 @@ def main(argv=None):
     parser.add_argument("--bot", default=None, help="bot id for --pause / --resume (default: all bots, global switch)")
     parser.add_argument("--reason", default="", help="reason shown on the dashboard when pausing")
     parser.add_argument("--list", action="store_true", help="print the bots in data/bots.json")
+    parser.add_argument("--due-check", type=int, default=None, metavar="SECONDS",
+                        help="scheduled-run guard: exit 0 if a tick is due, 3 if the last tick finished less than SECONDS ago")
     args = parser.parse_args(argv)
+    if args.due_check is not None:
+        due, age = due_for_schedule(Paths(), min_seconds=args.due_check)
+        if due:
+            when = "never" if age is None else f"{age} seconds ago (minimum {args.due_check})"
+            print(f"Tick due: last tick was {when}.")
+            return 0
+        print(f"Tick not due: last tick finished {age} seconds ago (minimum {args.due_check}). "
+              f"Skipping this run; no bot state is touched.")
+        return DUE_SKIP_EXIT
     if args.list:
         for b in registry_module.load_registry(Paths().registry)["bots"]:
             print(f"{b['id']:<16} {b['name']:<18} {b['market']:<6} {','.join(b['symbols']):<16} {b['data_source']:<7} "
-                  f"profile={b['profile']:<18} enabled={b['enabled']} wallet=${b['wallet']:,.0f}")
+                  f"tf={b['timeframe']:<3} profile={b['profile']:<18} enabled={b['enabled']} wallet=${b['wallet']:,.0f}")
         return 0
     if args.pause or args.resume:
         records = set_pause(Paths(), args.pause, args.reason or ("Paused by owner" if args.pause else ""), bot_id=args.bot)

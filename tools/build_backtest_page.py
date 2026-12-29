@@ -35,6 +35,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 import bt_engine  # noqa: E402
 import config  # noqa: E402
+import fees  # noqa: E402
 import profiles  # noqa: E402
 import registry  # noqa: E402
 import research  # noqa: E402
@@ -42,6 +43,11 @@ import research  # noqa: E402
 SRC_DIR = os.path.join(ROOT, "data", "backtest")
 OUT_DIR = os.path.join(ROOT, "docs", "data", "backtest")
 BARS_4H = 4 * 3600
+BARS_1H = 3600
+BARS_15M = 900
+BARS_1D = 86400
+NOTE_15M = "15m history covers the last 12 months only (Coinbase Exchange, XRP/USD)."
+NOTE_1H = "1h history covers the last 2 years only (Coinbase Exchange)."
 
 # Candles: id -> how to read the CSV and what to say on the page about it.
 SERIES = {
@@ -60,23 +66,96 @@ SERIES = {
     "eurusd-1d": {"csv": "EURUSD_1440.csv", "key": "EUR/USD", "symbol": "EUR/USD", "market": "forex", "tf": "1d",
                   "step": 86400, "dec": 5, "venue": "Yahoo Finance daily candles for EURUSD=X (EUR/USD spot)",
                   "source": "Yahoo Finance public chart JSON, range=10y interval=1d, today's open bar dropped"},
+    # Fast crypto timeframes: 1h is the last 2 years, 15m is the last 12 months (XRP only).
+    "xrp-15m": {"csv": "XRPUSD_15.csv", "key": "XRP/USD", "symbol": "XRP/USD", "market": "crypto", "tf": "15m",
+                "step": BARS_15M, "dec": 4, "venue": "Coinbase Exchange (XRP-USD, from 2019-02-26)",
+                "source": "Coinbase Exchange public candles API, 15m candles, last 12 months",
+                "range_note": NOTE_15M},
+    "btc-1h": {"csv": "BTCUSD_60.csv", "key": "BTC/USD", "symbol": "BTC/USD", "market": "crypto", "tf": "1h",
+               "step": BARS_1H, "dec": 2, "venue": "Coinbase Exchange (BTC-USD)",
+               "source": "Coinbase Exchange public candles API, hourly candles, last 2 years",
+               "range_note": NOTE_1H},
+    "eth-1h": {"csv": "ETHUSD_60.csv", "key": "ETH/USD", "symbol": "ETH/USD", "market": "crypto", "tf": "1h",
+               "step": BARS_1H, "dec": 2, "venue": "Coinbase Exchange (ETH-USD)",
+               "source": "Coinbase Exchange public candles API, hourly candles, last 2 years",
+               "range_note": NOTE_1H},
+    "xrp-1h": {"csv": "XRPUSD_60.csv", "key": "XRP/USD", "symbol": "XRP/USD", "market": "crypto", "tf": "1h",
+               "step": BARS_1H, "dec": 4, "venue": "Coinbase Exchange (XRP-USD, from 2019-02-26)",
+               "source": "Coinbase Exchange public candles API, hourly candles, last 2 years",
+               "range_note": NOTE_1H},
+    "btc-1d": {"csv": "BTCUSD_1440.csv", "key": "BTC/USD", "symbol": "BTC/USD", "market": "crypto", "tf": "1d",
+               "step": BARS_1D, "dec": 2, "venue": "Coinbase Exchange (BTC-USD)",
+               "source": "Coinbase Exchange public candles API, hourly resampled to 1d UTC"},
+    "eth-1d": {"csv": "ETHUSD_1440.csv", "key": "ETH/USD", "symbol": "ETH/USD", "market": "crypto", "tf": "1d",
+               "step": BARS_1D, "dec": 2, "venue": "Coinbase Exchange (ETH-USD)",
+               "source": "Coinbase Exchange public candles API, hourly resampled to 1d UTC"},
+    "xrp-1d": {"csv": "XRPUSD_1440.csv", "key": "XRP/USD", "symbol": "XRP/USD", "market": "crypto", "tf": "1d",
+               "step": BARS_1D, "dec": 4, "venue": "Coinbase Exchange (XRP-USD, from 2019-02-26)",
+               "source": "Coinbase Exchange public candles API, hourly resampled to 1d UTC"},
 }
 
-# What the owner can pick. "live" = the bot's profile and wallet from data/bots.json.
-INSTRUMENTS = [
-    {"id": "bot1", "label": "Bot 1: Crypto BTC/ETH (BTC/USD + ETH/USD, 4h)", "market": "crypto",
-     "bot_id": "crypto-btc-eth", "profile": "crypto-btceth-v2", "series": ["btc-4h", "eth-4h"]},
-    {"id": "crypto-xrp", "label": "Crypto XRP (XRP/USD, 4h)", "market": "crypto",
-     "bot_id": "crypto-xrp", "profile": "crypto", "series": ["xrp-4h"]},
-    {"id": "stock-nvda", "label": "Stock NVDA (NVDA, daily)", "market": "stock",
-     "bot_id": "stock-nvda", "profile": "stock", "series": ["nvda-1d"]},
-    {"id": "forex-eurusd", "label": "Forex EUR/USD (EUR/USD, daily)", "market": "forex",
-     "bot_id": "forex-eurusd", "profile": "forex", "series": ["eurusd-1d"]},
-    {"id": "btc-4h", "label": "BTC/USD alone (4h, crypto profile - no live bot uses this)", "market": "crypto",
-     "bot_id": None, "profile": "crypto", "series": ["btc-4h"]},
-    {"id": "eth-4h", "label": "ETH/USD alone (4h, crypto profile - no live bot uses this)", "market": "crypto",
-     "bot_id": None, "profile": "crypto", "series": ["eth-4h"]},
+# Series available per crypto symbol and timeframe (what bots and picks can use).
+CRYPTO_SERIES = {
+    "BTC/USD": {"1h": "btc-1h", "4h": "btc-4h", "1d": "btc-1d"},
+    "ETH/USD": {"1h": "eth-1h", "4h": "eth-4h", "1d": "eth-1d"},
+    "XRP/USD": {"15m": "xrp-15m", "1h": "xrp-1h", "4h": "xrp-4h", "1d": "xrp-1d"},
+}
+
+# Standalone picks (no live bot uses these). A live bot gets its own pick below
+# from its profile, symbols and timeframe in data/bots.json.
+EXTRA_INSTRUMENTS = [
+    {"id": "btc-4h", "label": "BTC/USD alone (4h, crypto profile - no live bot uses this)",
+     "market": "crypto", "profile": "crypto", "timeframe": "4h", "series": ["btc-4h"]},
+    {"id": "eth-4h", "label": "ETH/USD alone (4h, crypto profile - no live bot uses this)",
+     "market": "crypto", "profile": "crypto", "timeframe": "4h", "series": ["eth-4h"]},
+    {"id": "btc-1h", "label": "BTC/USD alone (1h, crypto profile - no live bot uses this)",
+     "market": "crypto", "profile": "crypto", "timeframe": "1h", "series": ["btc-1h"]},
+    {"id": "eth-1h", "label": "ETH/USD alone (1h, crypto profile - no live bot uses this)",
+     "market": "crypto", "profile": "crypto", "timeframe": "1h", "series": ["eth-1h"]},
+    {"id": "xrp-1h", "label": "XRP/USD alone (1h, crypto profile - no live bot uses this)",
+     "market": "crypto", "profile": "crypto", "timeframe": "1h", "series": ["xrp-1h"]},
+    {"id": "btc-1d", "label": "BTC/USD alone (1d, crypto profile - no live bot uses this)",
+     "market": "crypto", "profile": "crypto", "timeframe": "1d", "series": ["btc-1d"]},
+    {"id": "eth-1d", "label": "ETH/USD alone (1d, crypto profile - no live bot uses this)",
+     "market": "crypto", "profile": "crypto", "timeframe": "1d", "series": ["eth-1d"]},
+    {"id": "xrp-1d", "label": "XRP/USD alone (1d, crypto profile - no live bot uses this)",
+     "market": "crypto", "profile": "crypto", "timeframe": "1d", "series": ["xrp-1d"]},
 ]
+
+
+def series_for_bot(bot):
+    """Page candle files for a live bot's symbols and timeframe, or None."""
+    if bot["market"] == "crypto":
+        out = []
+        for sym in bot["symbols"]:
+            sid = CRYPTO_SERIES.get(sym, {}).get(bot["timeframe"])
+            if not sid:
+                return None
+            out.append(sid)
+        return out
+    if bot["market"] == "stock" and bot["symbols"] == ["NVDA"]:
+        return ["nvda-1d"]
+    if bot["market"] == "forex" and bot["symbols"] == ["EUR/USD"]:
+        return ["eurusd-1d"]
+    return None
+
+
+def instruments_from_registry(bots_reg):
+    """One pick per live bot, then the standalone picks."""
+    out = []
+    for bot in bots_reg["bots"]:
+        series = series_for_bot(bot)
+        if not series:
+            continue
+        # Bot 1 keeps its old page id "bot1" (links and tests use it).
+        iid = "bot1" if bot["id"] == "crypto-btc-eth" else bot["id"]
+        prefix = "Bot 1: " if bot["id"] == "crypto-btc-eth" else ""
+        label = f"{prefix}{bot['name']} ({' + '.join(bot['symbols'])}, {bot['timeframe']})"
+        out.append({"id": iid, "label": label, "market": bot["market"], "bot_id": bot["id"],
+                    "profile": bot["profile"], "timeframe": bot["timeframe"], "series": series})
+    for extra in EXTRA_INSTRUMENTS:
+        out.append(dict(extra))
+    return out
 
 
 def iso(ts):
@@ -140,9 +219,9 @@ def encode_series(sid, spec, bars):
     return doc
 
 
-def live_settings(bot_entry, profile_name):
+def live_settings(bot_entry, profile_name, market=None, timeframe=None):
     """The settings a bot runs today, in the backtest page's parameter names."""
-    profile = profiles.get_profile(profile_name)
+    profile = profiles.get_profile(profile_name, market, timeframe)
     wallet = float(bot_entry["wallet"]) if bot_entry else config.STARTING_BALANCE
     return {
         "entry_ma": profile["ma_period"], "exit_ma": profile["exit_ma"], "breakout": profile["breakout"],
@@ -179,23 +258,41 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
             "tf": spec["tf"], "bars": doc["n"], "dec": spec["dec"],
             "start_utc": doc["start_utc"], "end_utc": doc["end_utc"], "start_ts": bars[0]["t"],
             "end_ts": bars[-1]["t"] + spec["step"], "venue": spec["venue"], "source": spec["source"],
+            "range_note": spec.get("range_note", ""),
             "price_decimals": spec["dec"], "candle_bytes": b64,
         }
 
+    cost_info = {
+        "fee": config.TAKER_FEE, "slippage": config.SLIPPAGE, "maker_fee": config.MAKER_FEE,
+        "round_trip_taker_pct": round(fees.round_trip_pct(), 2),
+        "round_trip_maker_pct": round(fees.maker_round_trip_pct(), 2),
+        "fast_round_trips_per_day": fees.FAST_ROUND_TRIPS_PER_DAY,
+    }
     instruments = []
-    for inst in INSTRUMENTS:
-        bot = bots.get(inst["bot_id"]) if inst["bot_id"] else None
-        settings = live_settings(bot, inst["profile"])
-        profile = profiles.get_profile(inst["profile"])
+    for inst in instruments_from_registry(reg):
+        bot = bots.get(inst["bot_id"]) if inst.get("bot_id") else None
+        tf = inst["timeframe"]
+        settings = live_settings(bot, inst["profile"], inst["market"], tf)
+        profile = profiles.get_profile(inst["profile"], inst["market"], tf)
         ser = [decoded[s] for s in inst["series"]]
         start_ts = min(series_meta[s]["start_ts"] for s in inst["series"])
         last_bar = max(b["t"] for x in ser for b in x["bars"])
         step = SERIES[inst["series"][0]]["step"]
         end_ts = last_bar + step - 1
         res = bt_engine.simulate(ser, settings, start_ts, end_ts)
+        range_notes = []
+        for sid in inst["series"]:
+            rn = series_meta[sid]["range_note"]
+            if rn and rn not in range_notes:
+                range_notes.append(rn)
+        fast = tf in fees.FAST_TIMEFRAMES
         instruments.append({
-            "id": inst["id"], "label": inst["label"], "market": inst["market"], "bot_id": inst["bot_id"],
+            "id": inst["id"], "label": inst["label"], "market": inst["market"], "bot_id": inst.get("bot_id"),
             "profile": inst["profile"], "profile_label": profile.get("label", inst["profile"]),
+            "timeframe": tf, "fast": fast,
+            "fee_warning": fees.fee_warning_text(tf),
+            "fee_range_note": " ".join(range_notes),
+            "costs": dict(cost_info, maker_note=fees.maker_note_text() if fast else ""),
             "symbols": [SERIES[s]["symbol"] for s in inst["series"]], "series": inst["series"],
             "default_settings": settings,
             "range": {"start_ts": start_ts, "end_ts": end_ts,
@@ -217,8 +314,8 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
                    "holdout_start": research.HOLDOUT_START, "holdout_end": research.END,
                    "dev_start_date": iso(research.START)[:10], "dev_end_date": iso(research.HOLDOUT_START - 1)[:10],
                    "holdout_start_date": iso(research.HOLDOUT_START)[:10], "holdout_end_date": iso(research.END)[:10]},
-        "costs": {"fee": config.TAKER_FEE, "slippage": config.SLIPPAGE, "starting_balance": config.STARTING_BALANCE,
-                  "risk_cap_pct": bt_engine.MAX_RISK_PCT},
+        "costs": dict(cost_info, starting_balance=config.STARTING_BALANCE,
+                      risk_cap_pct=bt_engine.MAX_RISK_PCT),
         "fixed": {"slope_lb": 5, "atr_period": 14,
                   "note": "Every profile uses a 5-bar average slope check and ATR(14). They are fixed on the page."},
         "series": series_meta, "instruments": instruments,

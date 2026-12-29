@@ -7,6 +7,9 @@ Each bot entry has:
   symbol        one symbol as a string, or a list (bot 1 has BTC/USD and ETH/USD)
   data_source   "kraken" (crypto) or "yahoo" (stock and forex daily candles)
   source_symbol optional: the Yahoo ticker when it differs (NVDA, EURUSD=X)
+  timeframe     candles the bot looks at: "15m", "1h", "4h" or "1d" (optional)
+                Crypto bots: all four. Stock and forex: "1d" only (free daily
+                data). Default when left out: "4h" crypto, "1d" stock/forex.
   enabled       true/false: false = the runner does not tick this bot
   wallet        paper money the bot starts with (virtual)
   profile       rules profile name from profiles.py
@@ -19,7 +22,8 @@ import json
 import os
 import re
 
-from config import REGISTRY_PATH, STARTING_BALANCE
+from config import (ALLOWED_TIMEFRAMES, DEFAULT_TIMEFRAME, REGISTRY_PATH, STARTING_BALANCE,
+                    TIMEFRAME_ORDER, TIMEFRAMES)
 from profiles import MARKETS, PROFILES, ProfileError, get_profile
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,31}$")
@@ -56,9 +60,14 @@ def normalise_bot(raw, index=0):
         raise RegistryError(f"bot {bid}: crypto bots use data_source 'kraken'")
     if market in ("stock", "forex") and source != "yahoo":
         raise RegistryError(f"bot {bid}: {market} bots use data_source 'yahoo' (free daily candles)")
+    timeframe = str(raw.get("timeframe") or DEFAULT_TIMEFRAME[market]).strip().lower()
+    if timeframe not in TIMEFRAMES:
+        raise RegistryError(f"bot {bid}: timeframe must be one of {', '.join(TIMEFRAME_ORDER)}")
+    if timeframe not in ALLOWED_TIMEFRAMES[market]:
+        raise RegistryError(f"bot {bid}: {market} bots can only use timeframe 1d (free daily candles)")
     profile_name = raw.get("profile") or None
     try:
-        profile = get_profile(profile_name, market)
+        profile = get_profile(profile_name, market, timeframe)
     except ProfileError as exc:
         raise RegistryError(f"bot {bid}: {exc}") from exc
     wallet = raw.get("wallet", STARTING_BALANCE)
@@ -70,7 +79,8 @@ def normalise_bot(raw, index=0):
         raise RegistryError(f"bot {bid}: wallet must be positive")
     bot = {
         "id": bid, "name": name, "market": market, "symbols": symbols,
-        "data_source": source, "enabled": bool(raw.get("enabled", True)),
+        "data_source": source, "timeframe": timeframe,
+        "enabled": bool(raw.get("enabled", True)),
         "paused": bool(raw.get("paused", False)), "wallet": wallet,
         "profile": profile["name"],
     }
@@ -104,7 +114,9 @@ def save_registry(doc, path=REGISTRY_PATH):
     for bot in doc["bots"]:
         entry = {"id": bot["id"], "name": bot["name"], "market": bot["market"],
                  "symbol": bot["symbols"][0] if len(bot["symbols"]) == 1 else bot["symbols"],
-                 "data_source": bot["data_source"], "enabled": bool(bot.get("enabled", True)),
+                 "data_source": bot["data_source"],
+                 "timeframe": bot.get("timeframe") or DEFAULT_TIMEFRAME[bot["market"]],
+                 "enabled": bool(bot.get("enabled", True)),
                  "wallet": bot["wallet"], "profile": bot["profile"]}
         if bot.get("source_symbol"):
             entry["source_symbol"] = bot["source_symbol"]

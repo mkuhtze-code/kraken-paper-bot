@@ -1,7 +1,7 @@
 {
  "format": "btpage-1",
  "engine_version": 1,
- "generated_at": "2026-12-29T10:15:20Z",
+ "generated_at": "2026-12-29T20:23:30Z",
  "paper_only": true,
  "how": "The page runs the rules in your browser on the candle file you pick (same code as bt_engine.py). Candles are loaded on demand, one symbol at a time. The trade list is exact for the chosen dates and settings. The chart draws only the candles in view.",
  "splits": {
@@ -17,6 +17,10 @@
  "costs": {
   "fee": 0.004,
   "slippage": 0.0005,
+  "maker_fee": 0.0025,
+  "round_trip_taker_pct": 0.9,
+  "round_trip_maker_pct": 0.6,
+  "fast_round_trips_per_day": 5,
   "starting_balance": 10000.0,
   "risk_cap_pct": 0.01
  },
@@ -32,16 +36,17 @@
    "symbol": "BTC/USD",
    "market": "crypto",
    "tf": "4h",
-   "bars": 23172,
+   "bars": 23175,
    "dec": 2,
    "start_utc": "2016-06-01T00:00:00Z",
-   "end_utc": "2026-12-29T08:00:00Z",
+   "end_utc": "2026-12-29T20:00:00Z",
    "start_ts": 1464739200,
-   "end_ts": 1798531200,
+   "end_ts": 1798574400,
    "venue": "Coinbase Exchange (BTC-USD)",
    "source": "Coinbase Exchange public candles API, hourly resampled to 4h UTC",
+   "range_note": "",
    "price_decimals": 2,
-   "candle_bytes": 494336
+   "candle_bytes": 494400
   },
   "eth-4h": {
    "file": "eth-4h.json",
@@ -49,16 +54,17 @@
    "symbol": "ETH/USD",
    "market": "crypto",
    "tf": "4h",
-   "bars": 23176,
+   "bars": 23179,
    "dec": 2,
    "start_utc": "2016-06-01T00:00:00Z",
-   "end_utc": "2026-12-29T08:00:00Z",
+   "end_utc": "2026-12-29T20:00:00Z",
    "start_ts": 1464739200,
-   "end_ts": 1798531200,
+   "end_ts": 1798574400,
    "venue": "Coinbase Exchange (ETH-USD)",
    "source": "Coinbase Exchange public candles API, hourly resampled to 4h UTC",
+   "range_note": "",
    "price_decimals": 2,
-   "candle_bytes": 494432
+   "candle_bytes": 494496
   },
   "xrp-4h": {
    "file": "xrp-4h.json",
@@ -66,16 +72,17 @@
    "symbol": "XRP/USD",
    "market": "crypto",
    "tf": "4h",
-   "bars": 11745,
+   "bars": 11748,
    "dec": 4,
    "start_utc": "2019-02-26T16:00:00Z",
-   "end_utc": "2026-12-29T08:00:00Z",
+   "end_utc": "2026-12-29T20:00:00Z",
    "start_ts": 1551196800,
-   "end_ts": 1798531200,
+   "end_ts": 1798574400,
    "venue": "Coinbase Exchange (XRP-USD, from 2019-02-26)",
    "source": "Coinbase Exchange public candles API, hourly resampled to 4h UTC",
+   "range_note": "",
    "price_decimals": 4,
-   "candle_bytes": 250560
+   "candle_bytes": 250624
   },
   "nvda-1d": {
    "file": "nvda-1d.json",
@@ -91,6 +98,7 @@
    "end_ts": 1798554600,
    "venue": "Yahoo Finance daily candles for NVDA (Nasdaq listing, USD)",
    "source": "Yahoo Finance public chart JSON, range=10y interval=1d, today's open bar dropped",
+   "range_note": "",
    "price_decimals": 2,
    "candle_bytes": 53600
   },
@@ -108,8 +116,135 @@
    "end_ts": 1798502400,
    "venue": "Yahoo Finance daily candles for EURUSD=X (EUR/USD spot)",
    "source": "Yahoo Finance public chart JSON, range=10y interval=1d, today's open bar dropped",
+   "range_note": "",
    "price_decimals": 5,
    "candle_bytes": 55456
+  },
+  "xrp-15m": {
+   "file": "xrp-15m.json",
+   "label": "XRP/USD",
+   "symbol": "XRP/USD",
+   "market": "crypto",
+   "tf": "15m",
+   "bars": 35018,
+   "dec": 4,
+   "start_utc": "2025-12-29T20:00:00Z",
+   "end_utc": "2026-12-29T20:00:00Z",
+   "start_ts": 1767038400,
+   "end_ts": 1798574400,
+   "venue": "Coinbase Exchange (XRP-USD, from 2019-02-26)",
+   "source": "Coinbase Exchange public candles API, 15m candles, last 12 months",
+   "range_note": "15m history covers the last 12 months only (Coinbase Exchange, XRP/USD).",
+   "price_decimals": 4,
+   "candle_bytes": 747056
+  },
+  "btc-1h": {
+   "file": "btc-1h.json",
+   "label": "BTC/USD",
+   "symbol": "BTC/USD",
+   "market": "crypto",
+   "tf": "1h",
+   "bars": 17513,
+   "dec": 2,
+   "start_utc": "2024-12-29T20:00:00Z",
+   "end_utc": "2026-12-29T20:00:00Z",
+   "start_ts": 1735502400,
+   "end_ts": 1798574400,
+   "venue": "Coinbase Exchange (BTC-USD)",
+   "source": "Coinbase Exchange public candles API, hourly candles, last 2 years",
+   "range_note": "1h history covers the last 2 years only (Coinbase Exchange).",
+   "price_decimals": 2,
+   "candle_bytes": 373616
+  },
+  "eth-1h": {
+   "file": "eth-1h.json",
+   "label": "ETH/USD",
+   "symbol": "ETH/USD",
+   "market": "crypto",
+   "tf": "1h",
+   "bars": 17513,
+   "dec": 2,
+   "start_utc": "2024-12-29T20:00:00Z",
+   "end_utc": "2026-12-29T20:00:00Z",
+   "start_ts": 1735502400,
+   "end_ts": 1798574400,
+   "venue": "Coinbase Exchange (ETH-USD)",
+   "source": "Coinbase Exchange public candles API, hourly candles, last 2 years",
+   "range_note": "1h history covers the last 2 years only (Coinbase Exchange).",
+   "price_decimals": 2,
+   "candle_bytes": 373616
+  },
+  "xrp-1h": {
+   "file": "xrp-1h.json",
+   "label": "XRP/USD",
+   "symbol": "XRP/USD",
+   "market": "crypto",
+   "tf": "1h",
+   "bars": 17513,
+   "dec": 4,
+   "start_utc": "2024-12-29T20:00:00Z",
+   "end_utc": "2026-12-29T20:00:00Z",
+   "start_ts": 1735502400,
+   "end_ts": 1798574400,
+   "venue": "Coinbase Exchange (XRP-USD, from 2019-02-26)",
+   "source": "Coinbase Exchange public candles API, hourly candles, last 2 years",
+   "range_note": "1h history covers the last 2 years only (Coinbase Exchange).",
+   "price_decimals": 4,
+   "candle_bytes": 373616
+  },
+  "btc-1d": {
+   "file": "btc-1d.json",
+   "label": "BTC/USD",
+   "symbol": "BTC/USD",
+   "market": "crypto",
+   "tf": "1d",
+   "bars": 3863,
+   "dec": 2,
+   "start_utc": "2016-06-01T00:00:00Z",
+   "end_utc": "2026-12-29T00:00:00Z",
+   "start_ts": 1464739200,
+   "end_ts": 1798502400,
+   "venue": "Coinbase Exchange (BTC-USD)",
+   "source": "Coinbase Exchange public candles API, hourly resampled to 1d UTC",
+   "range_note": "",
+   "price_decimals": 2,
+   "candle_bytes": 82416
+  },
+  "eth-1d": {
+   "file": "eth-1d.json",
+   "label": "ETH/USD",
+   "symbol": "ETH/USD",
+   "market": "crypto",
+   "tf": "1d",
+   "bars": 3863,
+   "dec": 2,
+   "start_utc": "2016-06-01T00:00:00Z",
+   "end_utc": "2026-12-29T00:00:00Z",
+   "start_ts": 1464739200,
+   "end_ts": 1798502400,
+   "venue": "Coinbase Exchange (ETH-USD)",
+   "source": "Coinbase Exchange public candles API, hourly resampled to 1d UTC",
+   "range_note": "",
+   "price_decimals": 2,
+   "candle_bytes": 82416
+  },
+  "xrp-1d": {
+   "file": "xrp-1d.json",
+   "label": "XRP/USD",
+   "symbol": "XRP/USD",
+   "market": "crypto",
+   "tf": "1d",
+   "bars": 1958,
+   "dec": 4,
+   "start_utc": "2019-02-26T00:00:00Z",
+   "end_utc": "2026-12-29T00:00:00Z",
+   "start_ts": 1551139200,
+   "end_ts": 1798502400,
+   "venue": "Coinbase Exchange (XRP-USD, from 2019-02-26)",
+   "source": "Coinbase Exchange public candles API, hourly resampled to 1d UTC",
+   "range_note": "",
+   "price_decimals": 4,
+   "candle_bytes": 41776
   }
  },
  "instruments": [
@@ -120,6 +255,19 @@
    "bot_id": "crypto-btc-eth",
    "profile": "crypto-btceth-v2",
    "profile_label": "crypto v2 (BTC/ETH): 4h, 100-bar avg, 55-bar high, fixed 5% stop",
+   "timeframe": "4h",
+   "fast": false,
+   "fee_warning": "",
+   "fee_range_note": "",
+   "costs": {
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "maker_fee": 0.0025,
+    "round_trip_taker_pct": 0.9,
+    "round_trip_maker_pct": 0.6,
+    "fast_round_trips_per_day": 5,
+    "maker_note": ""
+   },
    "symbols": [
     "BTC/USD",
     "ETH/USD"
@@ -143,7 +291,7 @@
    },
    "range": {
     "start_ts": 1464739200,
-    "end_ts": 1798531199,
+    "end_ts": 1798574399,
     "start_date": "2016-06-01",
     "end_date": "2026-12-29"
    },
@@ -152,8 +300,8 @@
     "total_return_pct": 754.7532301209119,
     "max_drawdown_pct": 18.91174626916031,
     "win_rate_pct": 36.56387665198238,
-    "buy_hold_pct": 9862.363468404405,
-    "bars_in_range": 23176
+    "buy_hold_pct": 9713.157484696436,
+    "bars_in_range": 23179
    }
   },
   {
@@ -163,6 +311,19 @@
    "bot_id": "crypto-xrp",
    "profile": "crypto",
    "profile_label": "crypto: 4h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "timeframe": "4h",
+   "fast": false,
+   "fee_warning": "",
+   "fee_range_note": "",
+   "costs": {
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "maker_fee": 0.0025,
+    "round_trip_taker_pct": 0.9,
+    "round_trip_maker_pct": 0.6,
+    "fast_round_trips_per_day": 5,
+    "maker_note": ""
+   },
    "symbols": [
     "XRP/USD"
    ],
@@ -184,7 +345,7 @@
    },
    "range": {
     "start_ts": 1551196800,
-    "end_ts": 1798531199,
+    "end_ts": 1798574399,
     "start_date": "2019-02-26",
     "end_date": "2026-12-29"
    },
@@ -193,17 +354,30 @@
     "total_return_pct": 37.184862828626855,
     "max_drawdown_pct": 13.528531934854222,
     "win_rate_pct": 19.298245614035086,
-    "buy_hold_pct": 122.51494417104611,
-    "bars_in_range": 11745
+    "buy_hold_pct": 118.93781632958249,
+    "bars_in_range": 11748
    }
   },
   {
    "id": "stock-nvda",
-   "label": "Stock NVDA (NVDA, daily)",
+   "label": "Stock NVDA (NVDA, 1d)",
    "market": "stock",
    "bot_id": "stock-nvda",
    "profile": "stock",
    "profile_label": "stock: daily, 50-day avg, 20-day high, 3 x ATR(14) stop, exit below 50-day avg",
+   "timeframe": "1d",
+   "fast": false,
+   "fee_warning": "",
+   "fee_range_note": "",
+   "costs": {
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "maker_fee": 0.0025,
+    "round_trip_taker_pct": 0.9,
+    "round_trip_maker_pct": 0.6,
+    "fast_round_trips_per_day": 5,
+    "maker_note": ""
+   },
    "symbols": [
     "NVDA"
    ],
@@ -240,11 +414,24 @@
   },
   {
    "id": "forex-eurusd",
-   "label": "Forex EUR/USD (EUR/USD, daily)",
+   "label": "Forex EUR/USD (EUR/USD, 1d)",
    "market": "forex",
    "bot_id": "forex-eurusd",
    "profile": "forex",
    "profile_label": "forex: daily, 50-day avg, 20-day high, 2.5 x ATR(14) stop, exit below 50-day avg",
+   "timeframe": "1d",
+   "fast": false,
+   "fee_warning": "",
+   "fee_range_note": "",
+   "costs": {
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "maker_fee": 0.0025,
+    "round_trip_taker_pct": 0.9,
+    "round_trip_maker_pct": 0.6,
+    "fast_round_trips_per_day": 5,
+    "maker_note": ""
+   },
    "symbols": [
     "EUR/USD"
    ],
@@ -280,12 +467,79 @@
    }
   },
   {
+   "id": "crypto-xrp-15m",
+   "label": "Crypto XRP 15m (XRP/USD, 15m)",
+   "market": "crypto",
+   "bot_id": "crypto-xrp-15m",
+   "profile": "crypto",
+   "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "timeframe": "15m",
+   "fast": true,
+   "fee_warning": "Fast bot (15m candles): 0.40% fee per fill plus 0.05% slippage per fill = about 0.90% of the stake per round trip (buy and sell). 5 round trips a day costs about 4.5% of the stake a day. The live paper bot pays the 0.40% taker fee each way (0.80% per round trip, no slippage). A fast bot can trade many times a day; fees can eat the account.",
+   "fee_range_note": "15m history covers the last 12 months only (Coinbase Exchange, XRP/USD).",
+   "costs": {
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "maker_fee": 0.0025,
+    "round_trip_taker_pct": 0.9,
+    "round_trip_maker_pct": 0.6,
+    "fast_round_trips_per_day": 5,
+    "maker_note": "Maker comparison only: a limit order that rests in the book pays 0.25% per fill, so a round trip costs about 0.60% of the stake instead of 0.90%. A maker fill is not guaranteed, and the live paper bots pay taker 0.40%."
+   },
+   "symbols": [
+    "XRP/USD"
+   ],
+   "series": [
+    "xrp-15m"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1767038400,
+    "end_ts": 1798574399,
+    "start_date": "2025-12-29",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 151,
+    "total_return_pct": -31.928192343641626,
+    "max_drawdown_pct": 43.62625445900971,
+    "win_rate_pct": 15.2317880794702,
+    "buy_hold_pct": -60.02539870386836,
+    "bars_in_range": 35018
+   }
+  },
+  {
    "id": "btc-4h",
    "label": "BTC/USD alone (4h, crypto profile - no live bot uses this)",
    "market": "crypto",
    "bot_id": null,
    "profile": "crypto",
    "profile_label": "crypto: 4h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "timeframe": "4h",
+   "fast": false,
+   "fee_warning": "",
+   "fee_range_note": "",
+   "costs": {
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "maker_fee": 0.0025,
+    "round_trip_taker_pct": 0.9,
+    "round_trip_maker_pct": 0.6,
+    "fast_round_trips_per_day": 5,
+    "maker_note": ""
+   },
    "symbols": [
     "BTC/USD"
    ],
@@ -307,17 +561,17 @@
    },
    "range": {
     "start_ts": 1464739200,
-    "end_ts": 1798531199,
+    "end_ts": 1798574399,
     "start_date": "2016-06-01",
     "end_date": "2026-12-29"
    },
    "default_result": {
     "trades": 114,
-    "total_return_pct": 193.98400549660218,
+    "total_return_pct": 193.37032802315503,
     "max_drawdown_pct": 14.476065160271363,
     "win_rate_pct": 36.84210526315789,
-    "buy_hold_pct": 8937.991255475146,
-    "bars_in_range": 23172
+    "buy_hold_pct": 8815.72532665001,
+    "bars_in_range": 23175
    }
   },
   {
@@ -327,6 +581,19 @@
    "bot_id": null,
    "profile": "crypto",
    "profile_label": "crypto: 4h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "timeframe": "4h",
+   "fast": false,
+   "fee_warning": "",
+   "fee_range_note": "",
+   "costs": {
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "maker_fee": 0.0025,
+    "round_trip_taker_pct": 0.9,
+    "round_trip_maker_pct": 0.6,
+    "fast_round_trips_per_day": 5,
+    "maker_note": ""
+   },
    "symbols": [
     "ETH/USD"
    ],
@@ -348,17 +615,341 @@
    },
    "range": {
     "start_ts": 1464739200,
-    "end_ts": 1798531199,
+    "end_ts": 1798574399,
     "start_date": "2016-06-01",
     "end_date": "2026-12-29"
    },
    "default_result": {
     "trades": 105,
-    "total_return_pct": 262.2023530902605,
+    "total_return_pct": 261.35057678793976,
     "max_drawdown_pct": 11.138061720235342,
     "win_rate_pct": 39.04761904761905,
-    "buy_hold_pct": 10786.735681333661,
-    "bars_in_range": 23176
+    "buy_hold_pct": 10610.58964274286,
+    "bars_in_range": 23179
+   }
+  },
+  {
+   "id": "btc-1h",
+   "label": "BTC/USD alone (1h, crypto profile - no live bot uses this)",
+   "market": "crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 1h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "timeframe": "1h",
+   "fast": true,
+   "fee_warning": "Fast bot (1h candles): 0.40% fee per fill plus 0.05% slippage per fill = about 0.90% of the stake per round trip (buy and sell). 5 round trips a day costs about 4.5% of the stake a day. The live paper bot pays the 0.40% taker fee each way (0.80% per round trip, no slippage). A fast bot can trade many times a day; fees can eat the account.",
+   "fee_range_note": "1h history covers the last 2 years only (Coinbase Exchange).",
+   "costs": {
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "maker_fee": 0.0025,
+    "round_trip_taker_pct": 0.9,
+    "round_trip_maker_pct": 0.6,
+    "fast_round_trips_per_day": 5,
+    "maker_note": "Maker comparison only: a limit order that rests in the book pays 0.25% per fill, so a round trip costs about 0.60% of the stake instead of 0.90%. A maker fill is not guaranteed, and the live paper bots pay taker 0.40%."
+   },
+   "symbols": [
+    "BTC/USD"
+   ],
+   "series": [
+    "btc-1h"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1735502400,
+    "end_ts": 1798574399,
+    "start_date": "2024-12-29",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 93,
+    "total_return_pct": -30.68218417852662,
+    "max_drawdown_pct": 33.48401969816658,
+    "win_rate_pct": 16.129032258064516,
+    "buy_hold_pct": -49.30177017204594,
+    "bars_in_range": 17513
+   }
+  },
+  {
+   "id": "eth-1h",
+   "label": "ETH/USD alone (1h, crypto profile - no live bot uses this)",
+   "market": "crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 1h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "timeframe": "1h",
+   "fast": true,
+   "fee_warning": "Fast bot (1h candles): 0.40% fee per fill plus 0.05% slippage per fill = about 0.90% of the stake per round trip (buy and sell). 5 round trips a day costs about 4.5% of the stake a day. The live paper bot pays the 0.40% taker fee each way (0.80% per round trip, no slippage). A fast bot can trade many times a day; fees can eat the account.",
+   "fee_range_note": "1h history covers the last 2 years only (Coinbase Exchange).",
+   "costs": {
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "maker_fee": 0.0025,
+    "round_trip_taker_pct": 0.9,
+    "round_trip_maker_pct": 0.6,
+    "fast_round_trips_per_day": 5,
+    "maker_note": "Maker comparison only: a limit order that rests in the book pays 0.25% per fill, so a round trip costs about 0.60% of the stake instead of 0.90%. A maker fill is not guaranteed, and the live paper bots pay taker 0.40%."
+   },
+   "symbols": [
+    "ETH/USD"
+   ],
+   "series": [
+    "eth-1h"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1735502400,
+    "end_ts": 1798574399,
+    "start_date": "2024-12-29",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 86,
+    "total_return_pct": -18.46512518772635,
+    "max_drawdown_pct": 20.66170673818371,
+    "win_rate_pct": 13.953488372093023,
+    "buy_hold_pct": -54.83632424879266,
+    "bars_in_range": 17513
+   }
+  },
+  {
+   "id": "xrp-1h",
+   "label": "XRP/USD alone (1h, crypto profile - no live bot uses this)",
+   "market": "crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 1h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "timeframe": "1h",
+   "fast": true,
+   "fee_warning": "Fast bot (1h candles): 0.40% fee per fill plus 0.05% slippage per fill = about 0.90% of the stake per round trip (buy and sell). 5 round trips a day costs about 4.5% of the stake a day. The live paper bot pays the 0.40% taker fee each way (0.80% per round trip, no slippage). A fast bot can trade many times a day; fees can eat the account.",
+   "fee_range_note": "1h history covers the last 2 years only (Coinbase Exchange).",
+   "costs": {
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "maker_fee": 0.0025,
+    "round_trip_taker_pct": 0.9,
+    "round_trip_maker_pct": 0.6,
+    "fast_round_trips_per_day": 5,
+    "maker_note": "Maker comparison only: a limit order that rests in the book pays 0.25% per fill, so a round trip costs about 0.60% of the stake instead of 0.90%. A maker fill is not guaranteed, and the live paper bots pay taker 0.40%."
+   },
+   "symbols": [
+    "XRP/USD"
+   ],
+   "series": [
+    "xrp-1h"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1735502400,
+    "end_ts": 1798574399,
+    "start_date": "2024-12-29",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 71,
+    "total_return_pct": 7.8883378495406165,
+    "max_drawdown_pct": 16.01821023767002,
+    "win_rate_pct": 18.30985915492958,
+    "buy_hold_pct": -65.40231805161584,
+    "bars_in_range": 17513
+   }
+  },
+  {
+   "id": "btc-1d",
+   "label": "BTC/USD alone (1d, crypto profile - no live bot uses this)",
+   "market": "crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 1d, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "timeframe": "1d",
+   "fast": false,
+   "fee_warning": "",
+   "fee_range_note": "",
+   "costs": {
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "maker_fee": 0.0025,
+    "round_trip_taker_pct": 0.9,
+    "round_trip_maker_pct": 0.6,
+    "fast_round_trips_per_day": 5,
+    "maker_note": ""
+   },
+   "symbols": [
+    "BTC/USD"
+   ],
+   "series": [
+    "btc-1d"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1464739200,
+    "end_ts": 1798502399,
+    "start_date": "2016-06-01",
+    "end_date": "2026-12-28"
+   },
+   "default_result": {
+    "trades": 18,
+    "total_return_pct": 74.13404366915468,
+    "max_drawdown_pct": 11.548431819758497,
+    "win_rate_pct": 44.44444444444444,
+    "buy_hold_pct": 9034.27094074992,
+    "bars_in_range": 3863
+   }
+  },
+  {
+   "id": "eth-1d",
+   "label": "ETH/USD alone (1d, crypto profile - no live bot uses this)",
+   "market": "crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 1d, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "timeframe": "1d",
+   "fast": false,
+   "fee_warning": "",
+   "fee_range_note": "",
+   "costs": {
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "maker_fee": 0.0025,
+    "round_trip_taker_pct": 0.9,
+    "round_trip_maker_pct": 0.6,
+    "fast_round_trips_per_day": 5,
+    "maker_note": ""
+   },
+   "symbols": [
+    "ETH/USD"
+   ],
+   "series": [
+    "eth-1d"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1464739200,
+    "end_ts": 1798502399,
+    "start_date": "2016-06-01",
+    "end_date": "2026-12-28"
+   },
+   "default_result": {
+    "trades": 19,
+    "total_return_pct": 31.227055392486513,
+    "max_drawdown_pct": 68.12349913640632,
+    "win_rate_pct": 42.10526315789473,
+    "buy_hold_pct": 10916.166249650085,
+    "bars_in_range": 3863
+   }
+  },
+  {
+   "id": "xrp-1d",
+   "label": "XRP/USD alone (1d, crypto profile - no live bot uses this)",
+   "market": "crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 1d, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "timeframe": "1d",
+   "fast": false,
+   "fee_warning": "",
+   "fee_range_note": "",
+   "costs": {
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "maker_fee": 0.0025,
+    "round_trip_taker_pct": 0.9,
+    "round_trip_maker_pct": 0.6,
+    "fast_round_trips_per_day": 5,
+    "maker_note": ""
+   },
+   "symbols": [
+    "XRP/USD"
+   ],
+   "series": [
+    "xrp-1d"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1551139200,
+    "end_ts": 1798502399,
+    "start_date": "2019-02-26",
+    "end_date": "2026-12-28"
+   },
+   "default_result": {
+    "trades": 6,
+    "total_return_pct": 12.0408729698823,
+    "max_drawdown_pct": 9.036782906241832,
+    "win_rate_pct": 50.0,
+    "buy_hold_pct": 126.41459993264172,
+    "bars_in_range": 1958
    }
   }
  ]

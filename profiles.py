@@ -12,7 +12,10 @@ Bot 1 ("Crypto BTC/ETH") keeps rules v2 exactly: fixed 5% stop and the
 100-bar / 55-bar numbers, as tested in docs/STRATEGY_REVIEW.md.
 """
 
+from config import TIMEFRAMES
+
 RISK_CAP_PCT = 0.01  # never more than 1% of a bot's equity at the stop
+MINUTES_TO_TIMEFRAME = {minutes: label for label, minutes in TIMEFRAMES.items()}
 
 PROFILES = {
     # Bot 1 only: the rules from the 2026 strategy review ("rules v2").
@@ -55,8 +58,15 @@ class ProfileError(Exception):
     """The registry names a profile or market the code does not know."""
 
 
-def get_profile(name, market=None):
-    """Return the profile dict for a name. Fall back to the market default."""
+def get_profile(name, market=None, timeframe=None):
+    """Return the profile dict for a name. Fall back to the market default.
+
+    timeframe ("15m", "1h", "4h", "1d") sets the candle size the profile runs
+    on. The rule numbers stay the same; stops and size come from the ATR of
+    that timeframe's candles, and the 1% risk cap and hard stop still apply.
+    Stock and forex bots can only use "1d" (free daily candles). Without a
+    timeframe the profile's own candle size is used (4h crypto, 1d stock/forex).
+    """
     if not name and market:
         name = DEFAULT_PROFILE.get(market)
     if name not in PROFILES:
@@ -65,6 +75,19 @@ def get_profile(name, market=None):
     p["name"] = name
     if market and p["market"] != market:
         raise ProfileError(f"profile {name!r} is for market {p['market']!r}, not {market!r}")
+    base_tf = MINUTES_TO_TIMEFRAME.get(int(p.get("candle_minutes", 240)), "4h")
+    if timeframe:
+        tf = str(timeframe).strip().lower()
+        if tf not in TIMEFRAMES:
+            raise ProfileError(f"unknown timeframe {timeframe!r}")
+        if p["market"] != "crypto" and tf != "1d":
+            raise ProfileError(f"{p['market']} bots can only use daily candles (timeframe 1d)")
+        p["timeframe"] = tf
+    else:
+        p["timeframe"] = base_tf
+    p["candle_minutes"] = TIMEFRAMES[p["timeframe"]]
+    if p["market"] == "crypto" and p["timeframe"] != "4h":
+        p["label"] = p["label"].replace("4h,", f"{p['timeframe']},", 1)
     p["risk_pct"] = min(float(p.get("risk_pct", RISK_CAP_PCT)), RISK_CAP_PCT)
     p["daily_only"] = bool(p.get("daily_only"))
     return p

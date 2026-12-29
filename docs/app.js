@@ -58,6 +58,41 @@
     return days + (days === 1 ? " day ago" : " days ago");
   }
   function marketName(m) { return m === "crypto" ? "Crypto" : m === "stock" ? "Stock" : m === "forex" ? "Forex" : String(m || ""); }
+  // The last check time is "old" after this many minutes. Kept the same as
+  // STALE_AFTER_MINUTES in config.py. The page says the schedule may be
+  // delayed; it shows the bot state (ON/PAUSED) on its own line.
+  var STALE_MINUTES = 45;
+  function hhmm(tsSeconds) {
+    if (!tsSeconds) return "\u2014";
+    var d = new Date(tsSeconds * 1000);
+    if (isNaN(d.getTime())) return "\u2014";
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+  function tfName(tf) {
+    return tf === "15m" ? "15-minute" : tf === "1h" ? "1-hour" : tf === "4h" ? "4-hour" : tf === "1d" ? "daily" : String(tf || "");
+  }
+  function tfShort(tf) { return tf === "1d" ? "daily" : String(tf || ""); }
+  function botStateLabel(b) {
+    if (!b.enabled) return "OFF";
+    return b.paused ? "PAUSED" : "ON";
+  }
+  function homeStateText(d) {
+    var bots = d.bots || [];
+    var on = 0, paused = 0, off = 0;
+    bots.forEach(function (b) {
+      if (!b.enabled) { off++; } else if (b.paused) { paused++; } else { on++; }
+    });
+    var text = on + " of " + bots.length + " ON";
+    if (paused) text += ", " + paused + " paused";
+    if (off) text += ", " + off + " off";
+    return text + (d.global_paused ? " \u00b7 global pause ON" : " \u00b7 not paused");
+  }
+  function botStateText(b) {
+    var label = botStateLabel(b);
+    if (!b.enabled) return label + " (switched off)";
+    if (b.paused) return label;
+    return label + " \u00b7 not paused";
+  }
 
   function chart(box, startLabel, endLabel, curve, base) {
     if (!curve || curve.length < 2) {
@@ -88,9 +123,12 @@
   function statusBlock(prefix, d, bot) {
     var lc = bot ? bot.last_check : latestCheck(d);
     var line = $(prefix + "status-line"), sub = $(prefix + "status-sub"), dot = $(prefix + "dot");
+    var stateEl = $(prefix === "bot-" ? "bot-status-state" : "status-state");
     var pausedEl = $(prefix === "bot-" ? "bot-paused" : "paused"), stale = $(prefix === "bot-" ? "bot-stale" : "stale");
     var paused = bot ? bot.paused : d.global_paused;
     var why = bot ? (bot.paused_reason || (bot.enabled ? "Paused by owner (this bot only)" : "This bot is switched off")) : "Global kill switch is ON";
+    var stateText = bot ? botStateText(bot) : homeStateText(d);
+    if (stateEl) { stateEl.textContent = "Bot state: " + stateText; }
     if (paused) {
       pausedEl.className = "banner";
       pausedEl.innerHTML = "Paused (kill switch ON)<span class=\"banner-sub\">" + esc(why) + ". No trades and no market checks. Last check " + ago(lc && lc.ts) + ".</span>";
@@ -106,10 +144,13 @@
       dot.className = "dot warn"; stale.className = "banner hidden";
     } else {
       line.textContent = "Last checked " + ago(lc.ts);
-      sub.textContent = "Runs every 15 minutes \u00b7 " + (lc.ok ? "last run OK" : "last run had data errors") + " \u00b7 read-only";
-      if (age > 90 * 60) {
-        dot.className = "dot bad"; stale.className = "banner warn";
-        stale.innerHTML = "No check for over 90 minutes.<span class=\"banner-sub\">The schedule may be paused or GitHub Actions may be down. Check the Actions tab on GitHub.</span>";
+      sub.textContent = "Ticks every 5 to 15 minutes \u00b7 " + (lc.ok ? "last run OK" : "last run had data errors") + " \u00b7 read-only";
+      if (age > STALE_MINUTES * 60) {
+        line.textContent = "No check since " + hhmm(lc.ts) + ", the schedule may be delayed";
+        dot.className = "dot warn"; stale.className = "banner warn";
+        stale.innerHTML = "No check since " + esc(hhmm(lc.ts)) + ", the schedule may be delayed." +
+          "<span class=\"banner-sub\">Bot state: " + esc(stateText) + ". The bots are not paused by this message. " +
+          "GitHub can delay scheduled runs. Tap Refresh now to reload; a manual run in the Actions tab ticks now.</span>";
       } else if (!lc.ok) {
         dot.className = "dot warn"; stale.className = "banner warn";
         stale.innerHTML = "Market data had a problem on the last run.<span class=\"banner-sub\">" + esc((lc.errors || []).slice(0, 2).join(" ")) + " The bot will retry on the next run.</span>";
@@ -154,7 +195,7 @@
       var lc = b.last_check;
       return '<a class="botcard" href="#/bot/' + encodeURIComponent(b.id) + '">' +
         '<div class="botcard-head"><span class="botname">' + esc(b.name) + '</span><span class="estate ' + cls + '">' + state + "</span></div>" +
-        '<div class="botmeta muted small">' + esc(marketName(b.market)) + " \u00b7 " + esc(b.symbols.join(", ")) + "</div>" +
+        '<div class="botmeta muted small">' + esc(marketName(b.market)) + " \u00b7 " + esc(b.symbols.join(", ")) + " \u00b7 " + esc(tfShort(b.timeframe)) + "</div>" +
         '<div class="botcard-nums">' +
         '<div><span class="label">Equity</span><b>' + usd(b.equity) + "</b></div>" +
         '<div><span class="label">Since start</span><b class="' + tone(b.pnl) + '">' + pct(b.pnl_pct) + "</b></div>" +
@@ -189,10 +230,20 @@
     var s = b.stats || {};
     $("bot-ntrades").textContent = s.closed_trades == null ? "\u2014" : s.closed_trades + (s.win_rate_pct == null ? "" : " \u00b7 " + Math.round(s.win_rate_pct) + "% win");
     var st = b.settings || {};
+    $("bot-tpd").textContent = b.trades_per_day == null ? "\u2014" : Number(b.trades_per_day).toFixed(2);
+    $("bot-tf").textContent = st.timeframe || b.timeframe || "\u2014";
+    $("bot-rt").textContent = st.round_trip_cost_pct == null ? "\u2014" : Number(st.round_trip_cost_pct).toFixed(2) + "%";
+    var feeWarn = $("bot-fee-warn");
+    if (feeWarn) {
+      if (b.fee_warning) { feeWarn.className = "banner warn"; feeWarn.textContent = b.fee_warning; }
+      else { feeWarn.className = "banner warn hidden"; feeWarn.textContent = ""; }
+    }
     $("bot-rules").innerHTML = "<b>Rules:</b> " + esc(b.profile_label) + ". Risk " + Number(st.risk_pct).toFixed(0) +
       "% of this bot's equity per trade (cap 1%), hard stop " + esc(st.stop) + ", exit when a candle closes below the " +
-      esc(st.exit_ma) + "-bar average. " + (st.daily_only ? "Daily candles only: acts on a new trading day." : "Checked every 15 minutes on 4h candles.") +
-      " Data source: " + esc(b.data_source) + ".";
+      esc(st.exit_ma) + "-bar average. " + (st.daily_only ? "Daily candles only: acts on a new trading day." :
+        "Checked every 5 to 15 minutes on closed " + esc(tfName(st.timeframe)) + " candles; a buy is checked once per closed candle.") +
+      " Round trip cost (fee plus slippage): " + (st.round_trip_cost_pct == null ? "\u2014" : Number(st.round_trip_cost_pct).toFixed(2) + "%") +
+      ". Data source: " + esc(b.data_source) + ".";
     chart($("bot-chart"), $("bot-chart-start"), $("bot-chart-end"), b.curve, b.starting_balance);
 
     $("bot-positions").innerHTML = (b.open_positions || []).length ? b.open_positions.map(function (p) {
