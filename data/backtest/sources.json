@@ -1,71 +1,89 @@
 {
-  "generated_at": "2026-12-29T20:18:02Z",
+  "generated_at": "2026-12-29T21:01:36Z",
   "source": "Coinbase Exchange public candles API (no key), hourly, resampled in this repo",
   "venue_note": "Prices are Coinbase Exchange (BTC-USD, ETH-USD, XRP-USD), not Kraken. The live paper bot reads Kraken.",
   "endpoint": "https://api.exchange.coinbase.com/products/{product}/candles",
   "page_windows": {
     "1h_years": 2,
     "15m_days": 365,
-    "note": "4h and daily history covers the full range; 1h history is the last 2 years (BTC, ETH, XRP); 15m history is the last 12 months (XRP only)."
+    "note": "4h and daily history covers the full range; 1h history is the last 2 years (BTC, ETH, XRP); 15m history is the last 12 months (BTC, ETH and XRP)."
   },
   "pairs": {
     "BTCUSD": {
       "product": "BTC-USD",
-      "hourly_candles": 92681,
+      "hourly_candles": 92682,
       "requests": 310,
       "candles_4h": 23175,
       "candles_1h": 17513,
       "candles_1d": 3863,
-      "skipped_partial_4h": 3,
+      "skipped_partial_4h": 4,
       "skipped_partial_1d": 0,
       "gaps_4h": 5,
       "gaps_1h": 3,
       "start_utc": "2016-06-01 00:00",
       "end_utc": "2026-12-29 19:59",
-      "start_1h_utc": "2024-12-29 20:00",
-      "end_1h_utc": "2026-12-29 19:59"
+      "start_1h_utc": "2024-12-29 21:00",
+      "end_1h_utc": "2026-12-29 20:59"
     },
     "ETHUSD": {
       "product": "ETH-USD",
-      "hourly_candles": 92663,
+      "hourly_candles": 92664,
       "requests": 310,
       "candles_4h": 23179,
       "candles_1h": 17513,
       "candles_1d": 3863,
-      "skipped_partial_4h": 2,
+      "skipped_partial_4h": 3,
       "skipped_partial_1d": 0,
       "gaps_4h": 4,
       "gaps_1h": 3,
       "start_utc": "2016-06-01 00:00",
       "end_utc": "2026-12-29 19:59",
-      "start_1h_utc": "2024-12-29 20:00",
-      "end_1h_utc": "2026-12-29 19:59"
+      "start_1h_utc": "2024-12-29 21:00",
+      "end_1h_utc": "2026-12-29 20:59"
     },
     "XRPUSD": {
       "product": "XRP-USD",
-      "hourly_candles": 46986,
+      "hourly_candles": 46987,
       "requests": 232,
       "candles_4h": 11748,
       "candles_1h": 17513,
       "candles_1d": 1958,
-      "skipped_partial_4h": 4,
+      "skipped_partial_4h": 5,
       "skipped_partial_1d": 5,
       "gaps_4h": 2,
       "gaps_1h": 3,
       "start_utc": "2019-02-26 16:00",
       "end_utc": "2026-12-29 19:59",
-      "start_1h_utc": "2024-12-29 20:00",
-      "end_1h_utc": "2026-12-29 19:59"
+      "start_1h_utc": "2024-12-29 21:00",
+      "end_1h_utc": "2026-12-29 20:59"
     }
   },
   "fifteen_min": {
+    "BTCUSD": {
+      "product": "BTC-USD",
+      "requests": 117,
+      "candles_15m": 35020,
+      "gaps_15m": 3,
+      "start_utc": "2025-12-29 21:00",
+      "end_utc": "2026-12-29 20:59",
+      "window_days": 365
+    },
+    "ETHUSD": {
+      "product": "ETH-USD",
+      "requests": 117,
+      "candles_15m": 35020,
+      "gaps_15m": 3,
+      "start_utc": "2025-12-29 21:00",
+      "end_utc": "2026-12-29 20:59",
+      "window_days": 365
+    },
     "XRPUSD": {
       "product": "XRP-USD",
       "requests": 117,
       "candles_15m": 35018,
       "gaps_15m": 3,
-      "start_utc": "2025-12-29 20:00",
-      "end_utc": "2026-12-29 19:59",
+      "start_utc": "2025-12-29 21:00",
+      "end_utc": "2026-12-29 20:59",
       "window_days": 365
     }
   },
@@ -74,8 +92,8 @@
       "symbol": "NVDA",
       "range": "10y",
       "venue": "Nasdaq (NVDA)",
-      "candles_1d": 2512,
-      "start_utc": "2016-12-29 14:30",
+      "candles_1d": 2511,
+      "start_utc": "2016-12-30 14:30",
       "end_utc": "2026-12-28 14:30"
     },
     "EURUSD": {
