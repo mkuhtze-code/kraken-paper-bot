@@ -1,0 +1,54 @@
+name: fixnums
+
+# Temporary helper: syncs the day trading numbers in README.md and
+# docs/PLATFORM.md with the CI backtest run, then removes itself.
+
+on:
+  push:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    if: contains(github.event.head_commit.message, '[fixnums]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Sync numbers
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import io
+          def sub(path, pairs):
+              s = open(path, encoding='utf-8').read()
+              for a, b in pairs:
+                  assert a in s, (path, a)
+                  s = s.replace(a, b)
+              open(path, 'w', encoding='utf-8').write(s)
+          sub('README.md', [
+              ('| BTC/USD | -67.08% | -55.23% | -45.72% | $5,905 / $4,756 |',
+               '| BTC/USD | -67.08% | -55.23% | -45.56% | $5,905 / $4,756 |'),
+              ('| ETH/USD | -12.53% | +2.47% | -48.46% | $4,639 / $3,955 |',
+               '| ETH/USD | -12.53% | +2.47% | -48.16% | $4,639 / $3,955 |'),
+              ('| XRP/USD | -62.65% | -44.48% | -60.15% | $4,131 / $4,001 |',
+               '| XRP/USD | -62.64% | -44.45% | -60.06% | $4,131 / $4,001 |'),
+          ])
+          sub('docs/PLATFORM.md', [
+              ('mostly losing. Taker 1x: BTC -67.08%, ETH -12.53%, XRP -62.65%; maker 1x:',
+               'mostly losing. Taker 1x: BTC -67.08%, ETH -12.53%, XRP -62.64%; maker 1x:'),
+              ('BTC -55.23%, ETH +2.47%, XRP -44.48%; holding: BTC -45.72%, ETH -48.46%, XRP',
+               'BTC -55.23%, ETH +2.47%, XRP -44.45%; holding: BTC -45.56%, ETH -48.16%, XRP'),
+              ('-60.15%. Only 2 of 12 runs made money (ETH, maker). Fees were the biggest',
+               '-60.06%. Only 2 of 12 runs made money (ETH, maker). Fees were the biggest'),
+          ])
+          PY
+          rm -f .github/workflows/fixnums.yml
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git commit -m "docs: sync day trading backtest numbers with the CI run"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
