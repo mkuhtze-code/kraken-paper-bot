@@ -209,6 +209,51 @@
     }).join("") || '<div class="empty">No bots in data/bots.json yet.</div>';
   }
 
+  function renderCalculator(b) {
+    var box = $("bot-calc");
+    if (!box) { return; }
+    var c = b.calculator;
+    if (!c) {
+      box.innerHTML = '<div class="empty">The loss calculator shows when this bot has an open position, or for a day trading bot after its first market check.</div>';
+      return;
+    }
+    var isShort = c.side === "short";
+    var head = '<div class="pos-head"><span class="pos-pair">' + esc(c.pair || "") + ' <span class="tag ' + (isShort ? "sell" : "info") + '">' +
+      (isShort ? "SHORT" : "LONG") + ' \u00b7 ' + (c.kind === "position" ? "OPEN POSITION" : "NEXT TRADE EXAMPLE") + '</span></span></div>';
+    if (c.skip) {
+      box.innerHTML = '<article class="pos">' + head +
+        '<div class="kv"><span>Money planned at risk</span><b>' + usd(c.risk_planned) + '</b></div>' +
+        '<p class="reason">Trade skipped: ' + esc(c.reason || "the size after the cuts would be zero") + '</p></article>';
+      return;
+    }
+    var blame = "";
+    if (c.kind === "example") {
+      blame = '<p class="reason">Example: this is what the calculator gives if the next ' + (isShort ? "short" : "long") +
+        ' signal fires at the current price. It is not an order.</p>';
+    }
+    var riskSet = c.risk_mode === "usd" ? usd(c.risk_setting) + " per trade" : (Number(c.risk_setting || 0) * 100).toFixed(2) + "% of equity per trade";
+    var feeMode = c.fee_mode === "maker" ? "maker entry 0.16% + taker exit 0.40% + slippage" : "taker entry 0.40% + taker exit 0.40% + slippage";
+    var liqRow = "";
+    if (c.liquidation_price) {
+      liqRow = '<div class="kv stop"><span>Liquidation price (paper est.)</span><b>' + price(c.liquidation_price, b.market) + '</b></div>' +
+        '<div class="kv dist"><span>Distance to liquidation</span><b>' + (c.liq_distance_pct == null ? "\u2014" : Number(c.liq_distance_pct).toFixed(2) + "%") +
+        (c.liq_gap ? " (" + Number(c.liq_gap).toFixed(1) + "x the stop distance)" : "") + '</b></div>';
+    }
+    box.innerHTML = '<article class="pos">' + head + blame +
+      '<div class="kv"><span>Entry price</span><b>' + price(c.entry, b.market) + '</b></div>' +
+      '<div class="kv stop"><span>Stop price</span><b>' + price(c.stop, b.market) + '</b></div>' +
+      '<div class="kv"><span>Range and stop distance</span><b>' + price(c.stop_distance, b.market) + ' (' +
+      (c.stop_distance_pct == null ? "\u2014" : Number(c.stop_distance_pct).toFixed(2) + "%") + ')</b></div>' +
+      '<div class="kv"><span>Money at risk</span><b>' + usd(c.risk_amount) + ' (' + Number(c.risk_pct || 0).toFixed(2) + '% of equity) \u00b7 setting: ' + riskSet + '</b></div>' +
+      '<div class="kv"><span>Position size</span><b>' + qty(c.qty) + ' (' + usd(c.notional) + ')</b></div>' +
+      '<div class="kv"><span>Margin used</span><b>' + usd(c.margin) + '</b></div>' +
+      '<div class="kv"><span>Leverage used</span><b>' + Number(c.leverage_used || 1) + 'x (set ' + Number(c.leverage_set || 1) + 'x, ceiling ' + Number(c.leverage_max || 5) + 'x)</b></div>' +
+      liqRow +
+      '<div class="kv"><span>Round-trip fee</span><b>' + usd(c.round_trip_fee) + ' (' + feeMode + ')</b></div>' +
+      '<div class="kv"><span>Funding (paper est.)</span><b>' + usd(c.funding_est_per_day) + ' per day at ' + Number(c.funding_rate_annual_pct || 8).toFixed(0) + '% a year on the borrowed part</b></div>' +
+      '</article>';
+  }
+
   function renderBot(d, bid) {
     var b = (d.bots || []).filter(function (x) { return x.id === bid; })[0];
     if (!b) {
@@ -251,16 +296,22 @@
       else { feeWarn.className = "banner warn hidden"; feeWarn.textContent = ""; }
     }
     var dayMode = b.strategy === "daytrade";
-    $("bot-rules").innerHTML = "<b>Rules:</b> " + esc(b.profile_label) + ". Risk " + Number(st.risk_pct).toFixed(0) +
-      "% of this bot's equity per trade (cap 1%), hard stop " + esc(st.stop) + ", " +
-      (dayMode ? "exit when the 4h trend filter flips or the stop is hit. This is a DAY TRADING bot: it can go LONG or SHORT (shorts are labelled). " +
-        "Leverage " + Number(b.leverage || 1) + "x: the 1% risk to the stop stays the same, the position size and margin change. "
-        : "exit when a candle closes below the " + esc(st.exit_ma) + "-bar average. This bot is long only. ") +
+    $("bot-rules").innerHTML = "<b>Rules:</b> " + esc(b.profile_label) + ". Risk per trade: " + esc(b.risk_note || "") +
+      ". Size = risk amount / stop distance; stop distance = 1.5 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further; " +
+      "the size is cut to the bot's leverage ceiling (" + Number(b.leverage_max || 5) + "x) and the " + Number(b.liq_gap || 1.6) + "x liquidation gap. " +
+      (dayMode ? "Exit when the 4h trend filter flips or the stop is hit. Entry rule: " + esc(b.day_entry || "current") +
+        ". This is a DAY TRADING bot: it can go LONG or SHORT (shorts are labelled). " +
+        "Leverage " + Number(b.leverage || 1) + "x (ceiling " + Number(b.leverage_max || 5) + "x). "
+        : "Hard stop " + esc(st.stop) + ", exit when a candle closes below the " + esc(st.exit_ma) +
+        "-bar average. This bot is long only. Leverage " + Number(b.leverage || 1) + "x (ceiling " + Number(b.leverage_max || 5) + "x). ") +
       (st.daily_only ? "Daily candles only: acts on a new trading day." :
         "Checked every 5 to 15 minutes on closed " + esc(tfName(st.timeframe)) + " candles; an entry is checked once per closed candle.") +
       " Entry: " + esc(b.entry_mode_label || (b.maker_entry ? "maker entry" : "taker entry")) +
       ". Round trip cost (fee plus slippage): " + (st.round_trip_cost_pct == null ? "\u2014" : Number(st.round_trip_cost_pct).toFixed(2) + "%") +
       ". Data source: " + esc(b.data_source) + ".";
+    var noteEl = $("bot-note");
+    if (noteEl) { noteEl.textContent = b.note || ""; }
+    renderCalculator(b);
     chart($("bot-chart"), $("bot-chart-start"), $("bot-chart-end"), b.curve, b.starting_balance);
 
     var pending = (b.pending_orders || []).map(function (o) {

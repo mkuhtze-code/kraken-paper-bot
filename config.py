@@ -36,12 +36,36 @@ SLIPPAGE = 0.0005
 # it is cancelled. Used by day trading bots with "maker_entry": true.
 MAKER_FILL_CANDLES = 3
 
-# Leverage (per bot, data/bots.json "leverage"). Risk stays 1% of the bot's
-# equity to the stop: leverage changes the position size, never the money at
-# risk. Hard maximum 5; a bot at 3 or more gets a plain warning on the pages.
+# Leverage (per bot, data/bots.json "leverage" and "leverage_max").
+# Risk is a fixed amount per trade (see RISK_* below), whatever the leverage.
+# leverage_max is the per-bot ceiling: default 5 for new bots, crypto bots may
+# set up to the hard maximum of 50. Above 50 is rejected. A bot at 3 or more
+# gets a plain warning on the pages and its funding cost is shown.
 LEVERAGE_DEFAULT = 2.0
-LEVERAGE_MAX = 5.0
+LEVERAGE_MAX = 50.0
+LEVERAGE_CAP_DEFAULT = 5.0
 LEVERAGE_WARN = 3.0
+
+# Risk per trade (per bot, data/bots.json "risk_mode" and "risk_value").
+# "pct": risk_value is a fraction of the bot's equity (0.01 = 1%, the default
+# for the old bots). "usd": risk_value is a dollar amount per trade (for
+# example 250 on the demo day trading bot). The dollar amount shrinks with the
+# bot's equity if the equity falls below the amount.
+RISK_MODE_DEFAULT = "pct"
+RISK_PCT_DEFAULT = 0.01
+RISK_USD_DEFAULT = 250.0
+
+# Stop distance per trade comes from the trade's own range: stop_atr x ATR(14)
+# of the signal timeframe, or the swing (the low/high of the pullback candles)
+# when that is further from the entry. A stop must sit at least LIQ_GAP times
+# nearer than the liquidation price (1.6x gap = stop no more than 62.5% of the
+# way to liquidation); the position is shrunk (less leverage) to fit.
+LIQ_GAP = 1.6
+# Stop distance must be at most this share of the distance to the liquidation
+# price: 60% of it, which is a 1.67x gap (at least the 1.6x gap above).
+LIQ_STOP_FRACTION = 0.6
+# Funding cost shown in the calculator is per day on the borrowed part.
+FUNDING_HOURS_PER_YEAR = 365 * 24
 
 # Paper estimate of the cost of borrowed money (margin funding): 8% a year
 # on the borrowed part (notional minus margin). Shown on the pages as a paper

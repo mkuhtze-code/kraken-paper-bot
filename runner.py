@@ -35,7 +35,8 @@ import registry as registry_module
 import rules
 from ai import GeminiAI
 from config import (AI_MAX_HEADLINES_PER_CALL, BOTS_DIR, DASHBOARD_PATH, FUNDING_RATE_ANNUAL,
-                    LEGACY_BOT_ID, LEGACY_LOG, LEGACY_STATE, LEVERAGE_MAX, LEVERAGE_WARN,
+                    LEGACY_BOT_ID, LEGACY_LOG, LEGACY_STATE, LEVERAGE_CAP_DEFAULT, LEVERAGE_MAX, LEVERAGE_WARN,
+                    LIQ_GAP, RISK_USD_DEFAULT, TAKER_FEE,
                     MAKER_FEE, MAKER_FILL_CANDLES,
                     MAX_TOTAL_DRAWDOWN_PCT, MIN_TICK_INTERVAL_SECONDS,
                     NEWS_MAX_ITEMS_STORED, NEWS_MIN_MINUTES_BETWEEN_FETCHES, PAUSED_FILE,
@@ -256,6 +257,35 @@ def _leverage(bot):
         return 1.0
 
 
+def _leverage_max(bot):
+    try:
+        v = float(bot.get("leverage_max") or min(LEVERAGE_CAP_DEFAULT, LEVERAGE_MAX))
+    except (TypeError, ValueError):
+        v = min(LEVERAGE_CAP_DEFAULT, LEVERAGE_MAX)
+    return max(_leverage(bot), min(v, LEVERAGE_MAX))
+
+
+def _risk_args(bot, profile):
+    """(risk_mode, risk_value) for this bot. Old bots keep 1% of equity."""
+    mode = str(bot.get("risk_mode") or "pct").lower()
+    value = bot.get("risk_value")
+    if value is None:
+        value = profile["risk_pct"] if mode == "pct" else RISK_USD_DEFAULT
+    try:
+        return mode, float(value)
+    except (TypeError, ValueError):
+        return "pct", float(profile["risk_pct"])
+
+
+def _risk_text(pos, bot, profile):
+    mode, value = _risk_args(bot, profile)
+    if mode == "usd":
+        return (f"Risk ${pos['risk_amount']:,.2f} = {pos['risk_pct_of_equity']:.2f}% of equity "
+                f"${pos['equity_at_entry']:,.2f} (setting: ${value:,.2f} per trade)")
+    return (f"Risk ${pos['risk_amount']:,.2f} = {pos['risk_pct_of_equity']:.2f}% of equity "
+            f"${pos['equity_at_entry']:,.2f} (setting: {value * 100:g}% per trade)")
+
+
 def _entry_fee_rate(bot):
     return MAKER_FEE if bot.get("maker_entry") else None
 
@@ -315,10 +345,12 @@ def _check_pending(state, bot, symbol, candles, rec, now_iso, prices, profile, t
                     f"{pending.get('expires_candles')} candles. No position was opened.")
         return None
     del state["pending"][symbol]
+    risk_mode, risk_value = _risk_args(bot, profile)
     pos, msg = ledger.open_position(
         state, symbol, limit, now_iso, fill_bar["t"], pending["reason"], fee_rate=MAKER_FEE,
         risk_pct=profile["risk_pct"], stop=pending["stop"], side=side, leverage=_leverage(bot),
-        fee_mode="maker", ts=int(ts))
+        fee_mode="maker", ts=int(ts), risk_mode=risk_mode, risk_value=risk_value,
+        leverage_max=_leverage_max(bot))
     if not pos:
         rec.add(symbol, "skip", "SKIP", f"Limit order for {symbol} not filled: {msg}")
         return None
@@ -326,8 +358,7 @@ def _check_pending(state, bot, symbol, candles, rec, now_iso, prices, profile, t
     rec.add(symbol, "trade", "BUY" if side == "long" else "SHORT",
             f"MAKER LIMIT FILLED: opened {word} {pos['qty']} {symbol} at {rules.fmt_price(limit)} "
             f"(maker fee 0.16%, no entry slippage). Hard stop {rules.fmt_price(pos['stop_price'])}. "
-            f"Risk ${pos['risk_amount']:,.2f} = {pos['risk_pct_of_equity']:.2f}% of equity "
-            f"${pos['equity_at_entry']:,.2f} (cap 1%). Leverage {pos['leverage']:g}x, margin "
+            f"{_risk_text(pos, bot, profile)}. Leverage {pos['leverage']:g}x, position ${pos['notional']:,.2f}, margin "
             f"${pos['margin']:,.2f}{', liquidation ' + rules.fmt_price(pos['liquidation_price']) if pos.get('liquidation_price') else ''}. "
             f"{pending['reason']}",
             price=limit, qty=pos["qty"], stop=round(pos["stop_price"], 6), risk=round(pos["risk_amount"], 3),
@@ -363,9 +394,11 @@ def _try_entry(state, bot, profile, symbol, price, candle_ts, candle_time, entry
         _place_limit(state, bot, profile, symbol, "long", price, stop, candle_ts, entry_chk["reason"], rec, now_iso, ts or 0)
         return False
     lev = _leverage(bot)
+    risk_mode, risk_value = _risk_args(bot, profile)
     pos, msg = ledger.open_position(state, symbol, price, now_iso, candle_ts, entry_chk["reason"],
                                     risk_pct=profile["risk_pct"], stop=stop, side="long", leverage=lev,
-                                    fee_mode="taker", ts=int(ts) if ts is not None else None)
+                                    fee_mode="taker", ts=int(ts) if ts is not None else None,
+                                    risk_mode=risk_mode, risk_value=risk_value, leverage_max=_leverage_max(bot))
     if not pos:
         rec.add(symbol, "skip", "SKIP", f"BUY signal for {symbol} not filled: {msg}")
         return False
@@ -374,7 +407,7 @@ def _try_entry(state, bot, profile, symbol, price, candle_ts, candle_time, entry
     rec.add(symbol, "trade", "BUY",
             f"BUY {pos['qty']} {symbol} at {price_text(bot, price)}. {entry_chk['reason']} "
             f"Hard stop at {price_text(bot, pos['stop_price'])} ({stop_description(profile)}). "
-            f"Risk ${pos['risk_amount']:,.2f} = {pos['risk_pct_of_equity']:.2f}% of equity ${pos['equity_at_entry']:,.2f} (cap 1%). "
+            f"{_risk_text(pos, bot, profile)}. "
             f"Leverage {pos['leverage']:g}x, position ${pos['notional']:,.2f}, margin ${pos['margin']:,.2f}.{liq_text} "
             f"Exit when the stop is hit or a candle closes below the {profile['exit_ma']}-bar average.",
             price=price, qty=pos["qty"], stop=round(pos["stop_price"], 2), risk=round(pos["risk_amount"], 3),
@@ -568,6 +601,8 @@ def _tick_symbol_day(state, bot, profile, symbol, source, rec, now_iso, prices, 
         "prior_low": entry_chk.get("prior_low"), "atr": entry_chk.get("atr"), "as_of": now_iso,
         "above_ma": flt.get("up"), "fresh_high": entry_chk["trigger"].get("long"),
         "ma_rising": flt.get("up"), "trend_4h": flt.get("side"), "filter_reason": flt.get("reason"),
+        "swing_low": (entry_chk.get("trigger") or {}).get("swing_low"),
+        "swing_high": (entry_chk.get("trigger") or {}).get("swing_high"),
         "strategy": "daytrade",
     }
     rec.add(symbol, "check", "CANDLE",
@@ -592,7 +627,8 @@ def _tick_symbol_day(state, bot, profile, symbol, source, rec, now_iso, prices, 
             _close(state, symbol, liq, now_iso, "liquidation", reason, rec, candle_time)
         elif (long_side and price <= stop) or (not long_side and price >= stop):
             reason = (f"STOP HIT: live price {price_text(bot, price)} reached the hard stop {price_text(bot, stop)} "
-                      f"on the {side}. Closed at market; the loss stays near {profile['risk_pct'] * 100:g}% of equity.")
+                      f"on the {side}. Closed at market; the planned loss was ${pos.get('risk_planned') or pos['risk_amount']:,.2f} "
+                      f"(the bot's risk setting for this trade).")
             _close(state, symbol, price, now_iso, "stop", reason, rec, candle_time)
         elif daytrade.exit_broken(side, c4h):
             reason = f"4h FILTER FLIP EXIT: {daytrade.filter_side(c4h)['reason']} Closed the {side} at market {price_text(bot, price)}."
@@ -626,9 +662,45 @@ def _tick_symbol_day(state, bot, profile, symbol, source, rec, now_iso, prices, 
     if (state.get("pending") or {}).get(symbol):
         rec.add(symbol, "skip", "SKIP", f"A maker limit order is already waiting for {symbol}. No new entry.")
         return
-    if not entry_chk["ok"]:
-        return
-    side = entry_chk["side"]
+    entry_rule = bot.get("day_entry") or "current"
+    reason = entry_chk["reason"]
+    conf = (state.get("confirm") or {}).get(symbol)
+    if entry_rule == "confirm2":
+        # Two closes beyond the signal close confirm the trigger (same rule as the backtest).
+        if conf:
+            cside, ref = conf["side"], float(conf["ref"])
+            ok_close = (last["c"] > ref) if cside == "long" else (last["c"] < ref)
+            expired = last["t"] > int(conf["signal_ts"]) + daytrade.CONFIRM_ENTRY_BARS * 900
+            if not ok_close or flt["side"] != cside or expired:
+                del state["confirm"][symbol]
+                rec.add(symbol, "skip", "CANCEL",
+                        f"CONFIRM ENTRY CANCELLED: the {cside} trigger on close {price_text(bot, ref)} did not get "
+                        f"{daytrade.CONFIRM_CANDLES} confirmation closes. No position was opened.")
+                return
+            conf["count"] = int(conf.get("count", 0)) + 1
+            if conf["count"] < daytrade.CONFIRM_CANDLES:
+                rec.add(symbol, "check", "CONFIRM",
+                        f"{cside.upper()} trigger confirmed 1 of {daytrade.CONFIRM_CANDLES}: close "
+                        f"{price_text(bot, last['c'])} is beyond {price_text(bot, ref)}. Waiting for the next close.")
+                return
+            del state["confirm"][symbol]
+            side = cside
+            reason = (f"{flt['reason']} 15m trigger {side.upper()} confirmed by {daytrade.CONFIRM_CANDLES} "
+                      f"closes beyond {price_text(bot, ref)}; entry on close {price_text(bot, last['c'])}.")
+        else:
+            if not entry_chk["ok"]:
+                return
+            side = entry_chk["side"]
+            state.setdefault("confirm", {})[symbol] = {"side": side, "ref": last["c"], "signal_ts": last["t"],
+                                                        "count": 0}
+            rec.add(symbol, "check", "CONFIRM",
+                    f"{side.upper()} 15m trigger on close {price_text(bot, last['c'])}. Entry rule confirm2: "
+                    f"waiting for {daytrade.CONFIRM_CANDLES} closed 15m candles that close beyond that price.")
+            return
+    else:
+        if not entry_chk["ok"]:
+            return
+        side = entry_chk["side"]
     eq = ledger.current_equity(state, prices)
     peak = state["peak_equity"]
     dd_now = (peak - eq) / peak * 100.0 if peak > 0 else 0.0
@@ -640,30 +712,36 @@ def _tick_symbol_day(state, bot, profile, symbol, source, rec, now_iso, prices, 
         return
     if bot.get("maker_entry"):
         limit = entry_chk["close"]
-        stop = daytrade.stop_for(side, limit, entry_chk["atr"])
+        stop = daytrade.stop_for_signal(side, limit, entry_chk["trigger"])
         if stop is None:
             rec.add(symbol, "skip", "SKIP", f"Maker entry skipped: no valid stop price for the {side} limit at {price_text(bot, limit)}.")
             return
-        _place_limit(state, bot, profile, symbol, side, limit, stop, last["t"], entry_chk["reason"], rec, now_iso, ts)
+        _place_limit(state, bot, profile, symbol, side, limit, stop, last["t"], reason, rec, now_iso, ts)
         return
-    stop = daytrade.stop_for(side, price, entry_chk["atr"])
+    stop = daytrade.stop_for_signal(side, price, entry_chk["trigger"])
     if stop is None:
         rec.add(symbol, "skip", "SKIP", f"{side.upper()} signal ignored: no valid stop price could be set at {price_text(bot, price)}.")
         return
-    pos, msg = ledger.open_position(state, symbol, price, now_iso, last["t"], entry_chk["reason"],
+    risk_mode, risk_value = _risk_args(bot, profile)
+    pos, msg = ledger.open_position(state, symbol, price, now_iso, last["t"], reason,
                                     risk_pct=profile["risk_pct"], stop=stop, side=side,
-                                    leverage=_leverage(bot), fee_mode="taker", ts=int(ts))
+                                    leverage=_leverage(bot), fee_mode="taker", ts=int(ts),
+                                    risk_mode=risk_mode, risk_value=risk_value,
+                                    leverage_max=_leverage_max(bot))
     if not pos:
         rec.add(symbol, "skip", "SKIP", f"{side.upper()} signal for {symbol} not filled: {msg}")
         return
     word = "BUY (LONG)" if side == "long" else "SELL SHORT"
-    liq_txt = (f" Liquidation price {price_text(bot, pos['liquidation_price'])} (paper estimate, 1/{pos['leverage']:g} move against the entry)."
+    liq_txt = (f" Liquidation price {price_text(bot, pos['liquidation_price'])} (paper estimate, "
+               f"{pos.get('liq_distance_pct', 0):.2f}% from entry, {pos.get('liq_gap') or 0:.1f}x the stop distance)."
                if pos.get("liquidation_price") else "")
+    stop_kind = ("the trade's range: 1.5 x ATR(14) or the pullback swing, whichever is further")
     rec.add(symbol, "trade", "BUY" if side == "long" else "SHORT",
-            f"{word} {pos['qty']} {symbol} at {price_text(bot, price)}. {entry_chk['reason']} "
-            f"Hard stop at {price_text(bot, pos['stop_price'])} (1.5 x ATR(14) of the 15m candles). "
-            f"Risk ${pos['risk_amount']:,.2f} = {pos['risk_pct_of_equity']:.2f}% of equity ${pos['equity_at_entry']:,.2f} (cap 1%). "
-            f"Leverage {pos['leverage']:g}x, position ${pos['notional']:,.2f}, margin ${pos['margin']:,.2f}.{liq_txt} "
+            f"{word} {pos['qty']} {symbol} at {price_text(bot, price)}. {reason} "
+            f"Hard stop at {price_text(bot, pos['stop_price'])} ({stop_kind}; "
+            f"stop distance {pos.get('stop_distance_pct', 0):.2f}%). "
+            f"{_risk_text(pos, bot, profile)}. "
+            f"Leverage {pos['leverage']:g}x (max {_leverage_max(bot):g}x), position ${pos['notional']:,.2f}, margin ${pos['margin']:,.2f}.{liq_txt} "
             f"Exit on the hard stop or when the 4h filter flips.",
             price=price, qty=pos["qty"], stop=round(pos["stop_price"], 6), risk=round(pos["risk_amount"], 3),
             fee=round(pos["entry_fee"], 2), candle_time=candle_time, side=side, leverage=pos["leverage"],
@@ -754,14 +832,21 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
         state["last_processed_candle"] = {}
     state["timeframe"] = tf
 
+    risk_mode, risk_value = _risk_args(bot, profile)
+    _planned, risk_note = ledger.risk_amount_for(ledger.current_equity(state, {}), risk_mode, risk_value)
     rec.add("ALL", "system", "START",
             f"Paper check started {now_iso} UTC. PAPER ONLY: no real orders, no keys. Bot: {bot['name']} ({bid}). "
             f"Market: {bot['market']}. Symbols: {', '.join(bot['symbols'])}. Data source: {bot['data_source']}. "
             f"Timeframe: {tf} closed candles. Strategy: {profile.get('strategy', 'trend')} "
             f"({'15m entries with a 4h trend filter; long AND short' if profile.get('strategy') == 'daytrade' else 'long only'}). "
-            f"Leverage: {_leverage(bot):g}x (paper, hard max {LEVERAGE_MAX:g}x). "
+            f"Leverage: {_leverage(bot):g}x (paper, bot ceiling {_leverage_max(bot):g}x, hard max {LEVERAGE_MAX:g}x). "
+            f"Risk per trade: {('$' + format(risk_value, ',.2f')) if risk_mode == 'usd' else (format(risk_value * 100, 'g') + '% of equity')} "
+            f"({risk_note}). Liquidation gap rule: stop at most 60% of the distance to liquidation ({LIQ_GAP:g}x gap). "
             f"Entry mode: {'maker limit order, 0.16% fee' if bot.get('maker_entry') else 'taker market order, 0.40% fee'}. "
-            f"Profile: {profile['label']}. Risk cap 1% of this bot's equity per trade.")
+            f"Day entry rule: {bot.get('day_entry', 'current')}. Day exit rule: {bot.get('day_exit', 'filter_flip')}. "
+            f"Profile: {profile['label']}. The stop distance comes from each trade's own range "
+            f"(1.5 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); "
+            f"size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap.")
     if tf_changed:
         rec.add("ALL", "system", "TIMEFRAME",
                 f"Timeframe changed from {prev_tf} to {tf}. The last-candle guard was reset. "
@@ -895,15 +980,23 @@ def bot_snapshot(bot, paths, now):
             "unrealized_pnl_pct": (unreal / margin * 100.0) if margin else 0.0,
             "distance_to_stop_pct": stop_dist,
             "distance_to_stop_usd": round(abs(last - pos["stop_price"]), 2),
+            "stop_distance_pct": pos.get("stop_distance_pct"),
             "liquidation_price": liq,
             "distance_to_liquidation_pct": (abs(last - liq) / last * 100.0) if (liq and last > 0) else None,
+            "distance_to_liquidation_pct_entry": pos.get("liq_distance_pct"),
             "distance_to_liquidation_usd": round(abs(last - liq), 2) if liq else None,
             "liq_before_stop": bool(pos.get("liq_before_stop")),
+            "liq_gap": pos.get("liq_gap"),
+            "round_trip_fee": round(pos.get("round_trip_fee") or 0.0, 2),
+            "leverage_set": pos.get("leverage_set", lev),
             "funding_cost": round(pos.get("funding_paid", 0.0), 2),
             "funding_rate_annual_pct": FUNDING_RATE_ANNUAL * 100.0,
+            "funding_est_per_day": round(pos.get("funding_est_per_day") or 0.0, 2),
             "funding_note": "Paper estimate: 8% a year on the borrowed part (notional minus margin). Not a real charge.",
             "entry_fee": round(pos.get("entry_fee", 0.0), 2),
             "fee_mode": pos.get("fee_mode", "taker"),
+            "risk_mode": pos.get("risk_mode", "pct"), "risk_setting": pos.get("risk_setting"),
+            "risk_planned": round(pos.get("risk_planned") or pos["risk_amount"], 2),
             "risk_amount": round(pos["risk_amount"], 2), "risk_pct": pos["risk_pct_of_equity"],
             "entry_reason": pos["entry_reason"], "stop_desc": stop_description(profile),
         })
@@ -936,17 +1029,79 @@ def bot_snapshot(bot, paths, now):
     maker = bool(bot.get("maker_entry"))
     strategy = profile.get("strategy", "trend")
     pending_orders = [dict(order, pair=sym) for sym, order in (state.get("pending") or {}).items()]
+    lev_max_bot = _leverage_max(bot)
+    risk_mode, risk_value = _risk_args(bot, profile)
+    planned, risk_note = ledger.risk_amount_for(equity, risk_mode, risk_value)
     if lev >= LEVERAGE_WARN:
-        lev_warning = (f"WARNING: this bot uses {lev:g}x leverage. A {100.0 / lev:.0f}% move against the position "
-                       f"reaches the liquidation price and can lose the margin in that position. "
-                       f"Risk to the stop is still capped at {profile['risk_pct'] * 100:g}% of equity; "
-                       f"the 1% cap only holds if the stop fills. Gaps and fast moves can lose more.")
+        shown = lev
+        lev_warning = (f"WARNING: this bot can use up to {shown:g}x leverage (set to {lev:g}x now). "
+                       f"A {100.0 / shown:.1f}% move against the position reaches the liquidation price at {shown:g}x "
+                       f"and can lose the margin in that position. Funding is charged on the borrowed part "
+                       f"(paper estimate {FUNDING_RATE_ANNUAL * 100:g}% a year, about ${FUNDING_RATE_ANNUAL * 1000 / 365:.2f} per $1,000 borrowed per day). "
+                       f"Risk per trade is {risk_note}; that only holds if the stop fills. "
+                       f"Gaps and fast moves can lose more.")
     else:
         lev_warning = ""
+    # The loss calculator block for the bot page: the open position, or an example
+    # from the latest market check for a flat day trading bot.
+    calculator = None
+    if positions:
+        p = positions[0]
+        calculator = {
+            "kind": "position", "pair": p["pair"], "side": p["side"], "entry": p["entry_price"],
+            "stop": p["stop_price"], "stop_distance": round(abs(p["entry_price"] - p["stop_price"]), 6),
+            "stop_distance_pct": p.get("stop_distance_pct"), "risk_mode": p.get("risk_mode"),
+            "risk_setting": p.get("risk_setting"), "risk_amount": p["risk_amount"],
+            "risk_planned": p.get("risk_planned"), "risk_pct": p["risk_pct"],
+            "qty": p["qty"], "notional": p["notional"], "margin": p["margin_used"],
+            "leverage_used": p["leverage"], "leverage_set": p.get("leverage_set"), "leverage_max": lev_max_bot,
+            "liquidation_price": p["liquidation_price"], "liq_distance_pct": p.get("distance_to_liquidation_pct_entry"),
+            "liq_gap": p.get("liq_gap"), "round_trip_fee": p["round_trip_fee"],
+            "entry_fee": p["entry_fee"], "fee_mode": p["fee_mode"],
+            "funding_est_per_day": p.get("funding_est_per_day"),
+            "funding_rate_annual_pct": FUNDING_RATE_ANNUAL * 100.0,
+        }
+    elif strategy == "daytrade":
+        for sym in bot["symbols"]:
+            info = (state.get("market") or {}).get(sym) or {}
+            price = info.get("price")
+            side = info.get("trend_4h")
+            if not price or side not in ("long", "short"):
+                continue
+            trg = {"atr": info.get("atr"), "swing_low": info.get("swing_low"), "swing_high": info.get("swing_high")}
+            stop = daytrade.stop_for_signal(side, price, trg)
+            if stop is None:
+                continue
+            fee_rate = MAKER_FEE if maker else TAKER_FEE
+            c = ledger.calc_trade(equity, state["cash"], price, stop, fee_rate=fee_rate, side=side,
+                                  leverage=lev, leverage_max=lev_max_bot, risk_mode=risk_mode,
+                                  risk_value=risk_value, exit_fee_rate=TAKER_FEE)
+            if c["skip"]:
+                calculator = {"kind": "example", "pair": sym, "side": side, "entry": price, "skip": True,
+                              "reason": c["reason"], "risk_planned": c["risk_planned"]}
+            else:
+                calculator = {
+                    "kind": "example", "pair": sym, "side": side, "entry": price, "stop": stop,
+                    "stop_distance": c["stop_distance"], "stop_distance_pct": c["stop_distance_pct"],
+                    "risk_mode": risk_mode, "risk_setting": risk_value, "risk_amount": c["risk_amount"],
+                    "risk_planned": c["risk_planned"], "risk_pct": (c["risk_amount"] / equity * 100.0) if equity else 0.0,
+                    "qty": c["qty"], "notional": c["notional"], "margin": c["margin"],
+                    "leverage_used": c["leverage_used"], "leverage_set": lev, "leverage_max": lev_max_bot,
+                    "liquidation_price": c["liquidation_price"], "liq_distance_pct": c["liq_distance_pct"],
+                    "liq_gap": c["liq_gap"], "round_trip_fee": c["round_trip_fee"],
+                    "entry_fee": c["entry_fee"], "fee_mode": "maker" if maker else "taker",
+                    "funding_est_per_day": c["funding_est_per_day"],
+                    "funding_rate_annual_pct": FUNDING_RATE_ANNUAL * 100.0,
+                }
+            break
     return {
         "id": bid, "name": bot["name"], "market": bot["market"], "symbols": bot["symbols"],
         "strategy": strategy, "short_allowed": strategy == "daytrade",
-        "leverage": lev, "leverage_max": LEVERAGE_MAX, "leverage_warning": lev_warning,
+        "note": bot.get("note", ""), "calculator": calculator,
+        "risk_mode": risk_mode, "risk_value": risk_value, "risk_note": risk_note,
+        "day_entry": bot.get("day_entry", "current"), "day_exit": bot.get("day_exit", "filter_flip"),
+        "liq_gap": LIQ_GAP,
+        "leverage": lev, "leverage_max": lev_max_bot, "leverage_warning": lev_warning,
         "maker_entry": maker, "entry_mode": "maker" if maker else "taker",
         "entry_mode_label": "maker entry (limit at the signal price, 0.16% fee, cancelled if not filled)" if maker
                             else "taker entry (market at the signal, 0.40% fee)",
@@ -980,7 +1135,10 @@ def bot_snapshot(bot, paths, now):
                      "candle_minutes": profile["candle_minutes"], "daily_only": profile["daily_only"],
                      "timeframe": profile["timeframe"],
                      "strategy": strategy,
-                     "leverage": lev, "leverage_max": LEVERAGE_MAX,
+                     "leverage": lev, "leverage_max": lev_max_bot,
+                     "risk_mode": risk_mode, "risk_value": risk_value,
+                     "liq_gap": LIQ_GAP,
+                     "day_entry": bot.get("day_entry", "current"), "day_exit": bot.get("day_exit", "filter_flip"),
                      "maker_entry": maker, "entry_mode": "maker" if maker else "taker",
                      "round_trip_cost_pct": round(fees_module.round_trip_for(maker), 2),
                      "taker_round_trip_cost_pct": round(fees_module.round_trip_pct(), 2),

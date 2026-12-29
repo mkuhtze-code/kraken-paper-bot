@@ -20,7 +20,8 @@ Hard rules enforced here (not just in the strategy):
 
 import math
 
-from config import (FUNDING_RATE_ANNUAL, RULES_VERSION, STARTING_BALANCE, TAKER_FEE)
+from config import (FUNDING_RATE_ANNUAL, LEVERAGE_CAP_DEFAULT, LIQ_GAP, LIQ_STOP_FRACTION, RISK_PCT_DEFAULT, RISK_USD_DEFAULT,
+                    RULES_VERSION, STARTING_BALANCE, TAKER_FEE)
 from strategy import RISK_PCT, stop_price
 
 QTY_DECIMALS = 8
@@ -96,6 +97,133 @@ def current_equity(state, prices=None):
     return state["cash"] + position_value(state, prices)
 
 
+def risk_amount_for(equity, risk_mode="pct", risk_value=None):
+    """Money at risk for one trade from the per-bot risk setting.
+
+    risk_mode "pct": risk_value is a fraction of equity (0.01 = 1%).
+    risk_mode "usd": risk_value is a dollar amount, never more than the equity.
+    Returns (amount, note).
+    """
+    equity = max(0.0, float(equity or 0.0))
+    mode = (risk_mode or "pct").lower()
+    if risk_value is None:
+        risk_value = RISK_PCT_DEFAULT if mode == "pct" else RISK_USD_DEFAULT
+    value = float(risk_value)
+    if mode == "usd":
+        amount = min(value, equity)
+        note = f"${value:,.2f} per trade (dollar risk" + (
+            f", cut to equity ${equity:,.2f}" if value > equity else "") + ")"
+        return amount, note
+    amount = equity * value
+    return amount, f"{value * 100:g}% of equity ${equity:,.2f} = ${amount:,.2f}"
+
+
+def calc_trade(equity, cash, entry, stop, fee_rate=TAKER_FEE, side="long", leverage=1.0,
+               leverage_max=None, risk_mode="pct", risk_value=None, exit_slippage=0.0,
+               funding_rate=FUNDING_RATE_ANNUAL, exit_fee_rate=None):
+    """The loss calculator: size one trade from its own stop distance and the risk amount.
+
+    1. Stop distance = |entry - stop| (from the trade's own range, see daytrade.stop_for).
+    2. Risk amount = risk_mode/risk_value of this bot's equity (dollar or percent).
+    3. Size = risk amount / loss per unit at the stop (stop distance + entry fee + exit fee).
+    4. Cut the size to fit the per-bot leverage cap and the cash (margin + entry fee).
+    5. Keep the stop at least LIQ_GAP times nearer than the liquidation price
+       (1.6x): if not, use less leverage (a smaller, more cash-backed position).
+    6. Skip the trade if no whole unit fits, or the stop is not valid.
+
+    Returns a dict with every number shown in the calculator block. Leverage
+    changes the position size, never the money at risk.
+    """
+    exit_fee_rate = TAKER_FEE if exit_fee_rate is None else exit_fee_rate
+    out = {"skip": True, "reason": "", "side": side, "entry": entry, "stop": stop,
+           "stop_distance": 0.0, "stop_distance_pct": 0.0, "risk_mode": risk_mode,
+           "risk_setting": risk_value, "risk_amount": 0.0, "risk_planned": 0.0,
+           "qty": 0.0, "notional": 0.0, "margin": 0.0, "borrowed": 0.0,
+           "leverage_set": float(leverage or 1.0), "leverage_max": float(leverage_max or 0.0),
+           "leverage_used": 1.0, "leverage_capped": False, "liq_capped": False,
+           "liquidation_price": None, "liq_distance": 0.0, "liq_distance_pct": 0.0,
+           "liq_gap": None, "entry_fee": 0.0, "exit_fee_est": 0.0, "round_trip_fee": 0.0,
+           "funding_est_per_day": 0.0, "funding_rate_annual": funding_rate,
+           "risk_after": 0.0, "equity": float(equity or 0.0)}
+    try:
+        entry = float(entry)
+        stop = float(stop)
+    except (TypeError, ValueError):
+        out["reason"] = "No valid entry or stop price."
+        return out
+    if entry <= 0 or stop <= 0 or stop == entry:
+        out["reason"] = "No valid entry or stop price."
+        return out
+    if side == "long" and stop > entry:
+        out["reason"] = "Stop price is above the entry of a long."
+        return out
+    if side == "short" and stop < entry:
+        out["reason"] = "Stop price is below the entry of a short."
+        return out
+    sign = 1.0 if side == "long" else -1.0
+    stop_dist = abs(entry - stop)
+    stop_fill = stop * (1.0 - exit_slippage * sign)
+    loss_per_unit = abs(entry - stop_fill) + entry * fee_rate + stop_fill * exit_fee_rate
+    planned, note = risk_amount_for(equity, risk_mode, risk_value)
+    out.update({"stop_distance": stop_dist, "stop_distance_pct": stop_dist / entry * 100.0,
+                "risk_planned": planned, "risk_note": note})
+    if loss_per_unit <= 0 or planned <= 0:
+        out["reason"] = "The risk amount is zero, so no trade is possible."
+        return out
+    lev_set = max(1.0, float(leverage or 1.0))
+    lev_max = float(leverage_max) if leverage_max else lev_set
+    lev_cap = max(1.0, min(lev_set, lev_max))
+    lev_capped = lev_cap < lev_set - 1e-9
+
+    # Liquidation gap: stop must be LIQ_GAP times nearer than the liquidation price.
+    # A long at leverage L is liquidated entry / L below the entry (short: above).
+    liq_capped = False
+    lev_used = lev_cap
+    if lev_used > 1.0:
+        lev_allowed = min(entry / (LIQ_GAP * stop_dist), LIQ_STOP_FRACTION * entry / stop_dist)
+        if lev_allowed < lev_used - 1e-9:
+            liq_capped = True
+            lev_used = max(1.0, math.floor(lev_allowed * 100.0) / 100.0)
+    out.update({"leverage_set": lev_set, "leverage_max": lev_max, "leverage_used": lev_used,
+                "leverage_capped": lev_capped, "liq_capped": liq_capped})
+
+    qty_risk = planned / loss_per_unit
+    notional_risk = qty_risk * entry
+    # Margin plus the entry fee must fit in the cash we have.
+    max_notional = min(cash / (1.0 / lev_used + fee_rate), cash * lev_max)
+    notional = min(notional_risk, max_notional)
+    qty = _floor_qty(notional / entry)
+    if qty <= 0 or notional <= 0 or cash <= 0:
+        out["reason"] = (f"Not enough cash: the smallest whole unit needs more margin than the "
+                         f"${cash:,.2f} available at {lev_used:g}x.")
+        return out
+    notional = qty * entry
+    margin = notional / lev_used
+    borrowed = notional - margin
+    entry_fee = notional * fee_rate
+    exit_fee_est = qty * stop * exit_fee_rate
+    round_trip_fee = entry_fee + exit_fee_est
+    liq = liquidation_price(side, entry, lev_used)
+    liq_dist = abs(entry - liq) if liq else 0.0
+    risk_after = qty * loss_per_unit
+    if risk_after > planned * 1.000001 and notional_risk <= max_notional:
+        out["reason"] = "Risk amount is smaller than one unit at the stop."
+        return out
+    out.update({
+        "skip": False, "qty": qty, "notional": notional, "margin": margin, "borrowed": borrowed,
+        "liquidation_price": liq, "liq_distance": liq_dist,
+        "liq_distance_pct": (liq_dist / entry * 100.0) if liq else 0.0,
+        "liq_gap": (liq_dist / stop_dist) if (liq and stop_dist > 0) else None,
+        "entry_fee": entry_fee, "exit_fee_est": exit_fee_est, "round_trip_fee": round_trip_fee,
+        "funding_est_per_day": float(borrowed) * float(funding_rate) / 365.0,
+        "risk_amount": planned, "risk_after": risk_after,
+        "capped_by_leverage": notional < notional_risk - 1e-9,
+        "reason": (f"Size cut to fit {lev_used:g}x leverage and the cash available."
+                   if notional < notional_risk - 1e-9 else ""),
+    })
+    return out
+
+
 def size_position(equity, entry_price, stop, fee_rate=TAKER_FEE, risk_pct=RISK_PCT,
                   exit_slippage=0.0, side="long"):
     """How many coins to buy/sell so the loss at the stop (fees included) is <= risk.
@@ -125,13 +253,15 @@ def size_position(equity, entry_price, stop, fee_rate=TAKER_FEE, risk_pct=RISK_P
 
 
 def open_position(state, pair, price, time_iso, candle_ts, reason, fee_rate=TAKER_FEE, risk_pct=RISK_PCT,
-                  exit_slippage=0.0, stop=None, side="long", leverage=1.0, fee_mode="taker", ts=None):
+                  exit_slippage=0.0, stop=None, side="long", leverage=1.0, fee_mode="taker", ts=None,
+                  risk_mode="pct", risk_value=None, leverage_max=None):
     """Open a paper position (long or short). Returns (position_or_None, message).
 
     stop is the hard stop price from the bot's rules (fixed percent, ATR or
-    1.5 x ATR for day trading). side is "long" or "short"; "short" is only
-    passed by the day trading runner. leverage >= 1: margin used is notional
-    divided by leverage, and the margin plus fee must fit in the cash we have.
+    range stop for day trading). Sizing goes through calc_trade (the loss
+    calculator): risk amount / stop distance, cut to fit the leverage cap,
+    the cash and the 1.6x liquidation gap. risk_mode "pct" uses risk_pct (or
+    risk_value) of equity; "usd" uses risk_value dollars per trade.
     """
     if price is None or price <= 0:
         return None, "Refused: invalid price."
@@ -156,30 +286,22 @@ def open_position(state, pair, price, time_iso, candle_ts, reason, fee_rate=TAKE
         return None, "Refused: stop price is not above the entry price of a short."
 
     equity = current_equity(state)
-    qty, worst_loss = size_position(equity, price, stop, fee_rate, risk_pct, exit_slippage, side)
-    sign = 1.0 if side == "long" else -1.0
-    stop_fill = stop * (1.0 - exit_slippage * sign)
-    loss_per_coin = abs(price - stop_fill) + price * fee_rate + stop_fill * fee_rate
-
-    # Margin plus the entry fee must fit in the cash we have. 1x = no borrowing.
-    max_notional = state["cash"] / (1.0 / lev + fee_rate)
-    max_qty = _floor_qty(max_notional / price)
-    capped_by_leverage = qty > max_qty
-    if capped_by_leverage:
-        qty = max_qty
-        worst_loss = qty * loss_per_coin
-    if qty <= 0:
-        return None, "Refused: account is too small for a position."
-
-    notional = qty * price
-    margin = notional / lev
-    borrowed = notional - margin
-    fee = notional * fee_rate if fee_mode == "maker" else notional * fee_rate
-    # fee_rate already carries maker or taker; fee_mode is kept for the record.
+    if (risk_mode or "pct").lower() == "pct" and risk_value is None:
+        risk_value = risk_pct
+    calc = calc_trade(equity, state["cash"], price, stop, fee_rate=fee_rate, side=side, leverage=lev,
+                      leverage_max=leverage_max, risk_mode=risk_mode, risk_value=risk_value,
+                      exit_slippage=exit_slippage, exit_fee_rate=TAKER_FEE)
+    if calc["skip"]:
+        return None, f"Refused: {calc['reason']}"
+    qty, notional, margin = calc["qty"], calc["notional"], calc["margin"]
+    lev_used = calc["leverage_used"]
+    borrowed, fee = calc["borrowed"], calc["entry_fee"]
+    stop_dist = calc["stop_distance"]
     state["cash"] -= margin + fee
     state["fees_paid"] += fee
-    liq = liquidation_price(side, price, lev)
-    liq_before_stop = bool(liq and ((side == "long" and liq > stop) or (side == "short" and liq < stop)))
+    liq = calc["liquidation_price"]
+    liq_before_stop = bool(liq and calc["liq_distance"] < stop_dist)
+    worst_loss = calc["risk_after"]
 
     pos = {
         "pair": pair,
@@ -189,22 +311,37 @@ def open_position(state, pair, price, time_iso, candle_ts, reason, fee_rate=TAKE
         "entry_time": time_iso,
         "entry_candle": candle_ts,
         "stop_price": stop,
+        "stop_distance": stop_dist,
+        "stop_distance_pct": calc["stop_distance_pct"],
         "entry_fee": fee,
         "risk_amount": worst_loss,
+        "risk_planned": calc["risk_planned"],
+        "risk_mode": risk_mode,
+        "risk_setting": calc["risk_setting"],
         "risk_pct_of_equity": (worst_loss / equity * 100.0) if equity > 0 else 0.0,
         "equity_at_entry": equity,
         "entry_reason": reason,
         "last_price": price,
-        "leverage": lev,
+        "leverage": lev_used,
+        "leverage_set": lev,
+        "leverage_max": calc["leverage_max"],
         "notional": notional,
         "margin": margin,
         "borrowed": borrowed,
         "liquidation_price": liq,
         "liq_before_stop": liq_before_stop,
+        "liq_distance_pct": calc["liq_distance_pct"],
+        "liq_gap": calc["liq_gap"],
+        "round_trip_fee": calc["round_trip_fee"],
+        "entry_fee_est": calc["entry_fee"],
+        "exit_fee_est": calc["exit_fee_est"],
+        "funding_est_per_day": calc["funding_est_per_day"],
+        "funding_rate_annual": calc["funding_rate_annual"],
         "funding_paid": 0.0,
         "funding_ts": ts,
         "fee_mode": fee_mode,
-        "capped_by_leverage": capped_by_leverage,
+        "capped_by_leverage": bool(calc["capped_by_leverage"]),
+        "liq_capped": bool(calc["liq_capped"]),
     }
     state["positions"][pair] = pos
     state["entry_keys"].append(key)
@@ -212,8 +349,8 @@ def open_position(state, pair, price, time_iso, candle_ts, reason, fee_rate=TAKE
         state["entry_keys"] = state["entry_keys"][-MAX_ENTRY_KEYS:]
     word = "long" if side == "long" else "short"
     msg = f"Opened {word} {qty} {pair} at {price:.2f}"
-    if lev > 1.0:
-        msg += f" with {lev:g}x leverage (notional ${notional:,.2f}, margin ${margin:,.2f})"
+    if lev_used > 1.0:
+        msg += f" with {lev_used:g}x leverage (notional ${notional:,.2f}, margin ${margin:,.2f})"
     return pos, msg
 
 
@@ -248,6 +385,9 @@ def close_position(state, pair, price, time_iso, kind, reason, fee_rate=TAKER_FE
         "pair": pair,
         "side": side,
         "leverage": pos.get("leverage", 1.0),
+        "leverage_set": pos.get("leverage_set", pos.get("leverage", 1.0)),
+        "liq_gap": pos.get("liq_gap"),
+        "round_trip_fee": pos.get("round_trip_fee"),
         "qty": qty,
         "entry_price": pos["entry_price"],
         "entry_time": pos["entry_time"],
