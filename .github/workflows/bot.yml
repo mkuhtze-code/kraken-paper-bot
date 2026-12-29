@@ -1,17 +1,24 @@
 name: paper-bot
 
 # Runs 24/7 on GitHub Actions (free for public repos).
-# Every 15 minutes: one paper check for every enabled bot in data/bots.json,
-# then commit each bot's state, log and the dashboard.
+# Schedule: every 5 minutes, with a guard inside the run. If the last tick
+# finished less than 10 minutes ago (600 seconds), the run stops before any
+# bot check, so a late burst of scheduled runs does no harm. A tick therefore
+# lands about every 10 to 15 minutes. Ticks never trade a candle twice: each
+# bot records the last closed candle it processed (last_processed_candle).
+# GitHub's schedule is best effort and can be late or skip ticks. A second,
+# free, optional trigger (external cron, see README.md "If ticks are late")
+# can call this workflow through the dispatch API.
 # To pause everything: run this workflow manually with mode = pause
 # (or disable the workflow in the Actions tab). To start again: mode = resume.
 # To pause ONE bot: mode = pause and bot = <bot id> from data/bots.json.
+# The "force" input runs a tick even if one ran in the last 10 minutes.
 # Optional secret AI_API_KEY (Gemini) turns on AI news notes. Without it the
 # dashboard shows raw headlines and the log says AI is off.
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -30,6 +37,10 @@ on:
         description: "Optional pause reason shown on the dashboard"
         type: string
         default: ""
+      force:
+        description: "Run even if a check ran in the last 10 minutes (true/false)"
+        type: string
+        default: "false"
 
 permissions:
   contents: write
@@ -55,7 +66,35 @@ jobs:
         with:
           python-version: "3.12"
 
+      # The 5-minute cron can arrive late or in a burst. This guard reads the
+      # last tick time from the committed dashboard.json and skips the whole
+      # tick when the last one finished less than 10 minutes ago. Pause/resume
+      # and "force" always run.
+      - name: Check if a tick is due
+        id: guard
+        run: |
+          MODE="${{ github.event.inputs.mode }}"
+          FORCE="${{ github.event.inputs.force }}"
+          if [ "$MODE" = "pause" ] || [ "$MODE" = "resume" ] || [ "$FORCE" = "true" ]; then
+            echo "due=true" >> "$GITHUB_OUTPUT"
+            echo "Pause/resume or forced run: tick runs now."
+            exit 0
+          fi
+          set +e
+          python3 runner.py --due-check 600
+          CODE=$?
+          set -e
+          if [ "$CODE" -eq 0 ]; then
+            echo "due=true" >> "$GITHUB_OUTPUT"
+          elif [ "$CODE" -eq 3 ]; then
+            echo "due=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Guard check failed (exit $CODE); running the tick to be safe."
+            echo "due=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Paper check
+        if: steps.guard.outputs.due == 'true'
         env:
           AI_API_KEY: ${{ secrets.AI_API_KEY }}
         run: |
@@ -80,6 +119,7 @@ jobs:
           fi
 
       - name: Commit bot state, logs and dashboard
+        if: steps.guard.outputs.due == 'true'
         run: |
           git config user.name "paper-bot"
           git config user.email "paper-bot@users.noreply.github.com"

@@ -2,7 +2,9 @@ name: apply-piece3
 
 # Temporary bootstrap workflow. It applies the pending tar.gz (base64 parts
 # __piece3_*.b64 in the repo root) to this branch when __piece3_go.flag is
-# pushed, then removes itself, the flag and the parts in the same commit.
+# pushed. It does not touch .github/workflows/, so the push is allowed with
+# the default token. The workflow file itself is removed afterwards through
+# the GitHub API.
 on:
   push:
     branches: [platform-piece-3]
@@ -41,7 +43,10 @@ jobs:
           tar xzf /tmp/payload.gz -C /tmp/apply
           tar tzf /tmp/payload.gz
           cp -r /tmp/apply/. .
-          rm -f __piece3_*.b64 __piece3_go.flag .github/workflows/apply-piece3.yml
+          # Keep workflow files as they are on the branch; they are committed
+          # separately, because this token cannot change workflow files.
+          git checkout HEAD -- .github/workflows
+          rm -f __piece3_*.b64 __piece3_go.flag
           git config user.name "paper-bot"
           git config user.email "paper-bot@users.noreply.github.com"
           git add -A
