@@ -1,8 +1,9 @@
 name: backtest-data
 
-# Manual only. Refresh the backtest data and results from Kraken's public
-# 4h history (BTC/USD, ETH/USD), run the tests and the backtest, and commit
-# data/backtest/ (candles, sources.json, results.json).
+# Manual only. Refresh the backtest data and results from Coinbase Exchange's
+# public candles (BTC-USD, ETH-USD; hourly resampled to 4h and 1d, 2016-06-01
+# onwards), run the tests and the backtest, and commit data/backtest/
+# (candles, sources.json, results.json). Pushes to the branch it was run on.
 #
 # Start it from the Actions tab: workflow "backtest-data" -> Run workflow.
 
@@ -34,7 +35,7 @@ jobs:
       - name: Unit tests
         run: python3 -m unittest discover -s tests
 
-      - name: Download Kraken history and build CSV files
+      - name: Download Coinbase history and build CSV files
         run: python3 tools/fetch_history.py
 
       - name: Run backtest
@@ -49,14 +50,15 @@ jobs:
             echo "No changes to commit."
             exit 0
           fi
-          git commit -m "backtest: refresh Kraken history and results $(date -u +%Y-%m-%d)"
+          git commit -m "backtest: refresh Coinbase history and results $(date -u +%Y-%m-%d)"
+          BRANCH="${GITHUB_REF_NAME}"
           for i in 1 2 3 4 5; do
-            if git push origin HEAD:main; then
-              echo "Pushed."
+            if git push origin "HEAD:${BRANCH}"; then
+              echo "Pushed to ${BRANCH}."
               exit 0
             fi
             echo "Push rejected, rebasing on the remote and retrying..."
-            git pull --rebase --autostash origin main || true
+            git pull --rebase --autostash origin "${BRANCH}" || true
             sleep 3
           done
           echo "Could not push after 5 tries."
