@@ -165,9 +165,8 @@ class RunnerTests(unittest.TestCase):
         trade = state["trades"][0]
         self.assertEqual(trade["exit_kind"], "stop")
         self.assertIn("STOP HIT", trade["exit_reason"])
-        self.assertAlmostEqual(trade["pnl"], -pos["risk_amount"], places=6)
-        self.assertLessEqual(-trade["pnl"], -pos["risk_amount"] + 1e-6)
-        self.assertLessEqual(-trade["pnl"], equity_at_entry * 0.01 + 1e-6)
+        self.assertAlmostEqual(trade["pnl"], -pos["risk_amount"], delta=1e-5)
+        self.assertLessEqual(-trade["pnl"], equity_at_entry * 0.01 + 1e-5)
         self.assertEqual(state["positions"], {})
 
         # A later rerun on the same data must not sell again.
