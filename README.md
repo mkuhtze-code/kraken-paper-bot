@@ -51,8 +51,6 @@ it: see **How to make a bot trade more or less often** below.
 | Code and state | https://github.com/mkuhtze-code/kraken-paper-bot |
 | Platform guide (multi-bot) | [`docs/PLATFORM.md`](docs/PLATFORM.md) |
 | Strategy review (why v2) | [`docs/STRATEGY_REVIEW.md`](docs/STRATEGY_REVIEW.md) |
-| Strategy research (what works by market) | [`docs/STRATEGY_RESEARCH.md`](docs/STRATEGY_RESEARCH.md) |
-| Strategy playbook (how to test and promote) | [`docs/STRATEGY_PLAYBOOK.md`](docs/STRATEGY_PLAYBOOK.md) |
 | Bot list | [`data/bots.json`](data/bots.json) |
 | Bot 1 decision log (starts with the old single-bot log) | [`data/bots/crypto-btc-eth/log.jsonl`](data/bots/crypto-btc-eth/log.jsonl) |
 | Bot 1 saved account state | [`data/bots/crypto-btc-eth/state.json`](data/bots/crypto-btc-eth/state.json) |
@@ -728,3 +726,42 @@ candles and settings.
 | `data/state.json`, `data/log.jsonl` | Old single-bot files, frozen after the move into bot 1 (kept as a record). |
 | `data/backtest/` | 4h and daily candles, results, research results, sources. |
 | `docs/data/backtest/` | Data the backtest page loads (candles, index). Read only. |
+| `data/archive/` | Old single-bot paper account kept after a rules change. |
+
+Run locally (Python 3.12, no third-party packages):
+
+```bash
+python3 -m unittest discover -s tests   # 190 tests, no network needed
+python3 runner.py --list                # show bots and profiles
+python3 runner.py                       # one paper check for every enabled bot
+python3 runner.py --pause --reason "stop for now"
+python3 runner.py --pause --bot crypto-xrp --reason "pause one bot"
+python3 runner.py --resume              # or: --resume --bot crypto-xrp
+AI_API_KEY=... python3 runner.py        # with AI news notes on
+python3 backtest.py                     # full-range backtest of bot 1's rules
+python3 backtest.py --split             # development and held-out parts
+python3 tools/research.py both          # every variant, both parts
+python3 tools/build_backtest_page.py    # rebuild docs/data/backtest/ (read only)
+python3 -m http.server 8000 --directory docs   # dashboard at http://localhost:8000 (and /backtest.html)
+```
+
+## What a real-money switch would need later (NOT built, OFF in v1/v2)
+
+Real-money trading is **not** in this repo. There is no order code, no key
+handling and no exchange signing. Nothing in the current code can be flipped to
+trade real money. Turning it on later would need, at minimum:
+
+1. A separate, deliberate project or branch, reviewed by the owner.
+2. Kraken API keys with **trade only** permission (never withdrawal), stored in
+   GitHub Actions secrets, never in files. An IP allow-list on the keys.
+3. Real order handling: limit/maker orders, partial fills, minimum order sizes
+   and price precision per pair, trading halted states, and reconciliation of
+exchange balance against local state every run.
+4. A tested recovery path for crashes between order and state save, and an
+   idempotent client order ID per signal candle.
+5. A human-confirmed kill switch that cancels open orders, not only stops new ones.
+6. A legal and tax check for the owner's country, and a written risk limit.
+7. Evidence from a long paper run, and acceptance that the edge in the
+   backtest is thin (see the review doc) and the 2026 sample lost money.
+
+Until all of that exists, this bot stays on paper.
