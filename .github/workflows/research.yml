@@ -15,17 +15,23 @@ on:
       rule:
         description: "Rule family"
         required: true
-        default: "day"
+        default: "trend"
         type: choice
-        options: [day, trend]
+        options: [day, trend, regime]
       market:
-        description: "Market (day rule: crypto only; trend rule: crypto, stock, forex)"
+        description: "Market (day rule: crypto only; trend/regime: crypto, stock, forex)"
         required: true
         default: "crypto"
         type: choice
         options: [crypto, stock, forex]
+      timeframe:
+        description: "Candles (crypto trend: 4h or 1d; stock/forex/regime: 1d only; day rule: ignored)"
+        required: true
+        default: "4h"
+        type: choice
+        options: [4h, 1d]
       population:
-        description: "Variants per generation (300 to 1000)"
+        description: "Variants per generation (300 to 1000; regime 40 to 1000)"
         required: true
         default: "300"
       generations:
@@ -69,6 +75,7 @@ jobs:
           node research/run.js search \
             --rule "${{ inputs.rule }}" \
             --market "${{ inputs.market }}" \
+            --timeframe "${{ inputs.timeframe }}" \
             --population "${{ inputs.population }}" \
             --generations "${{ inputs.generations }}" \
             --seed "${{ inputs.seed }}"
@@ -87,6 +94,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "research: ${{ inputs.rule }} ${{ inputs.market }} run (population ${{ inputs.population }}, generations ${{ inputs.generations }})"
+            git commit -m "research: ${{ inputs.rule }} ${{ inputs.market }} ${{ inputs.timeframe }} run (population ${{ inputs.population }}, generations ${{ inputs.generations }})"
             git push
           fi
