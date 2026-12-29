@@ -1,16 +1,16 @@
 {
-  "generated_at": "2026-12-29T09:39:55Z",
+  "generated_at": "2026-12-29T10:11:49Z",
   "source": "Coinbase Exchange public candles API (no key), hourly, resampled in this repo",
-  "venue_note": "Prices are Coinbase Exchange (BTC-USD, ETH-USD), not Kraken. The live paper bot reads Kraken.",
+  "venue_note": "Prices are Coinbase Exchange (BTC-USD, ETH-USD, XRP-USD), not Kraken. The live paper bot reads Kraken.",
   "endpoint": "https://api.exchange.coinbase.com/products/{product}/candles",
   "pairs": {
     "BTCUSD": {
       "product": "BTC-USD",
-      "hourly_candles": 92670,
+      "hourly_candles": 92671,
       "requests": 310,
       "candles_4h": 23172,
       "candles_1d": 3863,
-      "skipped_partial_4h": 4,
+      "skipped_partial_4h": 3,
       "skipped_partial_1d": 0,
       "gaps_4h": 5,
       "start_utc": "2016-06-01 00:00",
@@ -18,15 +18,45 @@
     },
     "ETHUSD": {
       "product": "ETH-USD",
-      "hourly_candles": 92652,
+      "hourly_candles": 92653,
       "requests": 310,
       "candles_4h": 23176,
       "candles_1d": 3863,
-      "skipped_partial_4h": 3,
+      "skipped_partial_4h": 2,
       "skipped_partial_1d": 0,
       "gaps_4h": 4,
       "start_utc": "2016-06-01 00:00",
       "end_utc": "2026-12-29 07:59"
+    },
+    "XRPUSD": {
+      "product": "XRP-USD",
+      "hourly_candles": 46976,
+      "requests": 232,
+      "candles_4h": 11745,
+      "candles_1d": 1958,
+      "skipped_partial_4h": 4,
+      "skipped_partial_1d": 5,
+      "gaps_4h": 2,
+      "start_utc": "2019-02-26 16:00",
+      "end_utc": "2026-12-29 07:59"
+    }
+  },
+  "yahoo": {
+    "NVDA": {
+      "symbol": "NVDA",
+      "range": "10y",
+      "venue": "Nasdaq (NVDA)",
+      "candles_1d": 2512,
+      "start_utc": "2016-12-29 14:30",
+      "end_utc": "2026-12-28 14:30"
+    },
+    "EURUSD": {
+      "symbol": "EURUSD=X",
+      "range": "10y",
+      "venue": "EUR/USD spot (Yahoo Finance)",
+      "candles_1d": 2599,
+      "start_utc": "2016-12-29 00:00",
+      "end_utc": "2026-12-28 00:00"
     }
   }
 }

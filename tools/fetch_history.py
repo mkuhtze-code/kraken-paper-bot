@@ -2,8 +2,9 @@
 
 Why Coinbase: Kraken's public OHLC endpoint only returns the last 720 candles
 (120 days at 4h), and Kraken's full archive is a 7.3 GB download. Coinbase's
-public candle endpoint pages back to 2015, needs no key, and gives BTC-USD and
-ETH-USD hourly candles. We resample them to 4-hour and daily UTC candles.
+public candle endpoint pages back to 2015, needs no key, and gives BTC-USD,
+ETH-USD and XRP-USD hourly candles. We resample them to 4-hour and daily UTC
+candles.
 
 Venue note: these are Coinbase Exchange prices, not Kraken prices. The live
 bot trades (paper) on Kraken data. Both are USD spot markets; prices track
@@ -13,15 +14,22 @@ Source : GET https://api.exchange.coinbase.com/products/{PAIR}/candles
          granularity=3600 (1 hour), 300 candles per request, paginated forward.
 Range  : 2016-06-01 00:00 UTC to the newest fully closed hour (ETH-USD has no
          Coinbase data before 2016-05-17, so both pairs start at the same date).
-Output : data/backtest/{BTCUSD,ETHUSD}_240.csv  (4h candles)
-         data/backtest/{BTCUSD,ETHUSD}_1440.csv (daily candles)
+         XRP-USD starts 2019-02-01 (its Coinbase listing is 2019-02-26).
+Output : data/backtest/{BTCUSD,ETHUSD,XRPUSD}_240.csv  (4h candles)
+         data/backtest/{BTCUSD,ETHUSD,XRPUSD}_1440.csv (daily candles)
          columns: t,o,h,l,c,v  (UTC epoch seconds)
          data/backtest/sources.json
+
+Stocks and forex (for the backtest page): daily candles from Yahoo Finance
+public chart JSON (no key), range 10y, interval 1d, today's unfinished bar
+dropped. Output data/backtest/NVDA_1440.csv and data/backtest/EURUSD_1440.csv
+(NVDA = stock, EURUSD = EUR/USD).
 
 Usage: python tools/fetch_history.py
 """
 
 import csv
+import datetime as dt
 import json
 import os
 import sys
@@ -33,11 +41,23 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(ROOT, "data", "backtest")
 BASE = "https://api.exchange.coinbase.com/products/{product}/candles"
-PRODUCTS = {"BTCUSD": "BTC-USD", "ETHUSD": "ETH-USD"}
+# pair key -> (Coinbase product, first hour to fetch). XRP-USD starts 2019-02-01.
+PRODUCTS = {
+    "BTCUSD": ("BTC-USD", 1464739200),  # 2016-06-01 00:00 UTC
+    "ETHUSD": ("ETH-USD", 1464739200),
+    "XRPUSD": ("XRP-USD", 1548979200),  # 2019-02-01 00:00 UTC
+}
 START = 1464739200  # 2016-06-01 00:00:00 UTC
 UA = "kraken-paper-bot-backtest/1.1 (public data; research)"
 PAGE = 300  # max candles per request
 STEP = 3600
+
+# Stocks and forex daily candles: key -> (Yahoo symbol, range, venue label).
+YAHOO_CHART = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
+YAHOO_PRODUCTS = {
+    "NVDA": ("NVDA", "10y", "Nasdaq (NVDA)"),
+    "EURUSD": ("EURUSD=X", "10y", "EUR/USD spot (Yahoo Finance)"),
+}
 
 
 def _get(url, timeout=30, retries=6):
@@ -108,6 +128,37 @@ def resample(hourly, size_seconds, min_hours):
     return out, skipped
 
 
+def fetch_yahoo_daily(ysym, rng, now_ts):
+    """Closed daily candles from Yahoo Finance chart JSON (today's bar dropped)."""
+    qs = urllib.parse.urlencode({"range": rng, "interval": "1d"})
+    url = YAHOO_CHART.format(symbol=urllib.parse.quote(ysym)) + "?" + qs
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        payload = json.loads(resp.read().decode("utf-8"))
+    result = payload["chart"]["result"][0]
+    meta = result.get("meta", {})
+    stamps = result["timestamp"]
+    quote = result["indicators"]["quote"][0]
+    offset = int(meta.get("gmtoffset", 0) or 0)
+    today_local = dt.datetime.fromtimestamp(now_ts + offset, dt.timezone.utc).date()
+    out = {}
+    for i, ts in enumerate(stamps):
+        try:
+            o, h, l, c = (quote["open"][i], quote["high"][i], quote["low"][i], quote["close"][i])
+        except (KeyError, IndexError, TypeError):
+            continue
+        if None in (o, h, l, c):
+            continue
+        o, h, l, c = float(o), float(h), float(l), float(c)
+        if min(o, h, l, c) <= 0 or h < l:
+            continue
+        t = int(ts)
+        if dt.datetime.fromtimestamp(t + offset, dt.timezone.utc).date() >= today_local:
+            continue  # the exchange day is not over yet: candle still open
+        out[t] = {"t": t, "o": o, "h": h, "l": l, "c": c, "v": 0.0}
+    return [out[t] for t in sorted(out)]
+
+
 def write_csv(path, candles):
     with open(path, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
@@ -128,13 +179,14 @@ def main():
     summary = {
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "source": "Coinbase Exchange public candles API (no key), hourly, resampled in this repo",
-        "venue_note": "Prices are Coinbase Exchange (BTC-USD, ETH-USD), not Kraken. The live paper bot reads Kraken.",
+        "venue_note": "Prices are Coinbase Exchange (BTC-USD, ETH-USD, XRP-USD), not Kraken. The live paper bot reads Kraken.",
         "endpoint": "https://api.exchange.coinbase.com/products/{product}/candles",
         "pairs": {},
     }
-    for pair, product in PRODUCTS.items():
+    summary["yahoo"] = {}
+    for pair, (product, first_hour) in PRODUCTS.items():
         print(f"{pair} ({product}):")
-        hourly, requests = fetch_hourly(product, START, end_ts)
+        hourly, requests = fetch_hourly(product, first_hour, end_ts)
         c4, skip4 = resample(hourly, 4 * 3600, min_hours=2)
         c1d, skip1d = resample(hourly, 24 * 3600, min_hours=5)
         # Drop the final bucket in case its window has not fully closed yet.
@@ -159,6 +211,21 @@ def main():
         }
         print(f"  hourly {len(hourly)} in {requests} requests; 4h {len(c4)} (gaps {gaps4}, partial skipped {skip4}); "
               f"1d {len(c1d)}; {fmt(c4[0]['t'])} -> {fmt(c4[-1]['t'])} UTC")
+    now = int(time.time())
+    for key, (ysym, rng, venue) in YAHOO_PRODUCTS.items():
+        print(f"{key} ({ysym}, Yahoo daily, {rng}):")
+        try:
+            bars = fetch_yahoo_daily(ysym, rng, now)
+        except Exception as exc:  # noqa: BLE001 - keep the other sources
+            print(f"  FAILED: {type(exc).__name__}: {exc}")
+            summary["yahoo"][key] = {"symbol": ysym, "error": f"{type(exc).__name__}: {exc}"}
+            continue
+        write_csv(os.path.join(OUT_DIR, f"{key}_1440.csv"), bars)
+        summary["yahoo"][key] = {
+            "symbol": ysym, "range": rng, "venue": venue, "candles_1d": len(bars),
+            "start_utc": fmt(bars[0]["t"]), "end_utc": fmt(bars[-1]["t"]),
+        }
+        print(f"  1d {len(bars)}; {fmt(bars[0]['t'])} -> {fmt(bars[-1]['t'])} UTC")
     with open(os.path.join(OUT_DIR, "sources.json"), "w", encoding="utf-8") as fh:
         json.dump(summary, fh, indent=2)
     return 0

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0f14">
+<meta name="robots" content="noindex">
+<title>Backtest · Paper Bots</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="backtest.css">
+</head>
+<body>
+<main class="wrap bt">
+  <header class="topbar">
+    <div>
+      <h1>Backtest</h1>
+      <p class="sub">Read only &middot; tests the rules on past prices</p>
+    </div>
+    <span class="badge">PAPER ONLY</span>
+  </header>
+
+  <a class="btn back" href="./">&larr; Dashboard</a>
+
+  <section class="banner warn">
+    <span>This page tests rules on past prices. It never trades and never touches a bot&rsquo;s wallet or state. A good backtest is not a promise of future profit.</span>
+  </section>
+
+  <section class="card bt-setup">
+    <h2>1. Pick what to test</h2>
+    <label class="field">
+      <span class="field-label">Bot or symbol</span>
+      <select id="inst" class="input"></select>
+    </label>
+    <div class="row2">
+      <label class="field">
+        <span class="field-label">From (UTC date)</span>
+        <input id="start" class="input" type="date" inputmode="numeric">
+      </label>
+      <label class="field">
+        <span class="field-label">To (UTC date)</span>
+        <input id="end" class="input" type="date" inputmode="numeric">
+      </label>
+    </div>
+    <p class="small muted" id="splits-note"></p>
+    <div id="warn" class="banner warn hidden" role="status"></div>
+
+    <h2>2. Rule settings</h2>
+    <div class="row2">
+      <label class="field">
+        <span class="field-label">Fast average (bars)</span>
+        <input id="entry-ma" class="input" type="number" inputmode="numeric" min="2" max="400" step="1">
+      </label>
+      <label class="field">
+        <span class="field-label">Slow average (bars)</span>
+        <input id="exit-ma" class="input" type="number" inputmode="numeric" min="2" max="400" step="1">
+      </label>
+    </div>
+    <p class="small muted">Buy only when the close is above the fast average and the fast average is rising. Sell when a candle closes below the slow average.</p>
+    <div class="row2">
+      <label class="field">
+        <span class="field-label">Entry lookback (bars)</span>
+        <input id="breakout" class="input" type="number" inputmode="numeric" min="2" max="400" step="1">
+      </label>
+      <label class="field">
+        <span class="field-label">Stop type</span>
+        <select id="stop-mode" class="input">
+          <option value="pct">Percent below entry</option>
+          <option value="atr">ATR multiple (ATR 14)</option>
+        </select>
+      </label>
+    </div>
+    <label class="field">
+      <span class="field-label">Stop size <span class="muted" id="stop-unit"></span></span>
+      <input id="stop-value" class="input" type="number" inputmode="decimal" min="0.0001" step="0.1">
+    </label>
+    <p class="small muted" id="stop-hint"></p>
+    <div class="row2">
+      <label class="field">
+        <span class="field-label">Risk per trade (%)</span>
+        <input id="risk" class="input" type="number" inputmode="decimal" min="0.01" max="1" step="0.05">
+      </label>
+      <label class="field">
+        <span class="field-label">Fee per fill (%)</span>
+        <input id="fee" class="input" type="number" inputmode="decimal" min="0" max="5" step="0.01">
+      </label>
+    </div>
+    <label class="field">
+      <span class="field-label">Slippage per fill (%)</span>
+      <input id="slip" class="input" type="number" inputmode="decimal" min="0" max="5" step="0.01">
+    </label>
+    <p class="small muted" id="fixed-note"></p>
+
+    <div class="btnrow">
+      <button id="run" class="btn primary" type="button">Run backtest</button>
+      <button id="reset" class="btn" type="button">Reset to live bot settings</button>
+    </div>
+    <div class="btnrow">
+      <button id="add-compare" class="btn" type="button">Add to compare</button>
+      <button id="clear-compare" class="btn" type="button">Clear compare</button>
+    </div>
+    <p class="small muted" id="compare-note" role="status"></p>
+  </section>
+
+  <p id="status" class="small muted status-line" role="status"></p>
+
+  <div id="results" class="hidden">
+    <section class="card">
+      <h2>3. Result</h2>
+      <p class="small muted" id="meta-line"></p>
+      <div id="stats" class="stats"></div>
+    </section>
+
+    <section class="card">
+      <h2>Price chart and equity</h2>
+      <div id="sym-tabs" class="tabs hidden"></div>
+      <p class="small muted chart-hint" id="readout">&mdash;</p>
+      <canvas id="chart" class="chart-canvas" aria-label="Candlestick chart with trades"></canvas>
+      <div class="chart-ctl">
+        <button id="zoom-out" class="btn smallbtn" type="button" aria-label="Zoom out">&minus;</button>
+        <button id="zoom-in" class="btn smallbtn" type="button" aria-label="Zoom in">+</button>
+        <button id="zoom-reset" class="btn smallbtn widebtn" type="button">Full range</button>
+      </div>
+      <canvas id="eq" class="eq-canvas" aria-label="Equity curve"></canvas>
+      <p class="small muted">Green &#9650; buy, orange &#9660; sell, red dashed line = hard stop while the trade was open. Only the candles in view are drawn; drag to pan, pinch or + / &minus; to zoom, tap a candle for its price. Below: the account equity over the same dates.</p>
+    </section>
+
+    <section class="card">
+      <h2>Biggest wins and losses</h2>
+      <div id="biggest"></div>
+    </section>
+
+    <section>
+      <h2>All trades</h2>
+      <p class="small muted" id="trade-count"></p>
+      <div id="trades"></div>
+    </section>
+
+    <section id="compare-wrap" class="hidden">
+      <h2>Compare settings</h2>
+      <div id="compare" class="card cmp-wrap"></div>
+    </section>
+  </div>
+
+  <footer class="foot muted small">
+    <p><b>What a backtest cannot tell you:</b> it cannot tell you what prices will do next. It uses one past path, one set of fills, and history from one venue (shown above). If you try many settings and keep the best, the best one is fitted to the past. Fees, slippage and gaps can be worse in real trading. Paper only. Not financial advice.</p>
+    <p id="load-note"></p>
+    <p id="gen-note"></p>
+  </footer>
+</main>
+<script src="backtest-engine.js?v=1"></script>
+<script src="backtest.js?v=9"></script>
+</body>
+</html>

@@ -246,13 +246,122 @@ no sideways scroll, all buttons at least 44 px tall). The page only reads
 - Last decisions: the newest log lines for that bot, including the news and
   AI lines.
 
-## 7. Tests
+## 7. Backtest page (read only)
+
+The backtest page is at https://mkuhtze-code.github.io/kraken-paper-bot/backtest.html
+(link: **Backtest page** on the dashboard home). It tests the rules on past
+prices. It never trades and never reads or changes a bot's wallet or state.
+Nothing on this page can place an order or move paper money.
+
+**What you can pick**
+
+- Bot 1 (Crypto BTC/ETH: BTC/USD and ETH/USD together, 4h), Crypto XRP
+  (XRP/USD, 4h), Stock NVDA (NVDA, daily), Forex EUR/USD (EUR/USD, daily),
+  and BTC/USD or ETH/USD alone.
+- The date range (UTC days, both ends included).
+- The rule settings, kept to the real ones:
+
+| Setting | What it means | Live value |
+| --- | --- | --- |
+| Fast average (bars) | Buy only when the close is above this average and the average is rising. | 100 (crypto), 50 (stock, forex) |
+| Slow average (bars) | Sell when a candle closes below this average (trend break). | 100 (crypto), 50 (stock, forex) |
+| Entry lookback (bars) | A buy also needs a close above the highest high of this many bars before it. | 55 (crypto), 20 (stock, forex) |
+| Stop type and size | The hard stop, set at entry and never moved: a percent below entry, or a multiple of ATR(14). | bot 1: 5%; crypto: 3 x ATR; stock: 3 x ATR; forex: 2.5 x ATR |
+| Risk per trade (%) | How much of the bot's equity the stop may cost. Capped at 1%, same as live. | 1% |
+| Fee and slippage per fill (%) | Costs charged on every buy and sell. | 0.40% and 0.05% |
+
+Fixed, same as live: the average slope check uses 5 bars, ATR uses 14 bars,
+long only, no leverage, one position per symbol. **Reset to live bot
+settings** puts the settings of the selected bot back (the dates stay).
+
+**What it shows**
+
+- A candlestick chart: fast and slow averages, a green triangle under every
+  buy, an orange triangle above every sell, and the red dashed hard stop while
+  the trade was open. Drag to pan, pinch or + / - to zoom, tap a candle for
+  its price.
+- The account equity under it on the same dates, with the start balance as a
+  dashed line.
+- The numbers: trades, win rate, total return, max drawdown, fees paid,
+  profit factor, time in market, CAGR, and buy-and-hold for the same dates.
+- Every trade, with the plain reason it bought and the plain reason it sold,
+  and the biggest wins and losses.
+- **Add to compare** (up to three settings, A, B, C) shows a table side by
+  side so you can see whether a change helps or just fits the past.
+- The venue, the data range and the candle counts are printed above the
+  result (Coinbase Exchange for crypto, Yahoo Finance for stock and forex).
+
+**How it is built (and what it costs to load)**
+
+The page runs the rules in your browser on the candle file you pick. The
+engine in `docs/backtest-engine.js` is a line-by-line copy of `bt_engine.py`,
+which calls the live rule functions in `rules.py` (`rules.evaluate_entry`,
+`rules.evaluate_exit`, `rules.stop_for`). `docs/backtest.js` is the page code. Tests check that the browser
+engine, `bt_engine.py` and the backtest tool (`tools/research.py`) give the
+same trades on the same candles and settings, and that bot 1's default run
+is the published backtest (+754.75%, 227 trades, 18.91% max drawdown).
+
+I did not precompute results: every date range and setting is computed for
+real, so the trade list is exact. To keep it light on a phone, the candles are
+stored as compact binary files, one per symbol and timeframe, and loaded only
+when you pick that bot or symbol. The chart draws only the candles in view.
+
+Page and data sizes (uncompressed; GitHub Pages also compresses them on the
+wire):
+
+| File | Size |
+| --- | --- |
+| Page: HTML, CSS, scripts, index | about 88 KB uncompressed (HTML 6 KB, CSS 14 KB, scripts 58 KB, index 9 KB); about 23 KB compressed on the wire in the test browser |
+| BTC/USD or ETH/USD, 4h (23,000 candles) | 604 KB each |
+| XRP/USD, 4h (11,745 candles) | 306 KB |
+| NVDA, daily (2,512 candles) | 66 KB |
+| EUR/USD, daily (2,599 candles) | 68 KB |
+
+So the first pick (bot 1) loads about 1.2 MB of candle data at most once (the
+browser caches it); XRP loads 306 KB; NVDA and EUR/USD load about 67 KB each.
+The page footer shows the size of what was loaded.
+
+**Data and range on the page**
+
+- Crypto 4h: Coinbase Exchange hourly candles resampled to 4h UTC. BTC/USD and
+  ETH/USD from 2016-06-01; XRP/USD from 2019-02-26 (its Coinbase listing).
+- Stock and forex daily: Yahoo Finance chart JSON, 10 years: NVDA from
+  2016-12-29, EUR/USD from 2016-12-29. Today's unfinished bar is dropped.
+- Prices in the page files are rounded: BTC, ETH and NVDA to 2 decimals,
+  XRP to 4, EUR/USD to 5. Fees, slippage, risk and the rules are exact.
+- The pages are rebuilt by the **backtest-data** workflow
+  (`tools/fetch_history.py` then `tools/build_backtest_page.py`).
+
+**The warning on shared data**
+
+The current rules were chosen on **2016-06-01 to 2025-06-30** (the
+development part) and checked once on **2025-07-01 to 2026-12-29** (the
+held-out part). The page shows a warning when your dates overlap the span the
+rules were chosen on, and a note when the dates are in the held-out part (trying
+many settings there makes it fitted data too). It also says plainly: a good
+result on shared data is not proof.
+
+**What a backtest cannot tell you**
+
+- It cannot tell you what prices will do next. It runs one past path.
+- If you try many settings and keep the best, the best one is fitted to the
+  past. That is why the compare view exists, and why the page warns.
+- Fills are a model: buy at the signal close plus slippage, stop at the stop
+  price (or at the open if the candle gaps below it), sell at the close minus
+  slippage. Real fills can be worse.
+- The venue is not the live venue for crypto (Coinbase history, Kraken live).
+- Stock and forex history is daily and 10 years long; the 25% drawdown kill
+  switch is not simulated; and open positions at the end are closed at the
+  last close so the numbers are complete.
+- Past results are not a forecast. Paper only. Not financial advice.
+
+## 8. Tests
 
 ```bash
 python3 -m unittest discover -s tests
 ```
 
-93 tests, no network needed. They cover: two bots running independently
+107 tests, no network needed. They cover: two bots running independently
 without sharing state; a paused bot does not trade while another bot does; the
 global kill switch; risk never over 1% per bot (all four profiles); the 25%
 drawdown rule per bot; no duplicate trade for the same candle on reruns; stock
@@ -264,7 +373,16 @@ decision; the old account migrating into bot 1 with its history intact; the
 rules-version archive; and the dashboard data shape. The strategy, ledger,
 Kraken client and backtest tests from before are unchanged and still pass.
 
-## 8. Limits and what is not here
+The backtest page tests (14 more) check: the page engine and the backtest
+tool give the same trades on fixed candles and settings; bot 1's default run
+matches the published backtest on the repo data; the browser engine (run
+under node) gives the same numbers as the Python engine; the engine calls
+`rules.py` for entry, exit and stop and its trades are the live strategy v2
+signals; risk is capped at 1% and the money at risk per trade never passes it;
+the page candle files match the CSV prices within rounding; the default
+settings equal the live bot settings; the venue and split dates are recorded.
+
+## 9. Limits and what is not here
 
 - **Paper only.** No real orders, no broker or exchange keys, no leverage, no
   shorting, no money.
@@ -283,8 +401,11 @@ Kraken client and backtest tests from before are unchanged and still pass.
   position is open.
 - **Profiles are conservative defaults, not proven winners.** Bot 1's rules
   were reviewed before (see `docs/STRATEGY_REVIEW.md`); the stock and forex
-  profiles have not been backtested on long data here and use the same trend
-  idea with slower daily candles. Watch them on paper first.
+  profiles use the same trend idea with slower daily candles and are shown on
+  the backtest page. Watch them on paper first.
+- **The backtest page is a test on past prices.** It cannot see the future and
+  it never trades. A good result, especially on the dates the rules were
+  chosen on, is not proof.
 - **The AI note is text from a language model.** It can be wrong or miss
   context. It is not advice and not a signal.
 - **GitHub Actions schedule** can be late at busy times, and the schedule only

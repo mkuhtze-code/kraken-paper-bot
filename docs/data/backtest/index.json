@@ -1,0 +1,365 @@
+{
+ "format": "btpage-1",
+ "engine_version": 1,
+ "generated_at": "2026-12-29T10:15:20Z",
+ "paper_only": true,
+ "how": "The page runs the rules in your browser on the candle file you pick (same code as bt_engine.py). Candles are loaded on demand, one symbol at a time. The trade list is exact for the chosen dates and settings. The chart draws only the candles in view.",
+ "splits": {
+  "dev_start": 1464739200,
+  "dev_end": 1751327999,
+  "holdout_start": 1751328000,
+  "holdout_end": 1798502400,
+  "dev_start_date": "2016-06-01",
+  "dev_end_date": "2025-06-30",
+  "holdout_start_date": "2025-07-01",
+  "holdout_end_date": "2026-12-29"
+ },
+ "costs": {
+  "fee": 0.004,
+  "slippage": 0.0005,
+  "starting_balance": 10000.0,
+  "risk_cap_pct": 0.01
+ },
+ "fixed": {
+  "slope_lb": 5,
+  "atr_period": 14,
+  "note": "Every profile uses a 5-bar average slope check and ATR(14). They are fixed on the page."
+ },
+ "series": {
+  "btc-4h": {
+   "file": "btc-4h.json",
+   "label": "BTC/USD",
+   "symbol": "BTC/USD",
+   "market": "crypto",
+   "tf": "4h",
+   "bars": 23172,
+   "dec": 2,
+   "start_utc": "2016-06-01T00:00:00Z",
+   "end_utc": "2026-12-29T08:00:00Z",
+   "start_ts": 1464739200,
+   "end_ts": 1798531200,
+   "venue": "Coinbase Exchange (BTC-USD)",
+   "source": "Coinbase Exchange public candles API, hourly resampled to 4h UTC",
+   "price_decimals": 2,
+   "candle_bytes": 494336
+  },
+  "eth-4h": {
+   "file": "eth-4h.json",
+   "label": "ETH/USD",
+   "symbol": "ETH/USD",
+   "market": "crypto",
+   "tf": "4h",
+   "bars": 23176,
+   "dec": 2,
+   "start_utc": "2016-06-01T00:00:00Z",
+   "end_utc": "2026-12-29T08:00:00Z",
+   "start_ts": 1464739200,
+   "end_ts": 1798531200,
+   "venue": "Coinbase Exchange (ETH-USD)",
+   "source": "Coinbase Exchange public candles API, hourly resampled to 4h UTC",
+   "price_decimals": 2,
+   "candle_bytes": 494432
+  },
+  "xrp-4h": {
+   "file": "xrp-4h.json",
+   "label": "XRP/USD",
+   "symbol": "XRP/USD",
+   "market": "crypto",
+   "tf": "4h",
+   "bars": 11745,
+   "dec": 4,
+   "start_utc": "2019-02-26T16:00:00Z",
+   "end_utc": "2026-12-29T08:00:00Z",
+   "start_ts": 1551196800,
+   "end_ts": 1798531200,
+   "venue": "Coinbase Exchange (XRP-USD, from 2019-02-26)",
+   "source": "Coinbase Exchange public candles API, hourly resampled to 4h UTC",
+   "price_decimals": 4,
+   "candle_bytes": 250560
+  },
+  "nvda-1d": {
+   "file": "nvda-1d.json",
+   "label": "NVDA",
+   "symbol": "NVDA",
+   "market": "stock",
+   "tf": "1d",
+   "bars": 2512,
+   "dec": 2,
+   "start_utc": "2016-12-29T14:30:00Z",
+   "end_utc": "2026-12-29T14:30:00Z",
+   "start_ts": 1483021800,
+   "end_ts": 1798554600,
+   "venue": "Yahoo Finance daily candles for NVDA (Nasdaq listing, USD)",
+   "source": "Yahoo Finance public chart JSON, range=10y interval=1d, today's open bar dropped",
+   "price_decimals": 2,
+   "candle_bytes": 53600
+  },
+  "eurusd-1d": {
+   "file": "eurusd-1d.json",
+   "label": "EUR/USD",
+   "symbol": "EUR/USD",
+   "market": "forex",
+   "tf": "1d",
+   "bars": 2599,
+   "dec": 5,
+   "start_utc": "2016-12-29T00:00:00Z",
+   "end_utc": "2026-12-29T00:00:00Z",
+   "start_ts": 1482969600,
+   "end_ts": 1798502400,
+   "venue": "Yahoo Finance daily candles for EURUSD=X (EUR/USD spot)",
+   "source": "Yahoo Finance public chart JSON, range=10y interval=1d, today's open bar dropped",
+   "price_decimals": 5,
+   "candle_bytes": 55456
+  }
+ },
+ "instruments": [
+  {
+   "id": "bot1",
+   "label": "Bot 1: Crypto BTC/ETH (BTC/USD + ETH/USD, 4h)",
+   "market": "crypto",
+   "bot_id": "crypto-btc-eth",
+   "profile": "crypto-btceth-v2",
+   "profile_label": "crypto v2 (BTC/ETH): 4h, 100-bar avg, 55-bar high, fixed 5% stop",
+   "symbols": [
+    "BTC/USD",
+    "ETH/USD"
+   ],
+   "series": [
+    "btc-4h",
+    "eth-4h"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "pct",
+    "stop_value": 0.05,
+    "risk_pct": 0.01,
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1464739200,
+    "end_ts": 1798531199,
+    "start_date": "2016-06-01",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 227,
+    "total_return_pct": 754.7532301209119,
+    "max_drawdown_pct": 18.91174626916031,
+    "win_rate_pct": 36.56387665198238,
+    "buy_hold_pct": 9862.363468404405,
+    "bars_in_range": 23176
+   }
+  },
+  {
+   "id": "crypto-xrp",
+   "label": "Crypto XRP (XRP/USD, 4h)",
+   "market": "crypto",
+   "bot_id": "crypto-xrp",
+   "profile": "crypto",
+   "profile_label": "crypto: 4h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "symbols": [
+    "XRP/USD"
+   ],
+   "series": [
+    "xrp-4h"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1551196800,
+    "end_ts": 1798531199,
+    "start_date": "2019-02-26",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 57,
+    "total_return_pct": 37.184862828626855,
+    "max_drawdown_pct": 13.528531934854222,
+    "win_rate_pct": 19.298245614035086,
+    "buy_hold_pct": 122.51494417104611,
+    "bars_in_range": 11745
+   }
+  },
+  {
+   "id": "stock-nvda",
+   "label": "Stock NVDA (NVDA, daily)",
+   "market": "stock",
+   "bot_id": "stock-nvda",
+   "profile": "stock",
+   "profile_label": "stock: daily, 50-day avg, 20-day high, 3 x ATR(14) stop, exit below 50-day avg",
+   "symbols": [
+    "NVDA"
+   ],
+   "series": [
+    "nvda-1d"
+   ],
+   "default_settings": {
+    "entry_ma": 50,
+    "exit_ma": 50,
+    "breakout": 20,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1483021800,
+    "end_ts": 1798554599,
+    "start_date": "2016-12-29",
+    "end_date": "2026-12-28"
+   },
+   "default_result": {
+    "trades": 34,
+    "total_return_pct": 23.195726183885302,
+    "max_drawdown_pct": 5.845968018405244,
+    "win_rate_pct": 38.23529411764706,
+    "buy_hold_pct": 5265.613424393913,
+    "bars_in_range": 2512
+   }
+  },
+  {
+   "id": "forex-eurusd",
+   "label": "Forex EUR/USD (EUR/USD, daily)",
+   "market": "forex",
+   "bot_id": "forex-eurusd",
+   "profile": "forex",
+   "profile_label": "forex: daily, 50-day avg, 20-day high, 2.5 x ATR(14) stop, exit below 50-day avg",
+   "symbols": [
+    "EUR/USD"
+   ],
+   "series": [
+    "eurusd-1d"
+   ],
+   "default_settings": {
+    "entry_ma": 50,
+    "exit_ma": 50,
+    "breakout": 20,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 2.5,
+    "risk_pct": 0.01,
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1482969600,
+    "end_ts": 1798502399,
+    "start_date": "2016-12-29",
+    "end_date": "2026-12-28"
+   },
+   "default_result": {
+    "trades": 18,
+    "total_return_pct": -2.5743923317002593,
+    "max_drawdown_pct": 6.899900815677923,
+    "win_rate_pct": 22.22222222222222,
+    "buy_hold_pct": 1.7733680335639601,
+    "bars_in_range": 2599
+   }
+  },
+  {
+   "id": "btc-4h",
+   "label": "BTC/USD alone (4h, crypto profile - no live bot uses this)",
+   "market": "crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 4h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "symbols": [
+    "BTC/USD"
+   ],
+   "series": [
+    "btc-4h"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1464739200,
+    "end_ts": 1798531199,
+    "start_date": "2016-06-01",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 114,
+    "total_return_pct": 193.98400549660218,
+    "max_drawdown_pct": 14.476065160271363,
+    "win_rate_pct": 36.84210526315789,
+    "buy_hold_pct": 8937.991255475146,
+    "bars_in_range": 23172
+   }
+  },
+  {
+   "id": "eth-4h",
+   "label": "ETH/USD alone (4h, crypto profile - no live bot uses this)",
+   "market": "crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 4h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "symbols": [
+    "ETH/USD"
+   ],
+   "series": [
+    "eth-4h"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.004,
+    "slippage": 0.0005,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1464739200,
+    "end_ts": 1798531199,
+    "start_date": "2016-06-01",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 105,
+    "total_return_pct": 262.2023530902605,
+    "max_drawdown_pct": 11.138061720235342,
+    "win_rate_pct": 39.04761904761905,
+    "buy_hold_pct": 10786.735681333661,
+    "bars_in_range": 23176
+   }
+  }
+ ]
+}
