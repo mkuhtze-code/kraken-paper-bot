@@ -86,8 +86,8 @@ Data is in `data/backtest/`; rebuild it from Coinbase with
 resampled to 4-hour UTC candles, **2016-06-01 to 2026-12-29**, 23,172 candles
 for BTC and 23,176 for ETH, every candle used. This is a different venue from
 Kraken (the live bot reads Kraken): both are USD spot markets, prices track
-closely but are not identical. The old 2026 Kraken backtest is kept at
-`data/backtest/results_kraken_2026_v1.json`.
+closely but are not identical. A summary of the old 2026 Kraken backtest is
+kept at `data/backtest/results_kraken_2026_v1.json`.
 
 Costs on every test: **0.40% taker fee plus 0.05% slippage per fill**. One
 shared $10,000 account, both pairs, long only, risk 1% at the stop. The 25%
@@ -148,7 +148,9 @@ How to read this:
 - **Rules changes:** the state stores the rules version. When the bot sees a
   different version than `config.py` says, it copies the old account to
   `data/archive/` and starts a fresh $10,000 paper account, so an old-rule
-  position is never managed by new rules. The v1 to v2 reset worked this way.
+  position is never managed by new rules. The live account was flat ($10,000,
+  no open position, no trades) when v1 became v2, so it needed no reset: the
+  first v2 check simply stamped it as version 2.
 
 ### How to pause or stop
 
