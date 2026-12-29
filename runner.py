@@ -1,11 +1,20 @@
-"""One paper-trading check, start to finish.
+"""One paper-trading check for every bot in data/bots.json.
 
 Usage:
-  python runner.py                 run one check (fetch data, manage exits, check entries)
-  python runner.py --pause --reason "..."   turn the kill switch ON (no new trades, no checks)
-  python runner.py --resume        turn the kill switch OFF
+  python runner.py                              tick every enabled bot
+  python runner.py --pause --reason "..."       global kill switch ON (all bots)
+  python runner.py --resume                     global kill switch OFF
+  python runner.py --pause --bot crypto-xrp     pause one bot (per-bot switch)
+  python runner.py --resume --bot crypto-xrp    resume one bot
+  python runner.py --add ...                    (see docs/PLATFORM.md; or edit data/bots.json)
 
-PAPER ONLY. This file never sends an order and holds no exchange keys.
+PAPER ONLY. This file never sends an order and holds no exchange or broker
+keys. Each bot has its own state file (data/bots/<id>/state.json), its own
+trade log (data/bots/<id>/log.jsonl) and its own equity history (inside its
+state). Bots never share cash or positions.
+
+News and AI notes are logged and shown on the dashboard. They NEVER change a
+buy or sell decision.
 """
 
 import argparse
@@ -13,26 +22,55 @@ import datetime as dt
 import json
 import math
 import os
+import shutil
 import sys
-from dataclasses import dataclass
+import time
 
+import ai as ai_module
 import ledger
-from config import (CANDLE_INTERVAL, MAX_TOTAL_DRAWDOWN_PCT, PAIRS, RULES_NAME, RULES_VERSION,
-                    STARTING_BALANCE)
-from kraken_api import KrakenClient, KrakenError
-from strategy import (BREAKOUT_LOOKBACK, MA_PERIOD, STOP_PCT, distance_to_stop_pct, evaluate_entry,
-                      evaluate_exit, fmt_price)
+import news as news_module
+import registry as registry_module
+import rules
+from ai import GeminiAI
+from config import (AI_MAX_HEADLINES_PER_CALL, BOTS_DIR, DASHBOARD_PATH, LEGACY_BOT_ID, LEGACY_LOG,
+                    LEGACY_STATE, MAX_TOTAL_DRAWDOWN_PCT, NEWS_MAX_ITEMS_STORED,
+                    NEWS_MIN_MINUTES_BETWEEN_FETCHES, PAUSED_FILE, REGISTRY_PATH, RULES_NAME,
+                    RULES_VERSION, STARTING_BALANCE)
+from data_sources import SourceError, get_source
+from kraken_api import KrakenError
+from profiles import get_profile, stop_description
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-LOG_TAIL = 14
+LOG_TAIL = 10
+DAILY_MARKETS = ("stock", "forex")
 
 
-@dataclass
 class Paths:
-    state: str = os.path.join(ROOT, "data", "state.json")
-    log: str = os.path.join(ROOT, "data", "log.jsonl")
-    paused_file: str = os.path.join(ROOT, "data", "PAUSED")
-    dashboard: str = os.path.join(ROOT, "docs", "data", "dashboard.json")
+    """Where everything lives. Tests pass a temporary root folder."""
+
+    def __init__(self, root=ROOT):
+        self.root = root
+        self.registry = os.path.join(root, REGISTRY_PATH)
+        self.bots_dir = os.path.join(root, BOTS_DIR)
+        self.paused_file = os.path.join(root, PAUSED_FILE)
+        self.dashboard = os.path.join(root, DASHBOARD_PATH)
+        self.legacy_state = os.path.join(root, LEGACY_STATE)
+        self.legacy_log = os.path.join(root, LEGACY_LOG)
+
+    def bot_dir(self, bid):
+        return os.path.join(self.bots_dir, bid)
+
+    def bot_state(self, bid):
+        return os.path.join(self.bot_dir(bid), "state.json")
+
+    def bot_log(self, bid):
+        return os.path.join(self.bot_dir(bid), "log.jsonl")
+
+    def bot_news(self, bid):
+        return os.path.join(self.bot_dir(bid), "news.json")
+
+    def bot_paused(self, bid):
+        return os.path.join(self.bot_dir(bid), "PAUSED")
 
 
 def utcnow():
@@ -47,9 +85,15 @@ def iso_from_ts(ts):
     return iso(dt.datetime.fromtimestamp(ts, dt.timezone.utc))
 
 
-def _ensure_dirs(paths):
-    for path in (paths.state, paths.log, paths.dashboard):
-        os.makedirs(os.path.dirname(path), exist_ok=True)
+def day_str(ts):
+    return time.strftime("%Y-%m-%d", time.gmtime(ts))
+
+
+def price_text(bot, value):
+    """Plain price text: forex gets 5 decimals and no dollar sign."""
+    if bot.get("market") == "forex":
+        return f"{value:.5f}"
+    return "$" + rules.fmt_price(value)
 
 
 def _write_json_atomic(path, data, only_if_changed=False):
@@ -61,17 +105,24 @@ def _write_json_atomic(path, data, only_if_changed=False):
                     return
         except OSError:
             pass
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
         fh.write(text)
     os.replace(tmp, path)
 
 
-def load_state(path, now_iso, starting_balance=STARTING_BALANCE):
-    if os.path.exists(path):
+def _read_json(path, default=None):
+    try:
         with open(path, "r", encoding="utf-8") as fh:
-            state = json.load(fh)
-        # forward-compatible defaults for fields added later
+            return json.load(fh)
+    except (OSError, ValueError):
+        return default
+
+
+def load_state(path, now_iso, starting_balance=STARTING_BALANCE):
+    state = _read_json(path)
+    if isinstance(state, dict):
         defaults = ledger.new_state(state.get("created_at", now_iso), state.get("starting_balance", starting_balance))
         for key, value in defaults.items():
             state.setdefault(key, value)
@@ -80,59 +131,7 @@ def load_state(path, now_iso, starting_balance=STARTING_BALANCE):
 
 
 def save_state(path, state):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
     _write_json_atomic(path, state)
-
-
-def migrate_rules(state_path, state, now_iso, ts):
-    """Archive and reset an account that was opened under older rules.
-
-    If the saved rules version differs from RULES_VERSION, the old account
-    (cash, open positions under the old rules, trades, curve) is copied to
-    data/archive/ and a fresh $10,000 paper account starts now. A position
-    opened under old rules is therefore closed by the reset, never managed
-    by rules it was not opened with. Returns (state, info_or_None).
-    """
-    old_version = state.get("rules_version", 1)
-    if old_version == RULES_VERSION:
-        return state, None
-    archive_dir = os.path.join(os.path.dirname(state_path), "archive")
-    os.makedirs(archive_dir, exist_ok=True)
-    archive_path = os.path.join(archive_dir, f"state_rules_v{old_version}_to_v{RULES_VERSION}_{ts}.json")
-    _write_json_atomic(archive_path, state)
-    old_positions = list(state.get("positions", {}).keys())
-    old_equity = ledger.current_equity(state)
-    fresh = ledger.new_state(now_iso)
-    fresh["rules_version"] = RULES_VERSION
-    info = {
-        "from_version": old_version,
-        "to_version": RULES_VERSION,
-        "archive_file": os.path.relpath(archive_path, os.path.dirname(os.path.dirname(state_path))),
-        "old_equity": round(old_equity, 2),
-        "old_positions": old_positions,
-        "old_trades": len(state.get("trades", [])),
-    }
-    return fresh, info
-
-
-class Recorder:
-    """Collects the decision log records of one run."""
-
-    def __init__(self, run_id, now):
-        self.run_id = run_id
-        self.now = now
-        self.records = []
-
-    def add(self, pair, kind, action, reason, **extra):
-        rec = {"ts": iso(self.now), "run": self.run_id, "pair": pair, "kind": kind, "action": action, "reason": reason}
-        rec.update(extra)
-        self.records.append(rec)
-        return rec
-
-    def append_to(self, path):
-        with open(path, "a", encoding="utf-8") as fh:
-            for rec in self.records:
-                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
 
 def tail_jsonl(path, count):
@@ -149,6 +148,388 @@ def tail_jsonl(path, count):
     return out
 
 
+class Recorder:
+    """Collects the log records of one run (written to each bot's log)."""
+
+    def __init__(self, bot_id, now):
+        self.bot_id = bot_id
+        self.now = now
+        self.records = []
+
+    def add(self, pair, kind, action, reason, **extra):
+        rec = {"ts": iso(self.now), "run": iso(self.now), "bot": self.bot_id,
+               "pair": pair, "kind": kind, "action": action, "reason": reason}
+        rec.update(extra)
+        self.records.append(rec)
+        return rec
+
+    def append_to(self, path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "a", encoding="utf-8") as fh:
+            for rec in self.records:
+                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+
+def migrate_legacy_account(paths, bot_id):
+    """Bot 1 takes over the old single-bot account (state + log), history intact.
+
+    The old bot kept data/state.json and data/log.jsonl. On the first run of
+    bot 1 those two files are COPIED (not moved) into data/bots/crypto-btc-eth/
+    if that folder has no state yet. Balance, trades, equity curve and the
+    whole log are kept exactly. The old files stay as a frozen record.
+    """
+    if bot_id != LEGACY_BOT_ID:
+        return False
+    if os.path.exists(paths.bot_state(bot_id)) or not os.path.exists(paths.legacy_state):
+        return False
+    os.makedirs(paths.bot_dir(bot_id), exist_ok=True)
+    shutil.copy2(paths.legacy_state, paths.bot_state(bot_id))
+    if os.path.exists(paths.legacy_log):
+        shutil.copy2(paths.legacy_log, paths.bot_log(bot_id))
+    return True
+
+
+def migrate_rules(state, paths, bot_id, profile, now_iso, ts):
+    """If a bot's saved rules version is older, archive and reset that bot only."""
+    old_version = state.get("rules_version", RULES_VERSION)
+    if old_version == RULES_VERSION:
+        return state, None
+    archive_dir = os.path.join(paths.bot_dir(bot_id), "archive")
+    os.makedirs(archive_dir, exist_ok=True)
+    archive_path = os.path.join(archive_dir, f"state_rules_v{old_version}_to_v{RULES_VERSION}_{ts}.json")
+    _write_json_atomic(archive_path, state)
+    info = {"from": old_version, "to": RULES_VERSION,
+            "archive": os.path.relpath(archive_path, paths.root),
+            "old_equity": round(ledger.current_equity(state), 2),
+            "old_positions": list(state.get("positions", {}).keys())}
+    fresh = ledger.new_state(now_iso, state.get("starting_balance", STARTING_BALANCE))
+    fresh["profile"] = profile["name"]
+    return fresh, info
+
+
+def _bot_paused(bot, paths):
+    return bool(bot.get("paused")) or os.path.exists(paths.bot_paused(bot["id"]))
+
+
+def _close(state, pair, price, now_iso, kind, reason, rec, candle_time=None):
+    trade, msg = ledger.close_position(state, pair, price, now_iso, kind, reason)
+    if trade:
+        rec.add(pair, "trade", "SELL", reason, price=price, qty=trade["qty"], pnl=round(trade["pnl"], 2),
+                exit_kind=kind, stop=round(trade["stop_price"], 2), candle_time=candle_time)
+    else:
+        rec.add(pair, "error", "ERROR", msg)
+    return trade
+
+
+def _try_entry(state, bot, profile, symbol, price, candle_ts, candle_time, entry_chk, rec, now_iso, prices, in_position):
+    """Shared buy check for every market. Returns True when a position opened."""
+    if in_position:
+        rec.add(symbol, "skip", "SKIP", f"Already in a position in {symbol}. One position per pair, so no new buy.")
+        return False
+    if not entry_chk["ok"]:
+        return False
+    eq = ledger.current_equity(state, prices)
+    peak = state["peak_equity"]
+    dd_now = (peak - eq) / peak * 100.0 if peak > 0 else 0.0
+    worst_dd = max(state["max_drawdown_pct"], dd_now)
+    if worst_dd >= MAX_TOTAL_DRAWDOWN_PCT:
+        rec.add(symbol, "skip", "SKIP",
+                f"BUY signal ignored: this bot's drawdown {worst_dd:.2f}% has reached the {MAX_TOTAL_DRAWDOWN_PCT:.0f}% kill switch. "
+                f"No new entries until the owner reviews and resets it.")
+        return False
+    stop = rules.stop_for(profile, price, entry_chk.get("atr"))
+    if stop is None:
+        rec.add(symbol, "skip", "SKIP", f"BUY signal ignored: no valid stop price could be set for {symbol}.")
+        return False
+    pos, msg = ledger.open_position(state, symbol, price, now_iso, candle_ts, entry_chk["reason"],
+                                    risk_pct=profile["risk_pct"], stop=stop)
+    if not pos:
+        rec.add(symbol, "skip", "SKIP", f"BUY signal for {symbol} not filled: {msg}")
+        return False
+    rec.add(symbol, "trade", "BUY",
+            f"BUY {pos['qty']} {symbol} at {price_text(bot, price)}. {entry_chk['reason']} "
+            f"Hard stop at {price_text(bot, pos['stop_price'])} ({stop_description(profile)}). "
+            f"Risk ${pos['risk_amount']:,.2f} = {pos['risk_pct_of_equity']:.2f}% of equity ${pos['equity_at_entry']:,.2f} (cap 1%). "
+            f"Exit when the stop is hit or a candle closes below the {profile['exit_ma']}-bar average.",
+            price=price, qty=pos["qty"], stop=round(pos["stop_price"], 2), risk=round(pos["risk_amount"], 3),
+            fee=round(pos["entry_fee"], 2), candle_time=candle_time,
+            equity_after=round(ledger.current_equity(state, prices), 2))
+    return True
+
+
+def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, prices, ts):
+    """Crypto symbol: live price every run, 4h closed candles, entry once per candle."""
+    try:
+        price = source.price(symbol)
+    except Exception as exc:  # noqa: BLE001
+        rec.add(symbol, "error", "ERROR", f"Could not get the live price ({exc}). No exit or entry check for {symbol} this run.")
+        return
+    prices[symbol] = price
+    try:
+        candles = source.candles(symbol)
+    except Exception as exc:  # noqa: BLE001
+        rec.add(symbol, "error", "ERROR", f"Could not get candles ({exc}).")
+        candles = None
+
+    pos = state["positions"].get(symbol)
+    if candles is not None:
+        last = candles[-1]
+        candle_time = iso_from_ts(last["t"])
+        exit_chk = rules.evaluate_exit(candles, profile)
+        entry_chk = rules.evaluate_entry(candles, profile)
+        state.setdefault("market", {})[symbol] = {
+            "price": price, "candle_time": candle_time, "close": last["c"],
+            "ma": entry_chk.get("ma"), "prior_high": entry_chk.get("prior_high"), "atr": entry_chk.get("atr"),
+            "above_ma": entry_chk.get("above_ma"), "fresh_high": entry_chk.get("fresh_high"),
+            "ma_rising": entry_chk.get("ma_rising"), "as_of": now_iso,
+        }
+        rec.add(symbol, "check", "CANDLE",
+                f"Latest closed {profile['candle_minutes'] // 60}h candle ({candle_time}) closed at {price_text(bot, last['c'])}. Live price {price_text(bot, price)}.",
+                candle_time=candle_time)
+    else:
+        last, candle_time, exit_chk, entry_chk = None, None, None, None
+
+    # 1) exits are checked on every run for an open position
+    if pos:
+        stop = pos["stop_price"]
+        dist = (price - stop) / price * 100.0 if price > 0 else 0.0
+        if price <= stop:
+            reason = (f"STOP HIT: live price {price_text(bot, price)} fell to or below the hard stop {price_text(bot, stop)}. "
+                      f"Sold at market to keep the loss near {profile['risk_pct'] * 100:g}% of equity.")
+            _close(state, symbol, price, now_iso, "stop", reason, rec, candle_time)
+            pos = None
+        elif exit_chk is not None and exit_chk["broken"]:
+            reason = f"TREND BREAK EXIT: {exit_chk['reason']} Sold at market at {price_text(bot, price)}."
+            _close(state, symbol, price, now_iso, "trend_break", reason, rec, candle_time)
+            pos = None
+        elif exit_chk is not None:
+            rec.add(symbol, "check", "HOLD",
+                    f"Open position: {pos['qty']} {symbol} bought at {price_text(bot, pos['entry_price'])}. Hard stop {price_text(bot, stop)} "
+                    f"is {dist:.2f}% below the live price {price_text(bot, price)}. {exit_chk['reason']} No exit.")
+        else:
+            rec.add(symbol, "check", "HOLD",
+                    f"Open position: hard stop {price_text(bot, stop)} is {dist:.2f}% below the live price {price_text(bot, price)}. "
+                    f"Trend check waits for candle data (API problem this run).")
+
+    # 2) entry check: only on a NEW closed candle
+    if last is None:
+        rec.add(symbol, "skip", "SKIP", "No candle data this run, so entry rules cannot be checked. Will retry next run (15 minutes).")
+        return
+    rec.add(symbol, "check", "SIGNAL", entry_chk["reason"], candle_time=candle_time,
+            close=last["c"], ma=entry_chk.get("ma"), prior_high=entry_chk.get("prior_high"))
+    if state["last_processed_candle"].get(symbol) == last["t"]:
+        rec.add(symbol, "skip", "SKIP",
+                f"No new closed {profile['candle_minutes'] // 60}h candle since the last check (last closed: {candle_time}). "
+                f"Each candle is evaluated once, so a rerun cannot repeat a trade.")
+        return
+    state["last_processed_candle"][symbol] = last["t"]
+    _try_entry(state, bot, profile, symbol, price, last["t"], candle_time, entry_chk, rec, now_iso, prices, bool(pos))
+
+
+def _tick_symbol_daily(state, bot, profile, symbol, source, rec, now_iso, prices, ts):
+    """Stock and forex symbol: closed daily candles only, one action per new trading day."""
+    try:
+        candles = source.daily(bot["market"], symbol)
+    except Exception as exc:  # noqa: BLE001
+        rec.add(symbol, "error", "ERROR", f"Could not get daily candles ({exc}). No action for {symbol} this run.")
+        return
+    last = candles[-1]
+    candle_time = day_str(last["t"])
+    price = last["c"]
+    prices[symbol] = price
+    exit_chk = rules.evaluate_exit(candles, profile)
+    entry_chk = rules.evaluate_entry(candles, profile)
+    state.setdefault("market", {})[symbol] = {
+        "price": price, "candle_time": candle_time, "close": price,
+        "ma": entry_chk.get("ma"), "prior_high": entry_chk.get("prior_high"), "atr": entry_chk.get("atr"),
+        "above_ma": entry_chk.get("above_ma"), "fresh_high": entry_chk.get("fresh_high"),
+        "ma_rising": entry_chk.get("ma_rising"), "as_of": now_iso,
+    }
+    if state["last_processed_candle"].get(symbol) == last["t"]:
+        rec.add(symbol, "skip", "SKIP",
+                f"No new trading day for {symbol} since the last check (last closed daily candle: {candle_time}). "
+                f"This is a {bot['market']} bot: it acts on a fresh daily candle only, on market days, and stays still otherwise.",
+                candle_time=candle_time)
+        return
+    state["last_processed_candle"][symbol] = last["t"]
+    rec.add(symbol, "check", "NEW_DAY",
+            f"New trading day {candle_time} for {symbol}: daily close {price_text(bot, price)}. "
+            f"Daily bots use closed daily candles only (no live price). "
+            f"Open {price_text(bot, last['o'])}, high {price_text(bot, last['h'])}, low {price_text(bot, last['l'])}.",
+            candle_time=candle_time)
+
+    pos = state["positions"].get(symbol)
+    if pos:
+        stop = pos["stop_price"]
+        if last["o"] <= stop:
+            reason = (f"STOP HIT (gap): the daily candle opened at {price_text(bot, last['o'])}, below the hard stop "
+                      f"{price_text(bot, stop)}. Sold at the open.")
+            _close(state, symbol, last["o"], now_iso, "stop_gap", reason, rec, candle_time)
+            pos = None
+        elif last["l"] <= stop:
+            reason = (f"STOP HIT: the daily candle low {price_text(bot, last['l'])} reached the hard stop "
+                      f"{price_text(bot, stop)}. Sold at the stop.")
+            _close(state, symbol, stop, now_iso, "stop", reason, rec, candle_time)
+            pos = None
+        elif exit_chk["broken"]:
+            reason = f"TREND BREAK EXIT: {exit_chk['reason']} Sold at the daily close {price_text(bot, price)}."
+            _close(state, symbol, price, now_iso, "trend_break", reason, rec, candle_time)
+            pos = None
+        else:
+            dist = (price - stop) / price * 100.0 if price > 0 else 0.0
+            rec.add(symbol, "check", "HOLD",
+                    f"Open position: {pos['qty']} {symbol} bought at {price_text(bot, pos['entry_price'])}. Hard stop {price_text(bot, stop)} "
+                    f"is {dist:.2f}% below the close {price_text(bot, price)}. {exit_chk['reason']} No exit.")
+
+    rec.add(symbol, "check", "SIGNAL", entry_chk["reason"], candle_time=candle_time,
+            close=last["c"], ma=entry_chk.get("ma"), prior_high=entry_chk.get("prior_high"))
+    _try_entry(state, bot, profile, symbol, price, last["t"], candle_time, entry_chk, rec, now_iso, prices, bool(pos))
+
+
+def update_news(bot, profile, paths, now, ts, rec, ai_client=None, opener=None):
+    """Fetch news (rate limited), store new headlines, and write an AI note when allowed.
+
+    Never raises. Never touches trading decisions.
+    """
+    bid = bot["id"]
+    path = paths.bot_news(bid)
+    doc = _read_json(path) or {"seen": [], "items": [], "last_fetch_ts": 0, "ai": {}}
+    doc.setdefault("seen", []); doc.setdefault("items", []); doc.setdefault("ai", {})
+    new = []
+    if ts - int(doc.get("last_fetch_ts") or 0) >= NEWS_MIN_MINUTES_BETWEEN_FETCHES * 60:
+        try:
+            kwargs = {"opener": opener} if opener else {}
+            kept, n_raw, errors = news_module.fetch_headlines(bot, **kwargs)
+        except Exception as exc:  # noqa: BLE001
+            kept, n_raw, errors = [], 0, [f"{type(exc).__name__}: {exc}"]
+        found = news_module.new_items(kept, doc["seen"])
+        new = found[:NEWS_MAX_ITEMS_STORED]
+        doc["last_fetch_ts"] = ts
+        stamp = iso(now)
+        for it in new:
+            it["first_seen"] = stamp
+            doc["seen"].append(it["title"].lower())
+        doc["seen"] = doc["seen"][-400:]
+        doc["items"] = (new + doc["items"])[:NEWS_MAX_ITEMS_STORED]
+        doc["updated_at"] = stamp
+        if errors:
+            rec.add("NEWS", "news", "NEWS_ERROR",
+                    f"Some news feeds failed ({'; '.join(errors[:3])}). The other feeds still work.")
+        if new:
+            shown = "; ".join(f"\"{it['title']}\"" for it in new[:4]) + (" ..." if len(new) > 4 else "")
+            rec.add("NEWS", "news", "NEWS",
+                    f"{len(found)} new headline(s) about {', '.join(bot['symbols'])}; newest {len(new)} stored, rest dropped (matched {len(kept)} of {n_raw} fetched): {shown}")
+        else:
+            rec.add("NEWS", "news", "NEWS", f"No new headlines about {', '.join(bot['symbols'])} (matched {len(kept)} of {n_raw} fetched).")
+
+    # --- AI note: cost controlled -------------------------------------------
+    key = ai_module.ai_key()
+    if not key:
+        rec.add("NEWS", "ai", "AI_OFF", "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary.")
+    elif new:
+        candle_seconds = max(int(profile["candle_minutes"]) * 60, 1)
+        candle_key = str(ts // candle_seconds)
+        if doc["ai"].get("last_candle") == candle_key:
+            rec.add("NEWS", "ai", "AI_SKIP", "AI call skipped: this bot already had its one AI call for this candle.")
+        else:
+            client = ai_client or GeminiAI(key=key)
+            batch = new[:AI_MAX_HEADLINES_PER_CALL]
+            res = client.note(bot["name"], bot["symbols"], batch)
+            doc["ai"]["last_candle"] = candle_key
+            if res.get("ok"):
+                doc["ai"].update({"note": res["note"], "at": iso(now), "headlines": len(batch),
+                                  "tokens": res.get("tokens", 0), "model": res.get("model", "")})
+                rec.add("NEWS", "ai", "AI_NOTE",
+                        f"AI note from {len(batch)} new headline(s), {res.get('tokens', 0)} tokens ({res.get('model', '')}): {res['note']}",
+                        tokens=res.get("tokens", 0), headlines=len(batch))
+            else:
+                rec.add("NEWS", "ai", "AI_ERROR",
+                        f"AI note failed ({res.get('error', 'unknown error')}). Raw headlines are shown; trading is not affected.")
+    _write_json_atomic(path, doc)
+    return doc
+
+
+def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, global_paused=False):
+    """Run one check for one bot. Returns its log records. Never raises for data errors."""
+    bid = bot["id"]
+    now_iso = iso(now)
+    profile = get_profile(bot.get("profile"), bot["market"])
+    rec = Recorder(bid, now)
+    os.makedirs(paths.bot_dir(bid), exist_ok=True)
+    migrated = migrate_legacy_account(paths, bid)
+    state = load_state(paths.bot_state(bid), now_iso, bot["wallet"])
+    state["profile"] = profile["name"]
+    state, reset = migrate_rules(state, paths, bid, profile, now_iso, ts)
+
+    rec.add("ALL", "system", "START",
+            f"Paper check started {now_iso} UTC. PAPER ONLY: no real orders, no keys. Bot: {bot['name']} ({bid}). "
+            f"Market: {bot['market']}. Symbols: {', '.join(bot['symbols'])}. Data source: {bot['data_source']}. "
+            f"Profile: {profile['label']}. Risk cap 1% of this bot's equity per trade.")
+    if migrated:
+        rec.add("ALL", "system", "MIGRATED",
+                f"Old single-bot account copied into this bot (data/bots/{bid}/) with its balance, trades, "
+                f"equity history and log. Continues unchanged on rules v2.")
+    if reset:
+        rec.add("ALL", "system", "RESET",
+                f"Rules changed from version {reset['from']} to {reset['to']}. The old account (equity ${reset['old_equity']:,.2f}, "
+                f"positions: {', '.join(reset['old_positions']) or 'none'}) was archived to {reset['archive']}. A fresh account starts now.")
+        save_state(paths.bot_state(bid), state)
+
+    if global_paused:
+        state["paused"] = True
+        rec.add("ALL", "system", "PAUSED",
+                f"Global kill switch is ON ({state.get('paused_reason') or 'data/PAUSED'}). No market checks and no trades for this bot in this run.")
+        save_state(paths.bot_state(bid), state)
+        rec.append_to(paths.bot_log(bid))
+        return rec.records
+    if _bot_paused(bot, paths):
+        state["paused"] = True
+        state["paused_reason"] = "Paused by owner (this bot only)"
+        rec.add("ALL", "system", "PAUSED",
+                f"Per-bot pause is ON for {bot['name']}. No market checks and no trades for this bot. Other bots keep running.")
+        save_state(paths.bot_state(bid), state)
+        rec.append_to(paths.bot_log(bid))
+        return rec.records
+    state["paused"] = False
+    state["paused_reason"] = ""
+
+    prices = {}
+    source = sources.get(bot["data_source"])
+    if source is None:
+        rec.add("ALL", "error", "ERROR", f"Unknown data source {bot['data_source']!r}. No market checks for this bot.")
+    else:
+        for symbol in bot["symbols"]:
+            try:
+                if bot["market"] == "crypto":
+                    _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, prices, ts)
+                else:
+                    _tick_symbol_daily(state, bot, profile, symbol, source, rec, now_iso, prices, ts)
+            except Exception as exc:  # noqa: BLE001 - one bad pair must not stop the bot
+                rec.add(symbol, "error", "ERROR", f"Unexpected error while checking {symbol}: {type(exc).__name__}: {exc}")
+
+    try:
+        equity = ledger.mark(state, now_iso, ts, prices)
+        errors = [r for r in rec.records if r["kind"] == "error"]
+        state["last_check"] = {"time": now_iso, "ts": ts, "ok": not errors, "errors": [r["reason"] for r in errors]}
+        rec.add("ALL", "system", "DONE",
+                f"Check finished. Equity ${equity:,.2f} (cash ${state['cash']:,.2f}, positions ${ledger.position_value(state, prices):,.2f}). "
+                f"Open positions: {len(state['positions'])}. API errors: {len(errors)}.")
+
+        # News and AI: text only, never part of a buy or sell decision.
+        try:
+            update_news(bot, profile, paths, now, ts, rec, ai_client=ai_client, opener=news_opener)
+        except Exception as exc:  # noqa: BLE001
+            rec.add("NEWS", "error", "ERROR", f"News step failed ({type(exc).__name__}: {exc}). Trading is not affected.")
+    finally:
+        save_state(paths.bot_state(bid), state)
+        rec.append_to(paths.bot_log(bid))
+    return rec.records
+
+
+# --------------------------------------------------------------------------
+# Dashboard snapshot (docs/data/dashboard.json)
+# --------------------------------------------------------------------------
+
 def _downsample(points, limit=320):
     if len(points) <= limit:
         return points
@@ -159,330 +540,265 @@ def _downsample(points, limit=320):
     return out
 
 
-def build_dashboard(state, now, paths, heartbeat_ts=None):
-    """Read-only snapshot for the phone dashboard."""
-    prices = {pair: info.get("price") for pair, info in state.get("market", {}).items() if info.get("price")}
-    equity = ledger.current_equity(state, prices)
-    start = state["starting_balance"]
-    pos_value = ledger.position_value(state, prices)
+def _thin_curve(state):
+    """Equity history of one bot as [{t, ts, e}], at most ~320 points."""
+    bucket = list(state.get("equity_curve", []))
+    if len(bucket) > 320:
+        step = math.ceil(len(bucket) / 320)
+        bucket = bucket[::step] + ([bucket[-1]] if (len(bucket) - 1) % step else [])
+    return [{"t": p.get("t"), "ts": p.get("ts"), "e": p.get("e")} for p in bucket]
 
-    open_positions = []
+
+def _today_baseline(state, today):
+    """Equity at the start of today (last point before today), else the start balance."""
+    base = None
+    for p in state.get("equity_curve", []):
+        if str(p.get("t", ""))[:10] < today:
+            base = p.get("e")
+    return state.get("starting_balance", STARTING_BALANCE) if base is None else base
+
+
+def bot_snapshot(bot, paths, now):
+    bid = bot["id"]
+    profile = get_profile(bot.get("profile"), bot["market"])
+    state = load_state(paths.bot_state(bid), iso(now), bot["wallet"])
+    news_doc = _read_json(paths.bot_news(bid)) or {"items": [], "ai": {}}
+    prices = {s: info.get("price") for s, info in (state.get("market") or {}).items() if info.get("price")}
+    equity = ledger.current_equity(state, prices)
+    start = state.get("starting_balance", bot["wallet"])
+    today = iso(now)[:10]
+    baseline = _today_baseline(state, today)
+    paused = _bot_paused(bot, paths) or bool(state.get("paused"))
+
+    positions = []
     for pair, pos in state["positions"].items():
         last = prices.get(pair, pos.get("last_price", pos["entry_price"]))
         value = pos["qty"] * last
         cost = pos["qty"] * pos["entry_price"]
-        dist_pct = distance_to_stop_pct(last, pos["stop_price"])
-        open_positions.append({
-            "pair": pair,
-            "qty": pos["qty"],
-            "entry_price": pos["entry_price"],
-            "entry_time": pos["entry_time"],
-            "stop_price": pos["stop_price"],
-            "last_price": last,
-            "market_value": round(value, 2),
+        positions.append({
+            "pair": pair, "qty": pos["qty"], "entry_price": pos["entry_price"], "entry_time": pos["entry_time"],
+            "stop_price": pos["stop_price"], "last_price": last, "market_value": round(value, 2),
             "unrealized_pnl": round(value - cost, 2),
             "unrealized_pnl_pct": ((value - cost) / cost * 100.0) if cost else 0.0,
-            "distance_to_stop_pct": dist_pct,
+            "distance_to_stop_pct": ((last - pos["stop_price"]) / last * 100.0) if last > 0 else 0.0,
             "distance_to_stop_usd": round(last - pos["stop_price"], 2),
-            "risk_amount": round(pos["risk_amount"], 2),
-            "risk_pct": pos["risk_pct_of_equity"],
-            "entry_reason": pos["entry_reason"],
+            "risk_amount": round(pos["risk_amount"], 2), "risk_pct": pos["risk_pct_of_equity"],
+            "entry_reason": pos["entry_reason"], "stop_desc": stop_description(profile),
         })
-
-    trades = state["trades"]
+    trades = state.get("trades", [])
     recent_trades = []
-    for t in reversed(trades[-15:]):
-        recent_trades.append({
-            "pair": t["pair"],
-            "qty": t["qty"],
-            "entry_price": t["entry_price"],
-            "entry_time": t["entry_time"],
-            "exit_price": t["exit_price"],
-            "exit_time": t["exit_time"],
-            "exit_kind": t["exit_kind"],
-            "exit_reason": t["exit_reason"],
-            "entry_reason": t["entry_reason"],
-            "pnl": round(t["pnl"], 2),
-            "pnl_pct": t["pnl_pct"],
-            "fees": round(t["fees"], 2),
-        })
-
+    for t in reversed(trades[-10:]):
+        recent_trades.append({"pair": t["pair"], "qty": t["qty"], "entry_price": t["entry_price"], "entry_time": t["entry_time"],
+                              "exit_price": t["exit_price"], "exit_time": t["exit_time"], "exit_kind": t["exit_kind"],
+                              "exit_reason": t["exit_reason"], "entry_reason": t["entry_reason"],
+                              "pnl": round(t["pnl"], 2), "pnl_pct": t["pnl_pct"], "fees": round(t["fees"], 2)})
     wins = sum(1 for t in trades if t["pnl"] > 0)
-    market = []
-    for pair in PAIRS:
-        info = state.get("market", {}).get(pair)
+    market_checks = []
+    for sym in bot["symbols"]:
+        info = (state.get("market") or {}).get(sym)
         if info:
-            market.append(dict(info, pair=pair))
-
-    curve = [{"t": pt["t"], "e": pt["e"]} for pt in _downsample(state.get("equity_curve", []))]
-    paused = bool(state.get("paused")) or os.path.exists(paths.paused_file)
-    drawdown_now = ((state["peak_equity"] - equity) / state["peak_equity"] * 100.0) if state["peak_equity"] > 0 else 0.0
-
+            market_checks.append(dict(info, pair=sym))
+    curve = _thin_curve(state)
+    if curve:
+        curve[-1] = {"t": iso(now), "ts": int(now.timestamp()), "e": round(equity, 2)}
+    else:
+        curve = [{"t": iso(now), "ts": int(now.timestamp()), "e": round(equity, 2)}]
+    ai_doc = news_doc.get("ai") or {}
     return {
-        "generated_at": iso(now),
-        "heartbeat_ts": int(heartbeat_ts if heartbeat_ts is not None else now.timestamp()),
-        "paper_only": True,
-        "paused": paused,
-        "paused_reason": state.get("paused_reason", ""),
-        "starting_balance": start,
-        "equity": round(equity, 2),
-        "cash": round(state["cash"], 2),
-        "positions_value": round(pos_value, 2),
-        "pnl": round(equity - start, 2),
-        "pnl_pct": ((equity - start) / start * 100.0) if start else 0.0,
-        "fees_paid": round(state["fees_paid"], 2),
-        "realized_pnl": round(state["realized_pnl"], 2),
-        "peak_equity": round(state["peak_equity"], 2),
-        "max_drawdown_pct": state["max_drawdown_pct"],
-        "drawdown_now_pct": drawdown_now,
-        "drawdown_limit_pct": MAX_TOTAL_DRAWDOWN_PCT,
-        "entries_blocked_by_drawdown": max(state["max_drawdown_pct"], drawdown_now) >= MAX_TOTAL_DRAWDOWN_PCT,
-        "open_positions": open_positions,
-        "recent_trades": recent_trades,
-        "curve": curve,
-        "market": market,
-        "recent_log": tail_jsonl(paths.log, LOG_TAIL),
-        "last_check": state.get("last_check"),
-        "stats": {
-            "closed_trades": len(trades),
-            "wins": wins,
-            "losses": len(trades) - wins,
-            "win_rate_pct": (wins / len(trades) * 100.0) if trades else None,
-        },
-        "rules": {"version": RULES_VERSION, "name": RULES_NAME},
-        "settings": {
-            "pairs": PAIRS,
-            "candle_minutes": CANDLE_INTERVAL,
-            "risk_pct": 1.0,
-            "stop_pct": round(STOP_PCT * 100.0, 2),
-            "ma_period": MA_PERIOD,
-            "breakout": BREAKOUT_LOOKBACK,
-        },
+        "id": bid, "name": bot["name"], "market": bot["market"], "symbols": bot["symbols"],
+        "data_source": bot["data_source"], "enabled": bool(bot.get("enabled", True)), "paused": paused,
+        "profile": profile["name"], "profile_label": profile["label"],
+        "starting_balance": start, "equity": round(equity, 2), "cash": round(state["cash"], 2),
+        "pnl": round(equity - start, 2), "pnl_pct": ((equity - start) / start * 100.0) if start else 0.0,
+        "today_pnl": round(equity - baseline, 2),
+        "today_pnl_pct": ((equity - baseline) / baseline * 100.0) if baseline else 0.0,
+        "fees_paid": round(state["fees_paid"], 2), "peak_equity": round(state["peak_equity"], 2),
+        "max_drawdown_pct": state["max_drawdown_pct"], "drawdown_limit_pct": MAX_TOTAL_DRAWDOWN_PCT,
+        "entries_blocked_by_drawdown": max(state["max_drawdown_pct"], ((state["peak_equity"] - equity) / state["peak_equity"] * 100.0) if state["peak_equity"] > 0 else 0.0) >= MAX_TOTAL_DRAWDOWN_PCT,
+        "rules_version": state.get("rules_version"), "last_check": state.get("last_check"),
+        "open_positions": positions, "recent_trades": recent_trades, "market_checks": market_checks, "curve": curve,
+        "stats": {"closed_trades": len(trades), "wins": wins, "losses": len(trades) - wins,
+                  "win_rate_pct": (wins / len(trades) * 100.0) if trades else None},
+        "news": (news_doc.get("items") or [])[:12],
+        "news_updated_at": news_doc.get("updated_at"),
+        "ai": {"note": ai_doc.get("note", ""), "at": ai_doc.get("at", ""), "tokens": ai_doc.get("tokens", 0),
+               "headlines": ai_doc.get("headlines", 0), "model": ai_doc.get("model", ""),
+               "enabled": ai_module.ai_enabled()},
+        "recent_log": tail_jsonl(paths.bot_log(bid), LOG_TAIL),
+        "settings": {"ma_period": profile["ma_period"], "breakout": profile["breakout"], "exit_ma": profile["exit_ma"],
+                     "stop": stop_description(profile), "risk_pct": profile["risk_pct"] * 100.0,
+                     "candle_minutes": profile["candle_minutes"], "daily_only": profile["daily_only"]},
     }
 
 
-def write_dashboard(state, now, paths, heartbeat_ts=None):
-    doc = build_dashboard(state, now, paths, heartbeat_ts)
+def combined_curve(bots, limit=320):
+    """One equity line across all bots: same start, each bot's last value carried forward."""
+    stamps = sorted({p["ts"] for b in bots for p in b["curve"] if p.get("ts")})
+    if not stamps:
+        return []
+    series = []
+    for b in bots:
+        series.append(([(p["ts"], p["e"], p["t"]) for p in b["curve"] if p.get("ts")], b["starting_balance"]))
+    out = []
+    for ts in stamps:
+        total, label = 0.0, None
+        for pts, start in series:
+            val, when = start, None
+            for t, e, label_t in pts:
+                if t <= ts:
+                    val, when = e, label_t
+                else:
+                    break
+            total += val
+            if when and (label is None or when > label):
+                label = when
+        out.append({"ts": ts, "t": label or iso_from_ts(ts), "e": round(total, 2)})
+    if len(out) > limit:
+        step = math.ceil(len(out) / limit)
+        out = out[::step] + ([out[-1]] if (len(out) - 1) % step else [])
+    return out
+
+
+def build_dashboard(bots_reg, paths, now, heartbeat_ts=None):
+    now_iso = iso(now)
+    bots = []
+    for bot in bots_reg["bots"]:
+        bot = dict(bot)
+        if not bot.get("enabled", True):
+            snap = bot_snapshot(bot, paths, now)
+            snap["paused"] = True
+            bots.append(snap)
+        else:
+            bots.append(bot_snapshot(bot, paths, now))
+    starting = sum(b["starting_balance"] for b in bots)
+    equity = sum(b["equity"] for b in bots)
+    today = sum(b["today_pnl"] for b in bots)
+    return {
+        "generated_at": now_iso,
+        "heartbeat_ts": int(heartbeat_ts if heartbeat_ts is not None else now.timestamp()),
+        "paper_only": True,
+        "global_paused": os.path.exists(paths.paused_file),
+        "total": {
+            "starting": round(starting, 2), "equity": round(equity, 2), "pnl": round(equity - starting, 2),
+            "pnl_pct": ((equity - starting) / starting * 100.0) if starting else 0.0,
+            "today_pnl": round(today, 2),
+            "today_pnl_pct": (today / (equity - today) * 100.0) if (equity - today) else 0.0,
+            "bots": len(bots), "bots_on": sum(1 for b in bots if b["enabled"] and not b["paused"]),
+            "open_positions": sum(len(b["open_positions"]) for b in bots),
+            "trades": sum(b["stats"]["closed_trades"] for b in bots),
+            "fees_paid": round(sum(b["fees_paid"] for b in bots), 2),
+        },
+        "curve": combined_curve(bots),
+        "bots": bots,
+    }
+
+
+def write_dashboard(bots_reg, paths, now, heartbeat_ts=None):
+    doc = build_dashboard(bots_reg, paths, now, heartbeat_ts)
     _write_json_atomic(paths.dashboard, doc, only_if_changed=True)
     return doc
 
 
-def _close(state, pair, price, now_iso, kind, reason, rec, candle_time=None, extra=None):
-    trade, msg = ledger.close_position(state, pair, price, now_iso, kind, reason)
-    if trade:
-        rec.add(pair, "trade", "SELL", reason, price=price, qty=trade["qty"], pnl=round(trade["pnl"], 2),
-                exit_kind=kind, stop=round(trade["stop_price"], 2), candle_time=candle_time, **(extra or {}))
-    else:
-        rec.add(pair, "error", "ERROR", msg)
-    return trade
+# --------------------------------------------------------------------------
+# Run / pause
+# --------------------------------------------------------------------------
 
-
-def _process_pair(state, pair, client, rec, now_iso, ts, prices):
-    # --- live price (Ticker) -------------------------------------------------
-    try:
-        price = client.price(pair)
-    except KrakenError as exc:
-        rec.add(pair, "error", "ERROR",
-                f"Could not get the live price from Kraken after retries ({exc}). No exit or entry check for {pair} this run. Next run will try again.")
-        return
-    prices[pair] = price
-
-    # --- candles (OHLC, 4h, closed only) --------------------------------------
-    try:
-        candles = client.candles(pair)
-    except KrakenError as exc:
-        rec.add(pair, "error", "ERROR", f"Could not get 4h candles from Kraken after retries ({exc}).")
-        candles = None
-
-    pos = state["positions"].get(pair)
-
-    if candles is not None:
-        last = candles[-1]
-        candle_time = iso_from_ts(last["t"])
-        exit_chk = evaluate_exit(candles)
-        entry_chk = evaluate_entry(candles)
-        state.setdefault("market", {})[pair] = {
-            "price": price,
-            "candle_time": candle_time,
-            "close": last["c"],
-            "ma": entry_chk.get("ma"),
-            "prior_high": entry_chk.get("prior_high"),
-            "above_ma": entry_chk.get("above_ma"),
-            "fresh_high": entry_chk.get("fresh_high"),
-            "ma_rising": entry_chk.get("ma_rising"),
-            "as_of": now_iso,
-        }
-        rec.add(pair, "check", "CANDLE",
-                f"Latest closed 4h candle ({candle_time}) closed at ${fmt_price(last['c'])}. Live price ${fmt_price(price)}.",
-                candle_time=candle_time)
-    else:
-        last = None
-        candle_time = None
-        exit_chk = None
-        entry_chk = None
-
-    # --- 1) manage an open position: exits are checked on EVERY run ----------
-    if pos:
-        stop = pos["stop_price"]
-        dist = distance_to_stop_pct(price, stop)
-        if price <= stop:
-            reason = (f"STOP HIT: live price ${fmt_price(price)} fell to or below the hard stop ${fmt_price(stop)}. "
-                      f"Sold at market to keep the loss near 1% of equity.")
-            _close(state, pair, price, now_iso, "stop", reason, rec, candle_time)
-            pos = None
-        elif exit_chk is not None and exit_chk["broken"]:
-            reason = f"TREND BREAK EXIT: {exit_chk['reason']} Sold at market at ${fmt_price(price)}."
-            _close(state, pair, price, now_iso, "trend_break", reason, rec, candle_time)
-            pos = None
-        elif exit_chk is not None:
-            rec.add(pair, "check", "HOLD",
-                    f"Open position: {pos['qty']} {pair} bought at ${fmt_price(pos['entry_price'])}. Hard stop ${fmt_price(stop)} "
-                    f"is {dist:.2f}% below the live price ${fmt_price(price)}. {exit_chk['reason']} No exit: price is above the stop and the trend is intact.")
-        else:
-            rec.add(pair, "check", "HOLD",
-                    f"Open position: hard stop ${fmt_price(stop)} is {dist:.2f}% below the live price ${fmt_price(price)}. "
-                    f"Price is above the stop, so no stop exit. Trend check waits for candle data (API problem this run).")
-
-    # --- 2) entry check: only on a NEW closed 4h candle ----------------------
-    if last is None:
-        rec.add(pair, "skip", "SKIP", "No candle data this run, so entry rules cannot be checked. Will retry next run (15 minutes).")
-        return
-
-    rec.add(pair, "check", "SIGNAL", entry_chk["reason"], candle_time=candle_time,
-            close=last["c"], ma=entry_chk.get("ma"), prior_high=entry_chk.get("prior_high"))
-
-    if state["last_processed_candle"].get(pair) == last["t"]:
-        rec.add(pair, "skip", "SKIP",
-                f"No new closed 4h candle since the last check (last closed: {candle_time}). Each candle is evaluated once, so a rerun cannot repeat a trade.")
-        return
-    state["last_processed_candle"][pair] = last["t"]
-
-    if pos:
-        rec.add(pair, "skip", "SKIP", f"Already in a position in {pair}. One position per pair, so no new buy.")
-        return
-
-    if not entry_chk["ok"]:
-        return  # the SIGNAL check above already explains why not
-
-    # Drawdown kill switch: stop new entries after a deep fall.
-    eq = ledger.current_equity(state, prices)
-    peak = state["peak_equity"]
-    dd_now = (peak - eq) / peak * 100.0 if peak > 0 else 0.0
-    worst_dd = max(state["max_drawdown_pct"], dd_now)
-    if worst_dd >= MAX_TOTAL_DRAWDOWN_PCT:
-        rec.add(pair, "skip", "SKIP",
-                f"BUY signal ignored: account drawdown {worst_dd:.2f}% has reached the {MAX_TOTAL_DRAWDOWN_PCT:.0f}% kill switch. "
-                f"No new entries until the owner reviews and resets it.")
-        return
-
-    pos_new, msg = ledger.open_position(state, pair, price, now_iso, last["t"], entry_chk["reason"])
-    if not pos_new:
-        rec.add(pair, "skip", "SKIP", f"BUY signal for {pair} not filled: {msg}")
-        return
-
-    reason = (f"BUY {pos_new['qty']} {pair} at ${fmt_price(price)}. {entry_chk['reason']} "
-              f"Hard stop at ${fmt_price(pos_new['stop_price'])} ({STOP_PCT * 100:g}% below entry). "
-              f"Risk ${pos_new['risk_amount']:,.2f} = {pos_new['risk_pct_of_equity']:.2f}% of equity ${pos_new['equity_at_entry']:,.2f}. "
-              f"Exit when the stop is hit or a 4h candle closes below the {MA_PERIOD}-bar average.")
-    rec.add(pair, "trade", "BUY", reason, price=price, qty=pos_new["qty"], stop=round(pos_new["stop_price"], 2),
-            risk=round(pos_new["risk_amount"], 2), fee=round(pos_new["entry_fee"], 2), candle_time=candle_time,
-            equity_after=round(ledger.current_equity(state, prices), 2))
-
-
-def run_once(client=None, paths=None, now=None):
-    """Run one full check. Never raises because of a bad API response."""
-    client = client or KrakenClient()
+def run_once(sources=None, paths=None, now=None, ai_client=None, news_opener=None):
+    """Tick every bot in data/bots.json. Returns all log records of this run."""
     paths = paths or Paths()
     now = now or utcnow()
-    now_iso = iso(now)
     ts = int(now.timestamp())
-    _ensure_dirs(paths)
-
-    state = load_state(paths.state, now_iso)
-    rec = Recorder(now_iso, now)
-    rec.add("ALL", "system", "START",
-            f"Paper check started {now_iso} UTC. PAPER ONLY: no real orders, no keys. Pairs: {', '.join(PAIRS)}. Candles: {CANDLE_INTERVAL} minutes. Rules: {RULES_NAME}.")
-
-    state, reset = migrate_rules(paths.state, state, now_iso, ts)
-    if reset:
-        rec.add("ALL", "system", "RESET",
-                f"Rules changed from version {reset['from_version']} to {reset['to_version']} ({RULES_NAME}). "
-                f"The old paper account (equity ${reset['old_equity']:,.2f}, {reset['old_trades']} closed trades, "
-                f"open positions: {', '.join(reset['old_positions']) or 'none'}) was archived to {reset['archive_file']}. "
-                f"A fresh paper account starts now with ${STARTING_BALANCE:,.0f}. Old log lines stay in the log.",
-                archive_file=reset["archive_file"], old_positions=reset["old_positions"])
-        save_state(paths.state, state)
-
-    paused = bool(state.get("paused")) or os.path.exists(paths.paused_file)
-    if paused:
-        state["paused"] = True
-        why = state.get("paused_reason") or "data/PAUSED file is present"
-        rec.add("ALL", "system", "PAUSED",
-                f"Kill switch is ON ({why}). No trades and no market checks in this run. Resume with the 'resume' workflow action or by deleting data/PAUSED.")
-        save_state(paths.state, state)
-        rec.append_to(paths.log)
-        write_dashboard(state, now, paths, heartbeat_ts=ts)
-        return rec.records
-
-    prices = {}
-    for pair in PAIRS:
-        _process_pair(state, pair, client, rec, now_iso, ts, prices)
-
-    equity = ledger.mark(state, now_iso, ts, prices)
-    errors = [r for r in rec.records if r["kind"] == "error"]
-    state["last_check"] = {"time": now_iso, "ts": ts, "ok": not errors, "errors": [r["reason"] for r in errors]}
-    rec.add("ALL", "system", "DONE",
-            f"Check finished. Equity ${equity:,.2f} (cash ${state['cash']:,.2f}, positions ${ledger.position_value(state, prices):,.2f}). "
-            f"Open positions: {len(state['positions'])}. API errors: {len(errors)}.")
-    save_state(paths.state, state)
-    rec.append_to(paths.log)
-    write_dashboard(state, now, paths, heartbeat_ts=ts)
-    return rec.records
+    bots_reg = registry_module.load_registry(paths.registry)
+    if sources is None:
+        sources = {}
+        for bot in bots_reg["bots"]:
+            if bot["data_source"] not in sources:
+                try:
+                    sources[bot["data_source"]] = get_source(bot["data_source"])
+                except Exception:  # noqa: BLE001
+                    sources[bot["data_source"]] = None
+    global_paused = os.path.exists(paths.paused_file)
+    records = []
+    for bot in bots_reg["bots"]:
+        if not bot.get("enabled", True):
+            continue
+        try:
+            records.extend(tick_bot(bot, paths, now, ts, sources, ai_client=ai_client,
+                                    news_opener=news_opener, global_paused=global_paused))
+        except Exception as exc:  # noqa: BLE001 - one bot must never stop the others
+            rec = Recorder(bot["id"], now)
+            rec.add("ALL", "error", "ERROR", f"Bot {bot['id']} failed for an unexpected reason: {type(exc).__name__}: {exc}")
+            rec.append_to(paths.bot_log(bot["id"]))
+            records.extend(rec.records)
+    write_dashboard(bots_reg, paths, now, heartbeat_ts=ts)
+    return records
 
 
-def set_pause(paths, paused, reason="", now=None):
-    """Turn the kill switch on or off and write the log line."""
+def set_pause(paths, paused, reason="", bot_id=None, now=None):
+    """Global kill switch (bot_id None) or one bot's pause switch."""
     paths = paths or Paths()
     now = now or utcnow()
+    ts = int(now.timestamp())
     now_iso = iso(now)
-    _ensure_dirs(paths)
-    state = load_state(paths.state, now_iso)
-    rec = Recorder(now_iso, now)
-    if paused:
-        state["paused"] = True
-        state["paused_reason"] = reason or "Paused by owner"
-        with open(paths.paused_file, "w", encoding="utf-8") as fh:
-            fh.write(state["paused_reason"] + "\n")
-        rec.add("ALL", "system", "PAUSE", f"KILL SWITCH ON: {state['paused_reason']}. No new trades and no market checks until resume.")
-    else:
-        state["paused"] = False
-        state["paused_reason"] = ""
-        if os.path.exists(paths.paused_file):
+    bots_reg = registry_module.load_registry(paths.registry)
+    if bot_id is not None and bot_id not in [b["id"] for b in bots_reg["bots"]]:
+        raise SystemExit(f"unknown bot id {bot_id!r}")
+    targets = [b for b in bots_reg["bots"] if bot_id in (None, b["id"])]
+    records = []
+    if bot_id is None:
+        if paused:
+            os.makedirs(os.path.dirname(paths.paused_file), exist_ok=True)
+            with open(paths.paused_file, "w", encoding="utf-8") as fh:
+                fh.write((reason or "Paused by owner") + "\n")
+        elif os.path.exists(paths.paused_file):
             os.remove(paths.paused_file)
-        rec.add("ALL", "system", "RESUME", "Kill switch OFF. Normal paper checks resume on the next run.")
-    save_state(paths.state, state)
-    rec.append_to(paths.log)
-    write_dashboard(state, now, paths, heartbeat_ts=int(now.timestamp()))
-    return rec.records
+    else:
+        pfile = paths.bot_paused(bot_id)
+        if paused:
+            os.makedirs(os.path.dirname(pfile), exist_ok=True)
+            with open(pfile, "w", encoding="utf-8") as fh:
+                fh.write((reason or "Paused by owner") + "\n")
+        elif os.path.exists(pfile):
+            os.remove(pfile)
+    for bot in targets:
+        bid = bot["id"]
+        os.makedirs(paths.bot_dir(bid), exist_ok=True)
+        state = load_state(paths.bot_state(bid), now_iso, bot["wallet"])
+        rec = Recorder(bid, now)
+        state["paused"] = bool(paused)
+        state["paused_reason"] = (reason or "Paused by owner") if paused else ""
+        if paused:
+            where = "GLOBAL kill switch ON" if bot_id is None else f"per-bot pause ON for {bot['name']}"
+            rec.add("ALL", "system", "PAUSE", f"{where}: {state['paused_reason']}. No trades and no market checks for this bot until resume.")
+        else:
+            rec.add("ALL", "system", "RESUME", "Pause is OFF for this bot. Normal paper checks resume on the next run.")
+        save_state(paths.bot_state(bid), state)
+        rec.append_to(paths.bot_log(bid))
+        records.extend(rec.records)
+    write_dashboard(bots_reg, paths, now, heartbeat_ts=ts)
+    return records
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Kraken paper-trading bot (paper only)")
+    parser = argparse.ArgumentParser(description="Kraken paper-trading bot platform (paper only)")
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--pause", action="store_true", help="turn the kill switch on")
-    group.add_argument("--resume", action="store_true", help="turn the kill switch off")
+    group.add_argument("--pause", action="store_true", help="pause all bots (or one with --bot)")
+    group.add_argument("--resume", action="store_true", help="resume all bots (or one with --bot)")
+    parser.add_argument("--bot", default=None, help="bot id for --pause / --resume (default: all bots, global switch)")
     parser.add_argument("--reason", default="", help="reason shown on the dashboard when pausing")
+    parser.add_argument("--list", action="store_true", help="print the bots in data/bots.json")
     args = parser.parse_args(argv)
-
-    if args.pause:
-        records = set_pause(None, True, args.reason or "Paused by owner")
-    elif args.resume:
-        records = set_pause(None, False)
+    if args.list:
+        for b in registry_module.load_registry(Paths().registry)["bots"]:
+            print(f"{b['id']:<16} {b['name']:<18} {b['market']:<6} {','.join(b['symbols']):<16} {b['data_source']:<7} "
+                  f"profile={b['profile']:<18} enabled={b['enabled']} wallet=${b['wallet']:,.0f}")
+        return 0
+    if args.pause or args.resume:
+        records = set_pause(Paths(), args.pause, args.reason or ("Paused by owner" if args.pause else ""), bot_id=args.bot)
     else:
         records = run_once()
-
     for r in records:
-        print(f"[{r['ts']}] {r['pair']:<8} {r['kind'].upper():<7} {r['action']:<7} {r['reason']}")
+        print(f"[{r['ts']}] {r.get('bot', '-'):<16} {r['pair']:<8} {r['kind'].upper():<7} {r['action']:<8} {r['reason']}")
     return 0
 
 

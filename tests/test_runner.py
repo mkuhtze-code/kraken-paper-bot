@@ -1,347 +1,740 @@
-"""End-to-end tests for one bot run: trades, reruns, errors, kill switch."""
+"""Multi-bot runner tests: isolation, pause, risk cap, one trade per candle, migration, news/AI."""
 
+import datetime as dt
 import json
 import os
+import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
 
+import ai  # noqa: E402
+import ledger  # noqa: E402
+import news  # noqa: E402
+import registry  # noqa: E402
 import runner  # noqa: E402
-from kraken_api import KrakenError  # noqa: E402
+from config import AI_MAX_HEADLINES_PER_CALL, RULES_VERSION  # noqa: E402
 
-T0 = 1_700_000_000
-STEP = 4 * 3600
+NOW = dt.datetime(2026, 12, 29, 10, 0, 0, tzinfo=dt.timezone.utc)
+TS = int(NOW.timestamp())
+T0 = TS - 200 * 4 * 3600  # long ago, 4h bars
 
 
-def series(t_start, closes, highs=None):
+def bars4h(closes, start=T0):
+    return [{"t": start + i * 4 * 3600, "o": c, "h": c + 0.5, "l": c - 0.5, "c": c, "v": 1.0} for i, c in enumerate(closes)]
+
+
+def uptrend4h(n=130, start=100.0):
+    return bars4h([start + i for i in range(1, n + 1)])
+
+
+def downtrend4h(n=130):
+    return bars4h([300.0 - i for i in range(n)])
+
+
+def daily_bars(closes, last_day=dt.date(2026, 12, 28)):
+    n = len(closes)
     out = []
     for i, c in enumerate(closes):
-        out.append({"t": t_start + i * STEP, "o": c, "h": highs[i] if highs else c + 0.5,
-                    "l": c - 0.5, "c": c, "v": 1.0})
+        t = int(dt.datetime.combine(last_day - dt.timedelta(days=n - 1 - i), dt.time(0, 0), tzinfo=dt.timezone.utc).timestamp())
+        out.append({"t": t, "o": c, "h": c * 1.001, "l": c * 0.999, "c": c, "v": 1.0})
     return out
 
 
-def uptrend(t_start=T0, n=130, start=100.0, step=1.0):
-    return series(t_start, [start + step * i for i in range(1, n + 1)])
+class FakeKraken:
+    def __init__(self):
+        self.prices = {}
+        self.candles_by = {}
+        self.fail = set()
+
+    def price(self, symbol):
+        if symbol in self.fail:
+            raise RuntimeError("kraken down")
+        return self.prices[symbol]
+
+    def candles(self, symbol):
+        if symbol in self.fail:
+            raise RuntimeError("kraken down")
+        return list(self.candles_by[symbol])
 
 
-def flat(t_start=T0, n=130, level=100.0):
-    return series(t_start, [level] * n)
+class FakeYahoo:
+    def __init__(self):
+        self.daily_by = {}
+        self.calls = 0
+
+    def daily(self, market, symbol):
+        self.calls += 1
+        if symbol not in self.daily_by:
+            raise RuntimeError("no data")
+        return list(self.daily_by[symbol])
 
 
-class FakeClient:
-    """Stands in for Kraken. Returns stored candles and prices."""
-
-    def __init__(self, prices, candles):
-        self.prices = prices
-        self.candles_by_pair = candles
+class FakeAI:
+    def __init__(self, ok=True, error=""):
+        self.ok = ok
+        self.error = error
         self.calls = []
 
-    def price(self, pair):
-        self.calls.append(("price", pair))
-        value = self.prices[pair]
-        if isinstance(value, Exception):
-            raise value
-        return value
-
-    def candles(self, pair):
-        self.calls.append(("candles", pair))
-        value = self.candles_by_pair[pair]
-        if isinstance(value, Exception):
-            raise value
-        return [dict(c) for c in value]
+    def note(self, name, symbols, headlines):
+        self.calls.append({"name": name, "symbols": symbols, "headlines": list(headlines)})
+        if self.ok:
+            return {"ok": True, "note": "Short AI note.", "tokens": 42, "error": "", "model": "fake-model"}
+        return {"ok": False, "note": "", "tokens": 0, "error": self.error, "model": "fake-model"}
 
 
-def actions(records, pair=None):
-    return [(r["pair"], r["kind"], r["action"]) for r in records if pair is None or r["pair"] == pair]
+class OfflineNews:
+    """News opener that always fails, so tests never touch the network."""
+
+    def __call__(self, req, timeout=15):
+        raise OSError("offline in tests")
 
 
-class RunnerTests(unittest.TestCase):
+RSS_HEAD = '<?xml version="1.0"?><rss version="2.0"><channel><title>t</title>'
+
+
+def rss(items):
+    body = "".join(f"<item><title>{t}</title><link>http://n/{i}</link><source>Test</source></item>" for i, t in enumerate(items))
+    return RSS_HEAD + body + "</channel></rss>"
+
+
+class RssOpener:
+    def __init__(self, items):
+        self.body = rss(items).encode("utf-8")
+
+    def __call__(self, req, timeout=15):
+        body = self.body
+
+        class Resp:
+            def read(self_inner):
+                return body
+
+            def __enter__(self_inner):
+                return self_inner
+
+            def __exit__(self_inner, *a):
+                return False
+        return Resp()
+
+
+def make_paths(tmp, bots):
+    wr = runner.Paths(tmp)
+    os.makedirs(os.path.join(tmp, "data"), exist_ok=True)
+    doc = {"version": 1, "bots": [registry.normalise_bot(b) for b in bots]}
+    registry.save_registry(doc, wr.registry)
+    return wr
+
+
+def bot(bid, market, symbol, source, profile, wallet=10000, enabled=True, **extra):
+    entry = {"id": bid, "name": bid, "market": market, "symbol": symbol, "data_source": source,
+             "enabled": enabled, "wallet": wallet, "profile": profile}
+    entry.update(extra)
+    return entry
+
+
+def read_jsonl(path):
+    with open(path, "r", encoding="utf-8") as fh:
+        return [json.loads(line) for line in fh if line.strip()]
+
+
+class RunnerTestCase(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        base = self.tmp.name
-        self.paths = runner.Paths(
-            state=os.path.join(base, "data", "state.json"),
-            log=os.path.join(base, "data", "log.jsonl"),
-            paused_file=os.path.join(base, "data", "PAUSED"),
-            dashboard=os.path.join(base, "docs", "data", "dashboard.json"),
-        )
-        self.t = 1_800_000_000  # wall clock (not the candle clock)
-        self.btc_up = uptrend()          # closes 101..230, last close 230
-        self.eth_flat = flat(level=100.0)
-        self.prices = {"BTC/USD": 230.0, "ETH/USD": 100.0}
-        self.candles = {"BTC/USD": self.btc_up, "ETH/USD": self.eth_flat}
-        self.last_btc_ts = self.btc_up[-1]["t"]
+        self.tmp = tempfile.mkdtemp(prefix="paperbot-test-")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.env = mock.patch.dict(os.environ, {}, clear=False)
+        self.env.start()
+        self.addCleanup(self.env.stop)
+        os.environ.pop("AI_API_KEY", None)
 
-    def tearDown(self):
-        self.tmp.cleanup()
+    def run_bots(self, paths, sources, now=NOW, ai_client=None, opener=None):
+        return runner.run_once(sources=sources, paths=paths, now=now, ai_client=ai_client,
+                               news_opener=opener or OfflineNews())
 
-    def now(self, minutes=0):
-        import datetime as dt
-        return dt.datetime.fromtimestamp(self.t + minutes * 60, dt.timezone.utc)
 
-    def test_buy_signal_opens_position_with_stop_and_one_percent_risk(self):
-        rec = runner.run_once(FakeClient(self.prices, self.candles), self.paths, self.now())
-        state = runner.load_state(self.paths.state, runner.iso(self.now()))
+class IsolationTests(RunnerTestCase):
+    def test_two_bots_run_independently_without_sharing_state(self):
+        paths = make_paths(self.tmp, [
+            bot("crypto-btc-eth", "crypto", ["BTC/USD", "ETH/USD"], "kraken", "crypto-btceth-v2"),
+            bot("crypto-xrp", "crypto", "XRP/USD", "kraken", "crypto"),
+        ])
+        k = FakeKraken()
+        k.prices = {"BTC/USD": 230.0, "ETH/USD": 230.0, "XRP/USD": 0.50}
+        k.candles_by = {"BTC/USD": uptrend4h(), "ETH/USD": downtrend4h(), "XRP/USD": downtrend4h()}
+        recs = self.run_bots(paths, {"kraken": k})
 
-        self.assertIn(("BTC/USD", "trade", "BUY"), actions(rec))
-        self.assertNotIn(("ETH/USD", "trade", "BUY"), actions(rec))
-        pos = state["positions"]["BTC/USD"]
-        self.assertAlmostEqual(pos["entry_price"], 230.0)
-        self.assertAlmostEqual(pos["stop_price"], 230.0 * 0.95)   # 5% hard stop (rules v2)
-        self.assertLess(pos["risk_amount"], 100.0 + 1e-6)  # 1% of $10,000, less or equal
-        self.assertLessEqual(pos["risk_pct_of_equity"], 1.0)
-        self.assertEqual(state["trades"], [])
-        self.assertEqual(len(state["positions"]), 1)
-        self.assertEqual(state["last_processed_candle"]["BTC/USD"], self.last_btc_ts)
+        s1 = json.load(open(paths.bot_state("crypto-btc-eth")))
+        s2 = json.load(open(paths.bot_state("crypto-xrp")))
+        self.assertIn("BTC/USD", s1["positions"])
+        self.assertNotIn("ETH/USD", s1["positions"])
+        self.assertEqual(s2["positions"], {})
+        self.assertEqual(s2["cash"], 10000.0)
+        self.assertLess(s1["cash"], 10000.0)
+        self.assertNotEqual(s1["positions"]["BTC/USD"]["qty"], s2["cash"])
+        # each bot has its own log, and only its own records
+        l1 = read_jsonl(paths.bot_log("crypto-btc-eth"))
+        l2 = read_jsonl(paths.bot_log("crypto-xrp"))
+        self.assertTrue(l1 and l2)
+        self.assertTrue(all(r["bot"] == "crypto-btc-eth" for r in l1))
+        self.assertTrue(all(r["bot"] == "crypto-xrp" for r in l2))
+        self.assertEqual({r["bot"] for r in recs}, {"crypto-btc-eth", "crypto-xrp"})
+        # each bot's equity curve is its own
+        self.assertEqual(len(s2["equity_curve"]), 1)
+        self.assertEqual(s2["equity_curve"][0]["e"], 10000.0)
+        self.assertNotEqual(s1["equity_curve"][-1]["e"], s2["equity_curve"][-1]["e"])
 
-        buy = [r for r in rec if r["kind"] == "trade" and r["action"] == "BUY"][0]
-        self.assertIn("Hard stop", buy["reason"])
-        self.assertIn("5% below entry", buy["reason"])
-        self.assertIn("1.00% of equity", buy["reason"])
-        self.assertIn("100-bar average", buy["reason"])
+    def test_disabled_bot_is_not_ticked(self):
+        paths = make_paths(self.tmp, [
+            bot("crypto-btc-eth", "crypto", "BTC/USD", "kraken", "crypto-btceth-v2"),
+            bot("crypto-xrp", "crypto", "XRP/USD", "kraken", "crypto", enabled=False),
+        ])
+        k = FakeKraken()
+        k.prices = {"BTC/USD": 230.0, "XRP/USD": 230.0}
+        k.candles_by = {"BTC/USD": uptrend4h(), "XRP/USD": uptrend4h()}
+        self.run_bots(paths, {"kraken": k})
+        self.assertFalse(os.path.exists(paths.bot_state("crypto-xrp")))
+        d = json.load(open(paths.dashboard))
+        xrp = [b for b in d["bots"] if b["id"] == "crypto-xrp"][0]
+        self.assertFalse(xrp["enabled"])
 
-    def test_rerun_with_same_candle_does_not_duplicate_trade(self):
-        client = FakeClient(self.prices, self.candles)
-        runner.run_once(client, self.paths, self.now())
-        rec2 = runner.run_once(client, self.paths, self.now(15))
-        rec3 = runner.run_once(client, self.paths, self.now(30))
-        state = runner.load_state(self.paths.state, runner.iso(self.now()))
+    def test_one_broken_bot_does_not_stop_the_others(self):
+        paths = make_paths(self.tmp, [
+            bot("crypto-btc-eth", "crypto", "BTC/USD", "kraken", "crypto-btceth-v2"),
+            bot("crypto-xrp", "crypto", "XRP/USD", "kraken", "crypto"),
+        ])
+        k = FakeKraken()
+        k.prices = {"BTC/USD": 230.0, "XRP/USD": 230.0}
+        k.candles_by = {"BTC/USD": uptrend4h(), "XRP/USD": uptrend4h()}
+        k.fail = {"BTC/USD"}
+        self.run_bots(paths, {"kraken": k})
+        s1 = json.load(open(paths.bot_state("crypto-btc-eth")))
+        s2 = json.load(open(paths.bot_state("crypto-xrp")))
+        self.assertFalse(s1["last_check"]["ok"])          # bot 1 saw API errors
+        self.assertEqual(s1["positions"], {})
+        self.assertIn("XRP/USD", s2["positions"])         # bot 2 still traded
+        self.assertTrue(s2["last_check"]["ok"])
 
-        self.assertEqual(list(state["positions"].keys()), ["BTC/USD"])
-        self.assertEqual(len(state["positions"]), 1)
-        self.assertEqual(state["trades"], [])
-        # Only one BUY in the whole log.
-        log = runner.tail_jsonl(self.paths.log, 500)
-        buys = [r for r in log if r["kind"] == "trade" and r["action"] == "BUY"]
+
+class PauseTests(RunnerTestCase):
+    def _two_bots(self):
+        paths = make_paths(self.tmp, [
+            bot("crypto-btc-eth", "crypto", "BTC/USD", "kraken", "crypto-btceth-v2"),
+            bot("crypto-xrp", "crypto", "XRP/USD", "kraken", "crypto"),
+        ])
+        k = FakeKraken()
+        k.prices = {"BTC/USD": 230.0, "XRP/USD": 230.0}
+        k.candles_by = {"BTC/USD": uptrend4h(), "XRP/USD": uptrend4h()}
+        return paths, k
+
+    def test_paused_bot_does_not_trade_while_other_bot_does(self):
+        paths, k = self._two_bots()
+        runner.set_pause(paths, True, "testing pause", bot_id="crypto-btc-eth", now=NOW)
+        self.run_bots(paths, {"kraken": k})
+        s1 = json.load(open(paths.bot_state("crypto-btc-eth")))
+        s2 = json.load(open(paths.bot_state("crypto-xrp")))
+        self.assertEqual(s1["positions"], {})
+        self.assertTrue(s1["paused"])
+        self.assertIn("XRP/USD", s2["positions"])
+        self.assertFalse(s2["paused"])
+        actions = [r["action"] for r in read_jsonl(paths.bot_log("crypto-btc-eth"))]
+        self.assertIn("PAUSED", actions)
+        self.assertNotIn("BUY", actions)
+        # resume and confirm the bot trades again
+        runner.set_pause(paths, False, bot_id="crypto-btc-eth", now=NOW)
+        self.run_bots(paths, {"kraken": k})
+        s1 = json.load(open(paths.bot_state("crypto-btc-eth")))
+        self.assertIn("BTC/USD", s1["positions"])
+
+    def test_global_kill_switch_stops_every_bot(self):
+        paths, k = self._two_bots()
+        runner.set_pause(paths, True, "big news", now=NOW)
+        self.run_bots(paths, {"kraken": k})
+        for bid in ("crypto-btc-eth", "crypto-xrp"):
+            s = json.load(open(paths.bot_state(bid)))
+            self.assertEqual(s["positions"], {})
+            self.assertIn("PAUSED", [r["action"] for r in read_jsonl(paths.bot_log(bid))])
+        d = json.load(open(paths.dashboard))
+        self.assertTrue(d["global_paused"])
+        self.assertEqual(d["total"]["open_positions"], 0)
+        runner.set_pause(paths, False, now=NOW)
+        self.run_bots(paths, {"kraken": k})
+        self.assertIn("BTC/USD", json.load(open(paths.bot_state("crypto-btc-eth")))["positions"])
+
+
+class RiskTests(RunnerTestCase):
+    def test_risk_is_never_over_1pct_per_bot(self):
+        paths = make_paths(self.tmp, [
+            bot("crypto-btc-eth", "crypto", "BTC/USD", "kraken", "crypto-btceth-v2", wallet=10000),
+            bot("crypto-xrp", "crypto", "XRP/USD", "kraken", "crypto", wallet=2500),
+            bot("stock-nvda", "stock", "NVDA", "yahoo", "stock", wallet=4000),
+            bot("forex-eurusd", "forex", "EUR/USD", "yahoo", "forex", wallet=1500),
+        ])
+        k = FakeKraken()
+        k.prices = {"BTC/USD": 230.0, "XRP/USD": 230.0}
+        k.candles_by = {"BTC/USD": uptrend4h(), "XRP/USD": uptrend4h()}
+        y = FakeYahoo()
+        y.daily_by = {"NVDA": daily_bars([100.0 + i for i in range(1, 71)]),
+                      "EUR/USD": daily_bars([1.00 + i * 0.004 for i in range(1, 71)])}
+        self.run_bots(paths, {"kraken": k, "yahoo": y})
+        for bid, wallet in (("crypto-btc-eth", 10000), ("crypto-xrp", 2500), ("stock-nvda", 4000), ("forex-eurusd", 1500)):
+            s = json.load(open(paths.bot_state(bid)))
+            self.assertEqual(len(s["positions"]), 1, bid)
+            pos = list(s["positions"].values())[0]
+            self.assertLessEqual(pos["risk_pct_of_equity"], 1.0 + 1e-9, bid)
+            self.assertLessEqual(pos["risk_amount"], wallet * 0.01 + 1e-6, bid)
+            self.assertGreater(pos["risk_amount"], 0.0)
+            self.assertLess(pos["stop_price"], pos["entry_price"], bid)
+            # loss if the stop is hit (fees included) stays below 1% of equity
+            loss = (pos["entry_price"] - pos["stop_price"]) * pos["qty"]
+            self.assertLessEqual(loss, wallet * 0.01 + 1e-6, bid)
+        # bot 1 keeps its own 5% fixed stop; XRP uses an ATR stop
+        s1 = json.load(open(paths.bot_state("crypto-btc-eth")))
+        p1 = s1["positions"]["BTC/USD"]
+        self.assertAlmostEqual(p1["stop_price"], 230.0 * 0.95, places=6)
+        sx = json.load(open(paths.bot_state("crypto-xrp")))
+        px = sx["positions"]["XRP/USD"]
+        self.assertNotAlmostEqual(px["stop_price"] / px["entry_price"], 0.95, places=2)
+
+    def test_25pct_drawdown_blocks_new_entries_for_that_bot_only(self):
+        paths = make_paths(self.tmp, [
+            bot("crypto-btc-eth", "crypto", "BTC/USD", "kraken", "crypto-btceth-v2"),
+            bot("crypto-xrp", "crypto", "XRP/USD", "kraken", "crypto"),
+        ])
+        # give bot 1 a 30% drawdown in its saved state
+        st = ledger.new_state("2026-12-01T00:00:00Z", 10000.0)
+        st["peak_equity"] = 10000.0
+        st["max_drawdown_pct"] = 30.0
+        st["cash"] = 7000.0
+        runner.save_state(paths.bot_state("crypto-btc-eth"), st)
+        k = FakeKraken()
+        k.prices = {"BTC/USD": 230.0, "XRP/USD": 230.0}
+        k.candles_by = {"BTC/USD": uptrend4h(), "XRP/USD": uptrend4h()}
+        self.run_bots(paths, {"kraken": k})
+        s1 = json.load(open(paths.bot_state("crypto-btc-eth")))
+        s2 = json.load(open(paths.bot_state("crypto-xrp")))
+        self.assertEqual(s1["positions"], {})
+        self.assertTrue(any("kill switch" in r["reason"] for r in read_jsonl(paths.bot_log("crypto-btc-eth"))))
+        self.assertIn("XRP/USD", s2["positions"])
+
+
+class CandleTests(RunnerTestCase):
+    def test_no_duplicate_trade_for_the_same_candle_on_rerun(self):
+        paths = make_paths(self.tmp, [bot("crypto-btc-eth", "crypto", "BTC/USD", "kraken", "crypto-btceth-v2")])
+        k = FakeKraken()
+        k.prices = {"BTC/USD": 230.0}
+        k.candles_by = {"BTC/USD": uptrend4h()}
+        self.run_bots(paths, {"kraken": k})
+        s = json.load(open(paths.bot_state("crypto-btc-eth")))
+        self.assertEqual(len(s["positions"]), 1)
+        qty = s["positions"]["BTC/USD"]["qty"]
+        cash = s["cash"]
+        logs = read_jsonl(paths.bot_log("crypto-btc-eth"))
+        self.assertEqual(sum(1 for r in logs if r["action"] == "BUY"), 1)
+        # rerun at the same candle (and an overlapping run at the same moment)
+        self.run_bots(paths, {"kraken": k})
+        self.run_bots(paths, {"kraken": k})
+        s = json.load(open(paths.bot_state("crypto-btc-eth")))
+        self.assertEqual(s["positions"]["BTC/USD"]["qty"], qty)
+        self.assertEqual(s["cash"], cash)
+        logs = read_jsonl(paths.bot_log("crypto-btc-eth"))
+        self.assertEqual(sum(1 for r in logs if r["action"] == "BUY"), 1)
+        self.assertTrue(any("No new closed 4h candle" in r["reason"] for r in logs))
+        # a new candle arrives: the bot may add one more trade (still max one per pair)
+        new_candle = list(k.candles_by["BTC/USD"]) + [{"t": uptrend4h()[-1]["t"] + 4 * 3600, "o": 230.5, "h": 232.0, "l": 230.0, "c": 231.5, "v": 1.0}]
+        k.candles_by["BTC/USD"] = new_candle
+        k.prices["BTC/USD"] = 231.5
+        self.run_bots(paths, {"kraken": k})
+        s = json.load(open(paths.bot_state("crypto-btc-eth")))
+        self.assertEqual(len(s["positions"]), 1)
+        logs = read_jsonl(paths.bot_log("crypto-btc-eth"))
+        self.assertEqual(sum(1 for r in logs if r["action"] == "BUY"), 1)
+
+    def test_trade_is_logged_once_per_candle(self):
+        paths = make_paths(self.tmp, [bot("crypto-btc-eth", "crypto", "BTC/USD", "kraken", "crypto-btceth-v2")])
+        k = FakeKraken()
+        k.prices = {"BTC/USD": 230.0}
+        # candle 1: no signal yet (short history). Build 130 flat bars then one breakout candle.
+        flat = bars4h([100.0] * 130)
+        breakout = flat + [{"t": flat[-1]["t"] + 4 * 3600, "o": 100.0, "h": 101.0, "l": 99.0, "c": 100.8, "v": 1.0}]
+        k.candles_by["BTC/USD"] = breakout
+        k.prices["BTC/USD"] = 100.8
+        self.run_bots(paths, {"kraken": k})
+        self.run_bots(paths, {"kraken": k})
+        logs = read_jsonl(paths.bot_log("crypto-btc-eth"))
+        buys = [r for r in logs if r["action"] == "BUY"]
         self.assertEqual(len(buys), 1)
-        for rec in (rec2, rec3):
-            skips = [r for r in rec if r["kind"] == "skip" and r["pair"] == "BTC/USD"]
-            self.assertTrue(any("No new closed 4h candle" in r["reason"] for r in skips))
-        self.assertIn(("BTC/USD", "check", "HOLD"), actions(rec2))
+        self.assertEqual(buys[0]["candle_time"], runner.iso_from_ts(flat[-1]["t"] + 4 * 3600))
 
-    def test_trend_break_closes_position_while_price_is_above_stop(self):
-        client = FakeClient(self.prices, self.candles)
-        runner.run_once(client, self.paths, self.now())
-        # Price runs up a lot (so the 100-bar average rises well above the fixed
-        # stop), then a new 4h candle closes below the average but still above
-        # the stop. The exit must be the trend-break rule, not the stop.
-        last_ts = self.last_btc_ts
-        extra = series(last_ts + STEP, [234.0 + 12.0 * i for i in range(60)])
-        drop = {"t": extra[-1]["t"] + STEP, "o": 405.0, "h": 405.0, "l": 399.0, "c": 400.0, "v": 1.0}
-        self.candles["BTC/USD"] = self.btc_up + extra + [drop]
-        client.prices["BTC/USD"] = 400.0
-        rec = runner.run_once(client, self.paths, self.now(15))
-        state = runner.load_state(self.paths.state, runner.iso(self.now()))
 
-        self.assertIn(("BTC/USD", "trade", "SELL"), actions(rec))
-        self.assertEqual(state["positions"], {})
-        self.assertEqual(len(state["trades"]), 1)
-        trade = state["trades"][0]
-        self.assertEqual(trade["exit_kind"], "trend_break")
-        self.assertIn("Trend broken", trade["exit_reason"])
-        self.assertAlmostEqual(trade["exit_price"], 400.0)
-        self.assertGreater(trade["exit_price"], trade["stop_price"])
-        self.assertGreater(trade["pnl"], 0)
+class DailyTests(RunnerTestCase):
+    def _paths(self):
+        return make_paths(self.tmp, [bot("stock-nvda", "stock", "NVDA", "yahoo", "stock")])
 
-    def test_stop_hit_closes_position_and_loss_is_about_one_percent(self):
-        client = FakeClient(self.prices, self.candles)
-        runner.run_once(client, self.paths, self.now())
-        state = runner.load_state(self.paths.state, runner.iso(self.now()))
-        pos = state["positions"]["BTC/USD"]
-        equity_at_entry = pos["equity_at_entry"]
-        stop = pos["stop_price"]
+    def test_stock_bot_acts_only_on_a_new_trading_day(self):
+        paths = self._paths()
+        y = FakeYahoo()
+        y.daily_by = {"NVDA": daily_bars([100.0 + i for i in range(1, 71)])}
+        self.run_bots(paths, {"yahoo": y})
+        s = json.load(open(paths.bot_state("stock-nvda")))
+        self.assertIn("NVDA", s["positions"])
+        logs = read_jsonl(paths.bot_log("stock-nvda"))
+        self.assertTrue(any(r["action"] == "NEW_DAY" and "New trading day" in r["reason"] for r in logs))
+        self.assertEqual(sum(1 for r in logs if r["action"] == "BUY"), 1)
+        # same day, later run: nothing happens and the log says why
+        later = NOW + dt.timedelta(hours=3)
+        self.run_bots(paths, {"yahoo": y}, now=later)
+        logs = read_jsonl(paths.bot_log("stock-nvda"))
+        self.assertEqual(sum(1 for r in logs if r["action"] == "BUY"), 1)
+        skips = [r for r in logs if r["action"] == "SKIP"]
+        self.assertTrue(any("No new trading day for NVDA" in r["reason"] and "market days" in r["reason"] for r in skips))
+        # next trading day with a gap down through the stop -> stop exit at the open
+        bars = list(y.daily_by["NVDA"])
+        stop = s["positions"]["NVDA"]["stop_price"]
+        bars.append({"t": bars[-1]["t"] + 86400, "o": stop * 0.95, "h": stop, "l": stop * 0.9, "c": stop * 0.97, "v": 1.0})
+        y.daily_by["NVDA"] = bars
+        self.run_bots(paths, {"yahoo": y}, now=later + dt.timedelta(days=1))
+        s = json.load(open(paths.bot_state("stock-nvda")))
+        self.assertEqual(s["positions"].get("NVDA"), None)
+        self.assertEqual(s["trades"][-1]["exit_kind"], "stop_gap")
+        self.assertAlmostEqual(s["trades"][-1]["exit_price"], stop * 0.95, places=2)
+        self.assertTrue(any(r["action"] == "SELL" and "gap" in r["reason"] for r in read_jsonl(paths.bot_log("stock-nvda"))))
 
-        # New candle exists but price is at the stop: the stop must fire.
-        new_bar = {"t": self.last_btc_ts + STEP, "o": 150.0, "h": 158.0, "l": 140.0, "c": 155.0, "v": 1.0}
-        self.candles["BTC/USD"] = self.btc_up + [new_bar]
-        client.prices["BTC/USD"] = stop
-        rec = runner.run_once(client, self.paths, self.now(15))
-        state = runner.load_state(self.paths.state, runner.iso(self.now()))
+    def test_stock_trend_break_exit_at_the_daily_close(self):
+        paths = self._paths()
+        y = FakeYahoo()
+        # long flat stretch, then two up days: price sits just above the 50-bar average,
+        # so a small drop below the average comes before the hard stop.
+        closes = [100.0] * 60 + [101.0, 102.0]
+        flat = [{"t": int(dt.datetime.combine(dt.date(2026, 12, 28) - dt.timedelta(days=len(closes) - 1 - i),
+                                             dt.time(0, 0), tzinfo=dt.timezone.utc).timestamp()),
+                 "o": c, "h": c + 0.5, "l": c - 0.5, "c": c, "v": 1.0} for i, c in enumerate(closes)]
+        y.daily_by = {"NVDA": flat}
+        self.run_bots(paths, {"yahoo": y})
+        s = json.load(open(paths.bot_state("stock-nvda")))
+        pos = s["positions"]["NVDA"]
+        self.assertEqual(pos["entry_price"], 102.0)
+        bars = list(y.daily_by["NVDA"])
+        close = 99.5
+        self.assertGreater(close, pos["stop_price"])
+        bars.append({"t": bars[-1]["t"] + 86400, "o": 102.0, "h": 102.0, "l": close - 0.1, "c": close, "v": 1.0})
+        y.daily_by["NVDA"] = bars
+        self.run_bots(paths, {"yahoo": y}, now=NOW + dt.timedelta(days=1))
+        s = json.load(open(paths.bot_state("stock-nvda")))
+        self.assertNotIn("NVDA", s["positions"])
+        self.assertEqual(s["trades"][-1]["exit_kind"], "trend_break")
 
-        self.assertIn(("BTC/USD", "trade", "SELL"), actions(rec))
-        trade = state["trades"][0]
-        self.assertEqual(trade["exit_kind"], "stop")
-        self.assertIn("STOP HIT", trade["exit_reason"])
-        self.assertAlmostEqual(trade["pnl"], -pos["risk_amount"], delta=1e-5)
-        self.assertLessEqual(-trade["pnl"], equity_at_entry * 0.01 + 1e-5)
-        self.assertEqual(state["positions"], {})
+    def test_forex_bot_uses_its_own_profile_and_reports_no_dollar_sign(self):
+        paths = make_paths(self.tmp, [bot("forex-eurusd", "forex", "EUR/USD", "yahoo", "forex")])
+        y = FakeYahoo()
+        y.daily_by = {"EUR/USD": daily_bars([1.00 + i * 0.004 for i in range(1, 71)])}
+        self.run_bots(paths, {"yahoo": y})
+        s = json.load(open(paths.bot_state("forex-eurusd")))
+        self.assertIn("EUR/USD", s["positions"])
+        logs = read_jsonl(paths.bot_log("forex-eurusd"))
+        buy = [r for r in logs if r["action"] == "BUY"][0]
+        self.assertIn("Hard stop at 1.", buy["reason"])
+        self.assertNotIn("$1.", buy["reason"])
 
-        # A later rerun on the same data must not sell again.
-        rec2 = runner.run_once(client, self.paths, self.now(30))
-        state = runner.load_state(self.paths.state, runner.iso(self.now()))
-        self.assertEqual(len(state["trades"]), 1)
-        self.assertNotIn(("BTC/USD", "trade", "SELL"), actions(rec2))
-        self.assertEqual(state["positions"], {})
 
-    def test_price_error_is_logged_and_run_does_not_crash(self):
-        self.candles["ETH/USD"] = KrakenError("Ticker timeout")
-        self.prices["BTC/USD"] = KrakenError("HTTP 503")
-        rec = runner.run_once(FakeClient(self.prices, self.candles), self.paths, self.now())
-        state = runner.load_state(self.paths.state, runner.iso(self.now()))
+class MigrationTests(RunnerTestCase):
+    def test_old_account_migrates_as_bot1_without_losing_history(self):
+        paths = make_paths(self.tmp, [
+            bot("crypto-btc-eth", "crypto", ["BTC/USD", "ETH/USD"], "kraken", "crypto-btceth-v2"),
+        ])
+        legacy = ledger.new_state("2026-12-01T00:00:00Z", 10000.0)
+        legacy["cash"] = 9000.0
+        legacy["peak_equity"] = 10500.0
+        legacy["equity_curve"] = [{"t": "2026-12-01T00:00:00Z", "ts": 1_796_083_200, "e": 10000.0},
+                                  {"t": "2026-12-20T00:00:00Z", "ts": 1_797_724_800, "e": 10400.0}]
+        legacy["market"] = {"BTC/USD": {"price": 230.0, "candle_time": "2026-12-28T00:00:00Z"}}
+        pos, _ = ledger.open_position(legacy, "ETH/USD", 2000.0, "2026-12-28T00:00:00Z", 1_796_000_000, "old buy reason")
+        legacy["fees_paid"] = 12.5 + pos["entry_fee"]
+        legacy["trades"] = [{"pair": "BTC/USD", "qty": 0.1, "entry_price": 100.0, "entry_time": "2026-12-02T00:00:00Z",
+                             "exit_price": 110.0, "exit_time": "2026-12-05T00:00:00Z", "exit_kind": "trend_break",
+                             "exit_reason": "old reason", "entry_reason": "old entry", "stop_price": 95.0,
+                             "pnl": 0.98, "pnl_pct": 9.8, "fees": 0.2}]
+        legacy["last_processed_candle"] = {"BTC/USD": T0 + 129 * 4 * 3600, "ETH/USD": T0 + 129 * 4 * 3600}
+        os.makedirs(os.path.join(self.tmp, "data"), exist_ok=True)
+        with open(paths.legacy_state, "w", encoding="utf-8") as fh:
+            json.dump(legacy, fh)
+        old_log = [{"ts": "2026-12-28T00:00:00Z", "pair": "BTC/USD", "kind": "check", "action": "CANDLE", "reason": "old log line 1"},
+                   {"ts": "2026-12-28T00:05:00Z", "pair": "ALL", "kind": "system", "action": "DONE", "reason": "old log line 2"}]
+        with open(paths.legacy_log, "w", encoding="utf-8") as fh:
+            for r in old_log:
+                fh.write(json.dumps(r) + "\n")
 
-        errors = [r for r in rec if r["kind"] == "error"]
-        self.assertGreaterEqual(len(errors), 2)
-        self.assertTrue(any("live price" in r["reason"] for r in errors))
-        self.assertEqual(state["positions"], {})
-        self.assertFalse(state["last_check"]["ok"])
-        self.assertTrue(os.path.exists(self.paths.state))
-        self.assertTrue(os.path.exists(self.paths.dashboard))
+        k = FakeKraken()
+        k.prices = {"BTC/USD": 230.0, "ETH/USD": 2100.0}
+        k.candles_by = {"BTC/USD": downtrend4h(), "ETH/USD": uptrend4h()}  # same candles as before: no new signal
+        self.run_bots(paths, {"kraken": k})
 
-        # Next run with healthy data works normally.
-        good = FakeClient({"BTC/USD": 230.0, "ETH/USD": 100.0}, {"BTC/USD": self.btc_up, "ETH/USD": self.eth_flat})
-        rec2 = runner.run_once(good, self.paths, self.now(15))
-        state = runner.load_state(self.paths.state, runner.iso(self.now()))
-        self.assertIn(("BTC/USD", "trade", "BUY"), actions(rec2))
-        self.assertTrue(state["last_check"]["ok"])
-        self.assertNotIn(("ETH/USD", "trade", "BUY"), actions(rec2))
+        new_state = json.load(open(paths.bot_state("crypto-btc-eth")))
+        self.assertEqual(new_state["starting_balance"], 10000.0)
+        self.assertEqual(new_state["created_at"], "2026-12-01T00:00:00Z")
+        self.assertEqual(new_state["rules_version"], RULES_VERSION)
+        self.assertEqual(new_state["trades"], legacy["trades"])
+        self.assertAlmostEqual(new_state["fees_paid"], legacy["fees_paid"], places=6)
+        self.assertIn("ETH/USD", new_state["positions"])
+        self.assertEqual(new_state["positions"]["ETH/USD"]["entry_price"], pos["entry_price"])
+        self.assertEqual(new_state["positions"]["ETH/USD"]["entry_time"], pos["entry_time"])
+        self.assertEqual(new_state["equity_curve"][0]["e"], 10000.0)
+        self.assertEqual(new_state["equity_curve"][1]["e"], 10400.0)
+        self.assertEqual(new_state["peak_equity"], 10500.0)
+        # the old log lines are still there, followed by the new run
+        lines = read_jsonl(paths.bot_log("crypto-btc-eth"))
+        self.assertEqual(lines[0]["reason"], "old log line 1")
+        self.assertEqual(lines[1]["reason"], "old log line 2")
+        self.assertTrue(any(r["action"] == "MIGRATED" for r in lines))
+        self.assertFalse(any(r["action"] == "RESET" for r in lines))
+        # no new trade for the already-processed candle, and the open position was kept
+        self.assertFalse(any(r["action"] == "BUY" for r in lines))
+        # the old files stay on disk untouched
+        self.assertTrue(os.path.exists(paths.legacy_state))
+        self.assertEqual(json.load(open(paths.legacy_state))["trades"], legacy["trades"])
+        # a second run does not migrate again or duplicate the log prefix
+        self.run_bots(paths, {"kraken": k})
+        lines2 = read_jsonl(paths.bot_log("crypto-btc-eth"))
+        self.assertEqual(sum(1 for r in lines2 if r["action"] == "MIGRATED"), 1)
+        self.assertEqual(lines2[0]["reason"], "old log line 1")
 
-    def test_candle_error_is_logged_and_stop_still_works(self):
-        client = FakeClient(self.prices, self.candles)
-        runner.run_once(client, self.paths, self.now())
-        state = runner.load_state(self.paths.state, runner.iso(self.now()))
-        stop = state["positions"]["BTC/USD"]["stop_price"]
+    def test_old_rules_version_is_archived_and_reset_for_that_bot_only(self):
+        paths = make_paths(self.tmp, [
+            bot("crypto-btc-eth", "crypto", "BTC/USD", "kraken", "crypto-btceth-v2"),
+            bot("crypto-xrp", "crypto", "XRP/USD", "kraken", "crypto"),
+        ])
+        for bid in ("crypto-btc-eth", "crypto-xrp"):
+            st = ledger.new_state("2026-12-01T00:00:00Z", 10000.0)
+            st["rules_version"] = 1
+            st["cash"] = 5000.0
+            st["positions"] = {"OLD/USD": {"pair": "OLD/USD", "qty": 1.0, "entry_price": 100.0, "entry_time": "2026-12-02T00:00:00Z",
+                                           "stop_price": 90.0, "risk_pct_of_equity": 1.0, "risk_amount": 50.0,
+                                           "entry_fee": 1.0, "entry_reason": "old", "equity_at_entry": 10000.0,
+                                           "last_price": 100.0, "candle_time": 0, "candle_time_iso": ""}}
+            runner.save_state(paths.bot_state(bid), st)
+        k = FakeKraken()
+        k.prices = {"BTC/USD": 230.0, "XRP/USD": 230.0}
+        k.candles_by = {"BTC/USD": uptrend4h(), "XRP/USD": uptrend4h()}
+        self.run_bots(paths, {"kraken": k})
+        for bid in ("crypto-btc-eth", "crypto-xrp"):
+            s = json.load(open(paths.bot_state(bid)))
+            self.assertEqual(s["rules_version"], RULES_VERSION)
+            self.assertNotIn("OLD/USD", s["positions"])
+            self.assertEqual(s["starting_balance"], 10000.0)
+            self.assertTrue(any(r["action"] == "RESET" for r in read_jsonl(paths.bot_log(bid))))
+            archives = os.listdir(os.path.join(paths.bot_dir(bid), "archive"))
+            self.assertEqual(len(archives), 1)
+            archived = json.load(open(os.path.join(paths.bot_dir(bid), "archive", archives[0])))
+            self.assertEqual(archived["rules_version"], 1)
 
-        broken = FakeClient({"BTC/USD": stop - 1.0, "ETH/USD": 100.0},
-                            {"BTC/USD": KrakenError("bad json"), "ETH/USD": KrakenError("bad json")})
-        rec = runner.run_once(broken, self.paths, self.now(15))
-        state = runner.load_state(self.paths.state, runner.iso(self.now()))
-        self.assertTrue(any(r["kind"] == "error" and r["pair"] == "BTC/USD" for r in rec))
-        self.assertIn(("BTC/USD", "trade", "SELL"), actions(rec))
-        self.assertEqual(state["trades"][0]["exit_kind"], "stop")
-        self.assertFalse(state["last_check"]["ok"])
 
-    def test_candle_error_without_position_does_nothing(self):
-        client = FakeClient({"BTC/USD": 230.0, "ETH/USD": 100.0},
-                            {"BTC/USD": KrakenError("bad json"), "ETH/USD": KrakenError("bad json")})
-        rec = runner.run_once(client, self.paths, self.now())
-        state = runner.load_state(self.paths.state, runner.iso(self.now()))
-        self.assertEqual(state["positions"], {})
-        self.assertEqual(state["trades"], [])
-        self.assertTrue(any("candles" in r["reason"] for r in rec if r["kind"] == "error"))
-        # Candle not processed, so the next good run can still trade that candle.
-        good = FakeClient(self.prices, self.candles)
-        rec2 = runner.run_once(good, self.paths, self.now(15))
-        self.assertIn(("BTC/USD", "trade", "BUY"), actions(rec2))
+class NewsAndAITests(RunnerTestCase):
+    def _paths(self):
+        return make_paths(self.tmp, [bot("crypto-xrp", "crypto", "XRP/USD", "kraken", "crypto")])
 
-    def test_pause_blocks_all_trades_and_resume_restores(self):
-        runner.set_pause(self.paths, True, "owner test", self.now())
-        self.assertTrue(os.path.exists(self.paths.paused_file))
-        rec = runner.run_once(FakeClient(self.prices, self.candles), self.paths, self.now(15))
-        state = runner.load_state(self.paths.state, runner.iso(self.now()))
-        self.assertEqual(state["positions"], {})
-        self.assertEqual(state["trades"], [])
-        self.assertIn(("ALL", "system", "PAUSED"), actions(rec))
-        with open(self.paths.dashboard, "r", encoding="utf-8") as fh:
-            dash = json.load(fh)
-        self.assertTrue(dash["paused"])
+    def _source(self):
+        k = FakeKraken()
+        k.prices = {"XRP/USD": 1.0}
+        k.candles_by = {"XRP/USD": downtrend4h()}
+        return k
 
-        runner.set_pause(self.paths, False, "", self.now(30))
-        self.assertFalse(os.path.exists(self.paths.paused_file))
-        rec2 = runner.run_once(FakeClient(self.prices, self.candles), self.paths, self.now(45))
-        self.assertIn(("BTC/USD", "trade", "BUY"), actions(rec2))
-        state = runner.load_state(self.paths.state, runner.iso(self.now()))
-        self.assertFalse(state["paused"])
-        self.assertEqual(len(state["positions"]), 1)
+    def test_ai_off_when_key_missing_shows_raw_headlines_and_logs_it(self):
+        paths = self._paths()
+        opener = RssOpener(["XRP jumps on Ripple news", "Rain expected tomorrow", "XRP ETF sees inflows"])
+        fake = FakeAI()
+        self.run_bots(paths, {"kraken": self._source()}, ai_client=fake, opener=opener)
+        self.assertEqual(fake.calls, [])  # no key -> AI is never called
+        logs = read_jsonl(paths.bot_log("crypto-xrp"))
+        off = [r for r in logs if r["action"] == "AI_OFF"]
+        self.assertEqual(len(off), 1)
+        self.assertIn("AI_API_KEY", off[0]["reason"])
+        doc = json.load(open(paths.bot_news("crypto-xrp")))
+        self.assertEqual(doc["ai"].get("note", ""), "")
+        titles = sorted(i["title"] for i in doc["items"])
+        self.assertEqual(titles, ["XRP ETF sees inflows", "XRP jumps on Ripple news"])  # rain filtered out
+        self.assertTrue(all(i["matched"] == "XRP/USD" for i in doc["items"]))
+        # the bot still ran its normal tick
+        s = json.load(open(paths.bot_state("crypto-xrp")))
+        self.assertTrue(s["last_check"]["ok"])
 
-    def test_drawdown_kill_switch_blocks_new_entries(self):
-        state = runner.load_state(self.paths.state, runner.iso(self.now()))
-        state["peak_equity"] = runner.STARTING_BALANCE
-        state["max_drawdown_pct"] = 30.0  # above the 25% limit
-        state["cash"] = 7000.0
-        runner.save_state(self.paths.state, state)
-        rec = runner.run_once(FakeClient(self.prices, self.candles), self.paths, self.now())
-        state = runner.load_state(self.paths.state, runner.iso(self.now()))
-        self.assertEqual(state["positions"], {})
-        self.assertTrue(any("kill switch" in r["reason"] for r in rec if r["kind"] == "skip"))
-        with open(self.paths.dashboard, "r", encoding="utf-8") as fh:
-            dash = json.load(fh)
-        self.assertTrue(dash["entries_blocked_by_drawdown"])
+    def test_news_is_not_fetched_more_than_every_20_minutes(self):
+        paths = self._paths()
+        calls = {"n": 0}
+        inner = RssOpener(["XRP jumps on Ripple news"])
 
-    def test_dashboard_snapshot_has_everything_the_phone_needs(self):
-        client = FakeClient(self.prices, self.candles)
-        runner.run_once(client, self.paths, self.now())
-        client.prices["BTC/USD"] = 240.0
-        runner.run_once(client, self.paths, self.now(15))
-        with open(self.paths.dashboard, "r", encoding="utf-8") as fh:
-            dash = json.load(fh)
+        def opener(req, timeout=15):
+            calls["n"] += 1
+            return inner(req, timeout)
 
-        for key in ("equity", "pnl", "pnl_pct", "starting_balance", "max_drawdown_pct", "fees_paid",
-                    "open_positions", "recent_trades", "curve", "market", "recent_log", "last_check",
-                    "paused", "paper_only", "stats"):
-            self.assertIn(key, dash)
-        self.assertTrue(dash["paper_only"])
-        self.assertEqual(dash["starting_balance"], 10000.0)
-        self.assertGreater(dash["equity"], dash["starting_balance"])
-        pos = dash["open_positions"][0]
-        self.assertEqual(pos["pair"], "BTC/USD")
-        self.assertLess(pos["stop_price"], pos["last_price"])
-        self.assertGreater(pos["distance_to_stop_pct"], 0)
-        self.assertTrue(dash["last_check"]["ok"])
-        self.assertGreaterEqual(len(dash["curve"]), 2)
-        self.assertGreaterEqual(len(dash["recent_log"]), 2)
-        self.assertEqual(len(dash["market"]), 2)
+        k = self._source()
+        self.run_bots(paths, {"kraken": k}, opener=opener)
+        first = calls["n"]
+        self.assertGreater(first, 0)
+        self.run_bots(paths, {"kraken": k}, now=NOW + dt.timedelta(minutes=5), opener=opener)
+        self.run_bots(paths, {"kraken": k}, now=NOW + dt.timedelta(minutes=19), opener=opener)
+        self.assertEqual(calls["n"], first)  # rate limited by last_fetch_ts
+        self.run_bots(paths, {"kraken": k}, now=NOW + dt.timedelta(minutes=21), opener=opener)
+        self.assertGreater(calls["n"], first)
 
-        # Data survives a reload from disk (nothing is lost between runs).
-        state = runner.load_state(self.paths.state, runner.iso(self.now()))
-        self.assertEqual(len(state["equity_curve"]), 2)
-        self.assertEqual(state["last_processed_candle"]["BTC/USD"], self.last_btc_ts)
-        self.assertEqual(state["rules_version"], runner.RULES_VERSION)
-        self.assertEqual(dash["rules"]["version"], runner.RULES_VERSION)
-        self.assertEqual(dash["settings"]["stop_pct"], 5.0)
-        self.assertEqual(dash["settings"]["ma_period"], 100)
+    def test_ai_note_on_new_headlines_once_per_candle_with_token_log(self):
+        paths = self._paths()
+        many = ["XRP headline number %d about Ripple" % i for i in range(20)]
+        opener = RssOpener(many)
+        fake = FakeAI()
+        k = self._source()
+        with mock.patch.dict(os.environ, {"AI_API_KEY": "test-key"}):
+            self.run_bots(paths, {"kraken": k}, ai_client=fake, opener=opener)
+            self.assertEqual(len(fake.calls), 1)
+            self.assertEqual(len(fake.calls[0]["headlines"]), AI_MAX_HEADLINES_PER_CALL)
+            doc = json.load(open(paths.bot_news("crypto-xrp")))
+            self.assertEqual(doc["ai"]["note"], "Short AI note.")
+            self.assertEqual(doc["ai"]["tokens"], 42)
+            self.assertEqual(doc["ai"]["headlines"], AI_MAX_HEADLINES_PER_CALL)
+            note = [r for r in read_jsonl(paths.bot_log("crypto-xrp")) if r["action"] == "AI_NOTE"]
+            self.assertEqual(len(note), 1)
+            self.assertIn("42 tokens", note[0]["reason"])
+            self.assertEqual(note[0]["tokens"], 42)
+            self.assertLessEqual(len(doc["items"]), 30)
 
-    def test_old_rules_account_is_archived_and_reset_not_managed_by_new_rules(self):
-        # An account opened under rules v1 that still holds a position.
-        old = runner.ledger.new_state("2026-12-01T00:00:00Z")
-        old["rules_version"] = 1
-        old["cash"] = 5000.0
-        old["positions"]["ETH/USD"] = {
-            "pair": "ETH/USD", "qty": 1.0, "entry_price": 3000.0, "entry_time": "2026-12-01T00:00:00Z",
-            "entry_candle": 1, "stop_price": 2940.0, "entry_fee": 12.0, "risk_amount": 72.0,
-            "risk_pct_of_equity": 0.72, "equity_at_entry": 10000.0, "entry_reason": "old rule buy",
-            "last_price": 3000.0,
-        }
-        runner.save_state(self.paths.state, old)
+            # same candle, new headlines arrive after the fetch window: no second AI call
+            opener2 = RssOpener(many + ["XRP fresh headline one"])
+            self.run_bots(paths, {"kraken": k}, now=NOW + dt.timedelta(minutes=21), ai_client=fake, opener=opener2)
+            self.assertEqual(len(fake.calls), 1)
+            logs = read_jsonl(paths.bot_log("crypto-xrp"))
+            self.assertTrue(any(r["action"] == "AI_SKIP" for r in logs))
+            doc = json.load(open(paths.bot_news("crypto-xrp")))
+            self.assertEqual(doc["items"][0]["title"], "XRP fresh headline one")
 
-        rec = runner.run_once(FakeClient(self.prices, self.candles), self.paths, self.now())
-        state = runner.load_state(self.paths.state, runner.iso(self.now()))
+            # next candle: one more AI call is allowed
+            self.run_bots(paths, {"kraken": k}, now=NOW + dt.timedelta(hours=4, minutes=5), ai_client=fake,
+                          opener=RssOpener(many + ["XRP fresh headline one", "XRP fresh headline two"]))
+            self.assertEqual(len(fake.calls), 2)
 
-        # The log says what happened, in plain words.
-        resets = [r for r in rec if r["action"] == "RESET"]
-        self.assertEqual(len(resets), 1)
-        self.assertIn("Rules changed from version 1 to 2", resets[0]["reason"])
-        self.assertIn("archived", resets[0]["reason"])
-        self.assertIn("ETH/USD", resets[0]["reason"])
+    def test_no_ai_call_when_no_new_headlines(self):
+        paths = self._paths()
+        fake = FakeAI()
+        k = self._source()
+        with mock.patch.dict(os.environ, {"AI_API_KEY": "test-key"}):
+            opener = RssOpener(["XRP jumps on Ripple news"])
+            self.run_bots(paths, {"kraken": k}, ai_client=fake, opener=opener)
+            self.assertEqual(len(fake.calls), 1)
+            self.run_bots(paths, {"kraken": k}, now=NOW + dt.timedelta(minutes=25), ai_client=fake, opener=opener)
+            self.assertEqual(len(fake.calls), 1)
 
-        # The old account is kept in data/archive/ with its old-rule position.
-        archive_dir = os.path.join(os.path.dirname(self.paths.state), "archive")
-        files = os.listdir(archive_dir)
-        self.assertEqual(len(files), 1)
-        with open(os.path.join(archive_dir, files[0]), "r", encoding="utf-8") as fh:
-            archived = json.load(fh)
-        self.assertEqual(archived["rules_version"], 1)
-        self.assertIn("ETH/USD", archived["positions"])
-        self.assertEqual(archived["positions"]["ETH/USD"]["entry_reason"], "old rule buy")
+    def test_ai_failure_never_fails_the_tick(self):
+        paths = self._paths()
+        fake = FakeAI(ok=False, error="HTTP 429 quota")
+        with mock.patch.dict(os.environ, {"AI_API_KEY": "test-key"}):
+            recs = self.run_bots(paths, {"kraken": self._source()}, ai_client=fake,
+                                 opener=RssOpener(["XRP jumps on Ripple news"]))
+        self.assertEqual(len(fake.calls), 1)
+        self.assertTrue(any(r["action"] == "AI_ERROR" and "429" in r["reason"] for r in recs))
+        s = json.load(open(paths.bot_state("crypto-xrp")))
+        self.assertTrue(s["last_check"]["ok"])
+        self.assertEqual(s["last_check"]["errors"], [])
+        doc = json.load(open(paths.bot_news("crypto-xrp")))
+        self.assertEqual(doc["ai"].get("note", ""), "")
+        self.assertEqual(doc["items"][0]["title"], "XRP jumps on Ripple news")
 
-        # The fresh account starts at $10,000 under the new rules; the old ETH
-        # position was NOT closed or managed by the new rules; only the new
-        # BTC/USD signal trades.
-        self.assertEqual(state["rules_version"], 2)
-        self.assertEqual(state["starting_balance"], 10000.0)
-        self.assertNotIn("ETH/USD", state["positions"])
-        self.assertIn("BTC/USD", state["positions"])
-        self.assertEqual(state["trades"], [])
-        self.assertEqual(state["positions"]["BTC/USD"]["entry_price"], 230.0)
-        log = runner.tail_jsonl(self.paths.log, 500)
-        self.assertFalse(any(r["pair"] == "ETH/USD" and r["kind"] == "trade" for r in log))
+    def test_news_failure_never_fails_the_tick(self):
+        paths = self._paths()
+        recs = self.run_bots(paths, {"kraken": self._source()}, opener=OfflineNews())
+        self.assertTrue(any(r["action"] == "NEWS_ERROR" for r in recs))
+        s = json.load(open(paths.bot_state("crypto-xrp")))
+        self.assertTrue(s["last_check"]["ok"])
 
-        # A second run does not reset again.
-        rec2 = runner.run_once(FakeClient(self.prices, self.candles), self.paths, self.now(15))
-        self.assertFalse(any(r["action"] == "RESET" for r in rec2))
-        self.assertEqual(len(os.listdir(archive_dir)), 1)
+    def test_news_does_not_change_buy_or_sell_decisions(self):
+        # Same market data, one run with scary headlines and AI, one without any news: same trades.
+        results = []
+        for use_news in (False, True):
+            tmp = tempfile.mkdtemp(prefix="paperbot-news-")
+            self.addCleanup(shutil.rmtree, tmp, True)
+            paths = runner.Paths(tmp)
+            os.makedirs(os.path.join(tmp, "data"), exist_ok=True)
+            registry.save_registry({"version": 1, "bots": [registry.normalise_bot(
+                bot("crypto-xrp", "crypto", "XRP/USD", "kraken", "crypto"))]}, paths.registry)
+            k = FakeKraken()
+            k.prices = {"XRP/USD": 230.0}
+            k.candles_by = {"XRP/USD": uptrend4h()}
+            with mock.patch.dict(os.environ, {"AI_API_KEY": "test-key"} if use_news else {}, clear=False):
+                if not use_news:
+                    os.environ.pop("AI_API_KEY", None)
+                self.run_bots(paths, {"kraken": k}, ai_client=FakeAI() if use_news else None,
+                              opener=RssOpener(["XRP crashes: warning of total collapse", "XRP panic selling"]) if use_news else OfflineNews())
+            s = json.load(open(paths.bot_state("crypto-xrp")))
+            results.append((list(s["positions"].keys()), {k2: (v["qty"], v["stop_price"]) for k2, v in s["positions"].items()}, s["cash"]))
+        self.assertEqual(results[0], results[1])
+        self.assertEqual(len(results[0][0]), 1)
+
+
+class DashboardTests(RunnerTestCase):
+    def test_dashboard_snapshot(self):
+        paths = make_paths(self.tmp, [
+            bot("crypto-btc-eth", "crypto", ["BTC/USD", "ETH/USD"], "kraken", "crypto-btceth-v2"),
+            bot("crypto-xrp", "crypto", "XRP/USD", "kraken", "crypto"),
+            bot("stock-nvda", "stock", "NVDA", "yahoo", "stock"),
+        ])
+        k = FakeKraken()
+        k.prices = {"BTC/USD": 230.0, "ETH/USD": 230.0, "XRP/USD": 230.0}
+        k.candles_by = {"BTC/USD": uptrend4h(), "ETH/USD": uptrend4h(), "XRP/USD": uptrend4h()}
+        y = FakeYahoo()
+        y.daily_by = {"NVDA": daily_bars([100.0 + i for i in range(1, 71)])}
+        self.run_bots(paths, {"kraken": k, "yahoo": y}, opener=RssOpener(["NVDA beats estimates again", "XRP jumps"]))
+        d = json.load(open(paths.dashboard))
+        self.assertTrue(d["paper_only"])
+        self.assertFalse(d["global_paused"])
+        self.assertEqual([b["id"] for b in d["bots"]], ["crypto-btc-eth", "crypto-xrp", "stock-nvda"])
+        self.assertAlmostEqual(d["total"]["equity"], sum(b["equity"] for b in d["bots"]), places=2)
+        self.assertAlmostEqual(d["total"]["starting"], 30000.0)
+        self.assertEqual(d["total"]["bots_on"], 3)
+        self.assertEqual(d["total"]["open_positions"], 4)
+        self.assertEqual(len(d["curve"]), len(d["bots"][0]["curve"]))
+        self.assertAlmostEqual(d["curve"][-1]["e"], d["total"]["equity"], places=2)
+        for b in d["bots"]:
+            for key in ("equity", "pnl", "pnl_pct", "today_pnl", "today_pnl_pct", "paused", "enabled", "last_check",
+                        "open_positions", "recent_trades", "market", "market_checks", "curve", "news", "ai", "settings", "recent_log", "stats"):
+                self.assertIn(key, b)
+            self.assertTrue(b["last_check"]["ts"])
+            self.assertTrue(b["curve"])
+            self.assertEqual(len(b["open_positions"]), 2 if b["id"] == "crypto-btc-eth" else 1)
+            pos = b["open_positions"][0]
+            self.assertGreater(pos["distance_to_stop_pct"], 0)
+            self.assertLess(pos["stop_price"], pos["entry_price"])
+            self.assertIsInstance(pos["risk_amount"], float)
+            self.assertTrue(b["settings"]["stop"])
+            self.assertEqual(b["settings"]["risk_pct"], 1.0)
+            if b["id"] == "crypto-btc-eth":
+                self.assertEqual(b["news"], [])
+            else:
+                self.assertTrue(b["news"])  # only headlines about this bot's own symbol
+            self.assertIn("news", [r["kind"] for r in b["recent_log"]])
+            self.assertEqual(b["ai"].get("note", ""), "")
+        xrp = [b for b in d["bots"] if b["id"] == "crypto-xrp"][0]
+        self.assertTrue(xrp["settings"]["daily_only"] is False)
+        self.assertFalse(xrp["ai"]["enabled"])
+        self.assertTrue(all("matched" in n for n in xrp["news"]))
+        stock = [b for b in d["bots"] if b["id"] == "stock-nvda"][0]
+        self.assertTrue(stock["settings"]["daily_only"])
+        self.assertEqual(stock["market"], "stock")
+        self.assertEqual(stock["market_checks"][0]["pair"], "NVDA")
+        self.assertEqual(stock["market_checks"][0]["candle_time"], "2026-12-28")
+
+    def test_today_change_uses_last_point_before_today(self):
+        paths = make_paths(self.tmp, [bot("crypto-xrp", "crypto", "XRP/USD", "kraken", "crypto")])
+        k = FakeKraken()
+        k.prices = {"XRP/USD": 1.0}
+        k.candles_by = {"XRP/USD": downtrend4h()}
+        self.run_bots(paths, {"kraken": k}, now=NOW - dt.timedelta(days=1))
+        k.prices["XRP/USD"] = 1.1
+        self.run_bots(paths, {"kraken": k}, now=NOW)
+        d = json.load(open(paths.dashboard))
+        b = d["bots"][0]
+        # flat bot (no position): today's change is 0; equity stays at the starting balance
+        self.assertAlmostEqual(b["today_pnl"], 0.0)
+        self.assertAlmostEqual(b["pnl"], 0.0)
+        self.assertTrue(b["last_check"]["ok"])
 
 
 if __name__ == "__main__":

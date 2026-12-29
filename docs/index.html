@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b0f14">
 <meta name="robots" content="noindex">
-<title>Paper Bot</title>
+<title>Paper Bot Platform</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main class="wrap">
   <header class="topbar">
     <div>
-      <h1>Paper Bot</h1>
-      <p class="sub">Kraken 4h trend &middot; BTC &amp; ETH</p>
+      <h1>Paper Bots</h1>
+      <p class="sub">Paper only &middot; crypto, stocks, forex</p>
     </div>
     <span class="badge">PAPER ONLY</span>
   </header>
@@ -21,66 +21,120 @@
   <section id="paused" class="banner hidden" role="status"></section>
   <section id="stale" class="banner warn hidden" role="status"></section>
 
-  <section class="card status">
-    <div class="status-row">
-      <span id="dot" class="dot"></span>
-      <div>
-        <div id="status-line" class="status-line">Loading&hellip;</div>
-        <div id="status-sub" class="muted small">Read-only status</div>
+  <div id="home">
+    <section class="card status">
+      <div class="status-row">
+        <span id="dot" class="dot"></span>
+        <div>
+          <div id="status-line" class="status-line">Loading&hellip;</div>
+          <div id="status-sub" class="muted small">Read-only status</div>
+        </div>
       </div>
-    </div>
-    <button id="refresh" class="btn" type="button">Refresh now</button>
-  </section>
+      <button id="refresh" class="btn" type="button">Refresh now</button>
+    </section>
 
-  <section class="card hero">
-    <div class="label">Equity (virtual money)</div>
-    <div id="equity" class="big">&mdash;</div>
-    <div id="pnl" class="pnl">&mdash;</div>
-    <div class="grid3">
-      <div><span class="label">Cash</span><b id="cash">&mdash;</b></div>
-      <div><span class="label">Fees paid</span><b id="fees">&mdash;</b></div>
-      <div><span class="label">Max drawdown</span><b id="dd">&mdash;</b></div>
-    </div>
-    <div class="grid3">
-      <div><span class="label">Start</span><b id="start">&mdash;</b></div>
-      <div><span class="label">Peak</span><b id="peak">&mdash;</b></div>
-      <div><span class="label">Trades closed</span><b id="ntrades">&mdash;</b></div>
-    </div>
-  </section>
+    <section class="card hero">
+      <div class="label">Total equity, all bots (virtual money)</div>
+      <div id="total-equity" class="big">&mdash;</div>
+      <div id="total-pnl" class="pnl">&mdash;</div>
+      <div class="grid3">
+        <div><span class="label">Today</span><b id="total-today">&mdash;</b></div>
+        <div><span class="label">Open positions</span><b id="total-open">&mdash;</b></div>
+        <div><span class="label">Bots on</span><b id="total-on">&mdash;</b></div>
+      </div>
+      <div class="grid3">
+        <div><span class="label">Start</span><b id="total-start">&mdash;</b></div>
+        <div><span class="label">Fees paid</span><b id="total-fees">&mdash;</b></div>
+        <div><span class="label">Trades closed</span><b id="total-trades">&mdash;</b></div>
+      </div>
+    </section>
 
-  <section class="card">
-    <h2>Equity curve</h2>
-    <div id="chart" class="chart"></div>
-    <div class="chart-axis muted small"><span id="chart-start">&mdash;</span><span id="chart-end">&mdash;</span></div>
-  </section>
+    <section class="card">
+      <h2>Combined equity</h2>
+      <div id="total-chart" class="chart"></div>
+      <div class="chart-axis muted small"><span id="total-chart-start">&mdash;</span><span id="total-chart-end">&mdash;</span></div>
+    </section>
 
-  <section>
-    <h2>Open positions</h2>
-    <div id="positions"></div>
-  </section>
+    <section>
+      <h2>Bots</h2>
+      <div id="bots"></div>
+    </section>
+  </div>
 
-  <section class="card">
-    <h2>Market check</h2>
-    <div id="market"></div>
-  </section>
+  <div id="botpage" class="hidden">
+    <a id="back" class="btn back" href="#/">&larr; All bots</a>
+    <section class="card status">
+      <div class="status-row">
+        <span id="bot-dot" class="dot"></span>
+        <div>
+          <div id="bot-status-line" class="status-line">Loading&hellip;</div>
+          <div id="bot-status-sub" class="muted small">Read-only status</div>
+        </div>
+      </div>
+      <button id="bot-refresh" class="btn" type="button">Refresh now</button>
+    </section>
 
-  <section>
-    <h2>Last trades</h2>
-    <div id="trades"></div>
-  </section>
+    <div id="bot-paused" class="banner hidden" role="status"></div>
+    <div id="bot-stale" class="banner warn hidden" role="status"></div>
 
-  <section>
-    <h2>Last decisions</h2>
-    <div id="log" class="card log"></div>
-  </section>
+    <section class="card hero">
+      <div class="label" id="bot-name">&mdash;</div>
+      <div id="bot-equity" class="big">&mdash;</div>
+      <div id="bot-pnl" class="pnl">&mdash;</div>
+      <div class="grid3">
+        <div><span class="label">Today</span><b id="bot-today">&mdash;</b></div>
+        <div><span class="label">Cash</span><b id="bot-cash">&mdash;</b></div>
+        <div><span class="label">Fees paid</span><b id="bot-fees">&mdash;</b></div>
+      </div>
+      <div class="grid3">
+        <div><span class="label">Start</span><b id="bot-start">&mdash;</b></div>
+        <div><span class="label">Max drawdown</span><b id="bot-dd">&mdash;</b></div>
+        <div><span class="label">Trades closed</span><b id="bot-ntrades">&mdash;</b></div>
+      </div>
+      <p class="reason" id="bot-rules"></p>
+    </section>
+
+    <section class="card">
+      <h2>Equity curve</h2>
+      <div id="bot-chart" class="chart"></div>
+      <div class="chart-axis muted small"><span id="bot-chart-start">&mdash;</span><span id="bot-chart-end">&mdash;</span></div>
+    </section>
+
+    <section>
+      <h2>Open positions</h2>
+      <div id="bot-positions"></div>
+    </section>
+
+    <section class="card">
+      <h2>Market check</h2>
+      <div id="bot-market"></div>
+    </section>
+
+    <section>
+      <h2>Last trades</h2>
+      <div id="bot-trades"></div>
+    </section>
+
+    <section>
+      <h2>News</h2>
+      <div id="bot-ai" class="card ai"></div>
+      <div id="bot-news"></div>
+    </section>
+
+    <section>
+      <h2>Last decisions</h2>
+      <div id="bot-log" class="card log"></div>
+    </section>
+  </div>
 
   <footer class="foot muted small">
     <span id="rules" class="rules-line"></span>
-    Paper trading only. No real orders, no exchange keys, no money can move.
+    Paper trading only. No real orders, no broker keys, no leverage, no money can move.
+    News and AI notes are shown for reading only and never change a buy or sell decision.
     Not financial advice. No profit is promised.
     <span id="updated"></span>
   </footer>
 </main>
-<script src="app.js"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

@@ -84,8 +84,12 @@ def size_position(equity, entry_price, stop, fee_rate=TAKER_FEE, risk_pct=RISK_P
     return qty, qty * loss_per_coin
 
 
-def open_position(state, pair, price, time_iso, candle_ts, reason, fee_rate=TAKER_FEE, risk_pct=RISK_PCT, exit_slippage=0.0):
-    """Open a long paper position. Returns (position_or_None, message)."""
+def open_position(state, pair, price, time_iso, candle_ts, reason, fee_rate=TAKER_FEE, risk_pct=RISK_PCT, exit_slippage=0.0, stop=None):
+    """Open a long paper position. Returns (position_or_None, message).
+
+    stop is the hard stop price from the bot's profile (fixed percent or ATR).
+    When stop is None the old fixed-percent stop from strategy.py is used.
+    """
     if price is None or price <= 0:
         return None, "Refused: invalid price."
     if pair in state["positions"]:
@@ -94,7 +98,7 @@ def open_position(state, pair, price, time_iso, candle_ts, reason, fee_rate=TAKE
     if key in state["entry_keys"]:
         return None, f"Refused: this signal candle ({candle_ts}) was already traded. Rerun ignored."
 
-    stop = stop_price(price)
+    stop = stop if stop is not None else stop_price(price)
     if stop >= price or stop <= 0:
         return None, "Refused: stop price is not below the entry price."
 

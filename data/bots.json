@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "bots": [
+    {
+      "id": "crypto-btc-eth",
+      "name": "Crypto BTC/ETH",
+      "market": "crypto",
+      "symbol": ["BTC/USD", "ETH/USD"],
+      "data_source": "kraken",
+      "enabled": true,
+      "wallet": 10000,
+      "profile": "crypto-btceth-v2"
+    },
+    {
+      "id": "crypto-xrp",
+      "name": "Crypto XRP",
+      "market": "crypto",
+      "symbol": "XRP/USD",
+      "data_source": "kraken",
+      "enabled": true,
+      "wallet": 10000,
+      "profile": "crypto"
+    },
+    {
+      "id": "stock-nvda",
+      "name": "Stock NVDA",
+      "market": "stock",
+      "symbol": "NVDA",
+      "data_source": "yahoo",
+      "source_symbol": "NVDA",
+      "enabled": true,
+      "wallet": 10000,
+      "profile": "stock"
+    },
+    {
+      "id": "forex-eurusd",
+      "name": "Forex EUR/USD",
+      "market": "forex",
+      "symbol": "EUR/USD",
+      "data_source": "yahoo",
+      "source_symbol": "EURUSD=X",
+      "enabled": true,
+      "wallet": 10000,
+      "profile": "forex"
+    }
+  ]
+}

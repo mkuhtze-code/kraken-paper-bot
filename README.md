@@ -1,8 +1,26 @@
-# Kraken paper-trading bot (PAPER ONLY) — rules v2
+# Paper-trading bot platform (PAPER ONLY) — rules v2
 
-A 24/7 crypto **paper-trading** bot for **BTC/USD** and **ETH/USD** on 4-hour candles.
-It reads live public Kraken market data, follows one simple trend rule, trades a
-virtual $10,000 account and shows everything on a phone dashboard.
+A 24/7 **paper-trading** platform for several independent bots: crypto on
+Kraken public data (4-hour candles and a live price), stocks and forex on free
+daily candles. Each bot has its own paper wallet, rules profile, state, log,
+trade history, news feed and page on a phone dashboard. All bots together feed
+one combined total and one combined equity line.
+
+Bot 1 is the original crypto bot ("Crypto BTC/ETH", rules v2, BTC/USD and
+ETH/USD, virtual $10,000). It keeps its rules, its data and its account history
+unchanged. Other bots run beside it and never share money or state with it.
+
+> **Platform guide:** [`docs/PLATFORM.md`](docs/PLATFORM.md) — how to add a bot,
+> the market profiles, data sources, news feeds, AI notes and cost, and limits.
+> **News and AI notes never change a buy or sell decision.** They are shown for
+> reading only, on the bot's page and beside the decisions in its log.
+
+| Bots in `data/bots.json` | Market | Symbols | Data | Profile | Wallet |
+| --- | --- | --- | --- | --- | --- |
+| `crypto-btc-eth` — Crypto BTC/ETH (bot 1) | crypto | BTC/USD, ETH/USD | Kraken | `crypto-btceth-v2` (rules v2, unchanged) | $10,000 |
+| `crypto-xrp` — Crypto XRP | crypto | XRP/USD | Kraken | `crypto` (3 x ATR stop) | $10,000 |
+| `stock-nvda` — Stock NVDA | stock | NVDA | Yahoo Finance daily | `stock` (3 x ATR stop) | $10,000 |
+| `forex-eurusd` — Forex EUR/USD | forex | EUR/USD | Yahoo Finance daily | `forex` (2.5 x ATR stop) | $10,000 |
 
 > **Paper only.** No real orders. No exchange API keys. No money can move.
 > Nothing here is financial advice, and no profit is promised. Most mechanical
@@ -13,29 +31,70 @@ virtual $10,000 account and shows everything on a phone dashboard.
 | --- | --- |
 | Dashboard (phone) | https://mkuhtze-code.github.io/kraken-paper-bot/ |
 | Code and state | https://github.com/mkuhtze-code/kraken-paper-bot |
+| Platform guide (multi-bot) | [`docs/PLATFORM.md`](docs/PLATFORM.md) |
 | Strategy review (why v2) | [`docs/STRATEGY_REVIEW.md`](docs/STRATEGY_REVIEW.md) |
-| Full decision log | [`data/log.jsonl`](data/log.jsonl) |
-| Saved account state | [`data/state.json`](data/state.json) |
+| Bot list | [`data/bots.json`](data/bots.json) |
+| Bot 1 decision log (starts with the old single-bot log) | [`data/bots/crypto-btc-eth/log.jsonl`](data/bots/crypto-btc-eth/log.jsonl) |
+| Bot 1 saved account state | [`data/bots/crypto-btc-eth/state.json`](data/bots/crypto-btc-eth/state.json) |
+| Old single-bot files, frozen after the move | `data/state.json`, `data/log.jsonl` |
+
+## Multi-bot platform in one minute
+
+- `data/bots.json` lists the bots: id, name, market, symbol(s), data source,
+  enabled, paper wallet, rules profile. Add a bot by adding one object there.
+- Every 15-minute run, `runner.py` ticks every enabled bot. Each bot has
+  `data/bots/<id>/state.json` (cash, positions, trades, equity history),
+  `data/bots/<id>/log.jsonl` and `data/bots/<id>/news.json`.
+- A bot never trades the same candle twice; reruns log a skip.
+- Pause: global kill switch (`data/PAUSED`, `--pause`) or per-bot
+  (`data/bots/<id>/PAUSED`, `--pause --bot <id>`). The 25% drawdown rule is per
+  bot.
+- Stock and forex bots act only on a fresh daily candle, on market days. Crypto
+  bots run any hour.
+- Data: crypto from Kraken public API (no key); stocks and forex from Yahoo
+  Finance daily chart JSON (no key). Stooq was tried first and does not work
+  (it returns a browser challenge page, not CSV).
+- News: free Google News RSS search per symbol plus a Yahoo Finance headline
+  RSS feed, fetched at most every 20 minutes per bot and filtered to headlines
+  about that bot's symbol.
+- AI notes: set the GitHub secret **`AI_API_KEY`** (a Google Gemini key) to
+  turn on a short plain note per bot from the new headlines. Without the key
+  the raw headlines are shown and the log says AI is off. AI runs only on new
+  headlines, at most once per bot per candle, with at most 12 headlines per
+  call, and logs the token count of every call. An AI failure never fails a
+  tick. **News and AI notes never affect buy or sell decisions.**
+- The platform guide has the full rules: [`docs/PLATFORM.md`](docs/PLATFORM.md).
 
 ## What it does
 
-1. Every 15 minutes a free GitHub Actions job runs one check (`runner.py`).
-2. It asks Kraken's public API for the live price (Ticker) and closed 4-hour
-   candles (OHLC) of BTC/USD and ETH/USD. No API key is used.
-3. If a position is open, it checks the two exit rules on every run (stop loss
-   against the live price, trend break against the newest closed candle).
-4. It checks the buy rules **once per closed 4h candle**. A rerun on the same
-   candle cannot trade again.
-5. Every check, signal, skip, trade and error is written to `data/log.jsonl`
-   with a plain-English reason, for example:
+1. Every 15 minutes a free GitHub Actions job runs one check (`runner.py`) for
+   every enabled bot in `data/bots.json`.
+2. **Crypto bots** ask Kraken's public API for the live price (Ticker) and
+   closed 4-hour candles (OHLC). No API key is used. **Stock and forex bots**
+   read Yahoo Finance daily candles and use closed daily candles only.
+3. If a position is open, the bot checks its exit rules on every run (stop
+   loss against the live price for crypto, against the daily open and low for
+   stock and forex; trend break against the newest closed candle).
+4. It checks the buy rules **once per closed candle** (4h for crypto, daily
+   for stock and forex). A rerun on the same candle cannot trade again.
+5. Every check, signal, skip, trade, news item, AI note and error is written to
+   that bot's own log `data/bots/<id>/log.jsonl` with a plain-English reason,
+   for example:
    `BUY 0.0148 BTC/USD at $48,564.80. Trend up: 4h close 49,090.20 is above the 100-bar average 47,929.19; fresh 55-bar higher high ... Hard stop at $46,136.56 (5% below entry). Risk $100.00 = 1.00% of equity $10,000.00.`
-6. The account (`data/state.json`) and the dashboard data (`docs/data/dashboard.json`)
-   are committed back to the repo. Nothing is lost between runs.
+6. Each bot's account (`data/bots/<id>/state.json`), news (`news.json`) and the
+   dashboard data (`docs/data/dashboard.json`) are committed back to the repo.
+   Nothing is lost between runs.
 
-## The rules (v2, plain words)
+## Bot 1 rules (v2, plain words)
 
-The rules live in one file, [`strategy.py`](strategy.py), with comments. Long
-only, no leverage, no shorting, one position per coin, at most two positions.
+Bot 1's rules live in one file, [`strategy.py`](strategy.py), with comments, and
+in the `crypto-btceth-v2` profile in [`profiles.py`](profiles.py). Long only, no
+leverage, no shorting, one position per coin, at most two positions.
+
+The other profiles (`crypto`, `stock`, `forex` in `profiles.py`) use the same
+trend idea with an ATR-based hard stop and volatility-based size, risk capped at
+1% of that bot's equity per trade. Stock and forex use daily candles and act on
+a new trading day only. Details: [`docs/PLATFORM.md`](docs/PLATFORM.md).
 
 **Buy** when a closed 4-hour candle passes all three tests:
 
@@ -64,9 +123,11 @@ that is about 18% of the account in the coin, always less than the cash held.
 **Kill switches**
 
 - `data/PAUSED` file (or the `pause` workflow action): the bot still runs but
-  makes no market checks and no trades.
+  makes no market checks and no trades. To pause one bot only, use
+  `data/bots/<id>/PAUSED` or `--pause --bot <id>` (or the workflow's `bot`
+  field).
 - Drawdown limit: after a 25% fall from the equity peak, the bot takes no new
-  entries. Exits still run.
+  entries. Exits still run. This is per bot.
 
 **What changed from v1, in one line:** the old rules (50-bar average, 20-bar
 high, 2% stop) traded too often in a falling year and got stopped out by
@@ -133,55 +194,81 @@ How to read this:
 - **Scheduler:** GitHub Actions, workflow [`.github/workflows/bot.yml`](.github/workflows/bot.yml),
   cron `*/15 * * * *` (every 15 minutes, UTC). GitHub's free tier for public
   repos is enough. GitHub can delay scheduled jobs a few minutes at busy times.
-- **State:** saved in the repo (`data/state.json`, `data/log.jsonl`,
+- **State:** saved in the repo (`data/bots/<id>/state.json`,
+  `data/bots/<id>/log.jsonl`, `data/bots/<id>/news.json`,
   `docs/data/dashboard.json`), committed by the workflow after every run.
 - **No double trades:** the workflow has a `concurrency` group (one run at a
-  time, new runs wait), and the bot trades each closed 4h candle only once
+  time, new runs wait), and each bot trades each closed candle only once
   (`last_processed_candle` plus an `entry_keys` guard in the ledger). If a run
   overlaps or retries, the second run logs a skip.
 - **Bad API data:** every Kraken request retries 3 times with backoff. If it
-  still fails, the error is logged and the run continues with the other pair.
-  A failed candle request does not stop the stop-loss check, which only needs
-  the live price.
+  still fails, the error is logged and the run continues with the other pairs
+  and the other bots. A failed candle request does not stop the stop-loss
+  check, which only needs the live price. Yahoo and news failures are handled
+  the same way: one bot's error never stops the others.
 - **Dashboard:** GitHub Pages, served from `docs/` on `main`. Every bot commit
   updates `docs/data/dashboard.json` and Pages republishes it.
-- **Rules changes:** the state stores the rules version. When the bot sees a
-  different version than `config.py` says, it copies the old account to
-  `data/archive/` and starts a fresh $10,000 paper account, so an old-rule
-  position is never managed by new rules. The live account was flat ($10,000,
-  no open position, no trades) when v1 became v2, so it needed no reset: the
-  first v2 check simply stamped it as version 2.
+- **Migration of bot 1:** on its first run, bot 1 copies the old single-bot
+  account (`data/state.json`, `data/log.jsonl`) into
+  `data/bots/crypto-btc-eth/` with balance, trades, equity history and log
+  unchanged. The old files stay in place as a frozen record and are no longer
+  updated.
+- **Rules changes:** the state stores the rules version. When a bot sees a
+  different version than `config.py` says, its old account is copied to
+  `data/bots/<id>/archive/` and a fresh $10,000 paper account starts, so an
+  old-rule position is never managed by new rules. Other bots are not touched.
+  The live account was flat ($10,000, no open position, no trades) when v1
+  became v2, so it needed no reset: the first v2 check simply stamped it as
+  version 2.
+- **AI key:** add the repository secret `AI_API_KEY` (Google Gemini key) under
+  **Settings -> Secrets and variables -> Actions**. Without it, AI notes are
+  off, raw headlines are still shown, and the log says so. See
+  [`docs/PLATFORM.md`](docs/PLATFORM.md).
 
 ### How to pause or stop
 
 | Goal | Do this |
 | --- | --- |
-| Pause trading, keep the dashboard | GitHub repo, **Actions** tab, workflow **paper-bot**, button **Run workflow**, choose `mode = pause`. The bot logs the pause, creates `data/PAUSED` and shows "Trading paused" on the dashboard. |
-| Resume | Same place, choose `mode = resume`. |
+| Pause all bots, keep the dashboard | GitHub repo, **Actions** tab, workflow **paper-bot**, button **Run workflow**, choose `mode = pause` and leave `bot` empty. The runner logs the pause, creates `data/PAUSED` and shows a "Paused (kill switch ON)" banner on the dashboard. |
+| Pause one bot only | Same place, choose `mode = pause` and put the bot id in `bot` (for example `crypto-xrp`). The runner creates `data/bots/<id>/PAUSED`. Other bots keep running. |
+| Resume | Same place, choose `mode = resume` (with the bot id for one bot, or empty for all). |
 | Stop completely | **Actions** tab, workflow **paper-bot**, menu `...`, **Disable workflow**. No checks run. Re-enable to start again. |
-| Stop without any GitHub click | Commit a file `data/PAUSED` to `main` (GitHub web editor). Delete it to resume. |
+| Stop without any GitHub click | Commit a file `data/PAUSED` to `main` (global) or `data/bots/<id>/PAUSED` (one bot) with the web editor. Delete it to resume. |
 
 Pausing never closes an open position; it freezes the account as it is. To
 close a paper position by hand, use `resume` and let the rules exit it, or edit
-`data/state.json` yourself.
+the bot's `state.json` yourself.
 
 ## Phone dashboard
 
-Open https://mkuhtze-code.github.io/kraken-paper-bot/ on Android (portrait,
-360 px wide). It shows:
+Open https://mkuhtze-code.github.io/kraken-paper-bot/ on a phone (360 px wide,
+touch targets 44 px or more, no sideways scroll). It shows:
 
-- **Read-only status:** "Last checked 2 minutes ago", green/amber/red dot, a
-  warning when no check ran for more than 45 minutes. Auto-refreshes each minute,
-  with a 48 px **Refresh now** button.
-- **Equity and PnL since start**, cash, fees paid, max drawdown, peak, trades.
-- **Equity chart** (virtual $10,000 baseline dashed).
-- **Open positions:** hard stop, distance to stop (percent and dollars), live
-  price, size, risk, and the reason for buying.
-- **Market check:** the three buy tests per pair (pass/fail).
-- **Last trades:** buy and sell price, PnL, exit tag (stop loss / trend break)
-  and the full exit reason text.
-- **Last decisions:** the newest log lines from the bot.
-- **Rules line** in the footer: which rules version and stop are active.
+**Home**
+
+- **Read-only status:** "Last checked X ago", green/amber/red dot, a warning
+  when no check ran for more than 90 minutes, and a banner when a pause is on.
+  Auto-refreshes each minute, with a 48 px **Refresh now** button.
+- **Total across all bots:** total equity, profit or loss since start, today's
+  change, open positions, bots on, fees paid, closed trades.
+- **Combined equity line** across all bots (dashed line = total start).
+- **A card per bot:** equity, profit or loss since start, today's change, an
+  ON / PAUSED / OFF badge, and "last checked X ago". Tap a card to open the bot.
+
+**Bot page** (tap a bot card)
+
+- **Equity and PnL since start**, today's change, cash, fees paid, max
+  drawdown, trades, and the bot's rules line (profile, stop, risk, source).
+- **Equity chart** with the bot's starting balance as a dashed line.
+- **Open positions:** hard stop, distance to stop (percent), last price, size,
+  money at risk, and the reason for buying.
+- **Market check:** pass or fail of each buy test per symbol, with the numbers.
+- **Last trades:** buy and sell price, PnL, exit tag (stop loss / stop gap /
+  trend break) and the full exit reason text.
+- **News:** the newest AI note (or "AI notes are off"), then the matched
+  headlines with source and the symbol they matched.
+- **Last decisions:** the newest log lines from that bot, including news and
+  AI lines.
 
 The page only reads `docs/data/dashboard.json`. It cannot place orders.
 
@@ -189,29 +276,41 @@ The page only reads `docs/data/dashboard.json`. It cannot place orders.
 
 | File | Purpose |
 | --- | --- |
-| `strategy.py` | The rules (v2), in one file with plain comments. |
-| `config.py` | Pairs, candle size, starting balance, Kraken fees, rules version, drawdown limit. |
+| `data/bots.json` | Bot list: id, name, market, symbol(s), data source, enabled, wallet, profile. |
+| `registry.py` | Reads and checks `data/bots.json`. |
+| `profiles.py` | The rules profiles per market (`crypto-btceth-v2`, `crypto`, `stock`, `forex`). |
+| `rules.py` | Shared buy tests, ATR, exit test and stop calculation used by the profiles. |
+| `strategy.py` | Bot 1's rules (v2), in one file with plain comments. |
+| `config.py` | Pairs, candle size, starting balance, fees, rules version, drawdown limit, news and AI limits. |
 | `kraken_api.py` | Public Kraken OHLC and Ticker client with retries. |
+| `data_sources.py` | Kraken candles and price, Yahoo Finance daily candles. |
+| `news.py` | Free RSS feeds per bot, headline parsing and symbol filtering. |
+| `ai.py` | Optional Gemini note from new headlines (off without `AI_API_KEY`). |
 | `ledger.py` | Paper account: cash, positions, fees, trades, equity, drawdown. |
-| `runner.py` | One bot check, pause/resume, rules-version reset, dashboard JSON export. |
-| `backtest.py` | Backtest of the current rules (full range or `--split`). |
+| `runner.py` | Multi-bot check, pause/resume (global or one bot), migration, dashboard JSON export. |
+| `backtest.py` | Backtest of bot 1's rules (full range or `--split`). |
 | `tools/research.py` | Research harness: all variants, development and held-out tables. |
 | `tools/fetch_history.py` | Builds `data/backtest/*.csv` from Coinbase public candles. |
+| `.github/workflows/bot.yml` | Scheduled workflow: ticks all bots, commits state, logs and dashboard. |
 | `.github/workflows/backtest.yml` | Manual workflow: refreshes backtest data, tests and results on its branch. |
-| `tests/` | 56 unit tests (strategy, ledger, runner, Kraken client, backtest). |
-| `docs/` | Static phone dashboard (GitHub Pages) and `docs/STRATEGY_REVIEW.md`. |
-| `data/state.json`, `data/log.jsonl` | Saved account state and full decision log. |
+| `tests/` | 93 unit tests (strategy, ledger, runner, Kraken client, backtest, platform). |
+| `docs/` | Static phone dashboard (GitHub Pages), `docs/STRATEGY_REVIEW.md`, `docs/PLATFORM.md`. |
+| `data/bots/<id>/` | Per-bot state, decision log and news. |
+| `data/state.json`, `data/log.jsonl` | Old single-bot files, frozen after the move into bot 1 (kept as a record). |
 | `data/backtest/` | 4h and daily candles, results, research results, sources. |
-| `data/archive/` | Old paper accounts kept after a rules change. |
+| `data/archive/` | Old single-bot paper account kept after a rules change. |
 
 Run locally (Python 3.12, no third-party packages):
 
 ```bash
-python3 -m unittest discover -s tests   # 56 tests
-python3 runner.py                       # one paper check
+python3 -m unittest discover -s tests   # 93 tests, no network needed
+python3 runner.py --list                # show bots and profiles
+python3 runner.py                       # one paper check for every enabled bot
 python3 runner.py --pause --reason "stop for now"
-python3 runner.py --resume
-python3 backtest.py                     # full-range backtest of the current rules
+python3 runner.py --pause --bot crypto-xrp --reason "pause one bot"
+python3 runner.py --resume              # or: --resume --bot crypto-xrp
+AI_API_KEY=... python3 runner.py        # with AI news notes on
+python3 backtest.py                     # full-range backtest of bot 1's rules
 python3 backtest.py --split             # development and held-out parts
 python3 tools/research.py both          # every variant, both parts
 python3 -m http.server 8000 --directory docs   # dashboard at http://localhost:8000
@@ -228,7 +327,7 @@ trade real money. Turning it on later would need, at minimum:
    GitHub Actions secrets, never in files. An IP allow-list on the keys.
 3. Real order handling: limit/maker orders, partial fills, minimum order sizes
    and price precision per pair, trading halted states, and reconciliation of
-   the exchange balance against local state every run.
+the exchange balance against local state every run.
 4. A tested recovery path for crashes between order and state save, and an
    idempotent client order ID per signal candle.
 5. A human-confirmed kill switch that cancels open orders, not only stops new ones.
