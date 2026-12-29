@@ -58,12 +58,13 @@ class ResearchUnitTests(unittest.TestCase):
         proc = subprocess.run([NODE, UNIT], capture_output=True, text=True, timeout=120, cwd=ROOT)
         self.assertEqual(proc.returncode, 0, proc.stdout[-3000:] + proc.stderr[-3000:])
         self.assertIn("research unit tests passed", proc.stdout)
-        self.assertEqual(len([x for x in proc.stdout.splitlines() if x.startswith("ok ")]), 14, proc.stdout)
+        self.assertEqual(len([x for x in proc.stdout.splitlines() if x.startswith("ok ")]), 16, proc.stdout)
         # The named cases the job asks for are all in the node test file.
         with open(UNIT, encoding="utf-8") as fh:
             src = fh.read()
         for name in ("split cuts the range", "no peeking", "rejected, not clipped",
-                     "reports the distribution", "rejects a lone spike", "stop when nothing improves"):
+                     "reports the distribution", "rejects a lone spike", "stop when nothing improves",
+                     "regime bounds", "regime rule holds above the average"):
             self.assertIn(name, src)
 
 
@@ -178,6 +179,22 @@ class CostCoreParityTests(unittest.TestCase):
                 self.assertAlmostEqual(j[name], py[name], places=6, msg=tag + " " + name)
         self.assertGreater(total_trades, 10, "the parity window must contain real trades")
 
+    def test_trend_signal_arrays_match_the_backtest_engine(self):
+        # The fast trend path precomputes entry, exit and ATR arrays. They must agree
+        # with the backtest page functions (evaluateEntry / evaluateExit) on real candles.
+        default = {"entry_ma": 100, "exit_ma": 100, "breakout": 55, "slope_lb": 5, "stop_atr": 3.0,
+                   "atr_period": 14, "fee_mode": "taker"}
+        cases = [("NVDA_1440.csv", default, 5),
+                 ("BTCUSD_240.csv", dict(default, entry_ma=200, exit_ma=60, breakout=90, slope_lb=2,
+                                         stop_atr=1.25, atr_period=18, fee_mode="maker"), 60),
+                 ("NVDA_1440.csv", dict(default, entry_ma=20, exit_ma=200, breakout=10, slope_lb=10,
+                                        stop_atr=4.0, atr_period=10), 7)]
+        for name, params, step in cases:
+            bars = load_csv(name)
+            r = node_json(PARITY, {"cmd": "trend_signals", "params": params, "bars": bars, "step": step})
+            self.assertGreater(r["checked"], 50, name)
+            self.assertEqual(r["bad"], 0, f"{name} {params} signal arrays differ from the backtest engine")
+
 
 @unittest.skipUnless(NODE, "node is not installed here; the research loop is not run")
 class ResearchCliTests(unittest.TestCase):
@@ -190,6 +207,10 @@ class ResearchCliTests(unittest.TestCase):
             (["search", "--rule", "day", "--population", "200"], "whole number from 300 to 1000"),
             (["search", "--rule", "day", "--population", "1001"], "whole number from 300 to 1000"),
             (["search", "--rule", "day", "--generations", "0"], "whole number from 1 to 8"),
+            (["search", "--rule", "trend", "--market", "stock", "--timeframe", "4h"], "--timeframe 4h is not available"),
+            (["search", "--rule", "regime", "--market", "crypto", "--timeframe", "4h"], "--timeframe 4h is not available"),
+            (["search", "--rule", "regime", "--market", "crypto", "--population", "20"], "whole number from 40 to 1000"),
+            (["search", "--rule", "trend", "--market", "stock", "--timeframe", "1d", "--population", "200"], "whole number from 300 to 1000"),
             (["sealed"], "needs --run-id"),
             (["sealed", "--run-id", "no-such-run-id"], "no run report"),
         ]
@@ -321,7 +342,7 @@ class ResearchCliTests(unittest.TestCase):
     def test_npm_scripts_exist(self):
         with open(os.path.join(ROOT, "package.json"), encoding="utf-8") as fh:
             pkg = json.load(fh)
-        for name in ("research", "research:sealed", "research:test"):
+        for name in ("research", "research:sealed", "research:test", "research:regime"):
             self.assertIn(name, pkg["scripts"])
             self.assertIn("node ", pkg["scripts"][name])
 
@@ -337,8 +358,10 @@ class ResearchDeliveryTests(unittest.TestCase):
         self.assertIn("workflow_dispatch:", wf)
         self.assertNotIn("schedule:", wf)
         self.assertNotIn("cron", wf)
-        for name in ("rule:", "generations:", "population:", "market:"):
+        for name in ("rule:", "generations:", "population:", "market:", "timeframe:"):
             self.assertIn("      " + name, wf)
+        self.assertIn("regime", wf)
+        self.assertIn("--timeframe", wf)
         self.assertIn("node research/run.js search", wf)
         self.assertIn("python3 tools/build_backtest_page.py", wf)
         self.assertIn("data/research data/proposals docs/data/backtest/index.json", wf)
@@ -356,7 +379,8 @@ class ResearchDeliveryTests(unittest.TestCase):
                        "worker threads", "never changes a live bot", "never overwritten"):
             self.assertIn(phrase, text, phrase)
         for setting in ("filter_ma", "filter_slope_lb", "breakout", "pullback", "stop_atr", "atr_period",
-                        "confirm_candles", "exit_mode", "fee_mode", "entry_ma", "exit_ma", "slope_lb"):
+                        "confirm_candles", "exit_mode", "fee_mode", "entry_ma", "exit_ma", "slope_lb",
+                        "regime", "ma_days", "band_pct", "--timeframe"):
             self.assertIn(setting, text, setting)
 
     def test_first_day_run_report_has_every_variant_and_the_summary(self):
@@ -441,6 +465,85 @@ class ResearchDeliveryTests(unittest.TestCase):
                        "Not opened yet", "node research/run.js sealed --run-id " + FIRST_RUN, "Honest note"):
             self.assertIn(phrase, md)
         self.assertIn(str(run["variants_tried"]), md)
+
+    def test_trend_and_regime_runs_follow_the_rules(self):
+        # The second batch: trend on crypto 4h and 1d (big population, more generations),
+        # and the regime rule on BTC, ETH and NVDA daily. Each run is judged against
+        # buy-and-hold; a run with a proposal has its sealed block opened once.
+        want = [("trend", "crypto", "4h", 1000), ("trend", "crypto", "1d", 1000),
+                ("regime", "crypto", "1d", 40), ("regime", "stock", "1d", 40)]
+        runs = []
+        for name in os.listdir(RESEARCH_DIR):
+            if not name.endswith(".json") or name.startswith("__"):
+                continue
+            with open(os.path.join(RESEARCH_DIR, name), encoding="utf-8") as fh:
+                run = json.load(fh)
+            if run.get("format") == "research-1":
+                runs.append(run)
+        with open(os.path.join(ROOT, "docs", "data", "backtest", "index.json"), encoding="utf-8") as fh:
+            idx = json.load(fh)
+        for rule, market, timeframe, min_pop in want:
+            rows = [r for r in runs if r["rule"] == rule and r["market"] == market and r.get("timeframe") == timeframe]
+            self.assertTrue(rows, f"no run for {rule} {market} {timeframe}")
+            run = sorted(rows, key=lambda r: (r["created_at"], r["run_id"]))[-1]
+            rid = run["run_id"]
+            self.assertEqual(len(run["variants"]), run["variants_tried"], rid)
+            self.assertGreaterEqual(run["population_per_generation"], min_pop, rid)
+            if rule == "trend":
+                self.assertEqual(run["max_generations"], 6, rid)
+                self.assertGreaterEqual(run["generations_run"], 3, rid + " must run more generations than the first batch (2)")
+                self.assertGreaterEqual(run["variants_tried"], 1000, rid)
+            if rule == "regime":
+                self.assertEqual([s["name"] for s in run["bounds"]["settings"]], ["ma_days", "band_pct", "fee_mode"], rid)
+            # Buy-and-hold on the same blocks is in the report, and the share beating holding.
+            self.assertIsNotNone(run["summary"]["tune"].get("hold_score"), rid)
+            self.assertIsNotNone(run["summary"]["prove"].get("hold_score"), rid)
+            self.assertIn("beat_hold_share", run["summary"]["fitness"], rid)
+            bfm = run.get("by_fee_mode")
+            self.assertIsNotNone(bfm, rid + " has no taker/maker breakdown")
+            self.assertIsNotNone(bfm["taker"], rid + " taker")
+            self.assertIsNotNone(bfm["maker"], rid + " maker")
+            self.assertEqual(bfm["taker"]["n"] + bfm["maker"]["n"], run["variants_tried"], rid)
+            # A broad cluster (proposal) means the sealed block was opened once for it;
+            # no proposal means no sealed opening and the report says why.
+            self.assertEqual(run["blocks"]["prove"]["end"], run["blocks"]["sealed"]["start"], rid)
+            if run["proposal"]:
+                self.assertFalse(run["plateau"]["spike"], rid)
+                self.assertIsNotNone(run["sealed"], rid + " has a proposal but the sealed block was not opened")
+                s = run["sealed"]
+                self.assertEqual(s["variants_tried"], run["variants_tried"], rid)
+                self.assertEqual(s["settings"], run["proposal"]["settings"], rid)
+                self.assertEqual(s["beats_fees"], s["score"] > 0, rid)
+                self.assertEqual(s["beats_hold"], s["score"] > s["hold_median"], rid)
+            else:
+                self.assertIsNone(run["sealed"], rid + " has no proposal so the sealed block must stay closed")
+                self.assertIn("No proposal", run["spike_reason"], rid)
+                self.assertTrue(run["plateau"]["spike"] or "No setting made money" in run["spike_reason"], rid)
+            with open(os.path.join(RESEARCH_DIR, rid + ".md"), encoding="utf-8") as fh:
+                md = fh.read()
+            for phrase in ("Research run " + rid, "Tune block", "Prove block", "Fitness", "Beat holding",
+                           "Taker entry vs maker entry", "Buy and hold on each block"):
+                self.assertIn(phrase, md, rid + " md: " + phrase)
+            self.assertIn(str(run["variants_tried"]), md)
+            if run["sealed"]:
+                self.assertIn("Variants tried before opening the sealed block: **" + str(run["variants_tried"]) + "**", md)
+            page = [r for r in idx.get("research", []) if r["run_id"] == rid]
+            self.assertEqual(len(page), 1, rid + " missing from page index")
+            self.assertEqual(page[0].get("timeframe"), timeframe, rid)
+            self.assertEqual(page[0].get("share_beat_hold"), run["summary"]["fitness"]["beat_hold_share"], rid)
+            if run["sealed"]:
+                self.assertEqual(page[0]["sealed"]["variants_tried"], run["variants_tried"], rid)
+
+    def test_readme_links_to_the_strategy_docs_after_the_review_row(self):
+        with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+        review = "| Strategy review (why v2) | [`docs/STRATEGY_REVIEW.md`](docs/STRATEGY_REVIEW.md) |"
+        research = "| Strategy research (what works by market) | [`docs/STRATEGY_RESEARCH.md`](docs/STRATEGY_RESEARCH.md) |"
+        playbook = "| Strategy playbook (how to test and promote) | [`docs/STRATEGY_PLAYBOOK.md`](docs/STRATEGY_PLAYBOOK.md) |"
+        self.assertIn(review, lines)
+        i = lines.index(review)
+        self.assertEqual(lines[i + 1], research)
+        self.assertEqual(lines[i + 2], playbook)
 
     def test_proposal_never_changes_a_live_bot_by_itself(self):
         with open(os.path.join(ROOT, "data", "bots.json"), encoding="utf-8") as fh:

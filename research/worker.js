@@ -22,7 +22,7 @@ if (cfg.rule === 'day') {
   data = core.loadDayDataset();
   if (cfg.cutoff !== null && cfg.cutoff !== undefined) { data = splits.visibleDay(data, cfg.cutoff); }
 } else {
-  data = core.loadTrendDataset(cfg.market);
+  data = core.loadTrendDataset(cfg.market, cfg.timeframe || null);
   if (cfg.cutoff !== null && cfg.cutoff !== undefined) { data = splits.visibleTrend(data, cfg.cutoff); }
 }
 
@@ -32,7 +32,7 @@ for (const name of Object.keys(blocks)) {
   holds[name] = core.holdReturns(cfg.rule, data, blocks[name].start, blocks[name].end);
 }
 
-function runBlock(settings, block) {
+function runBlock(settings, block, cache) {
   const coins = [];
   if (cfg.rule === 'day') {
     for (const pair of Object.keys(data)) {
@@ -40,10 +40,15 @@ function runBlock(settings, block) {
       const res = core.simulateDay(settings, d.bars15, d.bars4, block.start, block.end, Object.assign({}, fixed, { pair: pair }));
       coins.push(res);
     }
+  } else if (cfg.rule === 'regime') {
+    for (const s of data) {
+      const res = core.simulateRegime(settings, s.bars, block.start, block.end, { pair: s.key });
+      coins.push(res);
+    }
   } else {
     const res = core.simulateTrend(settings, data, block.start, block.end, {
       startingBalance: rule.startingBalance, leverage: fixed.leverage, leverageMax: fixed.leverage_max,
-      riskPct: fixed.risk_value
+      riskPct: fixed.risk_value, cache: cache
     });
     coins.push(res);
   }
@@ -54,7 +59,8 @@ function scoreVariant(settings) {
   // Reject settings outside the bounds instead of scoring them (no clipping).
   const clean = bounds.validateSettings(cfg.rule, settings);
   const out = {};
-  for (const name of Object.keys(blocks)) { out[name] = runBlock(clean, blocks[name]); }
+  const cache = {}; // per-variant signal arrays shared by the tune and prove runs
+  for (const name of Object.keys(blocks)) { out[name] = runBlock(clean, blocks[name], cache); }
   return out;
 }
 

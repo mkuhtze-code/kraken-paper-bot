@@ -178,7 +178,7 @@
     runs.forEach(function (r) {
       var row = el('tr');
       row.appendChild(el('td', null, (r.created_at || '').slice(0, 10)));
-      row.appendChild(el('td', null, r.rule + ' / ' + r.market));
+      row.appendChild(el('td', null, r.rule + ' / ' + r.market + (r.timeframe ? ' ' + r.timeframe : '')));
       row.appendChild(el('td', null, String(r.variants_tried)));
       row.appendChild(el('td', pnlClass(r.median_fitness_pct), fmtPct(r.median_fitness_pct)));
       row.appendChild(el('td', null, r.share_beat_fees === null ? 'n/a' : fmtNum(r.share_beat_fees * 100, 1) + '%'));

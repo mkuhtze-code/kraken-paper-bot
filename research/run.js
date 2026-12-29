@@ -60,20 +60,33 @@ function intInRange(name, value, lo, hi) {
   return n;
 }
 
-function symbolsOf(rule, market) {
+/* Timeframe of a run: null for the day rule (15m/4h files), otherwise one of
+ * the rule's allowed timeframes for the market. Rejected when not available. */
+function resolveTimeframe(rule, market, raw) {
+  const ruleDef = bounds.getRule(rule);
+  if (rule === 'day') { return null; }
+  const allowed = ruleDef.timeframes[market];
+  const tf = raw || (rule === 'trend' && market === 'crypto' ? '4h' : '1d');
+  if (allowed.indexOf(tf) < 0) {
+    throw new Error('--timeframe ' + tf + ' is not available for the ' + rule + ' rule on ' + market +
+      ' (use ' + allowed.join(' or ') + ')');
+  }
+  return tf;
+}
+
+function symbolsOf(rule, market, timeframe) {
   if (rule === 'day') { return core.DAY_PAIRS.map(function (p) { return p.pair; }); }
-  const specs = core.TREND_SERIES[market];
-  if (!specs) { throw new Error('unknown market "' + market + '" for the trend rule (use crypto, stock or forex)'); }
+  const specs = core.TREND_SERIES[market][timeframe];
   return specs.map(function (s) { return s.pair; });
 }
 
-function dataSourceText(rule, market) {
+function dataSourceText(rule, market, timeframe) {
   if (rule === 'day') {
     return 'data/backtest/BTCUSD_15.csv, ETHUSD_15.csv, XRPUSD_15.csv (15m, 12 months, Coinbase Exchange) and ' +
       'data/backtest/*_240.csv (4h trend filter, full history)';
   }
-  const files = core.TREND_SERIES[market].map(function (s) { return 'docs/data/backtest/' + s.file; }).join(', ');
-  return files + ' (cached backtest page candles from data/backtest/*.csv: Coinbase Exchange or Yahoo Finance)';
+  const files = core.TREND_SERIES[market][timeframe].map(function (s) { return 'docs/data/backtest/' + s.file; }).join(', ');
+  return files + ' (' + timeframe + ' candles cached from data/backtest/*.csv: Coinbase Exchange or Yahoo Finance)';
 }
 
 function fixedText(rule) {
@@ -81,6 +94,11 @@ function fixedText(rule) {
     return '$250 risk per trade (dollar setting), leverage 2x with a 50x ceiling, stop 1.5 x ATR or the swing beyond ' +
       'the entry (per variant), 1.6x liquidation gap (stop at most 60% of the distance to liquidation), maker/taker ' +
       'entry per variant, exit always taker 0.40% + 0.05% slippage, funding 8% a year on the borrowed part, $10,000 start per coin';
+  }
+  if (rule === 'regime') {
+    return 'all cash in one position (100% of equity), leverage 1x (no borrowed money, so no funding), no stop (exit on the ' +
+      'daily close below the average), taker entry 0.40% + 0.05% slippage or maker limit at the signal close 0.16% with a ' +
+      '3-candle fill window, exit always taker 0.40% + 0.05% slippage, $10,000 start per coin';
   }
   return '1% of equity risk per trade, leverage 1x (no borrowed money, so no funding), maker/taker entry per variant, ' +
     'exit always taker 0.40% + 0.05% slippage, 1.6x liquidation gap, $10,000 start';
@@ -108,7 +126,7 @@ function boundsDoc(rule) {
   };
 }
 
-function axisFor(rule, market) {
+function axisFor(rule, market, timeframe) {
   if (rule === 'day') {
     const ds = core.loadDayDataset();
     let t0 = Infinity, t1 = -Infinity;
@@ -119,7 +137,7 @@ function axisFor(rule, market) {
     }
     return { t0: t0 + splits.DAY_WARMUP, t1: t1 };
   }
-  return splits.trendAxis(core.loadTrendDataset(market));
+  return splits.trendAxis(core.loadTrendDataset(market, timeframe));
 }
 
 function blocksDoc(sp) {
@@ -146,7 +164,9 @@ async function cmdSearch(opts) {
   if (ruleDef.markets.indexOf(market) < 0) {
     throw new Error('the ' + rule + ' rule supports markets ' + ruleDef.markets.join(', ') + ' (got ' + market + ')');
   }
-  const population = intInRange('population', opts.population === undefined ? 300 : opts.population, 300, 1000);
+  const timeframe = resolveTimeframe(rule, market, opts.timeframe);
+  const defaultPop = ruleDef.default_population || 300;
+  const population = intInRange('population', opts.population === undefined ? defaultPop : opts.population, ruleDef.min_population, 1000);
   const generations = intInRange('generations', opts.generations === undefined ? 3 : opts.generations, 1, 8);
   const seed = opts.seed === undefined ? 1 : intInRange('seed', opts.seed, 1, 2147483647);
   const runId = opts.run_id || runIdNow(rule, market);
@@ -160,20 +180,20 @@ async function cmdSearch(opts) {
   fs.mkdirSync(PROPOSAL_DIR, { recursive: true });
 
   const started = Date.now();
-  const axis = axisFor(rule, market);
+  const axis = axisFor(rule, market, timeframe);
   const sp = splits.makeSplits(axis.t0, axis.t1);
   const labels = splits.blockLabels(sp);
   const blocks = { tune: { start: sp.tune.start, end: sp.tune.end }, prove: { start: sp.prove.start, end: sp.prove.end } };
   const cutoff = sp.prove_end; // visible copy only: no sealed candles in the workers
   const workers = opts.workers === undefined ? undefined : intInRange('workers', opts.workers, 1, 16);
 
-  console.log('Research search: rule ' + rule + ', market ' + market + ', population ' + population +
-    ', max generations ' + generations + ', seed ' + seed + ', run id ' + runId);
+  console.log('Research search: rule ' + rule + ', market ' + market + (timeframe ? ' ' + timeframe : '') +
+    ', population ' + population + ', max generations ' + generations + ', seed ' + seed + ', run id ' + runId);
   console.log('  tune  ' + labels.tune.start_utc + ' .. ' + labels.tune.end_utc);
   console.log('  prove ' + labels.prove.start_utc + ' .. ' + labels.prove.end_utc);
   console.log('  sealed ' + labels.sealed.start_utc + ' .. ' + labels.sealed.end_utc + ' (not read by the search)');
 
-  const evaluator = pool.makeEvaluator({ rule: rule, market: market, blocks: blocks, cutoff: cutoff, workers: workers });
+  const evaluator = pool.makeEvaluator({ rule: rule, market: market, timeframe: timeframe, blocks: blocks, cutoff: cutoff, workers: workers });
   console.log('  workers: ' + evaluator.workers);
   let res;
   try {
@@ -197,14 +217,14 @@ async function cmdSearch(opts) {
   const run = {
     format: 'research-1', run_id: runId, created_at: splits.iso(Math.floor(Date.now() / 1000)),
     paper_only: true, tool: 'research/run.js', rule: rule, rule_label: ruleDef.label, market: market,
-    symbols: symbolsOf(rule, market), seed: seed,
+    timeframe: timeframe, symbols: symbolsOf(rule, market, timeframe), seed: seed,
     population_per_generation: population, max_generations: generations,
     generations_run: res.generations_run, stop_reason: res.stop_reason,
     best_per_generation: res.best_per_generation, elapsed_seconds: Math.round(elapsed * 10) / 10,
     variants_tried: res.variants_tried, selected_on: 'tune + prove only (sealed block not read)',
-    data: { source: dataSourceText(rule, market), note: 'cached candles; the loop reads only the tune and prove blocks' },
+    data: { source: dataSourceText(rule, market, timeframe), note: 'cached candles; the loop reads only the tune and prove blocks' },
     blocks: blocksDoc(sp), cost_model: costModel(rule), bounds: boundsDoc(rule),
-    summary: res.summary, holds: res.holds,
+    summary: res.summary, by_fee_mode: res.by_fee_mode || null, holds: res.holds,
     variants: res.variants,
     top: res.top.map(function (t) {
       const v = res.variants.filter(function (x) { return x.id === t.id; })[0];
@@ -256,7 +276,7 @@ async function cmdSealed(opts) {
   console.log('Opening the sealed block ONCE for ' + runId + ': ' + block.start_utc + ' .. ' + block.end_utc);
   console.log('  setting: ' + bounds.settingsText(run.rule, settings));
   const evaluator = pool.makeEvaluator({
-    rule: run.rule, market: run.market, blocks: { sealed: { start: block.start, end: block.end } },
+    rule: run.rule, market: run.market, timeframe: run.timeframe || null, blocks: { sealed: { start: block.start, end: block.end } },
     cutoff: null, workers: workers
   });
   let results;
@@ -311,7 +331,7 @@ async function main() {
   if (cmd === 'search') { await cmdSearch(opts); return 0; }
   if (cmd === 'sealed') { await cmdSealed(opts); return 0; }
   console.log('Usage:');
-  console.log('  node research/run.js search --rule day|trend --market crypto|stock|forex --population 300..1000 --generations 1..8 [--seed 1] [--workers N] [--run-id id]');
+  console.log('  node research/run.js search --rule day|trend|regime --market crypto|stock|forex [--timeframe 4h|1d] --population N --generations 1..8 [--seed 1] [--workers N] [--run-id id]');
   console.log('  node research/run.js sealed --run-id <run-id> [--workers N]');
   return cmd === undefined || cmd === 'help' || cmd === '--help' ? 0 : 2;
 }

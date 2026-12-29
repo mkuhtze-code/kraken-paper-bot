@@ -35,6 +35,21 @@ function summaryRows(s) {
   ];
 }
 
+function feeModeRows(bfm) {
+  const L = [
+    '| Entry model | Variants | Median tune | Median prove | Median fitness | Best fitness | Beat fees on both blocks | Beat holding on both blocks |',
+    '|---|---:|---:|---:|---:|---:|---:|---:|'
+  ];
+  for (const mode of ['taker', 'maker']) {
+    const r = bfm[mode];
+    if (!r) { continue; }
+    L.push('| ' + mode + ' | ' + r.n + ' | ' + pct(r.median_tune) + ' | ' + pct(r.median_prove) + ' | ' +
+      pct(r.median_fitness) + ' | ' + pct(r.best_fitness) + ' | ' + r.beat_fees + ' (' + share(r.beat_fees / r.n) +
+      ') | ' + r.beat_hold_both + ' (' + share(r.beat_hold_both_share) + ') |');
+  }
+  return L;
+}
+
 function settingsTable(ruleId, params, chosen) {
   const rule = bounds.getRule(ruleId);
   const L = ['| Setting | Chosen | Bounds |', '|---|---|---|'];
@@ -57,7 +72,7 @@ function buildMarkdown(run) {
   L.push('## Run');
   L.push('');
   L.push('- Created: ' + run.created_at);
-  L.push('- Rule family: **' + run.rule + '** — ' + run.rule_label);
+  L.push('- Rule family: **' + run.rule + '**' + (run.timeframe ? ' on ' + run.timeframe + ' candles' : '') + ' — ' + run.rule_label);
   L.push('- Market: **' + run.market + '** (' + run.symbols.join(', ') + ')');
   L.push('- Variants tried (distinct settings scored, neighbours included): **' + run.variants_tried + '**');
   L.push('- Population per generation: ' + run.population_per_generation + '; generations: ' + run.generations_run +
@@ -91,6 +106,15 @@ function buildMarkdown(run) {
   L.push('on the fitness row it means the variant beat holding on both blocks. "Median variant drawdown" is the worst');
   L.push('drawdown (over the coins) of the variant that sits at the median, not the best one.');
   L.push('');
+  if (run.by_fee_mode) {
+    L.push('### Taker entry vs maker entry');
+    L.push('');
+    L.push.apply(L, feeModeRows(run.by_fee_mode));
+    L.push('');
+    L.push('The same population split by the entry fee model: taker pays 0.40% + 0.05% slippage on entry, maker pays');
+    L.push('0.16% with a limit at the signal close and fills only if a later candle trades through it within 3 candles.');
+    L.push('');
+  }
   L.push('## Proposed setting (centre of a broad cluster)');
   L.push('');
   if (run.proposal) {

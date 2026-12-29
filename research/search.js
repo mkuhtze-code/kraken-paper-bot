@@ -140,7 +140,11 @@ async function runSearch(opts) {
   const gen0 = [];
   const defaults = bounds.defaultSettings(ruleId);
   gen0.push({ params: defaults, parent: null, changes: ['seed: live demo settings (default for this rule)'] });
-  while (gen0.length < population) {
+  let guard0 = 0;
+  // A small bounded space (for example the regime rule) can hold fewer
+  // settings than `population`: then generation 0 is the whole space.
+  while (gen0.length < population && guard0 < population * 100 + 1000) {
+    guard0++;
     const s = randomSettings(ruleId, rand);
     const key = bounds.keyOf(ruleId, s);
     if (all.has(key) || gen0.some(function (g) { return bounds.keyOf(ruleId, g.params) === key; })) { continue; }
@@ -170,6 +174,11 @@ async function runSearch(opts) {
       const key = bounds.keyOf(ruleId, mut.settings);
       if (all.has(key) || children.some(function (c) { return bounds.keyOf(ruleId, c.params) === key; })) { continue; }
       children.push({ params: mut.settings, parent: parent.id, changes: mut.changes });
+    }
+    if (!children.length) {
+      stopReason = 'the whole bounded space was tried';
+      generation--;
+      break;
     }
     await evaluateBatch(children, generation, null, null);
     log('generation ' + generation + ': ' + children.length + ' new variants scored (best kept: ' + elites.length + ')');
@@ -231,6 +240,29 @@ async function runSearch(opts) {
     fitnessSummary.hold_prove = scoring.round(holdProveMed);
   }
 
+  // Optional breakdown by entry fee model (taker vs maker) when the rule has one.
+  function feeBreakdown(mode) {
+    const rows = ordered.filter(function (v) { return v.params && v.params.fee_mode === mode; });
+    if (!rows.length) { return null; }
+    const fit = rows.map(function (v) { return v.fitness; });
+    const holdBoth = holdTuneMed === null ? 0 : rows.filter(function (v) {
+      return v.tune.score > holdTuneMed && v.prove.score > holdProveMed;
+    }).length;
+    return {
+      n: rows.length,
+      median_tune: scoring.round(scoring.median(rows.map(function (v) { return v.tune.score; }))),
+      median_prove: scoring.round(scoring.median(rows.map(function (v) { return v.prove.score; }))),
+      median_fitness: scoring.round(scoring.median(fit)),
+      best_fitness: scoring.round(Math.max.apply(null, fit)),
+      beat_fees: fit.filter(function (x) { return x > 0; }).length,
+      beat_hold_both: holdBoth, beat_hold_both_share: scoring.round(holdBoth / rows.length, 4)
+    };
+  }
+  let byFeeMode = null;
+  if (bounds.specFor(ruleId, 'fee_mode')) {
+    byFeeMode = { taker: feeBreakdown('taker'), maker: feeBreakdown('maker') };
+  }
+
   const winner = pick.chosen;
   return {
     rule: ruleId, market: opts.market, seed: opts.seed,
@@ -240,6 +272,7 @@ async function runSearch(opts) {
     variants_tried: ordered.length,
     variants: ordered,
     summary: { tune: tuneSummary, prove: proveSummary, fitness: fitnessSummary },
+    by_fee_mode: byFeeMode,
     holds: { tune: holdTuneMap, prove: holdProveMap },
     top: topCandidates(ordered, 10).map(function (v) {
       return { id: v.id, fitness: scoring.round(v.fitness), tune: scoring.round(v.tune.score),

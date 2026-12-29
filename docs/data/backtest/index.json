@@ -1,7 +1,7 @@
 {
  "format": "btpage-1",
  "engine_version": 1,
- "generated_at": "2026-12-29T22:28:27Z",
+ "generated_at": "2026-12-29T22:54:12Z",
  "paper_only": true,
  "how": "The page runs the rules in your browser on the candle file you pick (same code as bt_engine.py). Candles are loaded on demand, one symbol at a time. The trade list is exact for the chosen dates and settings. The chart draws only the candles in view.",
  "splits": {
@@ -6454,6 +6454,7 @@
    "rule": "day",
    "rule_label": "Day trading rule (15m trigger, 4h filter)",
    "market": "crypto",
+   "timeframe": null,
    "symbols": [
     "BTC/USD",
     "ETH/USD",
@@ -6467,12 +6468,189 @@
    "median_tune_pct": -11.762,
    "median_prove_pct": -9.7216,
    "share_beat_fees": 0.0984,
+   "hold_tune_pct": -44.3565,
+   "hold_prove_pct": 43.9111,
+   "share_beat_hold": 0,
    "chosen": null,
    "spike": true,
    "spike_reason": "No broad cluster: the best settings stand alone (a spike). The best candidate has 9 of 17 neighbours good; bad: filter_ma: 200 -> 190 (-3.10%), pullback: 1 -> 2 (-21.26%), confirm_candles: 1 -> 0 (-17.20%). No proposal is written.",
    "sealed": null,
    "report": "data/research/day-crypto-20261229-1.md",
    "proposal_file": null
+  },
+  {
+   "run_id": "trend-crypto-4h-20261229-1",
+   "created_at": "2026-12-29T22:53:43Z",
+   "rule": "trend",
+   "rule_label": "Plain trend rule (long only: above average, fresh breakout, exit below average)",
+   "market": "crypto",
+   "timeframe": "4h",
+   "symbols": [
+    "BTC/USD",
+    "ETH/USD",
+    "XRP/USD"
+   ],
+   "variants_tried": 4455,
+   "population": 1000,
+   "generations_run": 5,
+   "stop_reason": "no improvement for two generations",
+   "median_fitness_pct": 73.3968,
+   "median_tune_pct": 2305.3989,
+   "median_prove_pct": 73.3968,
+   "share_beat_fees": 0.9982,
+   "hold_tune_pct": 8826.117,
+   "hold_prove_pct": -11.2458,
+   "share_beat_hold": 0,
+   "chosen": {
+    "settings_text": "entry_ma 60, exit_ma 110, breakout 60, slope_lb 10, stop_atr 1, atr_period 18, fee_mode maker",
+    "fitness_pct": 116.0214,
+    "tune_pct": 4742.2647,
+    "prove_pct": 116.0214,
+    "neighbours": 11
+   },
+   "spike": false,
+   "spike_reason": "Centre of a broad cluster: all 11 one-step neighbours are good too (plateau median 112.12%).",
+   "sealed": {
+    "opened_at": "2026-12-29T22:54:07Z",
+    "score_pct": 54.3597,
+    "hold_pct": -23.3051,
+    "dd_pct": 39.9109,
+    "beats_fees": true,
+    "beats_hold": true,
+    "variants_tried": 4455
+   },
+   "report": "data/research/trend-crypto-4h-20261229-1.md",
+   "proposal_file": "data/proposals/trend-crypto-4h-20261229-1.json"
+  },
+  {
+   "run_id": "regime-crypto-20261229-1",
+   "created_at": "2026-12-29T22:54:06Z",
+   "rule": "regime",
+   "rule_label": "Hold while above the moving average (daily close above the N-day average, exit below)",
+   "market": "crypto",
+   "timeframe": "1d",
+   "symbols": [
+    "BTC/USD",
+    "ETH/USD",
+    "XRP/USD"
+   ],
+   "variants_tried": 115,
+   "population": 100,
+   "generations_run": 2,
+   "stop_reason": "fixed number of generations reached",
+   "median_fitness_pct": 39.4199,
+   "median_tune_pct": 4492.1442,
+   "median_prove_pct": 39.4199,
+   "share_beat_fees": 0.7565,
+   "hold_tune_pct": 8711.4614,
+   "hold_prove_pct": -10.8722,
+   "share_beat_hold": 0.2174,
+   "chosen": {
+    "settings_text": "ma_days 200, band_pct 0, fee_mode maker",
+    "fitness_pct": 87.7193,
+    "tune_pct": 2781.1398,
+    "prove_pct": 87.7193,
+    "neighbours": 4
+   },
+   "spike": false,
+   "spike_reason": "Centre of a broad cluster: all 4 one-step neighbours are good too (plateau median 78.97%).",
+   "sealed": {
+    "opened_at": "2026-12-29T22:54:08Z",
+    "score_pct": 6.2221,
+    "hold_pct": -21.4251,
+    "dd_pct": 58.1481,
+    "beats_fees": true,
+    "beats_hold": true,
+    "variants_tried": 115
+   },
+   "report": "data/research/regime-crypto-20261229-1.md",
+   "proposal_file": "data/proposals/regime-crypto-20261229-1.json"
+  },
+  {
+   "run_id": "trend-crypto-1d-20261229-1",
+   "created_at": "2026-12-29T22:54:06Z",
+   "rule": "trend",
+   "rule_label": "Plain trend rule (long only: above average, fresh breakout, exit below average)",
+   "market": "crypto",
+   "timeframe": "1d",
+   "symbols": [
+    "BTC/USD",
+    "ETH/USD",
+    "XRP/USD"
+   ],
+   "variants_tried": 5283,
+   "population": 1000,
+   "generations_run": 6,
+   "stop_reason": "fixed number of generations reached",
+   "median_fitness_pct": 50.0997,
+   "median_tune_pct": 625.2785,
+   "median_prove_pct": 50.0997,
+   "share_beat_fees": 0.9956,
+   "hold_tune_pct": 8711.4614,
+   "hold_prove_pct": -10.8722,
+   "share_beat_hold": 0,
+   "chosen": {
+    "settings_text": "entry_ma 50, exit_ma 180, breakout 10, slope_lb 2, stop_atr 1, atr_period 20, fee_mode maker",
+    "fitness_pct": 104.8838,
+    "tune_pct": 728.1664,
+    "prove_pct": 104.8838,
+    "neighbours": 10
+   },
+   "spike": false,
+   "spike_reason": "Centre of a broad cluster: all 10 one-step neighbours are good too (plateau median 100.36%).",
+   "sealed": {
+    "opened_at": "2026-12-29T22:54:07Z",
+    "score_pct": 49.3182,
+    "hold_pct": -21.4251,
+    "dd_pct": 32.502,
+    "beats_fees": true,
+    "beats_hold": true,
+    "variants_tried": 5283
+   },
+   "report": "data/research/trend-crypto-1d-20261229-1.md",
+   "proposal_file": "data/proposals/trend-crypto-1d-20261229-1.json"
+  },
+  {
+   "run_id": "regime-stock-20261229-1",
+   "created_at": "2026-12-29T22:54:07Z",
+   "rule": "regime",
+   "rule_label": "Hold while above the moving average (daily close above the N-day average, exit below)",
+   "market": "stock",
+   "timeframe": "1d",
+   "symbols": [
+    "NVDA"
+   ],
+   "variants_tried": 119,
+   "population": 100,
+   "generations_run": 2,
+   "stop_reason": "fixed number of generations reached",
+   "median_fitness_pct": 312.2161,
+   "median_tune_pct": 485.2355,
+   "median_prove_pct": 315.0366,
+   "share_beat_fees": 1,
+   "hold_tune_pct": 1023.5955,
+   "hold_prove_pct": 311.8,
+   "share_beat_hold": 0,
+   "chosen": {
+    "settings_text": "ma_days 75, band_pct 3, fee_mode maker",
+    "fitness_pct": 386.9927,
+    "tune_pct": 654.6271,
+    "prove_pct": 386.9927,
+    "neighbours": 5
+   },
+   "spike": false,
+   "spike_reason": "Centre of a broad cluster: all 5 one-step neighbours are good too (plateau median 377.75%).",
+   "sealed": {
+    "opened_at": "2026-12-29T22:54:08Z",
+    "score_pct": -48.9952,
+    "hold_pct": 14.1191,
+    "dd_pct": 53.2745,
+    "beats_fees": false,
+    "beats_hold": false,
+    "variants_tried": 119
+   },
+   "report": "data/research/regime-stock-20261229-1.md",
+   "proposal_file": "data/proposals/regime-stock-20261229-1.json"
   }
  ]
 }

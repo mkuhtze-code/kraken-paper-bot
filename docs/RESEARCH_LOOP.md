@@ -32,12 +32,15 @@ network calls.
 # npm scripts (package.json)
 npm run research -- --rule day --market crypto --population 300 --generations 3
 npm run research:day            # day rule, crypto, 300 per generation, 3 generations
-npm run research:trend          # plain trend rule, crypto, 300 per generation, 3 generations
+npm run research:trend          # plain trend rule, crypto 4h, 300 per generation, 3 generations
+npm run research:regime         # hold-above-average rule, crypto daily, 100 per generation, 2 generations
 npm run research:sealed -- --run-id <run-id>
 npm run research:test           # node unit tests (split, bounds, summary, plateau)
 
 # or directly
 node research/run.js search --rule day --market crypto --population 300 --generations 2 --seed 1
+node research/run.js search --rule trend --market crypto --timeframe 4h --population 1000 --generations 6 --seed 1
+node research/run.js search --rule regime --market stock --timeframe 1d --population 100 --generations 2 --seed 1
 node research/run.js sealed --run-id day-crypto-20261229-1
 ```
 
@@ -45,19 +48,20 @@ Options for `search`:
 
 | Option | Values | Meaning |
 |---|---|---|
-| `--rule` | `day`, `trend` | Rule family (see below) |
-| `--market` | `crypto` (day: crypto only); trend: `crypto`, `stock`, `forex` | Coins or symbols to test: crypto = BTC/USD, ETH/USD, XRP/USD; stock = NVDA; forex = EUR/USD |
-| `--population` | 300 to 1000 | Variants in each generation. Values outside are rejected |
+| `--rule` | `day`, `trend`, `regime` | Rule family (see below) |
+| `--market` | `crypto` (day: crypto only); trend and regime: `crypto`, `stock`, `forex` | Coins or symbols to test: crypto = BTC/USD, ETH/USD, XRP/USD; stock = NVDA; forex = EUR/USD |
+| `--timeframe` | trend crypto: `4h` (default) or `1d`; stock, forex and regime: `1d` only; day: ignored | Candle size. A timeframe the rule does not have for that market is rejected |
+| `--population` | day and trend: 300 to 1000; regime: 40 to 1000 | Variants in each generation. Values outside are rejected. If the bounded space is smaller than the population, the whole space is tried and the loop stops |
 | `--generations` | 1 to 8 | Maximum generations. Values outside are rejected |
 | `--seed` | whole number | Random seed (a run is repeatable with the same seed) |
 | `--workers` | 1 to 16 | Worker threads (default: CPU count - 1, at most 8) |
 | `--run-id` | letters, numbers, `.`, `-`, `_` | Report name. Default: `<rule>-<market>-<UTC time>`. An existing id is refused: old run reports are never overwritten |
 
 From GitHub: **Actions → research-loop → Run workflow**. The workflow is manual only
-(`workflow_dispatch`, no cron) and takes `rule`, `market`, `population`, `generations`
-and `seed`. It runs the search, rebuilds the backtest page index, runs the test suite
-and commits `data/research/`, `data/proposals/` and `docs/data/backtest/index.json`.
-It does **not** open the sealed block.
+(`workflow_dispatch`, no cron) and takes `rule`, `market`, `timeframe`, `population`,
+`generations` and `seed`. It runs the search, rebuilds the backtest page index, runs
+the test suite and commits `data/research/`, `data/proposals/` and
+`docs/data/backtest/index.json`. It does **not** open the sealed block.
 
 ### What one run costs in time
 
@@ -70,7 +74,7 @@ there. Guidance: 300 x 2 generations is well under 10 minutes on 2 cores; for 10
 on the day rule use the GitHub workflow, not a laptop. The loop stops earlier if
 nothing improves for two generations.
 
-## The two rule families and their bounds
+## The three rule families and their bounds
 
 Every setting is bounded. A value outside its minimum/maximum, off its step grid, a
 word that is not in its list, or a setting that is not in the list is **rejected with an
@@ -122,8 +126,33 @@ tests are the **same functions as the backtest page** (`docs/backtest-engine.js`
 The bounded space has 12,952,680 distinct setting sets.
 
 Cached data: `docs/data/backtest/btc-4h.json`, `eth-4h.json`, `xrp-4h.json` (crypto, 4h);
-`nvda-1d.json` (stock, daily); `eurusd-1d.json` (forex, daily). The trend rule is one
-portfolio over the symbols of the market.
+`btc-1d.json`, `eth-1d.json`, `xrp-1d.json` (crypto, daily); `nvda-1d.json` (stock, daily);
+`eurusd-1d.json` (forex, daily). The trend rule is one portfolio over the symbols of the
+market. The fast signal arrays in `research/core.js` (`trendArrays`) are checked against
+`evaluateEntry` / `evaluateExit` on cached candles by `tests/test_research_loop.py`.
+
+### 3. Regime rule (`regime`, long only: hold while the daily close is above the N-day average)
+
+The "daily 200 regime" rule from `docs/STRATEGY_RESEARCH.md` shortlist. Buy when the
+daily close is above the N-day moving average; stay long while the close stays above the
+average (less the exit band); sell at the close when it closes below it. No stop, no
+short, one position at a time. Fixed (not tuned): all cash in one position (100% of
+equity), leverage 1x (no borrowed money, so no funding), $10,000 start per coin. Taker
+entry at the signal close + 0.05% slippage with 0.40% fee, or maker limit at the signal
+close with 0.16% fee (fills only if a later daily low trades through it within 3 days);
+exit always taker 0.40% + 0.05% slippage.
+
+| Setting | Min | Max | Step / values | Default | What it moves |
+|---|---:|---:|---|---|---|
+| `ma_days` | 50 | 300 | 25 | 200 | daily average length (days) |
+| `band_pct` | 0 | 5 | 1 | 0 | exit only when the close is below the average by more than this % |
+| `fee_mode` | | | `taker`, `maker` | `taker` | entry fee model |
+
+The bounded space has 132 distinct setting sets (11 x 6 x 2).
+
+Cached data: `btc-1d.json`, `eth-1d.json`, `xrp-1d.json` (crypto daily: BTC, ETH, XRP);
+`nvda-1d.json` (stock daily: NVDA); `eurusd-1d.json` (forex daily: EUR/USD). Each coin
+is scored on its own $10,000 account and the block return is the median over the coins.
 
 ## One cost core (shared with the backtest page)
 
@@ -146,9 +175,12 @@ portfolio over the symbols of the market.
   funding, return, drawdown) in `tests/test_research_loop.py`.
 
 The 15m/4h day trigger and filter are a port of `daytrade.py` (Python cannot run inside
-the Node worker threads). Both rule families call the one `calcTrade` and the one close
-function layout in `research/core.js`; the trend entry/exit/stop functions are imported
-from `docs/backtest-engine.js`, the same file the backtest page runs.
+the Node worker threads). The day and trend families call the one `calcTrade` and the
+one close function layout in `research/core.js`; the trend stop uses `stopFor` and its
+rule profile from `docs/backtest-engine.js`, the same file the backtest page runs. The
+regime rule is full-equity at 1x with no stop, so it charges the same fee and slippage
+constants directly, and the maker limit uses the same 3-candle fill window as the other
+rules.
 
 ## The three time blocks (no peeking)
 
@@ -370,3 +402,69 @@ question only: does the chosen setting still make money after fees, and beat hol
 months the loop never saw? For the day rule the question is open. A sensible next step is a new run
 with a different seed or a larger population/generations (for example 1000 x 3 from the GitHub
 workflow), and a run of the trend rule, to see whether any broad cluster exists at all.
+
+## Second batch: trend on crypto and the regime rule (29 December 2026)
+
+These runs follow `docs/STRATEGY_RESEARCH.md` (shortlist items 1 and 2). They ran on the
+GitHub runner through the research workflow (a temporary batch workflow, removed before
+merge) with the same cached candles and the same costs. The search read the tune and
+prove blocks only. Every run with a broad cluster had its sealed block opened **once**,
+after the choice, by `node research/run.js sealed`.
+
+| Run | Rule / market / candles | Variants tried | Generations | Median tune | Median prove | Hold tune | Hold prove | Beat fees on both blocks | Beat holding on both blocks |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `trend-crypto-4h-20261229-1` | trend / crypto / 4h | 4455 | 5 of 6 (stalled) | +2305.40% | +73.40% | +8826.12% | -11.25% | 4447 (99.8%) | 0 (0.0%) |
+| `trend-crypto-1d-20261229-1` | trend / crypto / 1d | 5283 | 6 of 6 | +625.28% | +50.10% | +8711.46% | -10.87% | 5260 (99.6%) | 0 (0.0%) |
+| `regime-crypto-20261229-1` | regime / crypto / 1d | 115 | 2 of 2 | +4492.14% | +39.42% | +8711.46% | -10.87% | 87 (75.7%) | 25 (21.7%) |
+| `regime-stock-20261229-1` | regime / stock (NVDA) / 1d | 119 | 2 of 2 | +485.24% | +315.04% | +1023.60% | +311.80% | 119 (100.0%) | 0 (0.0%) |
+
+Blocks (UTC): trend 4h, tune 2016-06-01 to 2021-09-14 20:00, prove to 2024-05-07 18:00,
+sealed to 2026-12-29 16:00. Trend 1d and regime crypto: tune 2016-06-01 to 2021-09-14,
+prove to 2024-05-06 12:00, sealed to 2026-12-28. Regime NVDA: tune 2016-12-30 14:30 to
+2021-12-29 14:30, prove to 2024-06-29 02:30, sealed to 2026-12-28 14:30. Buy and hold is
+the median over the coins of the market. "Beat holding on both blocks" is the fitness row:
+a variant must beat holding on tune and on prove.
+
+- **Taker vs maker entry.** Trend 4h: taker median fitness +55.33% (1273 variants),
+  maker +81.36% (3182). Trend 1d: taker +36.15% (1889), maker +58.18% (3394).
+  Regime crypto: taker +38.30% (58), maker +40.80% (57). Regime NVDA: taker +315.30%
+  (57), maker +307.18% (62). Maker entry helps the trend rule and is even on the regime rule.
+- **Trend median against holding.** The median variant made money after fees in both
+  blocks, but it made far less than buy-and-hold in the tune block: +2305% vs +8826% (4h)
+  and +625% vs +8711% (1d). In the falling prove block every variant beat holding (hold
+  median -11.25% / -10.87%). **No trend variant beat holding on both blocks (0 of 4455;
+  0 of 5283).** The median is positive, but holding a coin in the bull years was better.
+- **Regime rule.** On BTC/ETH/XRP 25 of 115 variants (21.7%) beat holding on both blocks;
+  on NVDA 0 of 119. The regime rule sits out big falls, so it loses less than holding in
+  a falling block, but it does not beat holding in a rising one.
+- **Proposals (centre of a broad cluster, all neighbours good):**
+  - trend 4h, `V4067`: `entry_ma 60, exit_ma 110, breakout 60, slope_lb 10, stop_atr 1.0,
+    atr_period 18, maker`; fitness +116.02% (tune +4742.26%, prove +116.02%); 11 of 11
+    neighbours good (plateau median +112.12%). Top row was +119.71% (not chosen: not a plateau).
+  - trend 1d, `V4150`: `entry_ma 50, exit_ma 180, breakout 10, slope_lb 2, stop_atr 1.0,
+    atr_period 20, maker`; fitness +104.88% (tune +728.17%, prove +104.88%); 10 of 10
+    neighbours good (plateau median +100.36%).
+  - regime crypto, `V0002`: `ma_days 200, band_pct 0, maker`; fitness +87.72% (tune
+    +2781.14%, prove +87.72%); 4 of 4 neighbours good (plateau median +78.97%).
+  - regime NVDA, `V0052`: `ma_days 75, band_pct 3, maker`; fitness +386.99% (tune
+    +654.63%, prove +386.99%); 5 of 5 neighbours good (plateau median +377.75%).
+- **Sealed block, opened once per run (the last quarter of each data set above), variants tried beside it:**
+  | Run | Variants tried | Sealed return after fees | Sealed buy and hold | Drawdown | Trades | Verdict |
+  |---|---:|---:|---:|---:|---:|---|
+  | `trend-crypto-4h-20261229-1` | 4455 | +54.36% | -23.31% | 39.91% | 128 | beats fees and holding |
+  | `trend-crypto-1d-20261229-1` | 5283 | +49.32% | -21.43% | 32.50% | 37 | beats fees and holding |
+  | `regime-crypto-20261229-1` | 115 | +6.22% | -21.43% | 58.15% | 35 | beats fees and holding |
+  | `regime-stock-20261229-1` | 119 | **-48.99%** | +14.12% | 53.27% | 15 | **rejected: lost money and lost to holding** |
+
+- **What the sealed result means.** Three settings made money on the sealed quarter and
+  beat holding (BTC -21.43%, ETH -47.67% for the crypto runs; NVDA +14.12% for the stock
+  run). The sealed quarter was a falling market for crypto, so sitting out part of the fall
+  wins; this is one past path on one regime, not a promise of profit. The NVDA regime
+  proposal **failed** on the sealed block (-48.99% with a 53.27% drawdown, 15 trades) and
+  is rejected: do not promote it. The regime-crypto sealed gain is small (+6.22%) with a
+  large drawdown (58.15%).
+- **No bot was changed.** The proposal files are in `data/proposals/` and are marked as
+  proposals only. Turning one into a live bot stays a manual edit of `data/bots.json`.
+- **Run time on the GitHub runner:** trend crypto 4h (1000 per generation, max 6
+  generations, 4455 variants) took 114.5 s; trend crypto 1d (5283 variants) took 22.9 s;
+  regime crypto 0.5 s; regime NVDA 0.4 s.

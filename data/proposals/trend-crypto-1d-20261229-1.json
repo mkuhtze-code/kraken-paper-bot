@@ -1,0 +1,44 @@
+{
+ "status": "proposal",
+ "note": "Proposal only. Nothing here changes a live bot. To use these settings, edit data/bots.json by hand.",
+ "run_id": "trend-crypto-1d-20261229-1",
+ "created_at": "2026-12-29T22:54:06Z",
+ "rule": "trend",
+ "market": "crypto",
+ "symbols": [
+  "BTC/USD",
+  "ETH/USD",
+  "XRP/USD"
+ ],
+ "settings": {
+  "entry_ma": 50,
+  "exit_ma": 180,
+  "breakout": 10,
+  "slope_lb": 2,
+  "stop_atr": 1,
+  "atr_period": 20,
+  "fee_mode": "maker"
+ },
+ "score": {
+  "fitness_pct": 104.8838,
+  "tune_pct": 728.1664,
+  "prove_pct": 104.8838
+ },
+ "median": {
+  "tune": 625.2785,
+  "prove": 50.0997,
+  "fitness": 50.0997
+ },
+ "neighbours_good": 10,
+ "variants_tried": 5283,
+ "plateau_reason": "Centre of a broad cluster: all 10 one-step neighbours are good too (plateau median 100.36%).",
+ "sealed": {
+  "score_pct": 49.3182,
+  "hold_pct": -21.4251,
+  "dd_pct": 32.502,
+  "beats_fees": true,
+  "beats_hold": true,
+  "opened_at": "2026-12-29T22:54:07Z",
+  "verdict": "Result: the chosen setting also made money after fees on the sealed block and beat holding. This is the strongest evidence the loop can give. It is still one past path, not a promise of future profit."
+ }
+}

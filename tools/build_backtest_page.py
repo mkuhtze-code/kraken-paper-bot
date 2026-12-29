@@ -265,11 +265,14 @@ def research_runs(research_dir=None):
                       "neighbours": prop.get("neighbours")}
         out.append({
             "run_id": run["run_id"], "created_at": run["created_at"], "rule": run["rule"],
-            "rule_label": run.get("rule_label", ""), "market": run["market"], "symbols": run.get("symbols", []),
+            "rule_label": run.get("rule_label", ""), "market": run["market"], "timeframe": run.get("timeframe"),
+            "symbols": run.get("symbols", []),
             "variants_tried": run["variants_tried"], "population": run.get("population_per_generation"),
             "generations_run": run.get("generations_run"), "stop_reason": run.get("stop_reason"),
             "median_fitness_pct": s["fitness"]["median"], "median_tune_pct": s["tune"]["median"],
             "median_prove_pct": s["prove"]["median"], "share_beat_fees": s["fitness"]["beat_fees_share"],
+            "hold_tune_pct": s["tune"].get("hold_score"), "hold_prove_pct": s["prove"].get("hold_score"),
+            "share_beat_hold": s["fitness"].get("beat_hold_share"),
             "chosen": chosen, "spike": bool(run.get("spike")), "spike_reason": run.get("spike_reason"),
             "sealed": None if not sealed else {
                 "opened_at": sealed["opened_at"], "score_pct": sealed["score"], "hold_pct": sealed["hold_median"],

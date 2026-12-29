@@ -15,7 +15,7 @@ function defaultWorkers() {
   return Math.max(1, Math.min(8, Math.max(1, n)));
 }
 
-/* cfg: {rule, market, blocks, cutoff, fixed, workers, label}
+/* cfg: {rule, market, timeframe, blocks, cutoff, fixed, workers, label}
  * Returns {evaluate(variants) -> Promise<results aligned>, holds, close()}.
  * `holds` is known after the first evaluation (each worker sends the same). */
 function makeEvaluator(cfg) {
@@ -29,7 +29,7 @@ function makeEvaluator(cfg) {
 
   function spawn() {
     const w = new Worker(workerFile, {
-      workerData: { rule: cfg.rule, market: cfg.market, blocks: cfg.blocks, cutoff: cfg.cutoff === undefined ? null : cfg.cutoff, fixed: cfg.fixed || null }
+      workerData: { rule: cfg.rule, market: cfg.market, timeframe: cfg.timeframe || null, blocks: cfg.blocks, cutoff: cfg.cutoff === undefined ? null : cfg.cutoff, fixed: cfg.fixed || null }
     });
     w.on('message', function (msg) {
       if (msg.ready) {

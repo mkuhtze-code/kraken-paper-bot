@@ -1,0 +1,5867 @@
+{
+ "format": "research-1",
+ "run_id": "regime-stock-20261229-1",
+ "created_at": "2026-12-29T22:54:07Z",
+ "paper_only": true,
+ "tool": "research/run.js",
+ "rule": "regime",
+ "rule_label": "Hold while above the moving average (daily close above the N-day average, exit below)",
+ "market": "stock",
+ "timeframe": "1d",
+ "symbols": [
+  "NVDA"
+ ],
+ "seed": 1,
+ "population_per_generation": 100,
+ "max_generations": 2,
+ "generations_run": 2,
+ "stop_reason": "fixed number of generations reached",
+ "best_per_generation": [
+  386.9927,
+  386.9927
+ ],
+ "elapsed_seconds": 0.4,
+ "variants_tried": 119,
+ "selected_on": "tune + prove only (sealed block not read)",
+ "data": {
+  "source": "docs/data/backtest/nvda-1d.json (1d candles cached from data/backtest/*.csv: Coinbase Exchange or Yahoo Finance)",
+  "note": "cached candles; the loop reads only the tune and prove blocks"
+ },
+ "blocks": {
+  "tune": {
+   "start": 1483108200,
+   "end": 1640788200,
+   "start_utc": "2016-12-30T14:30:00Z",
+   "end_utc": "2021-12-29T14:30:00Z"
+  },
+  "prove": {
+   "start": 1640788200,
+   "end": 1719628200,
+   "start_utc": "2021-12-29T14:30:00Z",
+   "end_utc": "2024-06-29T02:30:00Z"
+  },
+  "sealed": {
+   "start": 1719628200,
+   "end": 1798468200,
+   "start_utc": "2024-06-29T02:30:00Z",
+   "end_utc": "2026-12-28T14:30:00Z"
+  }
+ },
+ "cost_model": {
+  "taker_fee": 0.004,
+  "maker_fee": 0.0016,
+  "slippage": 0.0005,
+  "funding_rate_annual": 0.08,
+  "liq_gap": 1.6,
+  "liq_stop_fraction": 0.6,
+  "maker_fill_candles": 3,
+  "starting_balance": 10000,
+  "risk": {
+   "leverage": 1,
+   "leverage_max": 1,
+   "sizing": "full_equity",
+   "stop_mode": "none"
+  },
+  "fixed_text": "all cash in one position (100% of equity), leverage 1x (no borrowed money, so no funding), no stop (exit on the daily close below the average), taker entry 0.40% + 0.05% slippage or maker limit at the signal close 0.16% with a 3-candle fill window, exit always taker 0.40% + 0.05% slippage, $10,000 start per coin"
+ },
+ "bounds": {
+  "space_size": 132,
+  "settings": [
+   {
+    "name": "ma_days",
+    "type": "number",
+    "min": 50,
+    "max": 300,
+    "step": 25,
+    "default": 200
+   },
+   {
+    "name": "band_pct",
+    "type": "number",
+    "min": 0,
+    "max": 5,
+    "step": 1,
+    "default": 0
+   },
+   {
+    "name": "fee_mode",
+    "type": "choice",
+    "values": [
+     "taker",
+     "maker"
+    ],
+    "default": "taker"
+   }
+  ]
+ },
+ "summary": {
+  "tune": {
+   "n": 119,
+   "median": 485.2355,
+   "p10": 311.8681,
+   "p90": 640.3699,
+   "spread": 328.5018,
+   "best": 840.4998,
+   "worst": 139.5148,
+   "beat_fees": 119,
+   "beat_fees_share": 1,
+   "beat_hold": 0,
+   "beat_hold_share": 0,
+   "median_variant_dd": 37.6112,
+   "worst_drawdown": 51.6125,
+   "hold_score": 1023.5955
+  },
+  "prove": {
+   "n": 119,
+   "median": 315.0366,
+   "p10": 272.3677,
+   "p90": 360.9591,
+   "spread": 88.5914,
+   "best": 420.3856,
+   "worst": 243.4707,
+   "beat_fees": 119,
+   "beat_fees_share": 1,
+   "beat_hold": 68,
+   "beat_hold_share": 0.5714,
+   "median_variant_dd": 44.137,
+   "worst_drawdown": 53.7462,
+   "hold_score": 311.8
+  },
+  "fitness": {
+   "n": 119,
+   "median": 312.2161,
+   "p10": 259.1335,
+   "p90": 358.779,
+   "spread": 99.6456,
+   "best": 386.9927,
+   "worst": 139.5148,
+   "beat_fees": 119,
+   "beat_fees_share": 1,
+   "beat_hold": 0,
+   "beat_hold_share": 0,
+   "median_variant_dd": 37.6112,
+   "worst_drawdown": 53.7462,
+   "hold_score": 1023.5955,
+   "hold_tune": 1023.5955,
+   "hold_prove": 311.8
+  }
+ },
+ "by_fee_mode": {
+  "taker": {
+   "n": 57,
+   "median_tune": 485.2355,
+   "median_prove": 317.0702,
+   "median_fitness": 315.3011,
+   "best_fitness": 378.6119,
+   "beat_fees": 57,
+   "beat_hold_both": 0,
+   "beat_hold_both_share": 0
+  },
+  "maker": {
+   "n": 62,
+   "median_tune": 484.7135,
+   "median_prove": 310.7378,
+   "median_fitness": 307.1799,
+   "best_fitness": 386.9927,
+   "beat_fees": 62,
+   "beat_hold_both": 0,
+   "beat_hold_both_share": 0
+  }
+ },
+ "holds": {
+  "tune": {
+   "NVDA": 1023.5955056179776
+  },
+  "prove": {
+   "NVDA": 311.8
+  }
+ },
+ "variants": [
+  {
+   "id": "V0001",
+   "generation": 0,
+   "params": {
+    "ma_days": 200,
+    "band_pct": 0,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=200|band_pct=0|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "seed: live demo settings (default for this rule)"
+   ],
+   "tune": {
+    "score": 571.3166582446553,
+    "dd": 42.2693801381133,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 571.3167,
+      "max_drawdown_pct": 42.2694,
+      "trades": 5,
+      "fees_paid": 834.69,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 358.2352902361106,
+    "dd": 37.55282261301423,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 358.2353,
+      "max_drawdown_pct": 37.5528,
+      "trades": 6,
+      "fees_paid": 495.52,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 358.2352902361106
+  },
+  {
+   "id": "V0002",
+   "generation": 0,
+   "params": {
+    "ma_days": 200,
+    "band_pct": 0,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=200|band_pct=0|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 573.2335433904052,
+    "dd": 42.1021135059026,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 573.2335,
+      "max_drawdown_pct": 42.1021,
+      "trades": 5,
+      "fees_paid": 654.49,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 321.9239916021994,
+    "dd": 42.638684251149066,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 321.924,
+      "max_drawdown_pct": 42.6387,
+      "trades": 6,
+      "fees_paid": 363.26,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 321.9239916021994
+  },
+  {
+   "id": "V0003",
+   "generation": 0,
+   "params": {
+    "ma_days": 300,
+    "band_pct": 5,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=300|band_pct=5|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 411.11537756890505,
+    "dd": 37.611181702654044,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 411.1154,
+      "max_drawdown_pct": 37.6112,
+      "trades": 2,
+      "fees_paid": 308.51,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 312.2161246950362,
+    "dd": 35.779934085532176,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 312.2161,
+      "max_drawdown_pct": 35.7799,
+      "trades": 2,
+      "fees_paid": 258.72,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 312.2161246950362
+  },
+  {
+   "id": "V0004",
+   "generation": 0,
+   "params": {
+    "ma_days": 200,
+    "band_pct": 4,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=200|band_pct=4|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 556.4588679787195,
+    "dd": 37.61118170264765,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 556.4589,
+      "max_drawdown_pct": 37.6112,
+      "trades": 4,
+      "fees_paid": 701.03,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 347.6361781317094,
+    "dd": 38.99724352092574,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 347.6362,
+      "max_drawdown_pct": 38.9972,
+      "trades": 4,
+      "fees_paid": 378.24,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 347.6361781317094
+  },
+  {
+   "id": "V0005",
+   "generation": 0,
+   "params": {
+    "ma_days": 300,
+    "band_pct": 2,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=300|band_pct=2|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 434.7929058019658,
+    "dd": 37.61118170255534,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 434.7929,
+      "max_drawdown_pct": 37.6112,
+      "trades": 3,
+      "fees_paid": 391.8,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 273.7964173883442,
+    "dd": 37.20635145473253,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 273.7964,
+      "max_drawdown_pct": 37.2064,
+      "trades": 3,
+      "fees_paid": 294.44,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 273.7964173883442
+  },
+  {
+   "id": "V0006",
+   "generation": 0,
+   "params": {
+    "ma_days": 75,
+    "band_pct": 2,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=75|band_pct=2|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 335.41047641830284,
+    "dd": 39.800411694307286,
+    "trades": 22,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 335.4105,
+      "max_drawdown_pct": 39.8004,
+      "trades": 22,
+      "fees_paid": 3381.29,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 393.57842362618845,
+    "dd": 35.44495989216067,
+    "trades": 7,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 393.5784,
+      "max_drawdown_pct": 35.445,
+      "trades": 7,
+      "fees_paid": 879.57,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 335.41047641830284
+  },
+  {
+   "id": "V0007",
+   "generation": 0,
+   "params": {
+    "ma_days": 150,
+    "band_pct": 4,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=150|band_pct=4|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 371.9677210854379,
+    "dd": 44.164156114377924,
+    "trades": 8,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 371.9677,
+      "max_drawdown_pct": 44.1642,
+      "trades": 8,
+      "fees_paid": 1056.1,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 333.0394994917082,
+    "dd": 44.965280632492046,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 333.0395,
+      "max_drawdown_pct": 44.9653,
+      "trades": 5,
+      "fees_paid": 425.01,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 333.0394994917082
+  },
+  {
+   "id": "V0008",
+   "generation": 0,
+   "params": {
+    "ma_days": 100,
+    "band_pct": 0,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=100|band_pct=0|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 284.51376879304786,
+    "dd": 46.25900185653049,
+    "trades": 27,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 284.5138,
+      "max_drawdown_pct": 46.259,
+      "trades": 27,
+      "fees_paid": 3407.28,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 315.12981150696146,
+    "dd": 44.74533408741212,
+    "trades": 11,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 315.1298,
+      "max_drawdown_pct": 44.7453,
+      "trades": 11,
+      "fees_paid": 901.95,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 284.51376879304786
+  },
+  {
+   "id": "V0009",
+   "generation": 0,
+   "params": {
+    "ma_days": 100,
+    "band_pct": 3,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=100|band_pct=3|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 521.5947878058236,
+    "dd": 44.274322835197644,
+    "trades": 11,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 521.5948,
+      "max_drawdown_pct": 44.2743,
+      "trades": 11,
+      "fees_paid": 1265.18,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 336.87660212028214,
+    "dd": 45.73218085189767,
+    "trades": 7,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 336.8766,
+      "max_drawdown_pct": 45.7322,
+      "trades": 7,
+      "fees_paid": 474.67,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 336.87660212028214
+  },
+  {
+   "id": "V0010",
+   "generation": 0,
+   "params": {
+    "ma_days": 250,
+    "band_pct": 1,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=250|band_pct=1|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 629.0012781148563,
+    "dd": 37.61118170265823,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 629.0013,
+      "max_drawdown_pct": 37.6112,
+      "trades": 3,
+      "fees_paid": 436.91,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 243.47065727776936,
+    "dd": 46.61785567768855,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 243.4707,
+      "max_drawdown_pct": 46.6179,
+      "trades": 4,
+      "fees_paid": 260.34,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 243.47065727776936
+  },
+  {
+   "id": "V0011",
+   "generation": 0,
+   "params": {
+    "ma_days": 150,
+    "band_pct": 4,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=150|band_pct=4|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 339.7240438705742,
+    "dd": 43.16318628189943,
+    "trades": 8,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 339.724,
+      "max_drawdown_pct": 43.1632,
+      "trades": 8,
+      "fees_paid": 750.09,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 339.3493231614474,
+    "dd": 44.20771805169494,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 339.3493,
+      "max_drawdown_pct": 44.2077,
+      "trades": 5,
+      "fees_paid": 341.68,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 339.3493231614474
+  },
+  {
+   "id": "V0012",
+   "generation": 0,
+   "params": {
+    "ma_days": 100,
+    "band_pct": 4,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=100|band_pct=4|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 455.268333054039,
+    "dd": 46.25900185652726,
+    "trades": 9,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 455.2683,
+      "max_drawdown_pct": 46.259,
+      "trades": 9,
+      "fees_paid": 1419.34,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 307.4829379215701,
+    "dd": 48.994236368407186,
+    "trades": 7,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 307.4829,
+      "max_drawdown_pct": 48.9942,
+      "trades": 7,
+      "fees_paid": 592.31,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 307.4829379215701
+  },
+  {
+   "id": "V0013",
+   "generation": 0,
+   "params": {
+    "ma_days": 125,
+    "band_pct": 2,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=125|band_pct=2|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 391.9743432417633,
+    "dd": 46.2590018564828,
+    "trades": 12,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 391.9743,
+      "max_drawdown_pct": 46.259,
+      "trades": 12,
+      "fees_paid": 1463.36,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 315.03664452624116,
+    "dd": 44.1369809705836,
+    "trades": 7,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 315.0366,
+      "max_drawdown_pct": 44.137,
+      "trades": 7,
+      "fees_paid": 589.31,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 315.03664452624116
+  },
+  {
+   "id": "V0014",
+   "generation": 0,
+   "params": {
+    "ma_days": 75,
+    "band_pct": 4,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=75|band_pct=4|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 707.9119064228189,
+    "dd": 34.927606361793494,
+    "trades": 10,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 707.9119,
+      "max_drawdown_pct": 34.9276,
+      "trades": 10,
+      "fees_paid": 1742.82,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 386.99267490099584,
+    "dd": 36.51640600562596,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 386.9927,
+      "max_drawdown_pct": 36.5164,
+      "trades": 6,
+      "fees_paid": 551.24,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 386.99267490099584
+  },
+  {
+   "id": "V0015",
+   "generation": 0,
+   "params": {
+    "ma_days": 75,
+    "band_pct": 1,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=75|band_pct=1|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 313.06039528281707,
+    "dd": 39.800411694314434,
+    "trades": 25,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 313.0604,
+      "max_drawdown_pct": 39.8004,
+      "trades": 25,
+      "fees_paid": 3664.87,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 303.3513406637986,
+    "dd": 47.95855083005319,
+    "trades": 11,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 303.3513,
+      "max_drawdown_pct": 47.9586,
+      "trades": 11,
+      "fees_paid": 961.88,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 303.3513406637986
+  },
+  {
+   "id": "V0016",
+   "generation": 0,
+   "params": {
+    "ma_days": 200,
+    "band_pct": 5,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=200|band_pct=5|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 539.7124682844394,
+    "dd": 37.61118170265883,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 539.7125,
+      "max_drawdown_pct": 37.6112,
+      "trades": 4,
+      "fees_paid": 684.16,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 338.99142394095065,
+    "dd": 40.1753293430872,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 338.9914,
+      "max_drawdown_pct": 40.1753,
+      "trades": 4,
+      "fees_paid": 373.81,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 338.99142394095065
+  },
+  {
+   "id": "V0017",
+   "generation": 0,
+   "params": {
+    "ma_days": 300,
+    "band_pct": 4,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=300|band_pct=4|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 411.11537756890505,
+    "dd": 37.611181702654044,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 411.1154,
+      "max_drawdown_pct": 37.6112,
+      "trades": 2,
+      "fees_paid": 308.51,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 312.2161246950362,
+    "dd": 35.779934085532176,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 312.2161,
+      "max_drawdown_pct": 35.7799,
+      "trades": 2,
+      "fees_paid": 258.72,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 312.2161246950362
+  },
+  {
+   "id": "V0018",
+   "generation": 0,
+   "params": {
+    "ma_days": 125,
+    "band_pct": 4,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=125|band_pct=4|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 503.48137268615886,
+    "dd": 42.62506211986061,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 503.4814,
+      "max_drawdown_pct": 42.6251,
+      "trades": 6,
+      "fees_paid": 721.89,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 307.4374434015269,
+    "dd": 48.26015764644688,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 307.4374,
+      "max_drawdown_pct": 48.2602,
+      "trades": 6,
+      "fees_paid": 359.22,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 307.4374434015269
+  },
+  {
+   "id": "V0019",
+   "generation": 0,
+   "params": {
+    "ma_days": 300,
+    "band_pct": 4,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=300|band_pct=4|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 414.0814430498542,
+    "dd": 37.611181702633885,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 414.0814,
+      "max_drawdown_pct": 37.6112,
+      "trades": 2,
+      "fees_paid": 267.05,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 314.6082656269693,
+    "dd": 35.56166209794389,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 314.6083,
+      "max_drawdown_pct": 35.5617,
+      "trades": 2,
+      "fees_paid": 220.01,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 314.6082656269693
+  },
+  {
+   "id": "V0020",
+   "generation": 0,
+   "params": {
+    "ma_days": 275,
+    "band_pct": 5,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=275|band_pct=5|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 505.22279342137983,
+    "dd": 37.61118170256288,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 505.2228,
+      "max_drawdown_pct": 37.6112,
+      "trades": 2,
+      "fees_paid": 357.98,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 325.3193991145891,
+    "dd": 33.738545851723266,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 325.3194,
+      "max_drawdown_pct": 33.7385,
+      "trades": 2,
+      "fees_paid": 263.98,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 325.3193991145891
+  },
+  {
+   "id": "V0021",
+   "generation": 0,
+   "params": {
+    "ma_days": 50,
+    "band_pct": 5,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=50|band_pct=5|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 545.7570647417863,
+    "dd": 35.58211374702412,
+    "trades": 12,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 545.7571,
+      "max_drawdown_pct": 35.5821,
+      "trades": 12,
+      "fees_paid": 2010.72,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 317.07019071198425,
+    "dd": 29.568443040819066,
+    "trades": 9,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 317.0702,
+      "max_drawdown_pct": 29.5684,
+      "trades": 9,
+      "fees_paid": 1173.4,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 317.07019071198425
+  },
+  {
+   "id": "V0022",
+   "generation": 0,
+   "params": {
+    "ma_days": 275,
+    "band_pct": 3,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=275|band_pct=3|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 476.98114520387884,
+    "dd": 37.61118170256408,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 476.9811,
+      "max_drawdown_pct": 37.6112,
+      "trades": 3,
+      "fees_paid": 349.73,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 307.1798501545662,
+    "dd": 36.7161850200339,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 307.1799,
+      "max_drawdown_pct": 36.7162,
+      "trades": 3,
+      "fees_paid": 254.76,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 307.1798501545662
+  },
+  {
+   "id": "V0023",
+   "generation": 0,
+   "params": {
+    "ma_days": 225,
+    "band_pct": 0,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=225|band_pct=0|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 430.51751091405646,
+    "dd": 42.10211350586533,
+    "trades": 7,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 430.5175,
+      "max_drawdown_pct": 42.1021,
+      "trades": 7,
+      "fees_paid": 643.96,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 279.98550739005253,
+    "dd": 44.923406896714056,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 279.9855,
+      "max_drawdown_pct": 44.9234,
+      "trades": 5,
+      "fees_paid": 310.11,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 279.98550739005253
+  },
+  {
+   "id": "V0024",
+   "generation": 0,
+   "params": {
+    "ma_days": 300,
+    "band_pct": 0,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=300|band_pct=0|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 450.4144360856662,
+    "dd": 37.61118170260557,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 450.4144,
+      "max_drawdown_pct": 37.6112,
+      "trades": 3,
+      "fees_paid": 334.65,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 265.81188399122595,
+    "dd": 38.69456244064229,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 265.8119,
+      "max_drawdown_pct": 38.6946,
+      "trades": 4,
+      "fees_paid": 273.86,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 265.81188399122595
+  },
+  {
+   "id": "V0025",
+   "generation": 0,
+   "params": {
+    "ma_days": 150,
+    "band_pct": 1,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=150|band_pct=1|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 403.08221851859037,
+    "dd": 42.10211350590896,
+    "trades": 10,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 403.0822,
+      "max_drawdown_pct": 42.1021,
+      "trades": 10,
+      "fees_paid": 970.77,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 319.8472852370988,
+    "dd": 46.68425128207631,
+    "trades": 8,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 319.8473,
+      "max_drawdown_pct": 46.6843,
+      "trades": 8,
+      "fees_paid": 441.65,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 319.8472852370988
+  },
+  {
+   "id": "V0026",
+   "generation": 0,
+   "params": {
+    "ma_days": 175,
+    "band_pct": 3,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=175|band_pct=3|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 504.2336413525747,
+    "dd": 44.72241788459047,
+    "trades": 8,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 504.2336,
+      "max_drawdown_pct": 44.7224,
+      "trades": 8,
+      "fees_paid": 1252.35,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 292.86499782567745,
+    "dd": 49.17659207305662,
+    "trades": 7,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 292.865,
+      "max_drawdown_pct": 49.1766,
+      "trades": 7,
+      "fees_paid": 496.57,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 292.86499782567745
+  },
+  {
+   "id": "V0027",
+   "generation": 0,
+   "params": {
+    "ma_days": 250,
+    "band_pct": 5,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=250|band_pct=5|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 636.0982545672252,
+    "dd": 37.61118170260501,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 636.0983,
+      "max_drawdown_pct": 37.6112,
+      "trades": 2,
+      "fees_paid": 424.4,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 353.14009320822163,
+    "dd": 29.40429810780624,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 353.1401,
+      "max_drawdown_pct": 29.4043,
+      "trades": 2,
+      "fees_paid": 278.65,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 353.14009320822163
+  },
+  {
+   "id": "V0028",
+   "generation": 0,
+   "params": {
+    "ma_days": 75,
+    "band_pct": 1,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=75|band_pct=1|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 364.59689861539556,
+    "dd": 39.59577269384131,
+    "trades": 23,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 364.5969,
+      "max_drawdown_pct": 39.5958,
+      "trades": 23,
+      "fees_paid": 2492.46,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 330.208058140198,
+    "dd": 46.86729775549709,
+    "trades": 10,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 330.2081,
+      "max_drawdown_pct": 46.8673,
+      "trades": 10,
+      "fees_paid": 646.95,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 330.208058140198
+  },
+  {
+   "id": "V0029",
+   "generation": 0,
+   "params": {
+    "ma_days": 125,
+    "band_pct": 0,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=125|band_pct=0|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 286.7877251537792,
+    "dd": 46.22521895072843,
+    "trades": 22,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 286.7877,
+      "max_drawdown_pct": 46.2252,
+      "trades": 22,
+      "fees_paid": 1820.26,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 264.75200164314606,
+    "dd": 47.133945139908974,
+    "trades": 9,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 264.752,
+      "max_drawdown_pct": 47.1339,
+      "trades": 9,
+      "fees_paid": 489.74,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 264.75200164314606
+  },
+  {
+   "id": "V0030",
+   "generation": 0,
+   "params": {
+    "ma_days": 200,
+    "band_pct": 1,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=200|band_pct=1|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 528.8458643156322,
+    "dd": 42.269380138083754,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 528.8459,
+      "max_drawdown_pct": 42.2694,
+      "trades": 5,
+      "fees_paid": 786.46,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 337.60429204427453,
+    "dd": 40.36436426320243,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 337.6043,
+      "max_drawdown_pct": 40.3644,
+      "trades": 6,
+      "fees_paid": 482.58,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 337.60429204427453
+  },
+  {
+   "id": "V0031",
+   "generation": 0,
+   "params": {
+    "ma_days": 75,
+    "band_pct": 0,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=75|band_pct=0|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 249.85243731617405,
+    "dd": 43.030520636044415,
+    "trades": 36,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 249.8524,
+      "max_drawdown_pct": 43.0305,
+      "trades": 36,
+      "fees_paid": 4818.71,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 272.3013214125179,
+    "dd": 50.41165006642942,
+    "trades": 13,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 272.3013,
+      "max_drawdown_pct": 50.4117,
+      "trades": 13,
+      "fees_paid": 1002.59,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 249.85243731617405
+  },
+  {
+   "id": "V0032",
+   "generation": 0,
+   "params": {
+    "ma_days": 225,
+    "band_pct": 3,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=225|band_pct=3|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 609.7445571949198,
+    "dd": 37.611181702665355,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 609.7446,
+      "max_drawdown_pct": 37.6112,
+      "trades": 3,
+      "fees_paid": 489.62,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 294.6395129065265,
+    "dd": 42.75392930142417,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 294.6395,
+      "max_drawdown_pct": 42.7539,
+      "trades": 5,
+      "fees_paid": 401.62,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 294.6395129065265
+  },
+  {
+   "id": "V0033",
+   "generation": 0,
+   "params": {
+    "ma_days": 100,
+    "band_pct": 0,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=100|band_pct=0|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 430.5779461336299,
+    "dd": 44.2743228352084,
+    "trades": 24,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 430.5779,
+      "max_drawdown_pct": 44.2743,
+      "trades": 24,
+      "fees_paid": 2582.69,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 274.06174595531894,
+    "dd": 52.577863241259216,
+    "trades": 10,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 274.0617,
+      "max_drawdown_pct": 52.5779,
+      "trades": 10,
+      "fees_paid": 580.07,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 274.06174595531894
+  },
+  {
+   "id": "V0034",
+   "generation": 0,
+   "params": {
+    "ma_days": 250,
+    "band_pct": 4,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=250|band_pct=4|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 636.0982545672252,
+    "dd": 37.61118170260501,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 636.0983,
+      "max_drawdown_pct": 37.6112,
+      "trades": 2,
+      "fees_paid": 424.4,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 353.14009320822163,
+    "dd": 29.40429810780624,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 353.1401,
+      "max_drawdown_pct": 29.4043,
+      "trades": 2,
+      "fees_paid": 278.65,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 353.14009320822163
+  },
+  {
+   "id": "V0035",
+   "generation": 0,
+   "params": {
+    "ma_days": 175,
+    "band_pct": 1,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=175|band_pct=1|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 411.71554124580655,
+    "dd": 44.83567638505483,
+    "trades": 9,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 411.7155,
+      "max_drawdown_pct": 44.8357,
+      "trades": 9,
+      "fees_paid": 1023.99,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 311.22253881154575,
+    "dd": 46.84400220893272,
+    "trades": 8,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 311.2225,
+      "max_drawdown_pct": 46.844,
+      "trades": 8,
+      "fees_paid": 436.6,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 311.22253881154575
+  },
+  {
+   "id": "V0036",
+   "generation": 0,
+   "params": {
+    "ma_days": 125,
+    "band_pct": 5,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=125|band_pct=5|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 483.2081703233764,
+    "dd": 42.62506211986061,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 483.2082,
+      "max_drawdown_pct": 42.6251,
+      "trades": 6,
+      "fees_paid": 708.48,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 292.9751596126113,
+    "dd": 50.096700398222936,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 292.9752,
+      "max_drawdown_pct": 50.0967,
+      "trades": 6,
+      "fees_paid": 349.96,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 292.9751596126113
+  },
+  {
+   "id": "V0037",
+   "generation": 0,
+   "params": {
+    "ma_days": 150,
+    "band_pct": 1,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=150|band_pct=1|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 418.692010255168,
+    "dd": 44.16415611442193,
+    "trades": 10,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 418.692,
+      "max_drawdown_pct": 44.1642,
+      "trades": 10,
+      "fees_paid": 1343.09,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 310.24134752268424,
+    "dd": 47.862683518106095,
+    "trades": 8,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 310.2413,
+      "max_drawdown_pct": 47.8627,
+      "trades": 8,
+      "fees_paid": 567.02,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 310.24134752268424
+  },
+  {
+   "id": "V0038",
+   "generation": 0,
+   "params": {
+    "ma_days": 100,
+    "band_pct": 5,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=100|band_pct=5|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 614.4560765279614,
+    "dd": 44.27432283524475,
+    "trades": 7,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 614.4561,
+      "max_drawdown_pct": 44.2743,
+      "trades": 7,
+      "fees_paid": 949.05,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 270.72020147876856,
+    "dd": 53.04878230636639,
+    "trades": 7,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 270.7202,
+      "max_drawdown_pct": 53.0488,
+      "trades": 7,
+      "fees_paid": 418.66,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 270.72020147876856
+  },
+  {
+   "id": "V0039",
+   "generation": 0,
+   "params": {
+    "ma_days": 50,
+    "band_pct": 4,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=50|band_pct=4|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 360.1359597834521,
+    "dd": 38.112838636001065,
+    "trades": 19,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 360.136,
+      "max_drawdown_pct": 38.1128,
+      "trades": 19,
+      "fees_paid": 2762.47,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 342.21918724701436,
+    "dd": 27.517904040707137,
+    "trades": 9,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 342.2192,
+      "max_drawdown_pct": 27.5179,
+      "trades": 9,
+      "fees_paid": 1224.3,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 342.21918724701436
+  },
+  {
+   "id": "V0040",
+   "generation": 0,
+   "params": {
+    "ma_days": 250,
+    "band_pct": 0,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=250|band_pct=0|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 583.6703807769445,
+    "dd": 37.61118170264632,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 583.6704,
+      "max_drawdown_pct": 37.6112,
+      "trades": 4,
+      "fees_paid": 581.02,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 290.9564321510831,
+    "dd": 39.09202882089627,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 290.9564,
+      "max_drawdown_pct": 39.092,
+      "trades": 4,
+      "fees_paid": 354.13,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 290.9564321510831
+  },
+  {
+   "id": "V0041",
+   "generation": 0,
+   "params": {
+    "ma_days": 200,
+    "band_pct": 3,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=200|band_pct=3|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 556.4588679787195,
+    "dd": 37.61118170264765,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 556.4589,
+      "max_drawdown_pct": 37.6112,
+      "trades": 4,
+      "fees_paid": 701.03,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 347.6361781317094,
+    "dd": 38.99724352092574,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 347.6362,
+      "max_drawdown_pct": 38.9972,
+      "trades": 4,
+      "fees_paid": 378.24,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 347.6361781317094
+  },
+  {
+   "id": "V0042",
+   "generation": 0,
+   "params": {
+    "ma_days": 125,
+    "band_pct": 2,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=125|band_pct=2|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 463.29859899462394,
+    "dd": 44.27432283522814,
+    "trades": 12,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 463.2986,
+      "max_drawdown_pct": 44.2743,
+      "trades": 12,
+      "fees_paid": 1138.65,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 291.8673163677087,
+    "dd": 43.20393321729267,
+    "trades": 7,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 291.8673,
+      "max_drawdown_pct": 43.2039,
+      "trades": 7,
+      "fees_paid": 444.9,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 291.8673163677087
+  },
+  {
+   "id": "V0043",
+   "generation": 0,
+   "params": {
+    "ma_days": 225,
+    "band_pct": 2,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=225|band_pct=2|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 536.1851934708226,
+    "dd": 37.61118170263803,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 536.1852,
+      "max_drawdown_pct": 37.6112,
+      "trades": 5,
+      "fees_paid": 612.58,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 308.88575880283355,
+    "dd": 40.687381039123174,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 308.8858,
+      "max_drawdown_pct": 40.6874,
+      "trades": 5,
+      "fees_paid": 412.64,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 308.88575880283355
+  },
+  {
+   "id": "V0044",
+   "generation": 0,
+   "params": {
+    "ma_days": 175,
+    "band_pct": 3,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=175|band_pct=3|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 486.21892507981056,
+    "dd": 42.10211350592134,
+    "trades": 7,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 486.2189,
+      "max_drawdown_pct": 42.1021,
+      "trades": 7,
+      "fees_paid": 855.76,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 300.90250196977075,
+    "dd": 48.178004613525516,
+    "trades": 7,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 300.9025,
+      "max_drawdown_pct": 48.178,
+      "trades": 7,
+      "fees_paid": 388.77,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 300.90250196977075
+  },
+  {
+   "id": "V0045",
+   "generation": 0,
+   "params": {
+    "ma_days": 75,
+    "band_pct": 0,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=75|band_pct=0|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 242.8417825296861,
+    "dd": 42.246124684594264,
+    "trades": 31,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 242.8418,
+      "max_drawdown_pct": 42.2461,
+      "trades": 31,
+      "fees_paid": 3083.56,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 309.85891447011664,
+    "dd": 48.766109180143005,
+    "trades": 12,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 309.8589,
+      "max_drawdown_pct": 48.7661,
+      "trades": 12,
+      "fees_paid": 748.26,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 242.8417825296861
+  },
+  {
+   "id": "V0046",
+   "generation": 0,
+   "params": {
+    "ma_days": 75,
+    "band_pct": 4,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=75|band_pct=4|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 799.6418642496469,
+    "dd": 33.51412381917666,
+    "trades": 10,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 799.6419,
+      "max_drawdown_pct": 33.5141,
+      "trades": 10,
+      "fees_paid": 2574.24,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 378.6118964985451,
+    "dd": 37.096480857880046,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 378.6119,
+      "max_drawdown_pct": 37.0965,
+      "trades": 6,
+      "fees_paid": 711.3,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 378.6118964985451
+  },
+  {
+   "id": "V0047",
+   "generation": 0,
+   "params": {
+    "ma_days": 225,
+    "band_pct": 1,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=225|band_pct=1|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 464.67432237254656,
+    "dd": 37.611181702591445,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 464.6743,
+      "max_drawdown_pct": 37.6112,
+      "trades": 6,
+      "fees_paid": 599.42,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 279.98550739005253,
+    "dd": 44.923406896714056,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 279.9855,
+      "max_drawdown_pct": 44.9234,
+      "trades": 5,
+      "fees_paid": 310.11,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 279.98550739005253
+  },
+  {
+   "id": "V0048",
+   "generation": 0,
+   "params": {
+    "ma_days": 300,
+    "band_pct": 0,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=300|band_pct=0|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 434.7929058019658,
+    "dd": 37.61118170255534,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 434.7929,
+      "max_drawdown_pct": 37.6112,
+      "trades": 3,
+      "fees_paid": 391.8,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 261.6028547763598,
+    "dd": 39.25473461086399,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 261.6029,
+      "max_drawdown_pct": 39.2547,
+      "trades": 4,
+      "fees_paid": 342.32,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 261.6028547763598
+  },
+  {
+   "id": "V0049",
+   "generation": 0,
+   "params": {
+    "ma_days": 175,
+    "band_pct": 2,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=175|band_pct=2|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 530.6605074284045,
+    "dd": 42.10211350592134,
+    "trades": 7,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 530.6605,
+      "max_drawdown_pct": 42.1021,
+      "trades": 7,
+      "fees_paid": 895.93,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 306.87373869591045,
+    "dd": 47.40614262558668,
+    "trades": 8,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 306.8737,
+      "max_drawdown_pct": 47.4061,
+      "trades": 8,
+      "fees_paid": 432.59,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 306.87373869591045
+  },
+  {
+   "id": "V0050",
+   "generation": 0,
+   "params": {
+    "ma_days": 75,
+    "band_pct": 2,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=75|band_pct=2|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 376.8797610071835,
+    "dd": 39.67053527140392,
+    "trades": 20,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 376.8798,
+      "max_drawdown_pct": 39.6705,
+      "trades": 20,
+      "fees_paid": 2227.35,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 420.38556719942005,
+    "dd": 34.84965527509315,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 420.3856,
+      "max_drawdown_pct": 34.8497,
+      "trades": 6,
+      "fees_paid": 577.81,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 376.8797610071835
+  },
+  {
+   "id": "V0051",
+   "generation": 0,
+   "params": {
+    "ma_days": 75,
+    "band_pct": 3,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=75|band_pct=3|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 735.4588158529108,
+    "dd": 33.51412381918399,
+    "trades": 12,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 735.4588,
+      "max_drawdown_pct": 33.5141,
+      "trades": 12,
+      "fees_paid": 3247.45,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 378.6118964985451,
+    "dd": 37.096480857880046,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 378.6119,
+      "max_drawdown_pct": 37.0965,
+      "trades": 6,
+      "fees_paid": 711.3,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 378.6118964985451
+  },
+  {
+   "id": "V0052",
+   "generation": 0,
+   "params": {
+    "ma_days": 75,
+    "band_pct": 3,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=75|band_pct=3|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 654.6270655169376,
+    "dd": 33.32149002059142,
+    "trades": 12,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 654.6271,
+      "max_drawdown_pct": 33.3215,
+      "trades": 12,
+      "fees_paid": 2164.06,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 386.99267490099584,
+    "dd": 36.51640600562596,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 386.9927,
+      "max_drawdown_pct": 36.5164,
+      "trades": 6,
+      "fees_paid": 551.24,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 386.99267490099584
+  },
+  {
+   "id": "V0053",
+   "generation": 0,
+   "params": {
+    "ma_days": 50,
+    "band_pct": 0,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=50|band_pct=0|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 139.51477337014984,
+    "dd": 45.69203972565553,
+    "trades": 43,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 139.5148,
+      "max_drawdown_pct": 45.692,
+      "trades": 43,
+      "fees_paid": 4813.39,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 306.5490788919822,
+    "dd": 30.16224652087822,
+    "trades": 14,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 306.5491,
+      "max_drawdown_pct": 30.1622,
+      "trades": 14,
+      "fees_paid": 1930.96,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 139.51477337014984
+  },
+  {
+   "id": "V0054",
+   "generation": 0,
+   "params": {
+    "ma_days": 250,
+    "band_pct": 3,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=250|band_pct=3|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 667.1464124858754,
+    "dd": 37.61118170266638,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 667.1464,
+      "max_drawdown_pct": 37.6112,
+      "trades": 2,
+      "fees_paid": 388.91,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 364.67312947309347,
+    "dd": 29.18326693225509,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 364.6731,
+      "max_drawdown_pct": 29.1833,
+      "trades": 2,
+      "fees_paid": 243.36,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 364.67312947309347
+  },
+  {
+   "id": "V0055",
+   "generation": 0,
+   "params": {
+    "ma_days": 150,
+    "band_pct": 0,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=150|band_pct=0|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 367.3546980001988,
+    "dd": 42.1021135058768,
+    "trades": 13,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 367.3547,
+      "max_drawdown_pct": 42.1021,
+      "trades": 13,
+      "fees_paid": 1195.25,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 305.7845623433674,
+    "dd": 48.47005442143909,
+    "trades": 9,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 305.7846,
+      "max_drawdown_pct": 48.4701,
+      "trades": 9,
+      "fees_paid": 471.36,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 305.7845623433674
+  },
+  {
+   "id": "V0056",
+   "generation": 0,
+   "params": {
+    "ma_days": 200,
+    "band_pct": 4,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=200|band_pct=4|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 556.4314071514411,
+    "dd": 37.61118170261998,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 556.4314,
+      "max_drawdown_pct": 37.6112,
+      "trades": 4,
+      "fees_paid": 557.95,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 352.84662857131457,
+    "dd": 38.434696855439874,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 352.8466,
+      "max_drawdown_pct": 38.4347,
+      "trades": 4,
+      "fees_paid": 309.78,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 352.84662857131457
+  },
+  {
+   "id": "V0057",
+   "generation": 0,
+   "params": {
+    "ma_days": 175,
+    "band_pct": 4,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=175|band_pct=4|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 634.0389250438499,
+    "dd": 42.26938013815126,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 634.0389,
+      "max_drawdown_pct": 42.2694,
+      "trades": 5,
+      "fees_paid": 922.43,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 268.78972330693256,
+    "dd": 52.29111615833637,
+    "trades": 7,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 268.7897,
+      "max_drawdown_pct": 52.2911,
+      "trades": 7,
+      "fees_paid": 475.78,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 268.78972330693256
+  },
+  {
+   "id": "V0058",
+   "generation": 0,
+   "params": {
+    "ma_days": 275,
+    "band_pct": 4,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=275|band_pct=4|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 471.99489347260493,
+    "dd": 37.61118170262356,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 471.9949,
+      "max_drawdown_pct": 37.6112,
+      "trades": 3,
+      "fees_paid": 414.36,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 325.3193991145891,
+    "dd": 33.738545851723266,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 325.3194,
+      "max_drawdown_pct": 33.7385,
+      "trades": 2,
+      "fees_paid": 263.98,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 325.3193991145891
+  },
+  {
+   "id": "V0059",
+   "generation": 0,
+   "params": {
+    "ma_days": 300,
+    "band_pct": 5,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=300|band_pct=5|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 414.0814430498542,
+    "dd": 37.611181702633885,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 414.0814,
+      "max_drawdown_pct": 37.6112,
+      "trades": 2,
+      "fees_paid": 267.05,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 314.6082656269693,
+    "dd": 35.56166209794389,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 314.6083,
+      "max_drawdown_pct": 35.5617,
+      "trades": 2,
+      "fees_paid": 220.01,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 314.6082656269693
+  },
+  {
+   "id": "V0060",
+   "generation": 0,
+   "params": {
+    "ma_days": 300,
+    "band_pct": 1,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=300|band_pct=1|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 434.7929058019658,
+    "dd": 37.61118170255534,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 434.7929,
+      "max_drawdown_pct": 37.6112,
+      "trades": 3,
+      "fees_paid": 391.8,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 273.7964173883442,
+    "dd": 37.20635145473253,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 273.7964,
+      "max_drawdown_pct": 37.2064,
+      "trades": 3,
+      "fees_paid": 294.44,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 273.7964173883442
+  },
+  {
+   "id": "V0061",
+   "generation": 0,
+   "params": {
+    "ma_days": 200,
+    "band_pct": 2,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=200|band_pct=2|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 528.8458643156322,
+    "dd": 42.269380138083754,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 528.8459,
+      "max_drawdown_pct": 42.2694,
+      "trades": 5,
+      "fees_paid": 786.46,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 327.81320348300386,
+    "dd": 41.69866971023679,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 327.8132,
+      "max_drawdown_pct": 41.6987,
+      "trades": 5,
+      "fees_paid": 420.09,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 327.81320348300386
+  },
+  {
+   "id": "V0062",
+   "generation": 0,
+   "params": {
+    "ma_days": 300,
+    "band_pct": 1,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=300|band_pct=1|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 450.4144360856662,
+    "dd": 37.61118170260557,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 450.4144,
+      "max_drawdown_pct": 37.6112,
+      "trades": 3,
+      "fees_paid": 334.65,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 277.0549133118729,
+    "dd": 36.810373155842235,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 277.0549,
+      "max_drawdown_pct": 36.8104,
+      "trades": 3,
+      "fees_paid": 241.03,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 277.0549133118729
+  },
+  {
+   "id": "V0063",
+   "generation": 0,
+   "params": {
+    "ma_days": 150,
+    "band_pct": 3,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=150|band_pct=3|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 339.7240438705742,
+    "dd": 43.16318628189943,
+    "trades": 8,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 339.724,
+      "max_drawdown_pct": 43.1632,
+      "trades": 8,
+      "fees_paid": 750.09,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 339.2589100466851,
+    "dd": 44.219199472401314,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 339.2589,
+      "max_drawdown_pct": 44.2192,
+      "trades": 6,
+      "fees_paid": 383.06,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 339.2589100466851
+  },
+  {
+   "id": "V0064",
+   "generation": 0,
+   "params": {
+    "ma_days": 75,
+    "band_pct": 5,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=75|band_pct=5|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 840.4997625772753,
+    "dd": 33.51412381919929,
+    "trades": 9,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 840.4998,
+      "max_drawdown_pct": 33.5141,
+      "trades": 9,
+      "fees_paid": 2070.66,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 360.98017227609785,
+    "dd": 37.61187224786603,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 360.9802,
+      "max_drawdown_pct": 37.6119,
+      "trades": 6,
+      "fees_paid": 692.5,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 360.98017227609785
+  },
+  {
+   "id": "V0065",
+   "generation": 0,
+   "params": {
+    "ma_days": 300,
+    "band_pct": 3,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=300|band_pct=3|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 469.7135030177421,
+    "dd": 37.6111817025691,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 469.7135,
+      "max_drawdown_pct": 37.6112,
+      "trades": 2,
+      "fees_paid": 294.22,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 314.6082656269693,
+    "dd": 35.56166209794389,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 314.6083,
+      "max_drawdown_pct": 35.5617,
+      "trades": 2,
+      "fees_paid": 220.01,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 314.6082656269693
+  },
+  {
+   "id": "V0066",
+   "generation": 0,
+   "params": {
+    "ma_days": 50,
+    "band_pct": 4,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=50|band_pct=4|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 342.2025332075699,
+    "dd": 42.7147557904973,
+    "trades": 18,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 342.2025,
+      "max_drawdown_pct": 42.7148,
+      "trades": 18,
+      "fees_paid": 1813.85,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 353.88516814399117,
+    "dd": 27.097281511413613,
+    "trades": 9,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 353.8852,
+      "max_drawdown_pct": 27.0973,
+      "trades": 9,
+      "fees_paid": 916.17,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 342.2025332075699
+  },
+  {
+   "id": "V0067",
+   "generation": 0,
+   "params": {
+    "ma_days": 100,
+    "band_pct": 1,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=100|band_pct=1|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 389.5010410072628,
+    "dd": 44.274322835217355,
+    "trades": 20,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 389.501,
+      "max_drawdown_pct": 44.2743,
+      "trades": 20,
+      "fees_paid": 2227.41,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 281.7662529577089,
+    "dd": 52.577863241259216,
+    "trades": 9,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 281.7663,
+      "max_drawdown_pct": 52.5779,
+      "trades": 9,
+      "fees_paid": 508.39,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 281.7662529577089
+  },
+  {
+   "id": "V0068",
+   "generation": 0,
+   "params": {
+    "ma_days": 50,
+    "band_pct": 1,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=50|band_pct=1|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 183.57294379619904,
+    "dd": 49.41074516881183,
+    "trades": 34,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 183.5729,
+      "max_drawdown_pct": 49.4107,
+      "trades": 34,
+      "fees_paid": 4130.88,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 334.32514648318755,
+    "dd": 29.530866793671702,
+    "trades": 11,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 334.3251,
+      "max_drawdown_pct": 29.5309,
+      "trades": 11,
+      "fees_paid": 1570.54,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 183.57294379619904
+  },
+  {
+   "id": "V0069",
+   "generation": 0,
+   "params": {
+    "ma_days": 125,
+    "band_pct": 5,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=125|band_pct=5|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 473.17159544886323,
+    "dd": 43.1208944114174,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 473.1716,
+      "max_drawdown_pct": 43.1209,
+      "trades": 6,
+      "fees_paid": 917,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 286.2123520761807,
+    "dd": 50.9165135333263,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 286.2124,
+      "max_drawdown_pct": 50.9165,
+      "trades": 6,
+      "fees_paid": 443.99,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 286.2123520761807
+  },
+  {
+   "id": "V0070",
+   "generation": 0,
+   "params": {
+    "ma_days": 225,
+    "band_pct": 4,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=225|band_pct=4|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 615.9316142272379,
+    "dd": 37.61118170266531,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 615.9316,
+      "max_drawdown_pct": 37.6112,
+      "trades": 3,
+      "fees_paid": 419.59,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 272.38428887986095,
+    "dd": 49.37369479026095,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 272.3843,
+      "max_drawdown_pct": 49.3737,
+      "trades": 4,
+      "fees_paid": 271.95,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 272.38428887986095
+  },
+  {
+   "id": "V0071",
+   "generation": 0,
+   "params": {
+    "ma_days": 175,
+    "band_pct": 0,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=175|band_pct=0|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 541.7142678168325,
+    "dd": 45.217686424656335,
+    "trades": 10,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 541.7143,
+      "max_drawdown_pct": 45.2177,
+      "trades": 10,
+      "fees_paid": 1692.97,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 316.65608720575085,
+    "dd": 46.09883190848339,
+    "trades": 9,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 316.6561,
+      "max_drawdown_pct": 46.0988,
+      "trades": 9,
+      "fees_paid": 622.72,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 316.65608720575085
+  },
+  {
+   "id": "V0072",
+   "generation": 0,
+   "params": {
+    "ma_days": 300,
+    "band_pct": 2,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=300|band_pct=2|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 469.7135030177421,
+    "dd": 37.6111817025691,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 469.7135,
+      "max_drawdown_pct": 37.6112,
+      "trades": 2,
+      "fees_paid": 294.22,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 277.0549133118729,
+    "dd": 36.810373155842235,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 277.0549,
+      "max_drawdown_pct": 36.8104,
+      "trades": 3,
+      "fees_paid": 241.03,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 277.0549133118729
+  },
+  {
+   "id": "V0073",
+   "generation": 0,
+   "params": {
+    "ma_days": 300,
+    "band_pct": 3,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=300|band_pct=3|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 434.7929058019658,
+    "dd": 37.61118170255534,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 434.7929,
+      "max_drawdown_pct": 37.6112,
+      "trades": 3,
+      "fees_paid": 391.8,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 312.2161246950362,
+    "dd": 35.779934085532176,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 312.2161,
+      "max_drawdown_pct": 35.7799,
+      "trades": 2,
+      "fees_paid": 258.72,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 312.2161246950362
+  },
+  {
+   "id": "V0074",
+   "generation": 0,
+   "params": {
+    "ma_days": 225,
+    "band_pct": 3,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=225|band_pct=3|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 615.9316142272379,
+    "dd": 37.61118170266531,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 615.9316,
+      "max_drawdown_pct": 37.6112,
+      "trades": 3,
+      "fees_paid": 419.59,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 247.71092378264098,
+    "dd": 49.601411911091134,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 247.7109,
+      "max_drawdown_pct": 49.6014,
+      "trades": 5,
+      "fees_paid": 290.4,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 247.71092378264098
+  },
+  {
+   "id": "V0075",
+   "generation": 0,
+   "params": {
+    "ma_days": 275,
+    "band_pct": 2,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=275|band_pct=2|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 490.33719023183073,
+    "dd": 37.61118170257045,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 490.3372,
+      "max_drawdown_pct": 37.6112,
+      "trades": 3,
+      "fees_paid": 356.24,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 307.1798501545662,
+    "dd": 36.7161850200339,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 307.1799,
+      "max_drawdown_pct": 36.7162,
+      "trades": 3,
+      "fees_paid": 254.76,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 307.1798501545662
+  },
+  {
+   "id": "V0076",
+   "generation": 0,
+   "params": {
+    "ma_days": 50,
+    "band_pct": 2,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=50|band_pct=2|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 193.43986452767714,
+    "dd": 46.395401107540394,
+    "trades": 30,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 193.4399,
+      "max_drawdown_pct": 46.3954,
+      "trades": 30,
+      "fees_paid": 3776.45,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 350.79842759794906,
+    "dd": 25.473960144767126,
+    "trades": 10,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 350.7984,
+      "max_drawdown_pct": 25.474,
+      "trades": 10,
+      "fees_paid": 1556.15,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 193.43986452767714
+  },
+  {
+   "id": "V0077",
+   "generation": 0,
+   "params": {
+    "ma_days": 50,
+    "band_pct": 3,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=50|band_pct=3|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 270.6531509096618,
+    "dd": 41.6597370285775,
+    "trades": 24,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 270.6532,
+      "max_drawdown_pct": 41.6597,
+      "trades": 24,
+      "fees_paid": 3296.89,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 313.4546029255497,
+    "dd": 27.517904040707137,
+    "trades": 10,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 313.4546,
+      "max_drawdown_pct": 27.5179,
+      "trades": 10,
+      "fees_paid": 1457.6,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 270.6531509096618
+  },
+  {
+   "id": "V0078",
+   "generation": 0,
+   "params": {
+    "ma_days": 275,
+    "band_pct": 2,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=275|band_pct=2|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 485.2355160075615,
+    "dd": 37.61118170266462,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 485.2355,
+      "max_drawdown_pct": 37.6112,
+      "trades": 3,
+      "fees_paid": 421.29,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 329.66494617134686,
+    "dd": 33.0615434216461,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 329.6649,
+      "max_drawdown_pct": 33.0615,
+      "trades": 3,
+      "fees_paid": 322.46,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 329.66494617134686
+  },
+  {
+   "id": "V0079",
+   "generation": 0,
+   "params": {
+    "ma_days": 100,
+    "band_pct": 3,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=100|band_pct=3|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 444.46207959455626,
+    "dd": 46.259001856514246,
+    "trades": 11,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 444.4621,
+      "max_drawdown_pct": 46.259,
+      "trades": 11,
+      "fees_paid": 1602.77,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 328.11787030808046,
+    "dd": 46.53829237683815,
+    "trades": 7,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 328.1179,
+      "max_drawdown_pct": 46.5383,
+      "trades": 7,
+      "fees_paid": 611,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 328.11787030808046
+  },
+  {
+   "id": "V0080",
+   "generation": 0,
+   "params": {
+    "ma_days": 200,
+    "band_pct": 2,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=200|band_pct=2|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 530.6414778782059,
+    "dd": 42.10211350586977,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 530.6415,
+      "max_drawdown_pct": 42.1021,
+      "trades": 5,
+      "fees_paid": 615.54,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 334.04687474526355,
+    "dd": 40.99055676518336,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 334.0469,
+      "max_drawdown_pct": 40.9906,
+      "trades": 5,
+      "fees_paid": 337.57,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 334.04687474526355
+  },
+  {
+   "id": "V0081",
+   "generation": 0,
+   "params": {
+    "ma_days": 125,
+    "band_pct": 1,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=125|band_pct=1|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 334.91317043321027,
+    "dd": 48.535211044870216,
+    "trades": 17,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 334.9132,
+      "max_drawdown_pct": 48.5352,
+      "trades": 17,
+      "fees_paid": 1297.27,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 254.61497442029395,
+    "dd": 48.60317528726868,
+    "trades": 8,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 254.615,
+      "max_drawdown_pct": 48.6032,
+      "trades": 8,
+      "fees_paid": 451.16,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 254.61497442029395
+  },
+  {
+   "id": "V0082",
+   "generation": 0,
+   "params": {
+    "ma_days": 100,
+    "band_pct": 2,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=100|band_pct=2|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 351.1327436932684,
+    "dd": 46.25900185650227,
+    "trades": 16,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 351.1327,
+      "max_drawdown_pct": 46.259,
+      "trades": 16,
+      "fees_paid": 2168.84,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 325.1087995428521,
+    "dd": 44.71918958211016,
+    "trades": 9,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 325.1088,
+      "max_drawdown_pct": 44.7192,
+      "trades": 9,
+      "fees_paid": 721.56,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 325.1087995428521
+  },
+  {
+   "id": "V0083",
+   "generation": 0,
+   "params": {
+    "ma_days": 175,
+    "band_pct": 2,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=175|band_pct=2|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 550.0409293491617,
+    "dd": 44.72241788459047,
+    "trades": 8,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 550.0409,
+      "max_drawdown_pct": 44.7224,
+      "trades": 8,
+      "fees_paid": 1302.47,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 310.9092149017428,
+    "dd": 46.842282297334116,
+    "trades": 8,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 310.9092,
+      "max_drawdown_pct": 46.8423,
+      "trades": 8,
+      "fees_paid": 568.11,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 310.9092149017428
+  },
+  {
+   "id": "V0084",
+   "generation": 0,
+   "params": {
+    "ma_days": 50,
+    "band_pct": 3,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=50|band_pct=3|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 307.0991070451249,
+    "dd": 42.71475579052909,
+    "trades": 21,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 307.0991,
+      "max_drawdown_pct": 42.7148,
+      "trades": 21,
+      "fees_paid": 2108.7,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 317.96538614880177,
+    "dd": 27.097281511413613,
+    "trades": 10,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 317.9654,
+      "max_drawdown_pct": 27.0973,
+      "trades": 10,
+      "fees_paid": 1078.07,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 307.0991070451249
+  },
+  {
+   "id": "V0085",
+   "generation": 0,
+   "params": {
+    "ma_days": 250,
+    "band_pct": 4,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=250|band_pct=4|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 640.3699233919605,
+    "dd": 37.611181702600945,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 640.3699,
+      "max_drawdown_pct": 37.6112,
+      "trades": 2,
+      "fees_paid": 375.9,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 355.7697209753965,
+    "dd": 29.18326693225509,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 355.7697,
+      "max_drawdown_pct": 29.1833,
+      "trades": 2,
+      "fees_paid": 239,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 355.7697209753965
+  },
+  {
+   "id": "V0086",
+   "generation": 0,
+   "params": {
+    "ma_days": 275,
+    "band_pct": 3,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=275|band_pct=3|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 471.99489347260493,
+    "dd": 37.61118170262356,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 471.9949,
+      "max_drawdown_pct": 37.6112,
+      "trades": 3,
+      "fees_paid": 414.36,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 303.66101553204345,
+    "dd": 37.11275354965499,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 303.661,
+      "max_drawdown_pct": 37.1128,
+      "trades": 3,
+      "fees_paid": 308.76,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 303.66101553204345
+  },
+  {
+   "id": "V0087",
+   "generation": 0,
+   "params": {
+    "ma_days": 275,
+    "band_pct": 1,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=275|band_pct=1|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 524.1427168610353,
+    "dd": 37.61118170260851,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 524.1427,
+      "max_drawdown_pct": 37.6112,
+      "trades": 3,
+      "fees_paid": 374.61,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 301.52648773394367,
+    "dd": 37.59482953371268,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 301.5265,
+      "max_drawdown_pct": 37.5948,
+      "trades": 4,
+      "fees_paid": 291.43,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 301.52648773394367
+  },
+  {
+   "id": "V0088",
+   "generation": 0,
+   "params": {
+    "ma_days": 150,
+    "band_pct": 3,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=150|band_pct=3|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 371.9677210854379,
+    "dd": 44.164156114377924,
+    "trades": 8,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 371.9677,
+      "max_drawdown_pct": 44.1642,
+      "trades": 8,
+      "fees_paid": 1056.1,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 331.699593904185,
+    "dd": 45.13556839655368,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 331.6996,
+      "max_drawdown_pct": 45.1356,
+      "trades": 6,
+      "fees_paid": 482.73,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 331.699593904185
+  },
+  {
+   "id": "V0089",
+   "generation": 0,
+   "params": {
+    "ma_days": 125,
+    "band_pct": 0,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=125|band_pct=0|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 238.5982359910026,
+    "dd": 46.25900185652961,
+    "trades": 24,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 238.5982,
+      "max_drawdown_pct": 46.259,
+      "trades": 24,
+      "fees_paid": 2647.62,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 284.08920786902956,
+    "dd": 48.3024378411187,
+    "trades": 9,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 284.0892,
+      "max_drawdown_pct": 48.3024,
+      "trades": 9,
+      "fees_paid": 654.19,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 238.5982359910026
+  },
+  {
+   "id": "V0090",
+   "generation": 0,
+   "params": {
+    "ma_days": 225,
+    "band_pct": 2,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=225|band_pct=2|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 579.2286174085747,
+    "dd": 37.61118170260803,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 579.2286,
+      "max_drawdown_pct": 37.6112,
+      "trades": 4,
+      "fees_paid": 460.22,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 260.2630762082167,
+    "dd": 47.7820535974885,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 260.2631,
+      "max_drawdown_pct": 47.7821,
+      "trades": 5,
+      "fees_paid": 298.87,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 260.2630762082167
+  },
+  {
+   "id": "V0091",
+   "generation": 0,
+   "params": {
+    "ma_days": 200,
+    "band_pct": 5,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=200|band_pct=5|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 539.6857079891311,
+    "dd": 37.61118170260623,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 539.6857,
+      "max_drawdown_pct": 37.6112,
+      "trades": 4,
+      "fees_paid": 544.13,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 344.101250101947,
+    "dd": 39.623646584213986,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 344.1013,
+      "max_drawdown_pct": 39.6236,
+      "trades": 4,
+      "fees_paid": 305.59,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 344.101250101947
+  },
+  {
+   "id": "V0092",
+   "generation": 0,
+   "params": {
+    "ma_days": 150,
+    "band_pct": 2,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=150|band_pct=2|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 409.92378816238676,
+    "dd": 43.06475106835872,
+    "trades": 8,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 409.9238,
+      "max_drawdown_pct": 43.0648,
+      "trades": 8,
+      "fees_paid": 848.9,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 325.03291322329363,
+    "dd": 46.02573651175227,
+    "trades": 7,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 325.0329,
+      "max_drawdown_pct": 46.0257,
+      "trades": 7,
+      "fees_paid": 406.79,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 325.03291322329363
+  },
+  {
+   "id": "V0093",
+   "generation": 0,
+   "params": {
+    "ma_days": 275,
+    "band_pct": 5,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=275|band_pct=5|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 508.7349758273282,
+    "dd": 37.611181702571876,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 508.735,
+      "max_drawdown_pct": 37.6112,
+      "trades": 2,
+      "fees_paid": 313.28,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 327.7875799589173,
+    "dd": 33.51333556749887,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 327.7876,
+      "max_drawdown_pct": 33.5133,
+      "trades": 2,
+      "fees_paid": 225.31,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 327.7875799589173
+  },
+  {
+   "id": "V0094",
+   "generation": 0,
+   "params": {
+    "ma_days": 50,
+    "band_pct": 1,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=50|band_pct=1|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 169.38619924696917,
+    "dd": 51.612495342328046,
+    "trades": 31,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 169.3862,
+      "max_drawdown_pct": 51.6125,
+      "trades": 31,
+      "fees_paid": 2600.93,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 340.33575425322323,
+    "dd": 28.9165661390686,
+    "trades": 11,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 340.3358,
+      "max_drawdown_pct": 28.9166,
+      "trades": 11,
+      "fees_paid": 1163.78,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 169.38619924696917
+  },
+  {
+   "id": "V0095",
+   "generation": 0,
+   "params": {
+    "ma_days": 225,
+    "band_pct": 5,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=225|band_pct=5|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 641.607251412576,
+    "dd": 37.61118170264177,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 641.6073,
+      "max_drawdown_pct": 37.6112,
+      "trades": 2,
+      "fees_paid": 373.56,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 303.79623740268755,
+    "dd": 45.10318461961098,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 303.7962,
+      "max_drawdown_pct": 45.1032,
+      "trades": 3,
+      "fees_paid": 250.49,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 303.79623740268755
+  },
+  {
+   "id": "V0096",
+   "generation": 0,
+   "params": {
+    "ma_days": 50,
+    "band_pct": 5,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=50|band_pct=5|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 525.6729379474871,
+    "dd": 36.228233131121115,
+    "trades": 12,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 525.6729,
+      "max_drawdown_pct": 36.2282,
+      "trades": 12,
+      "fees_paid": 1435.86,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 328.0727274994032,
+    "dd": 29.159720041797943,
+    "trades": 9,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 328.0727,
+      "max_drawdown_pct": 29.1597,
+      "trades": 9,
+      "fees_paid": 876.63,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 328.0727274994032
+  },
+  {
+   "id": "V0097",
+   "generation": 0,
+   "params": {
+    "ma_days": 275,
+    "band_pct": 1,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=275|band_pct=1|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 518.7488964053639,
+    "dd": 37.61118170259712,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 518.7489,
+      "max_drawdown_pct": 37.6112,
+      "trades": 3,
+      "fees_paid": 441.55,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 312.3886844575555,
+    "dd": 35.75305061684032,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 312.3887,
+      "max_drawdown_pct": 35.7531,
+      "trades": 4,
+      "fees_paid": 367.92,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 312.3886844575555
+  },
+  {
+   "id": "V0098",
+   "generation": 0,
+   "params": {
+    "ma_days": 250,
+    "band_pct": 0,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=250|band_pct=0|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 627.8178344810757,
+    "dd": 37.611181702631995,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 627.8178,
+      "max_drawdown_pct": 37.6112,
+      "trades": 3,
+      "fees_paid": 436.34,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 243.47065727776936,
+    "dd": 46.61785567768855,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 243.4707,
+      "max_drawdown_pct": 46.6179,
+      "trades": 4,
+      "fees_paid": 260.34,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 243.47065727776936
+  },
+  {
+   "id": "V0099",
+   "generation": 0,
+   "params": {
+    "ma_days": 100,
+    "band_pct": 2,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=100|band_pct=2|fee_mode=maker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 439.0706526952898,
+    "dd": 44.274322835230166,
+    "trades": 15,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 439.0707,
+      "max_drawdown_pct": 44.2743,
+      "trades": 15,
+      "fees_paid": 1651.19,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 304.5584033415077,
+    "dd": 49.7466740930922,
+    "trades": 8,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 304.5584,
+      "max_drawdown_pct": 49.7467,
+      "trades": 8,
+      "fees_paid": 486.51,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 304.5584033415077
+  },
+  {
+   "id": "V0100",
+   "generation": 0,
+   "params": {
+    "ma_days": 250,
+    "band_pct": 3,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=250|band_pct=3|fee_mode=taker",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 662.7202529245159,
+    "dd": 37.611181702621806,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 662.7203,
+      "max_drawdown_pct": 37.6112,
+      "trades": 2,
+      "fees_paid": 438.3,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 361.9921322380138,
+    "dd": 29.21865760269441,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 361.9921,
+      "max_drawdown_pct": 29.2187,
+      "trades": 2,
+      "fees_paid": 283.31,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 361.9921322380138
+  },
+  {
+   "id": "V0101",
+   "generation": 1,
+   "params": {
+    "ma_days": 225,
+    "band_pct": 4,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=225|band_pct=4|fee_mode=taker",
+   "parent": "V0041",
+   "changes": [
+    "ma_days: 200 -> 225",
+    "band_pct: 3 -> 4"
+   ],
+   "tune": {
+    "score": 609.7445571949198,
+    "dd": 37.611181702665355,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 609.7446,
+      "max_drawdown_pct": 37.6112,
+      "trades": 3,
+      "fees_paid": 489.62,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 323.8674538430926,
+    "dd": 42.23638675879122,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 323.8675,
+      "max_drawdown_pct": 42.2364,
+      "trades": 4,
+      "fees_paid": 367.35,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 323.8674538430926
+  },
+  {
+   "id": "V0102",
+   "generation": 1,
+   "params": {
+    "ma_days": 250,
+    "band_pct": 5,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=250|band_pct=5|fee_mode=maker",
+   "parent": "V0034",
+   "changes": [
+    "band_pct: 4 -> 5",
+    "fee_mode: taker -> maker"
+   ],
+   "tune": {
+    "score": 640.3699233919605,
+    "dd": 37.611181702600945,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 640.3699,
+      "max_drawdown_pct": 37.6112,
+      "trades": 2,
+      "fees_paid": 375.9,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 355.7697209753965,
+    "dd": 29.18326693225509,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 355.7697,
+      "max_drawdown_pct": 29.1833,
+      "trades": 2,
+      "fees_paid": 239,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 355.7697209753965
+  },
+  {
+   "id": "V0103",
+   "generation": 1,
+   "params": {
+    "ma_days": 75,
+    "band_pct": 5,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=75|band_pct=5|fee_mode=maker",
+   "parent": "V0064",
+   "changes": [
+    "fee_mode: taker -> maker"
+   ],
+   "tune": {
+    "score": 742.1637659487583,
+    "dd": 35.741011282279864,
+    "trades": 9,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 742.1638,
+      "max_drawdown_pct": 35.741,
+      "trades": 9,
+      "fees_paid": 1429.55,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 369.05220872309076,
+    "dd": 37.03655015960729,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 369.0522,
+      "max_drawdown_pct": 37.0366,
+      "trades": 6,
+      "fees_paid": 535.71,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 369.05220872309076
+  },
+  {
+   "id": "V0104",
+   "generation": 1,
+   "params": {
+    "ma_days": 225,
+    "band_pct": 5,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=225|band_pct=5|fee_mode=taker",
+   "parent": "V0004",
+   "changes": [
+    "ma_days: 200 -> 225",
+    "band_pct: 4 -> 5"
+   ],
+   "tune": {
+    "score": 637.3284436497893,
+    "dd": 37.61118170266193,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 637.3284,
+      "max_drawdown_pct": 37.6112,
+      "trades": 2,
+      "fees_paid": 420.87,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 360.9538846133153,
+    "dd": 37.18233926317326,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 360.9539,
+      "max_drawdown_pct": 37.1823,
+      "trades": 3,
+      "fees_paid": 334.65,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 360.9538846133153
+  },
+  {
+   "id": "V0105",
+   "generation": 1,
+   "params": {
+    "ma_days": 250,
+    "band_pct": 2,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=250|band_pct=2|fee_mode=maker",
+   "parent": "V0054",
+   "changes": [
+    "band_pct: 3 -> 2"
+   ],
+   "tune": {
+    "score": 667.1464124858754,
+    "dd": 37.61118170266638,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 667.1464,
+      "max_drawdown_pct": 37.6112,
+      "trades": 2,
+      "fees_paid": 388.91,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 364.67312947309347,
+    "dd": 29.18326693225509,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 364.6731,
+      "max_drawdown_pct": 29.1833,
+      "trades": 2,
+      "fees_paid": 243.36,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 364.67312947309347
+  },
+  {
+   "id": "V0106",
+   "generation": 1,
+   "params": {
+    "ma_days": 275,
+    "band_pct": 4,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=275|band_pct=4|fee_mode=maker",
+   "parent": "V0085",
+   "changes": [
+    "ma_days: 250 -> 275"
+   ],
+   "tune": {
+    "score": 476.98114520387884,
+    "dd": 37.61118170256408,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 476.9811,
+      "max_drawdown_pct": 37.6112,
+      "trades": 3,
+      "fees_paid": 349.73,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 327.7875799589173,
+    "dd": 33.51333556749887,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 327.7876,
+      "max_drawdown_pct": 33.5133,
+      "trades": 2,
+      "fees_paid": 225.31,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 327.7875799589173
+  },
+  {
+   "id": "V0107",
+   "generation": 1,
+   "params": {
+    "ma_days": 225,
+    "band_pct": 0,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=225|band_pct=0|fee_mode=taker",
+   "parent": "V0001",
+   "changes": [
+    "ma_days: 200 -> 225"
+   ],
+   "tune": {
+    "score": 426.45581399003214,
+    "dd": 42.2693801380962,
+    "trades": 8,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 426.4558,
+      "max_drawdown_pct": 42.2694,
+      "trades": 8,
+      "fees_paid": 909.13,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 331.27001567425305,
+    "dd": 37.44033985516844,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 331.27,
+      "max_drawdown_pct": 37.4403,
+      "trades": 5,
+      "fees_paid": 427.02,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 331.27001567425305
+  },
+  {
+   "id": "V0108",
+   "generation": 1,
+   "params": {
+    "ma_days": 100,
+    "band_pct": 4,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=100|band_pct=4|fee_mode=maker",
+   "parent": "V0014",
+   "changes": [
+    "ma_days: 75 -> 100"
+   ],
+   "tune": {
+    "score": 530.2743788485744,
+    "dd": 44.27432283525691,
+    "trades": 9,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 530.2744,
+      "max_drawdown_pct": 44.2743,
+      "trades": 9,
+      "fees_paid": 1132.51,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 315.81950600500556,
+    "dd": 48.22515629733425,
+    "trades": 7,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 315.8195,
+      "max_drawdown_pct": 48.2252,
+      "trades": 7,
+      "fees_paid": 458.79,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 315.81950600500556
+  },
+  {
+   "id": "V0109",
+   "generation": 1,
+   "params": {
+    "ma_days": 200,
+    "band_pct": 3,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=200|band_pct=3|fee_mode=maker",
+   "parent": "V0041",
+   "changes": [
+    "fee_mode: taker -> maker"
+   ],
+   "tune": {
+    "score": 556.4314071514411,
+    "dd": 37.61118170261998,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 556.4314,
+      "max_drawdown_pct": 37.6112,
+      "trades": 4,
+      "fees_paid": 557.95,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 352.84662857131457,
+    "dd": 38.434696855439874,
+    "trades": 4,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 352.8466,
+      "max_drawdown_pct": 38.4347,
+      "trades": 4,
+      "fees_paid": 309.78,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 352.84662857131457
+  },
+  {
+   "id": "V0110",
+   "generation": 1,
+   "params": {
+    "ma_days": 100,
+    "band_pct": 5,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=100|band_pct=5|fee_mode=taker",
+   "parent": "V0064",
+   "changes": [
+    "ma_days: 75 -> 100"
+   ],
+   "tune": {
+    "score": 533.0846264550264,
+    "dd": 46.259001856501456,
+    "trades": 7,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 533.0846,
+      "max_drawdown_pct": 46.259,
+      "trades": 7,
+      "fees_paid": 1167.59,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 263.287807967518,
+    "dd": 53.74621069559179,
+    "trades": 7,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 263.2878,
+      "max_drawdown_pct": 53.7462,
+      "trades": 7,
+      "fees_paid": 543.57,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 263.287807967518
+  },
+  {
+   "id": "V0111",
+   "generation": 1,
+   "params": {
+    "ma_days": 250,
+    "band_pct": 2,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=250|band_pct=2|fee_mode=taker",
+   "parent": "V0100",
+   "changes": [
+    "band_pct: 3 -> 2"
+   ],
+   "tune": {
+    "score": 662.7202529245159,
+    "dd": 37.611181702621806,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 662.7203,
+      "max_drawdown_pct": 37.6112,
+      "trades": 2,
+      "fees_paid": 438.3,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 361.9921322380138,
+    "dd": 29.21865760269441,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 361.9921,
+      "max_drawdown_pct": 29.2187,
+      "trades": 2,
+      "fees_paid": 283.31,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 361.9921322380138
+  },
+  {
+   "id": "V0112",
+   "generation": 1,
+   "params": {
+    "ma_days": 175,
+    "band_pct": 1,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=175|band_pct=1|fee_mode=taker",
+   "parent": "V0001",
+   "changes": [
+    "ma_days: 200 -> 175",
+    "band_pct: 0 -> 1"
+   ],
+   "tune": {
+    "score": 533.8113827446392,
+    "dd": 45.21768642465467,
+    "trades": 10,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 533.8114,
+      "max_drawdown_pct": 45.2177,
+      "trades": 10,
+      "fees_paid": 1674.04,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 315.3011475114383,
+    "dd": 46.27411515634984,
+    "trades": 8,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 315.3011,
+      "max_drawdown_pct": 46.2741,
+      "trades": 8,
+      "fees_paid": 573.13,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 315.3011475114383
+  },
+  {
+   "id": "V0113",
+   "generation": 1,
+   "params": {
+    "ma_days": 175,
+    "band_pct": 5,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=175|band_pct=5|fee_mode=taker",
+   "parent": "V0004",
+   "changes": [
+    "ma_days: 200 -> 175",
+    "band_pct: 4 -> 5"
+   ],
+   "tune": {
+    "score": 634.0389250438499,
+    "dd": 42.26938013815126,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 634.0389,
+      "max_drawdown_pct": 42.2694,
+      "trades": 5,
+      "fees_paid": 922.43,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 296.19880860624676,
+    "dd": 48.74531001383395,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 296.1988,
+      "max_drawdown_pct": 48.7453,
+      "trades": 6,
+      "fees_paid": 446.34,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 296.19880860624676
+  },
+  {
+   "id": "V0114",
+   "generation": 1,
+   "params": {
+    "ma_days": 175,
+    "band_pct": 5,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=175|band_pct=5|fee_mode=maker",
+   "parent": "V0056",
+   "changes": [
+    "ma_days: 200 -> 175",
+    "band_pct: 4 -> 5"
+   ],
+   "tune": {
+    "score": 594.2736246627894,
+    "dd": 42.102113505909514,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 594.2736,
+      "max_drawdown_pct": 42.1021,
+      "trades": 5,
+      "fees_paid": 692.55,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 303.13648493432265,
+    "dd": 47.88923252001426,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 303.1365,
+      "max_drawdown_pct": 47.8892,
+      "trades": 6,
+      "fees_paid": 352.89,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 303.13648493432265
+  },
+  {
+   "id": "V0115",
+   "generation": 1,
+   "params": {
+    "ma_days": 50,
+    "band_pct": 2,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=50|band_pct=2|fee_mode=maker",
+   "parent": "V0050",
+   "changes": [
+    "ma_days: 75 -> 50"
+   ],
+   "tune": {
+    "score": 197.08079082580304,
+    "dd": 50.20492957239331,
+    "trades": 28,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 197.0808,
+      "max_drawdown_pct": 50.2049,
+      "trades": 28,
+      "fees_paid": 2391.13,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 355.71663136405897,
+    "dd": 26.38461105823513,
+    "trades": 10,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 355.7166,
+      "max_drawdown_pct": 26.3846,
+      "trades": 10,
+      "fees_paid": 1153.07,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 197.08079082580304
+  },
+  {
+   "id": "V0116",
+   "generation": 1,
+   "params": {
+    "ma_days": 175,
+    "band_pct": 0,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=175|band_pct=0|fee_mode=maker",
+   "parent": "V0001",
+   "changes": [
+    "ma_days: 200 -> 175",
+    "fee_mode: taker -> maker"
+   ],
+   "tune": {
+    "score": 419.37213288613344,
+    "dd": 44.835676385108876,
+    "trades": 9,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 419.3721,
+      "max_drawdown_pct": 44.8357,
+      "trades": 9,
+      "fees_paid": 1037.86,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 310.25308390341576,
+    "dd": 46.96931718566864,
+    "trades": 9,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 310.2531,
+      "max_drawdown_pct": 46.9693,
+      "trades": 9,
+      "fees_paid": 470.01,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 310.25308390341576
+  },
+  {
+   "id": "V0117",
+   "generation": 1,
+   "params": {
+    "ma_days": 200,
+    "band_pct": 1,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=200|band_pct=1|fee_mode=maker",
+   "parent": "V0001",
+   "changes": [
+    "band_pct: 0 -> 1",
+    "fee_mode: taker -> maker"
+   ],
+   "tune": {
+    "score": 530.6414778782059,
+    "dd": 42.10211350586977,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 530.6415,
+      "max_drawdown_pct": 42.1021,
+      "trades": 5,
+      "fees_paid": 615.54,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 302.92782676576735,
+    "dd": 45.22124658762691,
+    "trades": 6,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 302.9278,
+      "max_drawdown_pct": 45.2212,
+      "trades": 6,
+      "fees_paid": 352.63,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 302.92782676576735
+  },
+  {
+   "id": "V0118",
+   "generation": 1,
+   "params": {
+    "ma_days": 175,
+    "band_pct": 4,
+    "fee_mode": "maker"
+   },
+   "key": "ma_days=175|band_pct=4|fee_mode=maker",
+   "parent": "V0004",
+   "changes": [
+    "ma_days: 200 -> 175",
+    "fee_mode: taker -> maker"
+   ],
+   "tune": {
+    "score": 594.2736246627894,
+    "dd": 42.102113505909514,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 594.2736,
+      "max_drawdown_pct": 42.1021,
+      "trades": 5,
+      "fees_paid": 692.55,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 276.33467880441367,
+    "dd": 51.35372342845875,
+    "trades": 7,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 276.3347,
+      "max_drawdown_pct": 51.3537,
+      "trades": 7,
+      "fees_paid": 371,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 276.33467880441367
+  },
+  {
+   "id": "V0119",
+   "generation": 1,
+   "params": {
+    "ma_days": 225,
+    "band_pct": 1,
+    "fee_mode": "taker"
+   },
+   "key": "ma_days=225|band_pct=1|fee_mode=taker",
+   "parent": "V0001",
+   "changes": [
+    "ma_days: 200 -> 225",
+    "band_pct: 0 -> 1"
+   ],
+   "tune": {
+    "score": 461.9746586443114,
+    "dd": 37.61118170260737,
+    "trades": 7,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 461.9747,
+      "max_drawdown_pct": 37.6112,
+      "trades": 7,
+      "fees_paid": 841.66,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 331.27001567425305,
+    "dd": 37.44033985516844,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "NVDA",
+      "return_pct": 331.27,
+      "max_drawdown_pct": 37.4403,
+      "trades": 5,
+      "fees_paid": 427.02,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 331.27001567425305
+  }
+ ],
+ "top": [
+  {
+   "id": "V0052",
+   "generation": 0,
+   "fitness": 386.9927,
+   "tune": 654.6271,
+   "prove": 386.9927,
+   "params": {
+    "ma_days": 75,
+    "band_pct": 3,
+    "fee_mode": "maker"
+   }
+  },
+  {
+   "id": "V0014",
+   "generation": 0,
+   "fitness": 386.9927,
+   "tune": 707.9119,
+   "prove": 386.9927,
+   "params": {
+    "ma_days": 75,
+    "band_pct": 4,
+    "fee_mode": "maker"
+   }
+  },
+  {
+   "id": "V0051",
+   "generation": 0,
+   "fitness": 378.6119,
+   "tune": 735.4588,
+   "prove": 378.6119,
+   "params": {
+    "ma_days": 75,
+    "band_pct": 3,
+    "fee_mode": "taker"
+   }
+  },
+  {
+   "id": "V0046",
+   "generation": 0,
+   "fitness": 378.6119,
+   "tune": 799.6419,
+   "prove": 378.6119,
+   "params": {
+    "ma_days": 75,
+    "band_pct": 4,
+    "fee_mode": "taker"
+   }
+  },
+  {
+   "id": "V0050",
+   "generation": 0,
+   "fitness": 376.8798,
+   "tune": 376.8798,
+   "prove": 420.3856,
+   "params": {
+    "ma_days": 75,
+    "band_pct": 2,
+    "fee_mode": "maker"
+   }
+  },
+  {
+   "id": "V0103",
+   "generation": 1,
+   "fitness": 369.0522,
+   "tune": 742.1638,
+   "prove": 369.0522,
+   "params": {
+    "ma_days": 75,
+    "band_pct": 5,
+    "fee_mode": "maker"
+   }
+  },
+  {
+   "id": "V0105",
+   "generation": 1,
+   "fitness": 364.6731,
+   "tune": 667.1464,
+   "prove": 364.6731,
+   "params": {
+    "ma_days": 250,
+    "band_pct": 2,
+    "fee_mode": "maker"
+   }
+  },
+  {
+   "id": "V0054",
+   "generation": 0,
+   "fitness": 364.6731,
+   "tune": 667.1464,
+   "prove": 364.6731,
+   "params": {
+    "ma_days": 250,
+    "band_pct": 3,
+    "fee_mode": "maker"
+   }
+  },
+  {
+   "id": "V0111",
+   "generation": 1,
+   "fitness": 361.9921,
+   "tune": 662.7203,
+   "prove": 361.9921,
+   "params": {
+    "ma_days": 250,
+    "band_pct": 2,
+    "fee_mode": "taker"
+   }
+  },
+  {
+   "id": "V0100",
+   "generation": 0,
+   "fitness": 361.9921,
+   "tune": 662.7203,
+   "prove": 361.9921,
+   "params": {
+    "ma_days": 250,
+    "band_pct": 3,
+    "fee_mode": "taker"
+   }
+  }
+ ],
+ "plateau": {
+  "candidates_checked": [
+   {
+    "id": "V0052",
+    "fitness": 386.9927,
+    "tune": 654.6271,
+    "prove": 386.9927,
+    "neighbours": 5,
+    "good_neighbours": 5,
+    "broad": true,
+    "bad": [],
+    "missing": [],
+    "plateau_median": 377.7458,
+    "params": {
+     "ma_days": 75,
+     "band_pct": 3,
+     "fee_mode": "maker"
+    }
+   },
+   {
+    "id": "V0014",
+    "fitness": 386.9927,
+    "tune": 707.9119,
+    "prove": 386.9927,
+    "neighbours": 5,
+    "good_neighbours": 5,
+    "broad": true,
+    "bad": [],
+    "missing": [],
+    "plateau_median": 373.8321,
+    "params": {
+     "ma_days": 75,
+     "band_pct": 4,
+     "fee_mode": "maker"
+    }
+   },
+   {
+    "id": "V0046",
+    "fitness": 378.6119,
+    "tune": 799.6419,
+    "prove": 378.6119,
+    "neighbours": 5,
+    "good_neighbours": 5,
+    "broad": true,
+    "bad": [],
+    "missing": [],
+    "plateau_median": 369.796,
+    "params": {
+     "ma_days": 75,
+     "band_pct": 4,
+     "fee_mode": "taker"
+    }
+   },
+   {
+    "id": "V0103",
+    "fitness": 369.0522,
+    "tune": 742.1638,
+    "prove": 369.0522,
+    "neighbours": 4,
+    "good_neighbours": 4,
+    "broad": true,
+    "bad": [],
+    "missing": [],
+    "plateau_median": 360.9802,
+    "params": {
+     "ma_days": 75,
+     "band_pct": 5,
+     "fee_mode": "maker"
+    }
+   },
+   {
+    "id": "V0054",
+    "fitness": 364.6731,
+    "tune": 667.1464,
+    "prove": 364.6731,
+    "neighbours": 5,
+    "good_neighbours": 5,
+    "broad": true,
+    "bad": [],
+    "missing": [],
+    "plateau_median": 358.8809,
+    "params": {
+     "ma_days": 250,
+     "band_pct": 3,
+     "fee_mode": "maker"
+    }
+   },
+   {
+    "id": "V0051",
+    "fitness": 378.6119,
+    "tune": 735.4588,
+    "prove": 378.6119,
+    "neighbours": 5,
+    "good_neighbours": 5,
+    "broad": true,
+    "bad": [],
+    "missing": [],
+    "plateau_median": 357.0112,
+    "params": {
+     "ma_days": 75,
+     "band_pct": 3,
+     "fee_mode": "taker"
+    }
+   },
+   {
+    "id": "V0105",
+    "fitness": 364.6731,
+    "tune": 667.1464,
+    "prove": 364.6731,
+    "neighbours": 5,
+    "good_neighbours": 5,
+    "broad": true,
+    "bad": [],
+    "missing": [],
+    "plateau_median": 334.586,
+    "params": {
+     "ma_days": 250,
+     "band_pct": 2,
+     "fee_mode": "maker"
+    }
+   },
+   {
+    "id": "V0050",
+    "fitness": 376.8798,
+    "tune": 376.8798,
+    "prove": 420.3856,
+    "neighbours": 5,
+    "good_neighbours": 5,
+    "broad": true,
+    "bad": [],
+    "missing": [],
+    "plateau_median": 332.8093,
+    "params": {
+     "ma_days": 75,
+     "band_pct": 2,
+     "fee_mode": "maker"
+    }
+   }
+  ],
+  "spike": false,
+  "reason": "Centre of a broad cluster: all 5 one-step neighbours are good too (plateau median 377.75%).",
+  "chosen_id": "V0052",
+  "chosen_params": {
+   "ma_days": 75,
+   "band_pct": 3,
+   "fee_mode": "maker"
+  }
+ },
+ "spike": false,
+ "spike_reason": "Centre of a broad cluster: all 5 one-step neighbours are good too (plateau median 377.75%).",
+ "proposal": {
+  "id": "V0052",
+  "settings": {
+   "ma_days": 75,
+   "band_pct": 3,
+   "fee_mode": "maker"
+  },
+  "score": 386.9927,
+  "tune": 654.6271,
+  "prove": 386.9927,
+  "neighbours": 5,
+  "median": {
+   "tune": 485.2355,
+   "prove": 315.0366,
+   "fitness": 312.2161
+  }
+ },
+ "proposal_file": "data/proposals/regime-stock-20261229-1.json",
+ "sealed": {
+  "opened_at": "2026-12-29T22:54:08Z",
+  "variants_tried": 119,
+  "settings": {
+   "ma_days": 75,
+   "band_pct": 3,
+   "fee_mode": "maker"
+  },
+  "settings_text": "ma_days 75, band_pct 3, fee_mode maker",
+  "score": -48.9952,
+  "dd": 53.2745,
+  "trades": 15,
+  "coins": [
+   {
+    "pair": "NVDA",
+    "return_pct": -48.9952,
+    "max_drawdown_pct": 53.2745,
+    "trades": 15,
+    "fees_paid": 558.14,
+    "funding_paid": 0
+   }
+  ],
+  "hold_median": 14.1191,
+  "hold_by_symbol": {
+   "NVDA": 14.11906677393402
+  },
+  "beats_fees": false,
+  "beats_hold": false,
+  "verdict": "Result: the chosen setting lost money after fees on the sealed block. The sealed block rejects the proposal; do not promote it.",
+  "note": "The sealed block was opened once, after the setting was chosen. It never changes the choice."
+ }
+}
