@@ -79,6 +79,12 @@
    "ts": 1798658873,
    "e": 10000.0,
    "c": 10000.0
+  },
+  {
+   "t": "2026-12-30T22:21:01Z",
+   "ts": 1798669261,
+   "e": 10000.0,
+   "c": 10000.0
   }
  ],
  "fees_paid": 0.0,
@@ -86,42 +92,42 @@
  "peak_equity": 10000.0,
  "max_drawdown_pct": 0.0,
  "last_processed_candle": {
-  "BTC/USD": 1798632000,
-  "ETH/USD": 1798632000
+  "BTC/USD": 1798646400,
+  "ETH/USD": 1798646400
  },
  "market": {
   "BTC/USD": {
-   "price": 48206.4,
-   "candle_time": "2026-12-30T12:00:00Z",
-   "close": 48835.1,
+   "price": 49619.9,
+   "candle_time": "2026-12-30T16:00:00Z",
+   "close": 48362.7,
    "timeframe": "4h",
-   "ma": 47027.276,
+   "ma": 47037.584,
    "prior_high": 51340.0,
-   "atr": 668.9500000000007,
+   "atr": 684.8642857142867,
    "above_ma": true,
    "fresh_high": false,
    "ma_rising": true,
-   "as_of": "2026-12-30T19:27:53Z"
+   "as_of": "2026-12-30T22:21:01Z"
   },
   "ETH/USD": {
-   "price": 1552.88,
-   "candle_time": "2026-12-30T12:00:00Z",
-   "close": 1575.94,
+   "price": 1587.56,
+   "candle_time": "2026-12-30T16:00:00Z",
+   "close": 1558.94,
    "timeframe": "4h",
-   "ma": 1508.5106,
+   "ma": 1509.3925,
    "prior_high": 1625.42,
-   "atr": 24.882142857142867,
+   "atr": 25.89428571428573,
    "above_ma": true,
    "fresh_high": false,
    "ma_rising": true,
-   "as_of": "2026-12-30T19:27:53Z"
+   "as_of": "2026-12-30T22:21:01Z"
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2026-12-30T19:27:53Z",
-  "ts": 1798658873,
+  "time": "2026-12-30T22:21:01Z",
+  "ts": 1798669261,
   "ok": true,
   "errors": []
  },
@@ -134,11 +140,30 @@
  "run_started_ts": 1798657688,
  "run_start_equity": 10000.0,
  "last_gap": {
-  "start": "2026-12-30T01:28:03Z",
-  "end": "2026-12-30T19:08:08Z",
-  "start_ts": 1798594083,
-  "end_ts": 1798657688,
-  "seconds": 63605,
-  "minutes": 1060
+  "start": "2026-12-30T19:27:53Z",
+  "end": "2026-12-30T22:21:01Z",
+  "start_ts": 1798658873,
+  "end_ts": 1798669261,
+  "seconds": 10388,
+  "minutes": 173
+ },
+ "config": {
+  "name": "Crypto BTC/ETH",
+  "symbols": [
+   "BTC/USD",
+   "ETH/USD"
+  ],
+  "timeframe": "4h",
+  "wallet": 10000.0,
+  "duration_days": null,
+  "loss_cap_usd": null,
+  "risk_mode": "pct",
+  "risk_value": 0.01,
+  "leverage": 1,
+  "maker_entry": false,
+  "slippage_mode": "none",
+  "market": "crypto",
+  "data_source": "kraken",
+  "profile": "crypto-btceth-v2"
  }
 }

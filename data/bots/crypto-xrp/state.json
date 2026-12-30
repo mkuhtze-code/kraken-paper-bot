@@ -62,6 +62,12 @@
    "ts": 1798658873,
    "e": 10000.0,
    "c": 10000.0
+  },
+  {
+   "t": "2026-12-30T22:21:01Z",
+   "ts": 1798669261,
+   "e": 10000.0,
+   "c": 10000.0
   }
  ],
  "fees_paid": 0.0,
@@ -69,28 +75,28 @@
  "peak_equity": 10000.0,
  "max_drawdown_pct": 0.0,
  "last_processed_candle": {
-  "XRP/USD": 1798632000
+  "XRP/USD": 1798646400
  },
  "market": {
   "XRP/USD": {
-   "price": 0.74048,
-   "candle_time": "2026-12-30T12:00:00Z",
-   "close": 0.74875,
+   "price": 0.7561,
+   "candle_time": "2026-12-30T16:00:00Z",
+   "close": 0.74421,
    "timeframe": "4h",
-   "ma": 0.7725468,
+   "ma": 0.7721577000000001,
    "prior_high": 0.8323,
-   "atr": 0.010399999999999989,
+   "atr": 0.010642142857142853,
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
-   "as_of": "2026-12-30T19:27:53Z"
+   "as_of": "2026-12-30T22:21:01Z"
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2026-12-30T19:27:53Z",
-  "ts": 1798658873,
+  "time": "2026-12-30T22:21:01Z",
+  "ts": 1798669261,
   "ok": true,
   "errors": []
  },
@@ -102,11 +108,29 @@
  "run_started_ts": 1798657688,
  "run_start_equity": 10000.0,
  "last_gap": {
-  "start": "2026-12-30T01:28:03Z",
-  "end": "2026-12-30T19:08:08Z",
-  "start_ts": 1798594083,
-  "end_ts": 1798657688,
-  "seconds": 63605,
-  "minutes": 1060
+  "start": "2026-12-30T19:27:53Z",
+  "end": "2026-12-30T22:21:01Z",
+  "start_ts": 1798658873,
+  "end_ts": 1798669261,
+  "seconds": 10388,
+  "minutes": 173
+ },
+ "config": {
+  "name": "Crypto XRP",
+  "symbols": [
+   "XRP/USD"
+  ],
+  "timeframe": "4h",
+  "wallet": 10000.0,
+  "duration_days": null,
+  "loss_cap_usd": null,
+  "risk_mode": "pct",
+  "risk_value": 0.01,
+  "leverage": 1,
+  "maker_entry": false,
+  "slippage_mode": "none",
+  "market": "crypto",
+  "data_source": "kraken",
+  "profile": "crypto"
  }
 }

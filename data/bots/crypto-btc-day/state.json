@@ -38,6 +38,12 @@
    "ts": 1798658873,
    "e": 10000.0,
    "c": 10000.0
+  },
+  {
+   "t": "2026-12-30T22:21:01Z",
+   "ts": 1798669261,
+   "e": 10000.0,
+   "c": 10000.0
   }
  ],
  "fees_paid": 0.0,
@@ -46,35 +52,35 @@
  "peak_equity": 10000.0,
  "max_drawdown_pct": 0.0,
  "last_processed_candle": {
-  "BTC/USD": 1798657200
+  "BTC/USD": 1798668000
  },
  "market": {
   "BTC/USD": {
-   "price": 48206.4,
-   "candle_time": "2026-12-30T19:00:00Z",
-   "close": 48281.8,
+   "price": 49586.0,
+   "candle_time": "2026-12-30T22:00:00Z",
+   "close": 49715.4,
    "timeframe": "15m",
-   "ma": 47027.276,
+   "ma": 47037.584,
    "ma_15m": null,
-   "prior_high": 49183.1,
+   "prior_high": 49024.0,
    "prior_low": 48140.1,
-   "atr": 189.55714285714254,
-   "as_of": "2026-12-30T19:27:53Z",
+   "atr": 263.44285714285587,
+   "as_of": "2026-12-30T22:21:01Z",
    "above_ma": true,
    "fresh_high": false,
    "ma_rising": true,
    "trend_4h": "long",
-   "filter_reason": "4h filter UP: close 48,835.10 is above the 100-bar average 47,027.28, and the average is rising (was 47,004.52 5 bars ago).",
-   "swing_low": 48148.6,
-   "swing_high": 48444.0,
+   "filter_reason": "4h filter UP: close 48,362.70 is above the 100-bar average 47,037.58, and the average is rising (was 46,998.42 5 bars ago).",
+   "swing_low": 48306.7,
+   "swing_high": 49024.0,
    "strategy": "daytrade"
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2026-12-30T19:27:53Z",
-  "ts": 1798658873,
+  "time": "2026-12-30T22:21:01Z",
+  "ts": 1798669261,
   "ok": true,
   "errors": []
  },
@@ -85,11 +91,29 @@
  "run_started_ts": 1798657688,
  "run_start_equity": 10000.0,
  "last_gap": {
-  "start": "2026-12-30T01:28:03Z",
-  "end": "2026-12-30T19:08:08Z",
-  "start_ts": 1798594083,
-  "end_ts": 1798657688,
-  "seconds": 63605,
-  "minutes": 1060
+  "start": "2026-12-30T19:27:53Z",
+  "end": "2026-12-30T22:21:01Z",
+  "start_ts": 1798658873,
+  "end_ts": 1798669261,
+  "seconds": 10388,
+  "minutes": 173
+ },
+ "config": {
+  "name": "Crypto BTC Day",
+  "symbols": [
+   "BTC/USD"
+  ],
+  "timeframe": "15m",
+  "wallet": 10000.0,
+  "duration_days": null,
+  "loss_cap_usd": null,
+  "risk_mode": "usd",
+  "risk_value": 250.0,
+  "leverage": 2,
+  "maker_entry": false,
+  "slippage_mode": "none",
+  "market": "crypto",
+  "data_source": "kraken",
+  "profile": "crypto-daytrade"
  }
 }
