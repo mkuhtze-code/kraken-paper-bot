@@ -1,0 +1,79 @@
+name: robustness-attack
+
+# Manual only (workflow_dispatch). Attacks the robustness of one or more
+# research winners with the five fixed-setting tests (new seeds, new sealed
+# cuts, wider neighbours, cost attack, sealed up/down week split) on cached
+# candles in plain Node (worker threads, no browser). Writes docs/ROBUSTNESS.md
+# and data/research/robustness/<run-id>.json. It proposes nothing, changes no
+# fee, rule or live bot setting, and never overwrites an old robustness report.
+#
+# Start it from the Actions tab: workflow "robustness-attack" -> Run workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_ids:
+        description: "Comma-separated winner run ids"
+        required: true
+        default: "trend-crypto-4h-20261229-1,trend-crypto-1d-20261229-1"
+      workers:
+        description: "Worker threads (1 to 16; empty for the default)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: robustness-attack-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  attack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run the robustness attack
+        run: |
+          set -e
+          args=""
+          IFS=',' read -ra IDS <<< "${{ inputs.run_ids }}"
+          for id in "${IDS[@]}"; do
+            id="$(echo "$id" | xargs)"
+            [ -z "$id" ] && continue
+            args="$args --run-id $id"
+          done
+          if [ -n "${{ inputs.workers }}" ]; then
+            args="$args --workers ${{ inputs.workers }}"
+          fi
+          node research/run.js robustness $args --out docs/ROBUSTNESS.md
+
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests
+
+      - name: Commit the robustness report
+        run: |
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          git add docs/ROBUSTNESS.md data/research/robustness
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "research: robustness attack report"
+            git push
+          fi
