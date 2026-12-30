@@ -30,8 +30,6 @@ jobs:
           curl -fsSL --retry 3 "https://envs.sh/hNFBx6HR.gz" -o /tmp/mcp-delivery.tar.gz
           tar -xzf /tmp/mcp-delivery.tar.gz -C .
           ls -la mcp docs/MCP.md
-      - name: Remove temporary workflow
-        run: rm -f .github/workflows/_deliver_mcp.yml
       - name: Install MCP dependencies and test
         run: |
           set -euo pipefail
@@ -44,8 +42,7 @@ jobs:
           set -euo pipefail
           git config user.name "paper-bot"
           git config user.email "paper-bot@users.noreply.github.com"
-          git add .github/workflows/backtest.yml backtest.py README.md docs/MCP.md docs/PLATFORM.md tests/test_backtest.py tests/test_mcp.py mcp/package.json mcp/package-lock.json mcp/tsconfig.json mcp/wrangler.toml mcp/.gitignore mcp/src mcp/test
-          git add -A -- .github/workflows/_deliver_mcp.yml
+          git add backtest.py README.md docs/MCP.md docs/PLATFORM.md tests/test_backtest.py tests/test_mcp.py mcp/package.json mcp/package-lock.json mcp/tsconfig.json mcp/wrangler.toml mcp/.gitignore mcp/src mcp/test
           git status --short
           if git diff --cached --quiet; then echo "No changes to commit."; exit 0; fi
           git commit -m "Add MCP server for the paper-bot platform"
