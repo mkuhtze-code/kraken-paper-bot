@@ -15,11 +15,24 @@ const splits = require(path.join(ROOT, 'research', 'splits.js'));
 const scoring = require(path.join(ROOT, 'research', 'scoring.js'));
 const search = require(path.join(ROOT, 'research', 'search.js'));
 const core = require(path.join(ROOT, 'research', 'core.js'));
+const robustness = require(path.join(ROOT, 'research', 'robustness.js'));
 
 let passed = 0;
 function test(name, fn) {
   try {
     fn();
+    passed++;
+    console.log('ok ' + (passed) + ' - ' + name);
+  } catch (err) {
+    console.error('FAIL - ' + name);
+    console.error(err && err.stack ? err.stack : err);
+    process.exitCode = 1;
+  }
+}
+
+async function asyncTest(name, fn) {
+  try {
+    await fn();
     passed++;
     console.log('ok ' + (passed) + ' - ' + name);
   } catch (err) {
@@ -313,6 +326,116 @@ test('plateau pick with no positive variant says no edge', function () {
   assert.ok(/No setting made money/.test(pick.reason));
 });
 
+// ---------- robustness attack helpers ----------
+
+const ROBUST_WIN_4H = { entry_ma: 60, exit_ma: 110, breakout: 60, slope_lb: 10, stop_atr: 1.0, atr_period: 18, fee_mode: 'maker' };
+const ROBUST_WIN_1D = { entry_ma: 50, exit_ma: 180, breakout: 10, slope_lb: 2, stop_atr: 1.0, atr_period: 20, fee_mode: 'maker' };
+const ROBUST_WEEK = 7 * 86400;
+
+test('robustness: new seeded splits and alternative cuts stay inside the data range', function () {
+  const t0 = Date.UTC(2016, 5, 1) / 1000, t1 = Date.UTC(2026, 11, 29) / 1000;
+  const span = t1 - t0;
+  const seen = new Set();
+  for (const seed of robustness.DEFAULT_SEEDS) {
+    const sp = robustness.randomSplit(t0, t1, seed);
+    assert.ok(sp.tune.start >= t0 && sp.sealed.end <= t1, 'seed ' + seed + ' stays in range');
+    const total = sp.sealed.end - sp.tune.start;
+    assert.ok(total >= span * 0.70 - 2 && total <= span, 'window length 70-100%: ' + total / span);
+    assert.ok(Math.abs((sp.sealed.end - sp.sealed.start) - total / 4) <= 2, 'sealed is a quarter');
+    assert.strictEqual(sp.tune.end, sp.prove.start);
+    assert.strictEqual(sp.prove.end, sp.sealed.start);
+    assert.ok(!seen.has(sp.sealed.start), 'each seed gives a different split');
+    seen.add(sp.sealed.start);
+  }
+  // deterministic for the same seed
+  assert.deepStrictEqual(robustness.randomSplit(t0, t1, 3), robustness.randomSplit(t0, t1, 3));
+  const cuts = robustness.altCuts(t0, t1);
+  assert.ok(cuts.length >= 3, 'at least three other sealed cuts');
+  const starts = new Set(), lengths = new Set();
+  for (const c of cuts) {
+    assert.ok(c.start >= t0 && c.end <= t1 && c.end > c.start, c.id + ' in range');
+    starts.add(c.start); lengths.add(c.end - c.start);
+  }
+  assert.strictEqual(starts.size, cuts.length, 'different start offsets');
+  assert.ok(lengths.size >= 3, 'different lengths');
+});
+
+test('robustness: wider neighbours cover one and two steps inside the bounds', function () {
+  const nbs = robustness.widerNeighbours('trend', ROBUST_WIN_4H);
+  assert.strictEqual(nbs.length, 20, '4h winner has 20 in-bound neighbours');
+  const has = function (changed, steps) { return nbs.some(function (n) { return n.changed === changed && n.steps === steps; }); };
+  assert.ok(has('entry_ma: 60 -> 50', 1) && has('entry_ma: 60 -> 40', 2));
+  assert.ok(has('stop_atr: 1 -> 1.25', 1) && has('stop_atr: 1 -> 1.5', 2));
+  assert.ok(has('slope_lb: 10 -> 9', 1) && has('slope_lb: 10 -> 8', 2));
+  assert.ok(!nbs.some(function (n) { return n.setting === 'slope_lb' && n.settings.slope_lb > 10; }), 'no value over the bound');
+  assert.ok(has('fee_mode: maker -> taker', 1));
+  for (const n of nbs) { assert.deepStrictEqual(bounds.validateSettings('trend', n.settings), n.settings); }
+  assert.strictEqual(robustness.widerNeighbours('trend', ROBUST_WIN_1D).length, 18);
+});
+
+test('robustness: sealed week split buckets P&L and flags a handful of good weeks', function () {
+  const t0 = robustness.weekStartSec(Date.UTC(2024, 0, 1) / 1000);
+  assert.strictEqual(robustness.weekStartSec(t0), t0, 'Monday stays Monday');
+  assert.strictEqual(robustness.weekStartSec(t0 + 6 * 86400 + 3600), t0, 'Sunday is the same week');
+  assert.strictEqual(robustness.weekStartSec(t0 + 7 * 86400), t0 + ROBUST_WEEK, 'next Monday is a new week');
+  function curveFor(pnls) {
+    const curve = [{ t: t0, e: 10000 }];
+    let eq = 10000;
+    for (let i = 0; i < pnls.length; i++) {
+      eq += pnls[i];
+      curve.push({ t: t0 + i * ROBUST_WEEK + 3600, e: eq });
+    }
+    return curve;
+  }
+  function marketFor(n) {
+    const out = [];
+    for (let i = 0; i < n; i++) { out.push({ week_start: t0 + i * ROBUST_WEEK, return_pct: i % 2 === 0 ? 1 : -1 }); }
+    return out;
+  }
+  const steadyPnl = [];
+  for (let i = 0; i < 12; i++) { steadyPnl.push(100); }
+  const steady = robustness.weeksSummary(
+    robustness.attachMarket(robustness.weeklyFromCurve(curveFor(steadyPnl), t0, t0 + 12 * ROBUST_WEEK), marketFor(12)),
+    { source: 'test', start_equity: 10000, end_equity: 11200 });
+  assert.strictEqual(steady.weeks, 12);
+  assert.strictEqual(steady.positive_weeks, 12);
+  assert.strictEqual(steady.top3_share_pct, 25);
+  assert.strictEqual(steady.up.n, 6);
+  assert.strictEqual(steady.down.n, 6);
+  assert.strictEqual(steady.pass, true);
+  const spikePnl = [1200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const spike = robustness.weeksSummary(
+    robustness.attachMarket(robustness.weeklyFromCurve(curveFor(spikePnl), t0, t0 + 12 * ROBUST_WEEK), marketFor(12)),
+    { source: 'test', start_equity: 10000, end_equity: 11200 });
+  assert.strictEqual(spike.top3_share_pct, 100);
+  assert.strictEqual(spike.positive_weeks, 1);
+  assert.strictEqual(spike.pass, false, 'one good week is not a broad edge');
+});
+
+test('robustness: cost overrides raise costs and keep the default constants', function () {
+  assert.strictEqual(core.TAKER_FEE, 0.0040);
+  assert.strictEqual(core.MAKER_FEE, 0.0016);
+  assert.strictEqual(core.SLIPPAGE, 0.0005);
+  const closes = [];
+  for (let i = 0; i < 60; i++) { closes.push(100 + i); }
+  for (let i = 1; i <= 10; i++) { closes.push(160 - 3 * i); }
+  const bars = dailyBars(closes);
+  const start = bars[10].t, end = bars[69].t;
+  const params = { ma_days: 50, band_pct: 0, fee_mode: 'taker' };
+  const base = core.simulateRegime(params, bars, start, end, { pair: 'TEST' });
+  const explicit = core.simulateRegime(params, bars, start, end, {
+    pair: 'TEST', takerFee: core.TAKER_FEE, makerFee: core.MAKER_FEE, slippage: core.SLIPPAGE
+  });
+  assert.strictEqual(explicit.return_pct, base.return_pct, 'explicit default costs equal the default run');
+  const free = core.simulateRegime(params, bars, start, end, { pair: 'TEST', takerFee: 0 });
+  assert.ok(free.return_pct > base.return_pct, 'a zero taker fee must not lower the return');
+  const worse = core.simulateRegime(params, bars, start, end, { pair: 'TEST', slippage: core.SLIPPAGE * 2 });
+  assert.ok(worse.return_pct < base.return_pct, 'doubled slippage must lower the return');
+  const tracked = core.simulateRegime(params, bars, start, end, { pair: 'TEST', track: true });
+  assert.ok(Array.isArray(tracked.equity_curve) && tracked.equity_curve.length > 10, 'tracked curve for the week split');
+  assert.ok(Array.isArray(tracked.trade_log) && tracked.trade_log.length === tracked.trades);
+});
+
 // ---------- evolution loop with a fake evaluator ----------
 
 function fakeEval(scoreFn) {
@@ -327,6 +450,61 @@ function fakeEval(scoreFn) {
   }
   evaluate.seen = seen;
   return evaluate;
+}
+
+const ROBUST_FAKE_WIN = ROBUST_WIN_4H;
+function fakeRobustnessRun(dd) {
+  const t0 = Date.UTC(2020, 0, 1) / 1000, t1 = Date.UTC(2024, 0, 1) / 1000;
+  const sp = splits.makeSplits(t0, t1);
+  const lab = splits.blockLabels(sp);
+  return {
+    run_id: '__fake_robustness', rule: 'trend', rule_label: 'Plain trend rule', market: 'crypto', timeframe: '4h',
+    symbols: ['BTC/USD', 'ETH/USD', 'XRP/USD'], variants_tried: 50,
+    blocks: {
+      tune: Object.assign({ start: sp.tune.start, end: sp.tune.end }, lab.tune),
+      prove: Object.assign({ start: sp.prove.start, end: sp.prove.end }, lab.prove),
+      sealed: Object.assign({ start: sp.sealed.start, end: sp.sealed.end }, lab.sealed)
+    },
+    proposal: { settings: ROBUST_FAKE_WIN },
+    sealed: { score: 30, hold_median: -10, dd: dd, trades: 40 }
+  };
+}
+
+function fakeRobustnessEvaluate(mode) {
+  return function (jobs) {
+    return Promise.resolve(jobs.map(function (job) {
+      const out = { blocks: {}, holds: {}, tracks: {}, market_weeks: {} };
+      for (const name of Object.keys(job.blocks)) {
+        const b = job.blocks[name];
+        out.holds[name] = { A: -8, B: -12, C: -10 };
+        let score = 8;
+        if (job.params.fee_mode === 'taker') { score -= 2; }
+        if (job.cost && job.cost.slippage > core.SLIPPAGE) { score -= 1; }
+        if (job.params.entry_ma === 50) { score += 0.5; }
+        const isCentre = job.params.entry_ma === 60 && job.params.exit_ma === 110 && job.params.breakout === 60 &&
+          job.params.slope_lb === 10 && job.params.stop_atr === 1.0 && job.params.atr_period === 18;
+        if (mode === 'weak-cost-neighbours' && job.params.fee_mode === 'taker' && !isCentre) { score -= 10; }
+        out.blocks[name] = { score: score, dd: name === 'sealed' ? 15 : 12, trades: 10, coins: [] };
+        if (job.track && name === 'sealed') {
+          let startW = robustness.weekStartSec(b.start);
+          if (startW < b.start) { startW += ROBUST_WEEK; }
+          const curve = [{ t: startW, e: 10000 }];
+          const market = [];
+          let eq = 10000;
+          for (let w = 0; w < 12; w++) {
+            const pnl = mode === 'concentrated' ? (w === 0 ? 1200 : 0) : 100;
+            eq += pnl;
+            curve.push({ t: startW + w * ROBUST_WEEK + 3600, e: eq });
+            market.push({ week_start: startW + w * ROBUST_WEEK, week_end: startW + (w + 1) * ROBUST_WEEK,
+                          return_pct: w % 2 === 0 ? 1 : -1 });
+          }
+          out.tracks[name] = { equity_curve: curve, trade_log: [] };
+          out.market_weeks[name] = market;
+        }
+      }
+      return out;
+    }));
+  };
 }
 
 async function main() {
@@ -395,6 +573,53 @@ async function main() {
   assert.ok(r4.variants_tried <= bounds.spaceSize('regime'), 'never more than the space: ' + r4.variants_tried);
   assert.strictEqual(r4.stop_reason, 'the whole bounded space was tried');
   assert.strictEqual(r4.generations_run, 1);
+
+  await asyncTest('robustness: attack runs five tests and promotes only when all gates pass', async function () {
+    const run = fakeRobustnessRun(20);
+    const res = await robustness.runAttack(run, {
+      seeds: [2, 3], population: 8, evaluate: fakeRobustnessEvaluate('steady')
+    });
+    assert.strictEqual(res.format, 'robustness-1');
+    assert.strictEqual(res.seeds.rows.length, 2);
+    assert.strictEqual(res.splits.cuts.length, 4);
+    assert.strictEqual(res.neighbours.rows.length, 20);
+    assert.strictEqual(res.cost.taker.id, 'taker');
+    assert.strictEqual(res.cost.taker2x.id, 'taker2x');
+    assert.strictEqual(res.weeks.weeks, 12);
+    assert.strictEqual(res.verdict.verdict, 'PROMOTE', res.verdict.reason);
+    for (const k of ['seeds', 'splits', 'neighbours', 'cost', 'weeks', 'drawdown']) {
+      assert.strictEqual(res.verdict.gates[k], true, k);
+    }
+    const md = robustness.buildMarkdown([res]);
+    for (const h of ['### Test 1', '### Test 2', '### Test 3', '### Test 4', '### Test 5']) {
+      assert.ok(md.indexOf(h) >= 0, h);
+    }
+    assert.ok(md.indexOf('**Verdict: PROMOTE**') >= 0);
+    // A sealed drawdown over the playbook limit rejects the winner.
+    const overDd = await robustness.runAttack(fakeRobustnessRun(30), {
+      seeds: [2, 3], population: 8, evaluate: fakeRobustnessEvaluate('steady')
+    });
+    assert.strictEqual(overDd.verdict.verdict, 'REJECT', overDd.verdict.reason);
+    assert.strictEqual(overDd.verdict.gates.drawdown, false);
+    assert.ok(/drawdown/.test(overDd.verdict.reason));
+    // A failed median neighbour under the cost attack holds the winner instead of rejecting it.
+    const held = await robustness.runAttack(fakeRobustnessRun(20), {
+      seeds: [2, 3], population: 8, evaluate: fakeRobustnessEvaluate('weak-cost-neighbours')
+    });
+    assert.strictEqual(held.verdict.verdict, 'HOLD', held.verdict.reason);
+    assert.strictEqual(held.verdict.gates.cost, false);
+    assert.ok(/cost attack/.test(held.verdict.reason));
+  });
+
+  await asyncTest('robustness: concentrated weekly gain rejects the winner', async function () {
+    const res = await robustness.runAttack(fakeRobustnessRun(20), {
+      seeds: [2, 3], population: 8, evaluate: fakeRobustnessEvaluate('concentrated')
+    });
+    assert.strictEqual(res.weeks.top3_share_pct, 100);
+    assert.strictEqual(res.weeks.pass, false);
+    assert.strictEqual(res.verdict.verdict, 'REJECT', res.verdict.reason);
+    assert.ok(/handful of weeks/.test(res.verdict.reason));
+  });
 
   if (!process.exitCode) { console.log('all ' + passed + ' research unit tests passed'); }
 }

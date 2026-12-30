@@ -22,9 +22,11 @@ const core = require('./core.js');
 const search = require('./search.js');
 const report = require('./report.js');
 const pool = require('./pool.js');
+const robustness = require('./robustness.js');
 
 const ROOT = path.join(__dirname, '..');
 const RESEARCH_DIR = path.join(ROOT, 'data', 'research');
+const ROBUST_DIR = path.join(RESEARCH_DIR, 'robustness');
 const PROPOSAL_DIR = path.join(ROOT, 'data', 'proposals');
 
 function parseArgs(argv) {
@@ -36,7 +38,12 @@ function parseArgs(argv) {
     const key = a.slice(2).replace(/-/g, '_');
     const val = argv[i + 1];
     if (val === undefined || val.slice(0, 2) === '--') { throw new Error('missing value for --' + a.slice(2)); }
-    opts[key] = val;
+    if (Object.prototype.hasOwnProperty.call(opts, key)) {
+      if (!Array.isArray(opts[key])) { opts[key] = [opts[key]]; }
+      opts[key].push(val);
+    } else {
+      opts[key] = val;
+    }
     i++;
   }
   return { cmd: cmd, opts: opts };
@@ -326,13 +333,67 @@ async function cmdSealed(opts) {
   return run;
 }
 
+async function cmdRobustness(opts) {
+  const raw = opts.run_id;
+  if (!raw) { throw new Error('robustness needs at least one --run-id <run-id>'); }
+  const ids = Array.isArray(raw) ? raw : [raw];
+  const seen = new Set();
+  for (const id of ids) {
+    if (!/^[A-Za-z0-9._-]+$/.test(id)) { throw new Error('run id may only use letters, numbers, dot, dash, underscore'); }
+    if (seen.has(id)) { throw new Error('run id "' + id + '" is listed twice'); }
+    seen.add(id);
+    const rpath = path.join(RESEARCH_DIR, id + '.json');
+    if (!fs.existsSync(rpath)) { throw new Error('no run report data/research/' + id + '.json'); }
+    const apath = path.join(ROBUST_DIR, id + '.json');
+    if (fs.existsSync(apath)) {
+      throw new Error('robustness report data/research/robustness/' + id + '.json already exists; old robustness reports are never overwritten');
+    }
+    const run = JSON.parse(fs.readFileSync(rpath, 'utf8'));
+    if (!run.proposal) { throw new Error('run ' + id + ' has no proposal (spike or no edge); there is nothing to attack'); }
+    if (!run.sealed) { throw new Error('run ' + id + ' has no sealed block result yet; run sealed --run-id ' + id + ' first'); }
+  }
+  const workers = opts.workers === undefined ? undefined : intInRange('workers', opts.workers, 1, 16);
+  const outArg = opts.out || 'docs/ROBUSTNESS.md';
+  const outPath = path.isAbsolute(outArg) ? outArg : path.join(ROOT, outArg);
+  fs.mkdirSync(ROBUST_DIR, { recursive: true });
+  const results = [];
+  for (const id of ids) {
+    const rpath = path.join(RESEARCH_DIR, id + '.json');
+    const run = JSON.parse(fs.readFileSync(rpath, 'utf8'));
+    console.log('Robustness attack: ' + id + ' (' + bounds.settingsText(run.rule, bounds.validateSettings(run.rule, run.proposal.settings)) + ')');
+    const evaluator = robustness.makeEvaluator({
+      rule: run.rule, market: run.market, timeframe: run.timeframe || null, workers: workers
+    });
+    console.log('  workers: ' + evaluator.workers);
+    let res;
+    try {
+      res = await robustness.runAttack(run, {
+        evaluate: evaluator.runJobs,
+        log: function (msg) { console.log('  ' + msg); }
+      });
+    } finally {
+      await evaluator.close();
+    }
+    const rpathOut = path.join(ROBUST_DIR, id + '.json');
+    writeNew(rpathOut, JSON.stringify(res, null, 1));
+    results.push(res);
+    console.log('  wrote data/research/robustness/' + id + '.json');
+  }
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, robustness.buildMarkdown(results));
+  console.log('Wrote ' + path.relative(ROOT, outPath) + ' (' + results.length + ' winner' + (results.length === 1 ? '' : 's') + ').');
+  return results;
+}
+
 async function main() {
   const { cmd, opts } = parseArgs(process.argv.slice(2));
   if (cmd === 'search') { await cmdSearch(opts); return 0; }
   if (cmd === 'sealed') { await cmdSealed(opts); return 0; }
+  if (cmd === 'robustness') { await cmdRobustness(opts); return 0; }
   console.log('Usage:');
   console.log('  node research/run.js search --rule day|trend|regime --market crypto|stock|forex [--timeframe 4h|1d] --population N --generations 1..8 [--seed 1] [--workers N] [--run-id id]');
   console.log('  node research/run.js sealed --run-id <run-id> [--workers N]');
+  console.log('  node research/run.js robustness --run-id <run-id> [--run-id ...] [--out docs/ROBUSTNESS.md] [--workers N]');
   return cmd === undefined || cmd === 'help' || cmd === '--help' ? 0 : 2;
 }
 
@@ -343,4 +404,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { cmdSearch, cmdSealed, parseArgs };
+module.exports = { cmdSearch, cmdSealed, cmdRobustness, parseArgs };

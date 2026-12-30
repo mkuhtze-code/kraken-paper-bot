@@ -58,13 +58,16 @@ class ResearchUnitTests(unittest.TestCase):
         proc = subprocess.run([NODE, UNIT], capture_output=True, text=True, timeout=120, cwd=ROOT)
         self.assertEqual(proc.returncode, 0, proc.stdout[-3000:] + proc.stderr[-3000:])
         self.assertIn("research unit tests passed", proc.stdout)
-        self.assertEqual(len([x for x in proc.stdout.splitlines() if x.startswith("ok ")]), 16, proc.stdout)
+        self.assertEqual(len([x for x in proc.stdout.splitlines() if x.startswith("ok ")]), 22, proc.stdout)
         # The named cases the job asks for are all in the node test file.
         with open(UNIT, encoding="utf-8") as fh:
             src = fh.read()
         for name in ("split cuts the range", "no peeking", "rejected, not clipped",
                      "reports the distribution", "rejects a lone spike", "stop when nothing improves",
-                     "regime bounds", "regime rule holds above the average"):
+                     "regime bounds", "regime rule holds above the average",
+                     "robustness: new seeded splits", "robustness: wider neighbours",
+                     "robustness: sealed week split", "robustness: cost overrides",
+                     "robustness: attack runs five tests", "robustness: concentrated weekly gain"):
             self.assertIn(name, src)
 
 
@@ -325,7 +328,8 @@ class ResearchCliTests(unittest.TestCase):
         worker = self.read_research("worker.js")
         self.assertIn("splits.visibleDay(data, cfg.cutoff)", worker)
         self.assertIn("splits.visibleTrend(data, cfg.cutoff)", worker)
-        names = ("core.js", "worker.js", "pool.js", "search.js", "run.js", "scoring.js", "bounds.js", "splits.js")
+        names = ("core.js", "worker.js", "pool.js", "search.js", "run.js", "scoring.js", "bounds.js", "splits.js",
+                 "robustness.js", "robustness_worker.js")
         # No browser or page code in the research runner.
         for name in names:
             src = self.read_research(name)
@@ -342,9 +346,62 @@ class ResearchCliTests(unittest.TestCase):
     def test_npm_scripts_exist(self):
         with open(os.path.join(ROOT, "package.json"), encoding="utf-8") as fh:
             pkg = json.load(fh)
-        for name in ("research", "research:sealed", "research:test", "research:regime"):
+        for name in ("research", "research:sealed", "research:test", "research:regime", "research:robustness"):
             self.assertIn(name, pkg["scripts"])
             self.assertIn("node ", pkg["scripts"][name])
+
+    def test_robustness_command_checks_inputs_and_never_overwrites_old_reports(self):
+        cases = [
+            (["robustness"], "needs at least one --run-id"),
+            (["robustness", "--run-id", "no-such-run-id"], "no run report"),
+            (["robustness", "--run-id", "__bad id"], "may only use letters"),
+        ]
+        for args, msg in cases:
+            proc = run_cli(*args)
+            self.assertNotEqual(proc.returncode, 0, args)
+            self.assertIn(msg, proc.stderr, args)
+        # A run without a proposal or without an opened sealed block is refused before any work.
+        no_prop = os.path.join(RESEARCH_DIR, "__test_robust_no_prop.json")
+        with open(no_prop, "w", encoding="utf-8") as fh:
+            json.dump({"format": "research-1", "run_id": "__test_robust_no_prop", "rule": "trend",
+                       "market": "crypto", "sealed": None, "proposal": None}, fh)
+        try:
+            proc = run_cli("robustness", "--run-id", "__test_robust_no_prop")
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("no proposal", proc.stderr)
+        finally:
+            os.remove(no_prop)
+        no_sealed = os.path.join(RESEARCH_DIR, "__test_robust_no_sealed.json")
+        with open(no_sealed, "w", encoding="utf-8") as fh:
+            json.dump({"format": "research-1", "run_id": "__test_robust_no_sealed", "rule": "trend",
+                       "market": "crypto", "sealed": None, "proposal": {"settings": {}}}, fh)
+        try:
+            proc = run_cli("robustness", "--run-id", "__test_robust_no_sealed")
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("has no sealed block result yet", proc.stderr)
+        finally:
+            os.remove(no_sealed)
+        # An old robustness report is never overwritten (refused before any work).
+        rid = "__test_robust_exists"
+        run_path = os.path.join(RESEARCH_DIR, rid + ".json")
+        rep_dir = os.path.join(RESEARCH_DIR, "robustness")
+        rep_path = os.path.join(rep_dir, rid + ".json")
+        os.makedirs(rep_dir, exist_ok=True)
+        with open(run_path, "w", encoding="utf-8") as fh:
+            json.dump({"format": "research-1", "run_id": rid, "rule": "trend", "market": "crypto",
+                       "sealed": None, "proposal": None}, fh)
+        with open(rep_path, "w", encoding="utf-8") as fh:
+            fh.write("{}")
+        try:
+            proc = run_cli("robustness", "--run-id", rid)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("never overwritten", proc.stderr)
+            with open(rep_path, encoding="utf-8") as fh:
+                self.assertEqual(fh.read(), "{}", "the old robustness report must not change")
+        finally:
+            for p in (run_path, rep_path):
+                if os.path.exists(p):
+                    os.remove(p)
 
 
 class ResearchDeliveryTests(unittest.TestCase):
@@ -533,6 +590,116 @@ class ResearchDeliveryTests(unittest.TestCase):
             self.assertEqual(page[0].get("share_beat_hold"), run["summary"]["fitness"]["beat_hold_share"], rid)
             if run["sealed"]:
                 self.assertEqual(page[0]["sealed"]["variants_tried"], run["variants_tried"], rid)
+
+    def test_robustness_workflow_is_manual_only_and_runs_the_attack(self):
+        path = os.path.join(ROOT, ".github", "workflows", "robustness.yml")
+        self.assertTrue(os.path.isfile(path), "robustness.yml missing")
+        with open(path, encoding="utf-8") as fh:
+            wf = fh.read()
+        self.assertIn("workflow_dispatch:", wf)
+        self.assertNotIn("schedule:", wf)
+        self.assertNotIn("cron", wf)
+        for name in ("run_ids:", "workers:"):
+            self.assertIn("      " + name, wf)
+        self.assertIn("node research/run.js robustness", wf)
+        self.assertIn("docs/ROBUSTNESS.md", wf)
+        self.assertIn("data/research/robustness", wf)
+        self.assertIn("python3 -m unittest discover -s tests", wf)
+        self.assertNotIn("run.js sealed", wf.split("jobs:")[1])
+
+    def test_robustness_doc_and_reports_cover_both_winners_with_five_tests(self):
+        doc_path = os.path.join(ROOT, "docs", "ROBUSTNESS.md")
+        self.assertTrue(os.path.isfile(doc_path), "docs/ROBUSTNESS.md missing")
+        with open(doc_path, encoding="utf-8") as fh:
+            doc = fh.read()
+        for phrase in ("# Robustness attack", "New seeds", "New block splits", "Wider neighbour stress",
+                       "Cost attack", "Sealed win split", "PROMOTE", "HOLD", "REJECT",
+                       "handful of good weeks", "never changes fees", "robustness-attack",
+                       "data/research/robustness/<run-id>.json"):
+            self.assertIn(phrase, doc, phrase)
+        for heading in ("### Test 1", "### Test 2", "### Test 3", "### Test 4", "### Test 5"):
+            self.assertEqual(doc.count(heading), 2, heading + " must appear once per winner")
+        self.assertEqual(len([x for x in doc.splitlines() if x.startswith("**Verdict: ")]), 2)
+        for winner in ("trend-crypto-4h-20261229-1", "trend-crypto-1d-20261229-1"):
+            self.assertIn(winner, doc)
+            self.assertIn("**Verdict: ", doc)
+        for settings_phrase in ("entry_ma 60, exit_ma 110", "entry_ma 50, exit_ma 180"):
+            self.assertIn(settings_phrase, doc)
+        rep_dir = os.path.join(RESEARCH_DIR, "robustness")
+        files = sorted(glob.glob(os.path.join(rep_dir, "*.json")))
+        self.assertGreaterEqual(len(files), 2, "robustness reports missing: run node research/run.js robustness")
+        by_id = {}
+        for path in files:
+            with open(path, encoding="utf-8") as fh:
+                res = json.load(fh)
+            self.assertEqual(res["format"], "robustness-1")
+            self.assertEqual(os.path.basename(path)[:-5], res["run_id"])
+            by_id[res["run_id"]] = res
+        with open(os.path.join(ROOT, "data", "research", "trend-crypto-4h-20261229-1.json"), encoding="utf-8") as fh:
+            run4 = json.load(fh)
+        with open(os.path.join(ROOT, "data", "research", "trend-crypto-1d-20261229-1.json"), encoding="utf-8") as fh:
+            run1 = json.load(fh)
+        for rid, run in (("trend-crypto-4h-20261229-1", run4), ("trend-crypto-1d-20261229-1", run1)):
+            self.assertIn(rid, by_id, "no robustness report for " + rid)
+            res = by_id[rid]
+            self.assertEqual(res["settings"], run["proposal"]["settings"], rid + " settings must stay fixed")
+            self.assertEqual(res["sealed_reference"]["score"], run["sealed"]["score"], rid)
+            self.assertIn(res["verdict"]["verdict"], ("PROMOTE", "HOLD", "REJECT"), rid)
+            self.assertTrue(res["verdict"]["reason"].strip(), rid + " verdict needs a reason")
+            # Test 1: at least three new seeds with a fixed winner and a random population.
+            self.assertGreaterEqual(len(res["seeds"]["rows"]), 3, rid + " seeds")
+            self.assertEqual(len(res["seeds"]["seeds"]), len(res["seeds"]["rows"]))
+            self.assertNotIn(1, res["seeds"]["seeds"], rid + " uses new seeds only")
+            self.assertGreaterEqual(res["seeds"]["population_per_seed"], 50, rid)
+            for row in res["seeds"]["rows"]:
+                for key in ("tune", "prove", "sealed", "fitness", "hold", "dd"):
+                    self.assertIsNotNone(row["winner"][key])
+                for key in ("median_fitness", "median_sealed"):
+                    self.assertIsNotNone(row["population"][key])
+            for key in ("median", "p10", "p90", "spread", "beat_fees", "beat_fees_share",
+                        "beat_hold", "beat_hold_share", "worst_drawdown"):
+                self.assertIn(key, res["seeds"]["summary"])
+            # Test 2: at least three other sealed cuts with different starts and lengths.
+            cuts = res["splits"]["cuts"]
+            self.assertGreaterEqual(len(cuts), 3, rid + " cuts")
+            self.assertGreaterEqual(len({c["start_utc"] for c in cuts}), 3, rid + " cut starts")
+            self.assertGreaterEqual(len({c["days"] for c in cuts}), 3, rid + " cut lengths")
+            for c in cuts:
+                self.assertGreater(c["end_utc"], c["start_utc"])
+                self.assertTrue(c["beats_fees"] == (c["score"] > 0))
+            # Test 3: wider neighbourhood, one and two steps, whole-neighbourhood summary.
+            nb = res["neighbours"]
+            self.assertGreaterEqual(len(nb["rows"]), 10, rid + " neighbours")
+            self.assertEqual({r["steps"] for r in nb["rows"]} >= {1, 2}, True, rid + " must move one and two steps")
+            self.assertIn("median_fitness", nb["all"])
+            self.assertIn("beat_both_share", nb["all"])
+            self.assertEqual(nb["one_step_n"], sum(1 for r in nb["rows"] if r["steps"] == 1), rid)
+            self.assertIn("pass", nb["plateau"])
+            # Test 4: both cost cases exist, constants unchanged, taker + doubled slippage.
+            self.assertEqual(res["cost_constants"]["taker_fee"], config.TAKER_FEE)
+            self.assertEqual(res["cost_constants"]["maker_fee"], config.MAKER_FEE)
+            self.assertEqual(res["cost_constants"]["slippage"], config.SLIPPAGE)
+            self.assertEqual(res["cost_constants"]["doubled_slippage"], config.SLIPPAGE * 2)
+            self.assertEqual(res["cost"]["taker"]["settings"]["fee_mode"], "taker")
+            self.assertEqual(res["cost"]["taker2x"]["settings"]["fee_mode"], "taker")
+            self.assertGreater(res["cost"]["taker2x"]["winner"]["hold"], -1e9)
+            for key in ("tune", "prove", "sealed", "fitness", "hold", "dd"):
+                self.assertIn(key, res["cost"]["taker2x"]["winner"])
+            for key in ("median_fitness", "median_sealed", "beat_fees", "beat_hold", "median_dd", "worst_dd"):
+                self.assertIn(key, res["cost"]["taker"]["neighbours"])
+                self.assertIn(key, res["cost"]["taker2x"]["neighbours"])
+            # Test 5: up weeks and down weeks are both reported, with concentration numbers.
+            wk = res["weeks"]
+            self.assertGreater(wk["up"]["n"], 0, rid + " up weeks")
+            self.assertGreater(wk["down"]["n"], 0, rid + " down weeks")
+            for key in ("total_pnl", "median_week_return", "worst_week_return", "share_of_total_pnl_pct"):
+                self.assertIn(key, wk["up"])
+                self.assertIn(key, wk["down"])
+            for key in ("top1_share_pct", "top3_share_pct", "top5_share_pct", "positive_weeks"):
+                self.assertIn(key, wk)
+            self.assertEqual(wk["up"]["n"] + wk["down"]["n"] + wk["unknown"]["n"], wk["weeks"])
+            if res["verdict"]["verdict"] == "PROMOTE":
+                self.assertTrue(all(res["verdict"]["gates"].values()), rid + " PROMOTE needs every gate")
 
     def test_readme_links_to_the_strategy_docs_after_the_review_row(self):
         with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as fh:

@@ -1,0 +1,3248 @@
+{
+ "format": "robustness-1",
+ "created_at": "2026-12-30T02:36:34Z",
+ "run_id": "trend-crypto-4h-20261229-1",
+ "rule": "trend",
+ "rule_label": "Plain trend rule (long only: above average, fresh breakout, exit below average)",
+ "market": "crypto",
+ "timeframe": "4h",
+ "symbols": [
+  "BTC/USD",
+  "ETH/USD",
+  "XRP/USD"
+ ],
+ "settings": {
+  "entry_ma": 60,
+  "exit_ma": 110,
+  "breakout": 60,
+  "slope_lb": 10,
+  "stop_atr": 1,
+  "atr_period": 18,
+  "fee_mode": "maker"
+ },
+ "settings_text": "entry_ma 60, exit_ma 110, breakout 60, slope_lb 10, stop_atr 1, atr_period 18, fee_mode maker",
+ "variants_tried_before": 4455,
+ "sealed_reference": {
+  "score": 54.3597,
+  "hold_median": -23.3051,
+  "dd": 39.9109,
+  "trades": 128,
+  "start_utc": "2024-05-07T18:00:00Z",
+  "end_utc": "2026-12-29T16:00:00Z"
+ },
+ "blocks_reference": {
+  "tune_start_utc": "2016-06-01T00:00:00Z",
+  "tune_end_utc": "2021-09-14T20:00:00Z",
+  "prove_end_utc": "2024-05-07T18:00:00Z",
+  "sealed_start_utc": "2024-05-07T18:00:00Z",
+  "sealed_end_utc": "2026-12-29T16:00:00Z"
+ },
+ "bounds": {
+  "settings": [
+   "entry_ma",
+   "exit_ma",
+   "breakout",
+   "slope_lb",
+   "stop_atr",
+   "atr_period",
+   "fee_mode"
+  ]
+ },
+ "cost_constants": {
+  "taker_fee": 0.004,
+  "maker_fee": 0.0016,
+  "slippage": 0.0005,
+  "doubled_slippage": 0.001
+ },
+ "gate_limits": {
+  "drawdown_limit_pct": 25,
+  "top3_share_limit_pct": 50,
+  "min_positive_weeks": 5
+ },
+ "seeds": {
+  "seeds": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "population_per_seed": 200,
+  "rows": [
+   {
+    "seed": 2,
+    "split": {
+     "tune_start_utc": "2016-08-31T10:51:40Z",
+     "tune_end_utc": "2021-09-22T12:01:26Z",
+     "prove_end_utc": "2024-04-03T12:36:19Z",
+     "sealed_end_utc": "2026-10-14T13:11:13Z",
+     "sealed_start_utc": "2024-04-03T12:36:19Z",
+     "days": 924
+    },
+    "winner": {
+     "tune": 5058.1297,
+     "prove": 125.7255,
+     "sealed": 53.5834,
+     "fitness": 125.7255,
+     "hold": 23.8784,
+     "dd": 39.9109,
+     "trades": 127,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    "above_population": {
+     "sealed_share": 0.815,
+     "fitness_share": 1
+    },
+    "population": {
+     "fitness": {
+      "n": 200,
+      "median": 37.2083,
+      "p10": 15.0245,
+      "p90": 60.7528,
+      "spread": 45.7283,
+      "best": 100.0794,
+      "worst": -6.6646,
+      "beat_fees": 198,
+      "beat_fees_share": 0.99,
+      "beat_hold": 0,
+      "beat_hold_share": 0,
+      "median_variant_dd": 59.6766,
+      "worst_drawdown": 89.6204,
+      "hold_score": null
+     },
+     "sealed": {
+      "n": 200,
+      "median": 36.2886,
+      "p10": 11.1969,
+      "p90": 61.1468,
+      "spread": 49.9499,
+      "best": 126.2186,
+      "worst": -6.1716,
+      "beat_fees": 197,
+      "beat_fees_share": 0.985,
+      "beat_hold": 144,
+      "beat_hold_share": 0.72,
+      "median_variant_dd": 22.2089,
+      "worst_drawdown": 48.7411,
+      "hold_score": 23.8784
+     },
+     "median_fitness": 37.2083,
+     "median_sealed": 36.2886
+    }
+   },
+   {
+    "seed": 3,
+    "split": {
+     "tune_start_utc": "2017-05-11T16:38:14Z",
+     "tune_end_utc": "2021-06-25T15:25:30Z",
+     "prove_end_utc": "2023-07-18T14:49:08Z",
+     "sealed_end_utc": "2025-08-09T14:12:46Z",
+     "sealed_start_utc": "2023-07-18T14:49:08Z",
+     "days": 753
+    },
+    "winner": {
+     "tune": 1393.948,
+     "prove": 72.6265,
+     "sealed": 228.6398,
+     "fitness": 72.6265,
+     "hold": 293.35,
+     "dd": 19.8543,
+     "trades": 100,
+     "beats_fees": true,
+     "beats_hold": false
+    },
+    "above_population": {
+     "sealed_share": 0.955,
+     "fitness_share": 1
+    },
+    "population": {
+     "fitness": {
+      "n": 200,
+      "median": 18.9163,
+      "p10": 4.1352,
+      "p90": 32.3947,
+      "spread": 28.2595,
+      "best": 65.5245,
+      "worst": -14.7536,
+      "beat_fees": 189,
+      "beat_fees_share": 0.945,
+      "beat_hold": 0,
+      "beat_hold_share": 0,
+      "median_variant_dd": 27.7318,
+      "worst_drawdown": 51.7338,
+      "hold_score": null
+     },
+     "sealed": {
+      "n": 200,
+      "median": 103.4482,
+      "p10": 50.3276,
+      "p90": 185.4339,
+      "spread": 135.1063,
+      "best": 382.6134,
+      "worst": 20.6459,
+      "beat_fees": 200,
+      "beat_fees_share": 1,
+      "beat_hold": 3,
+      "beat_hold_share": 0.015,
+      "median_variant_dd": 19.7413,
+      "worst_drawdown": 36.635,
+      "hold_score": 293.35
+     },
+     "median_fitness": 18.9163,
+     "median_sealed": 103.4482
+    }
+   },
+   {
+    "seed": 4,
+    "split": {
+     "tune_start_utc": "2016-12-16T13:25:48Z",
+     "tune_end_utc": "2021-11-21T14:48:03Z",
+     "prove_end_utc": "2024-05-10T03:29:10Z",
+     "sealed_end_utc": "2026-10-27T16:10:18Z",
+     "sealed_start_utc": "2024-05-10T03:29:10Z",
+     "days": 901
+    },
+    "winner": {
+     "tune": 5622.9837,
+     "prove": 88.3136,
+     "sealed": 60.4827,
+     "fitness": 88.3136,
+     "hold": 27.9541,
+     "dd": 39.9109,
+     "trades": 124,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    "above_population": {
+     "sealed_share": 0.805,
+     "fitness_share": 1
+    },
+    "population": {
+     "fitness": {
+      "n": 200,
+      "median": 30.3439,
+      "p10": 13.5641,
+      "p90": 57.0261,
+      "spread": 43.462,
+      "best": 84.7703,
+      "worst": -1.9673,
+      "beat_fees": 198,
+      "beat_fees_share": 0.99,
+      "beat_hold": 0,
+      "beat_hold_share": 0,
+      "median_variant_dd": 16.2367,
+      "worst_drawdown": 89.9549,
+      "hold_score": null
+     },
+     "sealed": {
+      "n": 200,
+      "median": 42.5476,
+      "p10": 13.9651,
+      "p90": 68.9162,
+      "spread": 54.9511,
+      "best": 150.0073,
+      "worst": -19.8698,
+      "beat_fees": 194,
+      "beat_fees_share": 0.97,
+      "beat_hold": 143,
+      "beat_hold_share": 0.715,
+      "median_variant_dd": 26.9664,
+      "worst_drawdown": 48.2866,
+      "hold_score": 27.9541
+     },
+     "median_fitness": 30.3439,
+     "median_sealed": 42.5476
+    }
+   },
+   {
+    "seed": 5,
+    "split": {
+     "tune_start_utc": "2018-08-10T08:54:25Z",
+     "tune_end_utc": "2022-08-28T13:52:25Z",
+     "prove_end_utc": "2024-09-06T04:21:25Z",
+     "sealed_end_utc": "2026-09-15T18:50:26Z",
+     "sealed_start_utc": "2024-09-06T04:21:25Z",
+     "days": 740
+    },
+    "winner": {
+     "tune": 396.2993,
+     "prove": 70.747,
+     "sealed": 68.8063,
+     "fitness": 70.747,
+     "hold": 35.9697,
+     "dd": 39.9109,
+     "trades": 107,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    "above_population": {
+     "sealed_share": 0.87,
+     "fitness_share": 0.98
+    },
+    "population": {
+     "fitness": {
+      "n": 200,
+      "median": 32.1161,
+      "p10": 14.6149,
+      "p90": 51.87,
+      "spread": 37.2551,
+      "best": 76.954,
+      "worst": -0.6129,
+      "beat_fees": 199,
+      "beat_fees_share": 0.995,
+      "beat_hold": 0,
+      "beat_hold_share": 0,
+      "median_variant_dd": 20.7796,
+      "worst_drawdown": 37.15,
+      "hold_score": null
+     },
+     "sealed": {
+      "n": 200,
+      "median": 42.9705,
+      "p10": 24.1209,
+      "p90": 74.5932,
+      "spread": 50.4723,
+      "best": 121.597,
+      "worst": -11.4348,
+      "beat_fees": 199,
+      "beat_fees_share": 0.995,
+      "beat_hold": 136,
+      "beat_hold_share": 0.68,
+      "median_variant_dd": 23.3999,
+      "worst_drawdown": 44.6337,
+      "hold_score": 35.9697
+     },
+     "median_fitness": 32.1161,
+     "median_sealed": 42.9705
+    }
+   }
+  ],
+  "summary": {
+   "n": 4,
+   "median": 64.6445,
+   "p10": 55.6532,
+   "p90": 180.6898,
+   "spread": 125.0366,
+   "best": 228.6398,
+   "worst": 53.5834,
+   "beat_fees": 4,
+   "beat_fees_share": 1,
+   "beat_hold": 3,
+   "beat_hold_share": 0.75,
+   "median_variant_dd": 39.9109,
+   "worst_drawdown": 39.9109,
+   "hold_score": null,
+   "median_fitness": 80.47,
+   "fitness_p10": 71.3109,
+   "fitness_p90": 114.5019,
+   "pop_fitness_median": 31.23,
+   "pop_sealed_median": 42.7591,
+   "range": 175.0564
+  },
+  "swing_pct_of_median": 270.7986,
+  "pass": true
+ },
+ "splits": {
+  "cuts": [
+   {
+    "id": "early-25",
+    "name": "Early 25% (2017 bull, 2018 bear)",
+    "start_utc": "2017-04-06T02:14:24Z",
+    "end_utc": "2019-11-28T00:14:24Z",
+    "days": 966,
+    "score": 696.0931,
+    "hold": 235.5996,
+    "dd": 31.2018,
+    "trades": 89,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   {
+    "id": "middle-20",
+    "name": "Middle 20% (2020-2022 bull and bear)",
+    "start_utc": "2020-08-24T11:12:00Z",
+    "end_utc": "2022-10-06T04:48:00Z",
+    "days": 773,
+    "score": 193.722,
+    "hold": 71.8229,
+    "dd": 24.9675,
+    "trades": 61,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   {
+    "id": "recent-15",
+    "name": "Short recent 15%",
+    "start_utc": "2025-05-29T02:48:00Z",
+    "end_utc": "2026-12-29T16:00:00Z",
+    "days": 580,
+    "score": -17.1667,
+    "hold": -55.7168,
+    "dd": 39.9109,
+    "trades": 77,
+    "beats_fees": false,
+    "beats_hold": false
+   },
+   {
+    "id": "long-35",
+    "name": "Long last 35%",
+    "start_utc": "2023-04-17T09:12:00Z",
+    "end_utc": "2026-12-29T16:00:00Z",
+    "days": 1352,
+    "score": 126.0169,
+    "hold": -8.6829,
+    "dd": 39.9109,
+    "trades": 168,
+    "beats_fees": true,
+    "beats_hold": true
+   }
+  ],
+  "original": {
+   "score": 54.3597,
+   "hold": -23.3051,
+   "dd": 39.9109,
+   "trades": 128,
+   "start_utc": "2024-05-07T18:00:00Z",
+   "end_utc": "2026-12-29T16:00:00Z"
+  },
+  "summary": {
+   "n": 4,
+   "median": 159.8695,
+   "p10": 25.7884,
+   "p90": 545.3818,
+   "spread": 519.5934,
+   "best": 696.0931,
+   "worst": -17.1667,
+   "beat_fees": 3,
+   "beat_fees_share": 0.75,
+   "beat_hold": 3,
+   "beat_hold_share": 0.75,
+   "median_variant_dd": 39.9109,
+   "worst_drawdown": 39.9109,
+   "hold_score": null,
+   "median_excess": 128.2995
+  },
+  "pass": true
+ },
+ "neighbours": {
+  "rows": [
+   {
+    "changed": "entry_ma: 60 -> 50",
+    "setting": "entry_ma",
+    "steps": 1,
+    "direction": "down",
+    "settings": {
+     "entry_ma": 50,
+     "exit_ma": 110,
+     "breakout": 60,
+     "slope_lb": 10,
+     "stop_atr": 1,
+     "atr_period": 18,
+     "fee_mode": "maker"
+    },
+    "tune": 4918.1245,
+    "prove": 102.517,
+    "fitness": 102.517,
+    "sealed": 89.1886,
+    "hold": -23.3051,
+    "dd": 35.0475,
+    "trades": 132,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   {
+    "changed": "entry_ma: 60 -> 70",
+    "setting": "entry_ma",
+    "steps": 1,
+    "direction": "up",
+    "settings": {
+     "entry_ma": 70,
+     "exit_ma": 110,
+     "breakout": 60,
+     "slope_lb": 10,
+     "stop_atr": 1,
+     "atr_period": 18,
+     "fee_mode": "maker"
+    },
+    "tune": 4372.9446,
+    "prove": 85.2859,
+    "fitness": 85.2859,
+    "sealed": 47.1502,
+    "hold": -23.3051,
+    "dd": 36.8519,
+    "trades": 123,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   {
+    "changed": "entry_ma: 60 -> 40",
+    "setting": "entry_ma",
+    "steps": 2,
+    "direction": "down",
+    "settings": {
+     "entry_ma": 40,
+     "exit_ma": 110,
+     "breakout": 60,
+     "slope_lb": 10,
+     "stop_atr": 1,
+     "atr_period": 18,
+     "fee_mode": "maker"
+    },
+    "tune": 5125.5571,
+    "prove": 89.7445,
+    "fitness": 89.7445,
+    "sealed": 93.6239,
+    "hold": -23.3051,
+    "dd": 34.9418,
+    "trades": 128,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   {
+    "changed": "entry_ma: 60 -> 80",
+    "setting": "entry_ma",
+    "steps": 2,
+    "direction": "up",
+    "settings": {
+     "entry_ma": 80,
+     "exit_ma": 110,
+     "breakout": 60,
+     "slope_lb": 10,
+     "stop_atr": 1,
+     "atr_period": 18,
+     "fee_mode": "maker"
+    },
+    "tune": 4922.0582,
+    "prove": 71.8622,
+    "fitness": 71.8622,
+    "sealed": 63.6611,
+    "hold": -23.3051,
+    "dd": 33.2799,
+    "trades": 112,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   {
+    "changed": "exit_ma: 110 -> 100",
+    "setting": "exit_ma",
+    "steps": 1,
+    "direction": "down",
+    "settings": {
+     "entry_ma": 60,
+     "exit_ma": 100,
+     "breakout": 60,
+     "slope_lb": 10,
+     "stop_atr": 1,
+     "atr_period": 18,
+     "fee_mode": "maker"
+    },
+    "tune": 4165.0289,
+    "prove": 117.393,
+    "fitness": 117.393,
+    "sealed": 47.6526,
+    "hold": -23.3051,
+    "dd": 39.6163,
+    "trades": 131,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   {
+    "changed": "exit_ma: 110 -> 120",
+    "setting": "exit_ma",
+    "steps": 1,
+    "direction": "up",
+    "settings": {
+     "entry_ma": 60,
+     "exit_ma": 120,
+     "breakout": 60,
+     "slope_lb": 10,
+     "stop_atr": 1,
+     "atr_period": 18,
+     "fee_mode": "maker"
+    },
+    "tune": 2663.067,
+    "prove": 109.5108,
+    "fitness": 109.5108,
+    "sealed": 54.0292,
+    "hold": -23.3051,
+    "dd": 37.5942,
+    "trades": 128,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   {
+    "changed": "exit_ma: 110 -> 90",
+    "setting": "exit_ma",
+    "steps": 2,
+    "direction": "down",
+    "settings": {
+     "entry_ma": 60,
+     "exit_ma": 90,
+     "breakout": 60,
+     "slope_lb": 10,
+     "stop_atr": 1,
+     "atr_period": 18,
+     "fee_mode": "maker"
+    },
+    "tune": 3366.7403,
+    "prove": 89.773,
+    "fitness": 89.773,
+    "sealed": 34.1971,
+    "hold": -23.3051,
+    "dd": 38.0419,
+    "trades": 134,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   {
+    "changed": "exit_ma: 110 -> 130",
+    "setting": "exit_ma",
+    "steps": 2,
+    "direction": "up",
+    "settings": {
+     "entry_ma": 60,
+     "exit_ma": 130,
+     "breakout": 60,
+     "slope_lb": 10,
+     "stop_atr": 1,
+     "atr_period": 18,
+     "fee_mode": "maker"
+    },
+    "tune": 3065.2318,
+    "prove": 103.0331,
+    "fitness": 103.0331,
+    "sealed": 45.336,
+    "hold": -23.3051,
+    "dd": 38.8608,
+    "trades": 128,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   {
+    "changed": "breakout: 60 -> 55",
+    "setting": "breakout",
+    "steps": 1,
+    "direction": "down",
+    "settings": {
+     "entry_ma": 60,
+     "exit_ma": 110,
+     "breakout": 55,
+     "slope_lb": 10,
+     "stop_atr": 1,
+     "atr_period": 18,
+     "fee_mode": "maker"
+    },
+    "tune": 4832.3404,
+    "prove": 116.0214,
+    "fitness": 116.0214,
+    "sealed": 54.3649,
+    "hold": -23.3051,
+    "dd": 39.9109,
+    "trades": 129,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   {
+    "changed": "breakout: 60 -> 65",
+    "setting": "breakout",
+    "steps": 1,
+    "direction": "up",
+    "settings": {
+     "entry_ma": 60,
+     "exit_ma": 110,
+     "breakout": 65,
+     "slope_lb": 10,
+     "stop_atr": 1,
+     "atr_period": 18,
+     "fee_mode": "maker"
+    },
+    "tune": 4795.1429,
+    "prove": 118.3253,
+    "fitness": 118.3253,
+    "sealed": 55.9188,
+    "hold": -23.3051,
+    "dd": 39.9109,
+    "trades": 127,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   {
+    "changed": "breakout: 60 -> 50",
+    "setting": "breakout",
+    "steps": 2,
+    "direction": "down",
+    "settings": {
+     "entry_ma": 60,
+     "exit_ma": 110,
+     "breakout": 50,
+     "slope_lb": 10,
+     "stop_atr": 1,
+     "atr_period": 18,
+     "fee_mode": "maker"
+    },
+    "tune": 4355.25,
+    "prove": 113.9217,
+    "fitness": 113.9217,
+    "sealed": 51.2772,
+    "hold": -23.3051,
+    "dd": 39.9109,
+    "trades": 131,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   {
+    "changed": "breakout: 60 -> 70",
+    "setting": "breakout",
+    "steps": 2,
+    "direction": "up",
+    "settings": {
+     "entry_ma": 60,
+     "exit_ma": 110,
+     "breakout": 70,
+     "slope_lb": 10,
+     "stop_atr": 1,
+     "atr_period": 18,
+     "fee_mode": "maker"
+    },
+    "tune": 3905.1424,
+    "prove": 78.2782,
+    "fitness": 78.2782,
+    "sealed": 50.1385,
+    "hold": -23.3051,
+    "dd": 40.2141,
+    "trades": 124,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   {
+    "changed": "slope_lb: 10 -> 9",
+    "setting": "slope_lb",
+    "steps": 1,
+    "direction": "down",
+    "settings": {
+     "entry_ma": 60,
+     "exit_ma": 110,
+     "breakout": 60,
+     "slope_lb": 9,
+     "stop_atr": 1,
+     "atr_period": 18,
+     "fee_mode": "maker"
+    },
+    "tune": 4540.8926,
+    "prove": 114.7311,
+    "fitness": 114.7311,
+    "sealed": 52.101,
+    "hold": -23.3051,
+    "dd": 40.1561,
+    "trades": 130,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   {
+    "changed": "slope_lb: 10 -> 8",
+    "setting": "slope_lb",
+    "steps": 2,
+    "direction": "down",
+    "settings": {
+     "entry_ma": 60,
+     "exit_ma": 110,
+     "breakout": 60,
+     "slope_lb": 8,
+     "stop_atr": 1,
+     "atr_period": 18,
+     "fee_mode": "maker"
+    },
+    "tune": 4287.9867,
+    "prove": 106.2469,
+    "fitness": 106.2469,
+    "sealed": 137.8801,
+    "hold": -23.3051,
+    "dd": 40.149,
+    "trades": 127,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   {
+    "changed": "stop_atr: 1 -> 1.25",
+    "setting": "stop_atr",
+    "steps": 1,
+    "direction": "up",
+    "settings": {
+     "entry_ma": 60,
+     "exit_ma": 110,
+     "breakout": 60,
+     "slope_lb": 10,
+     "stop_atr": 1.25,
+     "atr_period": 18,
+     "fee_mode": "maker"
+    },
+    "tune": 3825.5262,
+    "prove": 99.3501,
+    "fitness": 99.3501,
+    "sealed": 39.5928,
+    "hold": -23.3051,
+    "dd": 38.396,
+    "trades": 121,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   {
+    "changed": "stop_atr: 1 -> 1.5",
+    "setting": "stop_atr",
+    "steps": 2,
+    "direction": "up",
+    "settings": {
+     "entry_ma": 60,
+     "exit_ma": 110,
+     "breakout": 60,
+     "slope_lb": 10,
+     "stop_atr": 1.5,
+     "atr_period": 18,
+     "fee_mode": "maker"
+    },
+    "tune": 3284.4498,
+    "prove": 84.7003,
+    "fitness": 84.7003,
+    "sealed": 66.7599,
+    "hold": -23.3051,
+    "dd": 31.9337,
+    "trades": 110,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   {
+    "changed": "atr_period: 18 -> 16",
+    "setting": "atr_period",
+    "steps": 1,
+    "direction": "down",
+    "settings": {
+     "entry_ma": 60,
+     "exit_ma": 110,
+     "breakout": 60,
+     "slope_lb": 10,
+     "stop_atr": 1,
+     "atr_period": 16,
+     "fee_mode": "maker"
+    },
+    "tune": 4722.3924,
+    "prove": 102.1224,
+    "fitness": 102.1224,
+    "sealed": 59.2993,
+    "hold": -23.3051,
+    "dd": 39.9806,
+    "trades": 124,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   {
+    "changed": "atr_period: 18 -> 20",
+    "setting": "atr_period",
+    "steps": 1,
+    "direction": "up",
+    "settings": {
+     "entry_ma": 60,
+     "exit_ma": 110,
+     "breakout": 60,
+     "slope_lb": 10,
+     "stop_atr": 1,
+     "atr_period": 20,
+     "fee_mode": "maker"
+    },
+    "tune": 4836.3945,
+    "prove": 118.8022,
+    "fitness": 118.8022,
+    "sealed": 61.6769,
+    "hold": -23.3051,
+    "dd": 37.5846,
+    "trades": 124,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   {
+    "changed": "atr_period: 18 -> 14",
+    "setting": "atr_period",
+    "steps": 2,
+    "direction": "down",
+    "settings": {
+     "entry_ma": 60,
+     "exit_ma": 110,
+     "breakout": 60,
+     "slope_lb": 10,
+     "stop_atr": 1,
+     "atr_period": 14,
+     "fee_mode": "maker"
+    },
+    "tune": 4894.8533,
+    "prove": 100.3458,
+    "fitness": 100.3458,
+    "sealed": 53.1298,
+    "hold": -23.3051,
+    "dd": 39.8324,
+    "trades": 123,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   {
+    "changed": "fee_mode: maker -> taker",
+    "setting": "fee_mode",
+    "steps": 1,
+    "direction": "choice",
+    "settings": {
+     "entry_ma": 60,
+     "exit_ma": 110,
+     "breakout": 60,
+     "slope_lb": 10,
+     "stop_atr": 1,
+     "atr_period": 18,
+     "fee_mode": "taker"
+    },
+    "tune": 3025.0901,
+    "prove": 90.2613,
+    "fitness": 90.2613,
+    "sealed": 31.8723,
+    "hold": -23.3051,
+    "dd": 43.4195,
+    "trades": 135,
+    "beats_fees": true,
+    "beats_hold": true
+   }
+  ],
+  "winner": {
+   "settings": {
+    "entry_ma": 60,
+    "exit_ma": 110,
+    "breakout": 60,
+    "slope_lb": 10,
+    "stop_atr": 1,
+    "atr_period": 18,
+    "fee_mode": "maker"
+   },
+   "tune": 4742.2647,
+   "prove": 116.0214,
+   "fitness": 116.0214,
+   "sealed": 54.3597,
+   "hold": -23.3051,
+   "dd": 39.9109,
+   "trades": 128,
+   "beats_fees": true,
+   "beats_hold": true
+  },
+  "hold": -23.31,
+  "all": {
+   "n": 20,
+   "median_tune": 4364.1,
+   "median_prove": 102.32,
+   "median_fitness": 102.32,
+   "median_sealed": 53.58,
+   "p10_sealed": 39.05,
+   "p90_sealed": 89.63,
+   "spread_sealed": 50.58,
+   "p10_fitness": 84.06,
+   "p90_fitness": 117.49,
+   "beat_fees": 20,
+   "beat_fees_share": 1,
+   "beat_hold": 20,
+   "beat_hold_share": 1,
+   "beat_both": 20,
+   "beat_both_share": 1,
+   "median_dd": 39.24,
+   "worst_dd": 43.42,
+   "hold": -23.31
+  },
+  "one_step": {
+   "n": 11,
+   "median_tune": 4540.89,
+   "median_prove": 109.51,
+   "median_fitness": 109.51,
+   "median_sealed": 54.03,
+   "p10_sealed": 39.59,
+   "p90_sealed": 61.68,
+   "spread_sealed": 22.08,
+   "p10_fitness": 90.26,
+   "p90_fitness": 118.33,
+   "beat_fees": 11,
+   "beat_fees_share": 1,
+   "beat_hold": 11,
+   "beat_hold_share": 1,
+   "beat_both": 11,
+   "beat_both_share": 1,
+   "median_dd": 39.62,
+   "worst_dd": 43.42,
+   "hold": -23.31
+  },
+  "one_step_good": 11,
+  "one_step_n": 11,
+  "one_step_all_good": true,
+  "plateau": {
+   "pass": true,
+   "all_one_step_good": true,
+   "median_good": true,
+   "hold_share_good": true
+  },
+  "spike": false,
+  "pass": true
+ },
+ "cost": {
+  "base": {
+   "id": "base",
+   "label": "Maker entry (original run cost model)",
+   "cost": null,
+   "settings": {
+    "entry_ma": 60,
+    "exit_ma": 110,
+    "breakout": 60,
+    "slope_lb": 10,
+    "stop_atr": 1,
+    "atr_period": 18,
+    "fee_mode": "maker"
+   },
+   "winner": {
+    "settings": {
+     "entry_ma": 60,
+     "exit_ma": 110,
+     "breakout": 60,
+     "slope_lb": 10,
+     "stop_atr": 1,
+     "atr_period": 18,
+     "fee_mode": "maker"
+    },
+    "tune": 4742.2647,
+    "prove": 116.0214,
+    "fitness": 116.0214,
+    "sealed": 54.3597,
+    "hold": -23.3051,
+    "dd": 39.9109,
+    "trades": 128,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   "neighbours": {
+    "n": 20,
+    "median_tune": 4364.1,
+    "median_prove": 102.32,
+    "median_fitness": 102.32,
+    "median_sealed": 53.58,
+    "p10_sealed": 39.05,
+    "p90_sealed": 89.63,
+    "spread_sealed": 50.58,
+    "p10_fitness": 84.06,
+    "p90_fitness": 117.49,
+    "beat_fees": 20,
+    "beat_fees_share": 1,
+    "beat_hold": 20,
+    "beat_hold_share": 1,
+    "beat_both": 20,
+    "beat_both_share": 1,
+    "median_dd": 39.24,
+    "worst_dd": 43.42,
+    "hold": -23.31
+   },
+   "rows": [
+    {
+     "tune": 4918.1245,
+     "prove": 102.517,
+     "fitness": 102.517,
+     "sealed": 89.1886,
+     "dd": 35.0475,
+     "trades": 132,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 4372.9446,
+     "prove": 85.2859,
+     "fitness": 85.2859,
+     "sealed": 47.1502,
+     "dd": 36.8519,
+     "trades": 123,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 5125.5571,
+     "prove": 89.7445,
+     "fitness": 89.7445,
+     "sealed": 93.6239,
+     "dd": 34.9418,
+     "trades": 128,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 4922.0582,
+     "prove": 71.8622,
+     "fitness": 71.8622,
+     "sealed": 63.6611,
+     "dd": 33.2799,
+     "trades": 112,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 4165.0289,
+     "prove": 117.393,
+     "fitness": 117.393,
+     "sealed": 47.6526,
+     "dd": 39.6163,
+     "trades": 131,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2663.067,
+     "prove": 109.5108,
+     "fitness": 109.5108,
+     "sealed": 54.0292,
+     "dd": 37.5942,
+     "trades": 128,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 3366.7403,
+     "prove": 89.773,
+     "fitness": 89.773,
+     "sealed": 34.1971,
+     "dd": 38.0419,
+     "trades": 134,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 3065.2318,
+     "prove": 103.0331,
+     "fitness": 103.0331,
+     "sealed": 45.336,
+     "dd": 38.8608,
+     "trades": 128,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 4832.3404,
+     "prove": 116.0214,
+     "fitness": 116.0214,
+     "sealed": 54.3649,
+     "dd": 39.9109,
+     "trades": 129,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 4795.1429,
+     "prove": 118.3253,
+     "fitness": 118.3253,
+     "sealed": 55.9188,
+     "dd": 39.9109,
+     "trades": 127,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 4355.25,
+     "prove": 113.9217,
+     "fitness": 113.9217,
+     "sealed": 51.2772,
+     "dd": 39.9109,
+     "trades": 131,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 3905.1424,
+     "prove": 78.2782,
+     "fitness": 78.2782,
+     "sealed": 50.1385,
+     "dd": 40.2141,
+     "trades": 124,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 4540.8926,
+     "prove": 114.7311,
+     "fitness": 114.7311,
+     "sealed": 52.101,
+     "dd": 40.1561,
+     "trades": 130,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 4287.9867,
+     "prove": 106.2469,
+     "fitness": 106.2469,
+     "sealed": 137.8801,
+     "dd": 40.149,
+     "trades": 127,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 3825.5262,
+     "prove": 99.3501,
+     "fitness": 99.3501,
+     "sealed": 39.5928,
+     "dd": 38.396,
+     "trades": 121,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 3284.4498,
+     "prove": 84.7003,
+     "fitness": 84.7003,
+     "sealed": 66.7599,
+     "dd": 31.9337,
+     "trades": 110,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 4722.3924,
+     "prove": 102.1224,
+     "fitness": 102.1224,
+     "sealed": 59.2993,
+     "dd": 39.9806,
+     "trades": 124,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 4836.3945,
+     "prove": 118.8022,
+     "fitness": 118.8022,
+     "sealed": 61.6769,
+     "dd": 37.5846,
+     "trades": 124,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 4894.8533,
+     "prove": 100.3458,
+     "fitness": 100.3458,
+     "sealed": 53.1298,
+     "dd": 39.8324,
+     "trades": 123,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 3025.0901,
+     "prove": 90.2613,
+     "fitness": 90.2613,
+     "sealed": 31.8723,
+     "dd": 43.4195,
+     "trades": 135,
+     "beats_fees": true,
+     "beats_hold": true
+    }
+   ],
+   "pass": true,
+   "winner_pass": true,
+   "median_pass": true,
+   "note": "The maker neighbourhood is the wider neighbourhood from test 3 (20 settings)."
+  },
+  "taker": {
+   "id": "taker",
+   "label": "Taker fees only (all entries taker, normal slippage)",
+   "cost": null,
+   "settings": {
+    "entry_ma": 60,
+    "exit_ma": 110,
+    "breakout": 60,
+    "slope_lb": 10,
+    "stop_atr": 1,
+    "atr_period": 18,
+    "fee_mode": "taker"
+   },
+   "winner": {
+    "tune": 3025.0901,
+    "prove": 90.2613,
+    "sealed": 31.8723,
+    "fitness": 90.2613,
+    "hold": -23.3051,
+    "dd": 43.4195,
+    "trades": 135,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   "neighbours": {
+    "n": 19,
+    "median_tune": 2848.52,
+    "median_prove": 84.96,
+    "median_fitness": 84.96,
+    "median_sealed": 31.31,
+    "p10_sealed": 17.56,
+    "p90_sealed": 51.2,
+    "spread_sealed": 33.64,
+    "p10_fitness": 56.06,
+    "p90_fitness": 92.24,
+    "beat_fees": 19,
+    "beat_fees_share": 1,
+    "beat_hold": 19,
+    "beat_hold_share": 1,
+    "beat_both": 19,
+    "beat_both_share": 1,
+    "median_dd": 42.11,
+    "worst_dd": 43.61,
+    "hold": -23.31
+   },
+   "rows": [
+    {
+     "tune": 3001.715,
+     "prove": 83.4703,
+     "fitness": 83.4703,
+     "sealed": 50.7255,
+     "dd": 36.646,
+     "trades": 139,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2545.4923,
+     "prove": 56.9434,
+     "fitness": 56.9434,
+     "sealed": 27.7859,
+     "dd": 39.2129,
+     "trades": 128,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 3075.7355,
+     "prove": 63.5785,
+     "fitness": 63.5785,
+     "sealed": 53.085,
+     "dd": 36.6041,
+     "trades": 136,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 3302.6689,
+     "prove": 45.3807,
+     "fitness": 45.3807,
+     "sealed": 42.2237,
+     "dd": 35.327,
+     "trades": 117,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2611.6213,
+     "prove": 92.6652,
+     "fitness": 92.6652,
+     "sealed": 26.9934,
+     "dd": 42.6907,
+     "trades": 137,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 1723.4105,
+     "prove": 86.3143,
+     "fitness": 86.3143,
+     "sealed": 31.3059,
+     "dd": 41.396,
+     "trades": 134,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2267.1209,
+     "prove": 65.1706,
+     "fitness": 65.1706,
+     "sealed": 13.8197,
+     "dd": 42.0372,
+     "trades": 140,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2699.3082,
+     "prove": 80.6349,
+     "fitness": 80.6349,
+     "sealed": 23.6596,
+     "dd": 42.7739,
+     "trades": 135,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 3086.2446,
+     "prove": 90.2613,
+     "fitness": 90.2613,
+     "sealed": 31.8036,
+     "dd": 43.4195,
+     "trades": 136,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 3053.7593,
+     "prove": 92.1608,
+     "fitness": 92.1608,
+     "sealed": 33.2043,
+     "dd": 43.4195,
+     "trades": 134,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2950.2597,
+     "prove": 88.4223,
+     "fitness": 88.4223,
+     "sealed": 29.7965,
+     "dd": 43.4195,
+     "trades": 138,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2377.9559,
+     "prove": 52.5094,
+     "fitness": 52.5094,
+     "sealed": 33.6437,
+     "dd": 42.1148,
+     "trades": 128,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2898.1971,
+     "prove": 92.5777,
+     "fitness": 92.5777,
+     "sealed": 30.1111,
+     "dd": 43.6112,
+     "trades": 137,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2737.4975,
+     "prove": 84.9577,
+     "fitness": 84.9577,
+     "sealed": 90.6012,
+     "dd": 42.8394,
+     "trades": 133,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2517.8244,
+     "prove": 77.054,
+     "fitness": 77.054,
+     "sealed": 18.4978,
+     "dd": 40.1988,
+     "trades": 126,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2218.8324,
+     "prove": 60.114,
+     "fitness": 60.114,
+     "sealed": 45.854,
+     "dd": 34.0623,
+     "trades": 112,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 3015.34,
+     "prove": 89.6056,
+     "fitness": 89.6056,
+     "sealed": 34.6723,
+     "dd": 41.6099,
+     "trades": 130,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2848.5225,
+     "prove": 90.625,
+     "fitness": 90.625,
+     "sealed": 13.4745,
+     "dd": 42.2841,
+     "trades": 133,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 3288.9077,
+     "prove": 91.8933,
+     "fitness": 91.8933,
+     "sealed": 28.2607,
+     "dd": 42.2869,
+     "trades": 131,
+     "beats_fees": true,
+     "beats_hold": true
+    }
+   ],
+   "pass": true,
+   "winner_pass": true,
+   "median_pass": true,
+   "neighbours_note": "Neighbourhood forced to taker entry (19 settings, centre excluded)."
+  },
+  "taker2x": {
+   "id": "taker2x",
+   "label": "Taker fees + doubled slippage (0.10% per fill)",
+   "cost": {
+    "slippage": 0.001
+   },
+   "settings": {
+    "entry_ma": 60,
+    "exit_ma": 110,
+    "breakout": 60,
+    "slope_lb": 10,
+    "stop_atr": 1,
+    "atr_period": 18,
+    "fee_mode": "taker"
+   },
+   "winner": {
+    "tune": 2715.3587,
+    "prove": 84.7816,
+    "sealed": 26.6319,
+    "fitness": 84.7816,
+    "hold": -23.3051,
+    "dd": 43.7873,
+    "trades": 136,
+    "beats_fees": true,
+    "beats_hold": true
+   },
+   "neighbours": {
+    "n": 19,
+    "median_tune": 2509.47,
+    "median_prove": 79.66,
+    "median_fitness": 79.66,
+    "median_sealed": 24.89,
+    "p10_sealed": 13.95,
+    "p90_sealed": 44.76,
+    "spread_sealed": 30.82,
+    "p10_fitness": 51.67,
+    "p90_fitness": 86.72,
+    "beat_fees": 19,
+    "beat_fees_share": 1,
+    "beat_hold": 19,
+    "beat_hold_share": 1,
+    "beat_both": 19,
+    "beat_both_share": 1,
+    "median_dd": 42.62,
+    "worst_dd": 44.42,
+    "hold": -23.31
+   },
+   "rows": [
+    {
+     "tune": 2509.4669,
+     "prove": 78.16,
+     "fitness": 78.16,
+     "sealed": 44.6166,
+     "dd": 37.0433,
+     "trades": 140,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2256.8408,
+     "prove": 52.4928,
+     "fitness": 52.4928,
+     "sealed": 23.8304,
+     "dd": 39.4445,
+     "trades": 128,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2565.8954,
+     "prove": 58.5825,
+     "fitness": 58.5825,
+     "sealed": 45.3474,
+     "dd": 37.014,
+     "trades": 138,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2897.88,
+     "prove": 41.2808,
+     "fitness": 41.2808,
+     "sealed": 38.1232,
+     "dd": 35.5337,
+     "trades": 117,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2335.7775,
+     "prove": 87.1785,
+     "fitness": 87.1785,
+     "sealed": 21.7264,
+     "dd": 43.0436,
+     "trades": 138,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 1558.8311,
+     "prove": 81.204,
+     "fitness": 81.204,
+     "sealed": 26.0474,
+     "dd": 41.8251,
+     "trades": 135,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2019.4838,
+     "prove": 60.4615,
+     "fitness": 60.4615,
+     "sealed": 9.1395,
+     "dd": 42.4043,
+     "trades": 141,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2509.8195,
+     "prove": 75.7278,
+     "fitness": 75.7278,
+     "sealed": 18.8107,
+     "dd": 43.1758,
+     "trades": 136,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2714.9272,
+     "prove": 84.7816,
+     "fitness": 84.7816,
+     "sealed": 26.5219,
+     "dd": 43.7873,
+     "trades": 137,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2742.8748,
+     "prove": 86.6266,
+     "fitness": 86.6266,
+     "sealed": 27.911,
+     "dd": 43.7873,
+     "trades": 135,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2602.9817,
+     "prove": 82.9944,
+     "fitness": 82.9944,
+     "sealed": 24.0036,
+     "dd": 43.7873,
+     "trades": 139,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2145.9648,
+     "prove": 48.3651,
+     "fitness": 48.3651,
+     "sealed": 28.8393,
+     "dd": 42.3893,
+     "trades": 129,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2599.0517,
+     "prove": 87.0867,
+     "fitness": 87.0867,
+     "sealed": 24.8856,
+     "dd": 44.0025,
+     "trades": 138,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2453.7582,
+     "prove": 79.6572,
+     "fitness": 79.6572,
+     "sealed": 82.4932,
+     "dd": 43.2149,
+     "trades": 135,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2243.4574,
+     "prove": 72.5022,
+     "fitness": 72.5022,
+     "sealed": 15.1465,
+     "dd": 40.5446,
+     "trades": 126,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2072.4213,
+     "prove": 56.5989,
+     "fitness": 56.5989,
+     "sealed": 31.7219,
+     "dd": 35.1339,
+     "trades": 114,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2738.7677,
+     "prove": 84.51,
+     "fitness": 84.51,
+     "sealed": 20.4883,
+     "dd": 44.424,
+     "trades": 137,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2322.4733,
+     "prove": 85.2304,
+     "fitness": 85.2304,
+     "sealed": 5.0974,
+     "dd": 44.3502,
+     "trades": 137,
+     "beats_fees": true,
+     "beats_hold": true
+    },
+    {
+     "tune": 2924.8195,
+     "prove": 80.6701,
+     "fitness": 80.6701,
+     "sealed": 21.2955,
+     "dd": 42.6202,
+     "trades": 133,
+     "beats_fees": true,
+     "beats_hold": true
+    }
+   ],
+   "pass": true,
+   "winner_pass": true,
+   "median_pass": true,
+   "neighbours_note": "Neighbourhood forced to taker entry (19 settings, centre excluded)."
+  },
+  "pass": true,
+  "cost_winner_pass": true,
+  "median_pass": true
+ },
+ "weeks": {
+  "source": "weekly mark-to-market equity curve",
+  "weeks": 139,
+  "total_pnl": 5435.99,
+  "start_equity": 10000,
+  "end_equity": 15435.97,
+  "up": {
+   "n": 66,
+   "total_pnl": 15879.99,
+   "median_week_return": 0,
+   "worst_week_return": -7.0399,
+   "best_week_return": 23.6368,
+   "share_of_total_pnl_pct": 292.1,
+   "directions": "up"
+  },
+  "down": {
+   "n": 73,
+   "total_pnl": -10444,
+   "median_week_return": 0,
+   "worst_week_return": -5.4183,
+   "best_week_return": 0.382,
+   "share_of_total_pnl_pct": -192.1,
+   "directions": "down"
+  },
+  "unknown": {
+   "n": 0,
+   "total_pnl": 0,
+   "median_week_return": null,
+   "worst_week_return": null,
+   "best_week_return": null,
+   "share_of_total_pnl_pct": 0,
+   "directions": "unknown"
+  },
+  "positive_weeks": 26,
+  "negative_weeks": 53,
+  "flat_weeks": 60,
+  "positive_share": 0.1871,
+  "median_week_return": 0,
+  "top1_pnl": 4407.68,
+  "top3_pnl": 10767.33,
+  "top5_pnl": 15000.82,
+  "top1_share_pct": 81.1,
+  "top3_share_pct": 198.1,
+  "top5_share_pct": 276,
+  "top_weeks": [
+   {
+    "week_start": 1752451200,
+    "week_end": 1753056000,
+    "return_pct": 22.9404,
+    "pnl": 4407.68,
+    "start_equity": 19213.59,
+    "end_equity": 23621.26,
+    "market_return_pct": 18.0278,
+    "direction": "up"
+   },
+   {
+    "week_start": 1732492800,
+    "week_end": 1733097600,
+    "return_pct": 23.6368,
+    "pnl": 3182.23,
+    "start_equity": 13463.04,
+    "end_equity": 16645.27,
+    "market_return_pct": 10.2325,
+    "direction": "up"
+   },
+   {
+    "week_start": 1746403200,
+    "week_end": 1747008000,
+    "return_pct": 20.687,
+    "pnl": 3177.42,
+    "start_equity": 15359.48,
+    "end_equity": 18536.9,
+    "market_return_pct": 10.7291,
+    "direction": "up"
+   },
+   {
+    "week_start": 1751846400,
+    "week_end": 1752451200,
+    "return_pct": 13.2927,
+    "pnl": 2254.34,
+    "start_equity": 16959.24,
+    "end_equity": 19213.59,
+    "market_return_pct": 15.3591,
+    "direction": "up"
+   },
+   {
+    "week_start": 1731888000,
+    "week_end": 1732492800,
+    "return_pct": 17.2341,
+    "pnl": 1979.15,
+    "start_equity": 11483.89,
+    "end_equity": 13463.04,
+    "market_return_pct": 8.1454,
+    "direction": "up"
+   }
+  ],
+  "rows": [
+   {
+    "week_start": 1714953600,
+    "week_end": 1715558400,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 10000,
+    "end_equity": 10000,
+    "market_return_pct": -2.596,
+    "direction": "down"
+   },
+   {
+    "week_start": 1715558400,
+    "week_end": 1716163200,
+    "return_pct": -1.9963,
+    "pnl": -199.63,
+    "start_equity": 10000,
+    "end_equity": 9800.37,
+    "market_return_pct": 6.2812,
+    "direction": "up"
+   },
+   {
+    "week_start": 1716163200,
+    "week_end": 1716768000,
+    "return_pct": 3.1397,
+    "pnl": 307.7,
+    "start_equity": 9800.37,
+    "end_equity": 10108.07,
+    "market_return_pct": 2.9039,
+    "direction": "up"
+   },
+   {
+    "week_start": 1716768000,
+    "week_end": 1717372800,
+    "return_pct": -0.4776,
+    "pnl": -48.27,
+    "start_equity": 10108.07,
+    "end_equity": 10059.79,
+    "market_return_pct": -3.3697,
+    "direction": "down"
+   },
+   {
+    "week_start": 1717372800,
+    "week_end": 1717977600,
+    "return_pct": -2.1757,
+    "pnl": -218.87,
+    "start_equity": 10059.79,
+    "end_equity": 9840.92,
+    "market_return_pct": -2.4101,
+    "direction": "down"
+   },
+   {
+    "week_start": 1717977600,
+    "week_end": 1718582400,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 9840.92,
+    "end_equity": 9840.92,
+    "market_return_pct": -2.3957,
+    "direction": "down"
+   },
+   {
+    "week_start": 1718582400,
+    "week_end": 1719187200,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 9840.92,
+    "end_equity": 9840.92,
+    "market_return_pct": -4.5089,
+    "direction": "down"
+   },
+   {
+    "week_start": 1719187200,
+    "week_end": 1719792000,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 9840.92,
+    "end_equity": 9840.92,
+    "market_return_pct": -0.1051,
+    "direction": "down"
+   },
+   {
+    "week_start": 1719792000,
+    "week_end": 1720396800,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 9840.92,
+    "end_equity": 9840.92,
+    "market_return_pct": -12.2385,
+    "direction": "down"
+   },
+   {
+    "week_start": 1720396800,
+    "week_end": 1721001600,
+    "return_pct": -1,
+    "pnl": -98.41,
+    "start_equity": 9840.92,
+    "end_equity": 9742.51,
+    "market_return_pct": 12.7395,
+    "direction": "up"
+   },
+   {
+    "week_start": 1721001600,
+    "week_end": 1721606400,
+    "return_pct": 9.1501,
+    "pnl": 891.45,
+    "start_equity": 9742.51,
+    "end_equity": 10633.96,
+    "market_return_pct": 8.7733,
+    "direction": "up"
+   },
+   {
+    "week_start": 1721606400,
+    "week_end": 1722211200,
+    "return_pct": -3.3364,
+    "pnl": -354.79,
+    "start_equity": 10633.96,
+    "end_equity": 10279.17,
+    "market_return_pct": 0.517,
+    "direction": "up"
+   },
+   {
+    "week_start": 1722211200,
+    "week_end": 1722816000,
+    "return_pct": -3.7245,
+    "pnl": -382.85,
+    "start_equity": 10279.17,
+    "end_equity": 9896.32,
+    "market_return_pct": -16.1723,
+    "direction": "down"
+   },
+   {
+    "week_start": 1722816000,
+    "week_end": 1723420800,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 9896.32,
+    "end_equity": 9896.32,
+    "market_return_pct": 10.4008,
+    "direction": "up"
+   },
+   {
+    "week_start": 1723420800,
+    "week_end": 1724025600,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 9896.32,
+    "end_equity": 9896.32,
+    "market_return_pct": -0.1193,
+    "direction": "down"
+   },
+   {
+    "week_start": 1724025600,
+    "week_end": 1724630400,
+    "return_pct": -0.6522,
+    "pnl": -64.54,
+    "start_equity": 9896.32,
+    "end_equity": 9831.77,
+    "market_return_pct": 5.9291,
+    "direction": "up"
+   },
+   {
+    "week_start": 1724630400,
+    "week_end": 1725235200,
+    "return_pct": -1.36,
+    "pnl": -133.71,
+    "start_equity": 9831.77,
+    "end_equity": 9698.06,
+    "market_return_pct": -10.6693,
+    "direction": "down"
+   },
+   {
+    "week_start": 1725235200,
+    "week_end": 1725840000,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 9698.06,
+    "end_equity": 9698.06,
+    "market_return_pct": -4.9509,
+    "direction": "down"
+   },
+   {
+    "week_start": 1725840000,
+    "week_end": 1726444800,
+    "return_pct": -1.99,
+    "pnl": -192.99,
+    "start_equity": 9698.06,
+    "end_equity": 9505.07,
+    "market_return_pct": 7.2655,
+    "direction": "up"
+   },
+   {
+    "week_start": 1726444800,
+    "week_end": 1727049600,
+    "return_pct": 0.6803,
+    "pnl": 64.66,
+    "start_equity": 9505.07,
+    "end_equity": 9569.73,
+    "market_return_pct": 8.5551,
+    "direction": "up"
+   },
+   {
+    "week_start": 1727049600,
+    "week_end": 1727654400,
+    "return_pct": 2.5097,
+    "pnl": 240.17,
+    "start_equity": 9569.73,
+    "end_equity": 9809.9,
+    "market_return_pct": 1.9375,
+    "direction": "up"
+   },
+   {
+    "week_start": 1727654400,
+    "week_end": 1728259200,
+    "return_pct": -5.0398,
+    "pnl": -494.4,
+    "start_equity": 9809.9,
+    "end_equity": 9315.5,
+    "market_return_pct": -7.2301,
+    "direction": "down"
+   },
+   {
+    "week_start": 1728259200,
+    "week_end": 1728864000,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 9315.5,
+    "end_equity": 9315.5,
+    "market_return_pct": -1.0887,
+    "direction": "down"
+   },
+   {
+    "week_start": 1728864000,
+    "week_end": 1729468800,
+    "return_pct": 7.3523,
+    "pnl": 684.9,
+    "start_equity": 9315.5,
+    "end_equity": 10000.4,
+    "market_return_pct": 7.3927,
+    "direction": "up"
+   },
+   {
+    "week_start": 1729468800,
+    "week_end": 1730073600,
+    "return_pct": -4.8529,
+    "pnl": -485.31,
+    "start_equity": 10000.4,
+    "end_equity": 9515.09,
+    "market_return_pct": -5.7331,
+    "direction": "down"
+   },
+   {
+    "week_start": 1730073600,
+    "week_end": 1730678400,
+    "return_pct": 0.0911,
+    "pnl": 8.66,
+    "start_equity": 9515.09,
+    "end_equity": 9523.76,
+    "market_return_pct": -0.7382,
+    "direction": "down"
+   },
+   {
+    "week_start": 1730678400,
+    "week_end": 1731283200,
+    "return_pct": 4.0941,
+    "pnl": 389.91,
+    "start_equity": 9523.76,
+    "end_equity": 9913.67,
+    "market_return_pct": 16.5626,
+    "direction": "up"
+   },
+   {
+    "week_start": 1731283200,
+    "week_end": 1731888000,
+    "return_pct": 15.839,
+    "pnl": 1570.23,
+    "start_equity": 9913.67,
+    "end_equity": 11483.89,
+    "market_return_pct": 10.0297,
+    "direction": "up"
+   },
+   {
+    "week_start": 1731888000,
+    "week_end": 1732492800,
+    "return_pct": 17.2341,
+    "pnl": 1979.15,
+    "start_equity": 11483.89,
+    "end_equity": 13463.04,
+    "market_return_pct": 8.1454,
+    "direction": "up"
+   },
+   {
+    "week_start": 1732492800,
+    "week_end": 1733097600,
+    "return_pct": 23.6368,
+    "pnl": 3182.23,
+    "start_equity": 13463.04,
+    "end_equity": 16645.27,
+    "market_return_pct": 10.2325,
+    "direction": "up"
+   },
+   {
+    "week_start": 1733097600,
+    "week_end": 1733702400,
+    "return_pct": 9.2543,
+    "pnl": 1540.41,
+    "start_equity": 16645.27,
+    "end_equity": 18185.68,
+    "market_return_pct": 8.5825,
+    "direction": "up"
+   },
+   {
+    "week_start": 1733702400,
+    "week_end": 1734307200,
+    "return_pct": -7.0399,
+    "pnl": -1280.25,
+    "start_equity": 18185.68,
+    "end_equity": 16905.43,
+    "market_return_pct": 0.6641,
+    "direction": "up"
+   },
+   {
+    "week_start": 1734307200,
+    "week_end": 1734912000,
+    "return_pct": -2.9246,
+    "pnl": -494.41,
+    "start_equity": 16905.43,
+    "end_equity": 16411.02,
+    "market_return_pct": -9.0532,
+    "direction": "down"
+   },
+   {
+    "week_start": 1734912000,
+    "week_end": 1735516800,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 16411.02,
+    "end_equity": 16411.02,
+    "market_return_pct": -2.4549,
+    "direction": "down"
+   },
+   {
+    "week_start": 1735516800,
+    "week_end": 1736121600,
+    "return_pct": -1,
+    "pnl": -164.11,
+    "start_equity": 16411.02,
+    "end_equity": 16246.91,
+    "market_return_pct": 7.0591,
+    "direction": "up"
+   },
+   {
+    "week_start": 1736121600,
+    "week_end": 1736726400,
+    "return_pct": -1.894,
+    "pnl": -307.71,
+    "start_equity": 16246.91,
+    "end_equity": 15939.19,
+    "market_return_pct": -4.5294,
+    "direction": "down"
+   },
+   {
+    "week_start": 1736726400,
+    "week_end": 1737331200,
+    "return_pct": -1.0124,
+    "pnl": -161.37,
+    "start_equity": 15939.19,
+    "end_equity": 15777.82,
+    "market_return_pct": 7.4176,
+    "direction": "up"
+   },
+   {
+    "week_start": 1737331200,
+    "week_end": 1737936000,
+    "return_pct": -0.5585,
+    "pnl": -88.12,
+    "start_equity": 15777.82,
+    "end_equity": 15689.7,
+    "market_return_pct": -1.1393,
+    "direction": "down"
+   },
+   {
+    "week_start": 1737936000,
+    "week_end": 1738540800,
+    "return_pct": -2.3592,
+    "pnl": -370.16,
+    "start_equity": 15689.7,
+    "end_equity": 15319.55,
+    "market_return_pct": -9.8426,
+    "direction": "down"
+   },
+   {
+    "week_start": 1738540800,
+    "week_end": 1739145600,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 15319.55,
+    "end_equity": 15319.55,
+    "market_return_pct": 3.9058,
+    "direction": "up"
+   },
+   {
+    "week_start": 1739145600,
+    "week_end": 1739750400,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 15319.55,
+    "end_equity": 15319.55,
+    "market_return_pct": 1.3457,
+    "direction": "up"
+   },
+   {
+    "week_start": 1739750400,
+    "week_end": 1740355200,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 15319.55,
+    "end_equity": 15319.55,
+    "market_return_pct": 0.0662,
+    "direction": "up"
+   },
+   {
+    "week_start": 1740355200,
+    "week_end": 1740960000,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 15319.55,
+    "end_equity": 15319.55,
+    "market_return_pct": -1.2231,
+    "direction": "down"
+   },
+   {
+    "week_start": 1740960000,
+    "week_end": 1741564800,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 15319.55,
+    "end_equity": 15319.55,
+    "market_return_pct": -17.2123,
+    "direction": "down"
+   },
+   {
+    "week_start": 1741564800,
+    "week_end": 1742169600,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 15319.55,
+    "end_equity": 15319.55,
+    "market_return_pct": 0.6615,
+    "direction": "up"
+   },
+   {
+    "week_start": 1742169600,
+    "week_end": 1742774400,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 15319.55,
+    "end_equity": 15319.55,
+    "market_return_pct": 3.6273,
+    "direction": "up"
+   },
+   {
+    "week_start": 1742774400,
+    "week_end": 1743379200,
+    "return_pct": -1.5368,
+    "pnl": -235.44,
+    "start_equity": 15319.55,
+    "end_equity": 15084.11,
+    "market_return_pct": -10.2854,
+    "direction": "down"
+   },
+   {
+    "week_start": 1743379200,
+    "week_end": 1743984000,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 15084.11,
+    "end_equity": 15084.11,
+    "market_return_pct": -7.7027,
+    "direction": "down"
+   },
+   {
+    "week_start": 1743984000,
+    "week_end": 1744588800,
+    "return_pct": -1,
+    "pnl": -150.84,
+    "start_equity": 15084.11,
+    "end_equity": 14933.27,
+    "market_return_pct": 7.8314,
+    "direction": "up"
+   },
+   {
+    "week_start": 1744588800,
+    "week_end": 1745193600,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 14933.27,
+    "end_equity": 14933.27,
+    "market_return_pct": -2.5634,
+    "direction": "down"
+   },
+   {
+    "week_start": 1745193600,
+    "week_end": 1745798400,
+    "return_pct": 2.3092,
+    "pnl": 344.84,
+    "start_equity": 14933.27,
+    "end_equity": 15278.11,
+    "market_return_pct": 7.5388,
+    "direction": "up"
+   },
+   {
+    "week_start": 1745798400,
+    "week_end": 1746403200,
+    "return_pct": 0.5326,
+    "pnl": 81.37,
+    "start_equity": 15278.11,
+    "end_equity": 15359.48,
+    "market_return_pct": 0.4129,
+    "direction": "up"
+   },
+   {
+    "week_start": 1746403200,
+    "week_end": 1747008000,
+    "return_pct": 20.687,
+    "pnl": 3177.42,
+    "start_equity": 15359.48,
+    "end_equity": 18536.9,
+    "market_return_pct": 10.7291,
+    "direction": "up"
+   },
+   {
+    "week_start": 1747008000,
+    "week_end": 1747612800,
+    "return_pct": 0.7342,
+    "pnl": 136.1,
+    "start_equity": 18536.9,
+    "end_equity": 18672.99,
+    "market_return_pct": 1.3479,
+    "direction": "up"
+   },
+   {
+    "week_start": 1747612800,
+    "week_end": 1748217600,
+    "return_pct": 2.2101,
+    "pnl": 412.69,
+    "start_equity": 18672.99,
+    "end_equity": 19085.68,
+    "market_return_pct": 5.224,
+    "direction": "up"
+   },
+   {
+    "week_start": 1748217600,
+    "week_end": 1748822400,
+    "return_pct": -2.3615,
+    "pnl": -450.7,
+    "start_equity": 19085.68,
+    "end_equity": 18634.98,
+    "market_return_pct": -3.6327,
+    "direction": "down"
+   },
+   {
+    "week_start": 1748822400,
+    "week_end": 1749427200,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 18634.98,
+    "end_equity": 18634.98,
+    "market_return_pct": 0.8568,
+    "direction": "up"
+   },
+   {
+    "week_start": 1749427200,
+    "week_end": 1750032000,
+    "return_pct": -3.1007,
+    "pnl": -577.82,
+    "start_equity": 18634.98,
+    "end_equity": 18057.15,
+    "market_return_pct": -0.115,
+    "direction": "down"
+   },
+   {
+    "week_start": 1750032000,
+    "week_end": 1750636800,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 18057.15,
+    "end_equity": 18057.15,
+    "market_return_pct": -7.1146,
+    "direction": "down"
+   },
+   {
+    "week_start": 1750636800,
+    "week_end": 1751241600,
+    "return_pct": -1.0495,
+    "pnl": -189.51,
+    "start_equity": 18057.15,
+    "end_equity": 17867.64,
+    "market_return_pct": 9.2696,
+    "direction": "up"
+   },
+   {
+    "week_start": 1751241600,
+    "week_end": 1751846400,
+    "return_pct": -5.0841,
+    "pnl": -908.4,
+    "start_equity": 17867.64,
+    "end_equity": 16959.24,
+    "market_return_pct": 2.8176,
+    "direction": "up"
+   },
+   {
+    "week_start": 1751846400,
+    "week_end": 1752451200,
+    "return_pct": 13.2927,
+    "pnl": 2254.34,
+    "start_equity": 16959.24,
+    "end_equity": 19213.59,
+    "market_return_pct": 15.3591,
+    "direction": "up"
+   },
+   {
+    "week_start": 1752451200,
+    "week_end": 1753056000,
+    "return_pct": 22.9404,
+    "pnl": 4407.68,
+    "start_equity": 19213.59,
+    "end_equity": 23621.26,
+    "market_return_pct": 18.0278,
+    "direction": "up"
+   },
+   {
+    "week_start": 1753056000,
+    "week_end": 1753660800,
+    "return_pct": -1.6782,
+    "pnl": -396.4,
+    "start_equity": 23621.26,
+    "end_equity": 23224.86,
+    "market_return_pct": 0.858,
+    "direction": "up"
+   },
+   {
+    "week_start": 1753660800,
+    "week_end": 1754265600,
+    "return_pct": -5.4183,
+    "pnl": -1258.4,
+    "start_equity": 23224.86,
+    "end_equity": 21966.47,
+    "market_return_pct": -9.8343,
+    "direction": "down"
+   },
+   {
+    "week_start": 1754265600,
+    "week_end": 1754870400,
+    "return_pct": 1.8118,
+    "pnl": 397.98,
+    "start_equity": 21966.47,
+    "end_equity": 22364.45,
+    "market_return_pct": 6.3134,
+    "direction": "up"
+   },
+   {
+    "week_start": 1754870400,
+    "week_end": 1755475200,
+    "return_pct": 0.382,
+    "pnl": 85.42,
+    "start_equity": 22364.45,
+    "end_equity": 22449.87,
+    "market_return_pct": -3.468,
+    "direction": "down"
+   },
+   {
+    "week_start": 1755475200,
+    "week_end": 1756080000,
+    "return_pct": -5.0066,
+    "pnl": -1123.97,
+    "start_equity": 22449.87,
+    "end_equity": 21325.9,
+    "market_return_pct": 1.1096,
+    "direction": "up"
+   },
+   {
+    "week_start": 1756080000,
+    "week_end": 1756684800,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 21325.9,
+    "end_equity": 21325.9,
+    "market_return_pct": -7.0837,
+    "direction": "down"
+   },
+   {
+    "week_start": 1756684800,
+    "week_end": 1757289600,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 21325.9,
+    "end_equity": 21325.9,
+    "market_return_pct": 3.2355,
+    "direction": "up"
+   },
+   {
+    "week_start": 1757289600,
+    "week_end": 1757894400,
+    "return_pct": -0.4236,
+    "pnl": -90.33,
+    "start_equity": 21325.9,
+    "end_equity": 21235.57,
+    "market_return_pct": 4.8641,
+    "direction": "up"
+   },
+   {
+    "week_start": 1757894400,
+    "week_end": 1758499200,
+    "return_pct": -0.4899,
+    "pnl": -104.03,
+    "start_equity": 21235.57,
+    "end_equity": 21131.54,
+    "market_return_pct": -2.5319,
+    "direction": "down"
+   },
+   {
+    "week_start": 1758499200,
+    "week_end": 1759104000,
+    "return_pct": -1.7315,
+    "pnl": -365.9,
+    "start_equity": 21131.54,
+    "end_equity": 20765.64,
+    "market_return_pct": -2.1979,
+    "direction": "down"
+   },
+   {
+    "week_start": 1759104000,
+    "week_end": 1759708800,
+    "return_pct": 2.5563,
+    "pnl": 530.82,
+    "start_equity": 20765.64,
+    "end_equity": 21296.46,
+    "market_return_pct": 9.5003,
+    "direction": "up"
+   },
+   {
+    "week_start": 1759708800,
+    "week_end": 1760313600,
+    "return_pct": -4.201,
+    "pnl": -894.67,
+    "start_equity": 21296.46,
+    "end_equity": 20401.78,
+    "market_return_pct": -8.4239,
+    "direction": "down"
+   },
+   {
+    "week_start": 1760313600,
+    "week_end": 1760918400,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 20401.78,
+    "end_equity": 20401.78,
+    "market_return_pct": -5.4397,
+    "direction": "down"
+   },
+   {
+    "week_start": 1760918400,
+    "week_end": 1761523200,
+    "return_pct": 0.5878,
+    "pnl": 119.93,
+    "start_equity": 20401.78,
+    "end_equity": 20521.71,
+    "market_return_pct": 3.9632,
+    "direction": "up"
+   },
+   {
+    "week_start": 1761523200,
+    "week_end": 1762128000,
+    "return_pct": -2.3661,
+    "pnl": -485.56,
+    "start_equity": 20521.71,
+    "end_equity": 20036.15,
+    "market_return_pct": -4.1434,
+    "direction": "down"
+   },
+   {
+    "week_start": 1762128000,
+    "week_end": 1762732800,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 20036.15,
+    "end_equity": 20036.15,
+    "market_return_pct": -3.001,
+    "direction": "down"
+   },
+   {
+    "week_start": 1762732800,
+    "week_end": 1763337600,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 20036.15,
+    "end_equity": 20036.15,
+    "market_return_pct": -11.1561,
+    "direction": "down"
+   },
+   {
+    "week_start": 1763337600,
+    "week_end": 1763942400,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 20036.15,
+    "end_equity": 20036.15,
+    "market_return_pct": -9.1937,
+    "direction": "down"
+   },
+   {
+    "week_start": 1763942400,
+    "week_end": 1764547200,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 20036.15,
+    "end_equity": 20036.15,
+    "market_return_pct": 3.3881,
+    "direction": "up"
+   },
+   {
+    "week_start": 1764547200,
+    "week_end": 1765152000,
+    "return_pct": -1,
+    "pnl": -200.36,
+    "start_equity": 20036.15,
+    "end_equity": 19835.79,
+    "market_return_pct": 4.6938,
+    "direction": "up"
+   },
+   {
+    "week_start": 1765152000,
+    "week_end": 1765756800,
+    "return_pct": -1,
+    "pnl": -198.36,
+    "start_equity": 19835.79,
+    "end_equity": 19637.43,
+    "market_return_pct": -3.1991,
+    "direction": "down"
+   },
+   {
+    "week_start": 1765756800,
+    "week_end": 1766361600,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 19637.43,
+    "end_equity": 19637.43,
+    "market_return_pct": -3.4494,
+    "direction": "down"
+   },
+   {
+    "week_start": 1766361600,
+    "week_end": 1766966400,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 19637.43,
+    "end_equity": 19637.43,
+    "market_return_pct": -2.3727,
+    "direction": "down"
+   },
+   {
+    "week_start": 1766966400,
+    "week_end": 1767571200,
+    "return_pct": 2.6417,
+    "pnl": 518.75,
+    "start_equity": 19637.43,
+    "end_equity": 20156.19,
+    "market_return_pct": 3.3775,
+    "direction": "up"
+   },
+   {
+    "week_start": 1767571200,
+    "week_end": 1768176000,
+    "return_pct": -2.3524,
+    "pnl": -474.16,
+    "start_equity": 20156.19,
+    "end_equity": 19682.03,
+    "market_return_pct": -2.1213,
+    "direction": "down"
+   },
+   {
+    "week_start": 1768176000,
+    "week_end": 1768780800,
+    "return_pct": -1.9547,
+    "pnl": -384.72,
+    "start_equity": 19682.03,
+    "end_equity": 19297.31,
+    "market_return_pct": 2.1331,
+    "direction": "up"
+   },
+   {
+    "week_start": 1768780800,
+    "week_end": 1769385600,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 19297.31,
+    "end_equity": 19297.31,
+    "market_return_pct": -6.768,
+    "direction": "down"
+   },
+   {
+    "week_start": 1769385600,
+    "week_end": 1769990400,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 19297.31,
+    "end_equity": 19297.31,
+    "market_return_pct": -14.8688,
+    "direction": "down"
+   },
+   {
+    "week_start": 1769990400,
+    "week_end": 1770595200,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 19297.31,
+    "end_equity": 19297.31,
+    "market_return_pct": -7.7841,
+    "direction": "down"
+   },
+   {
+    "week_start": 1770595200,
+    "week_end": 1771200000,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 19297.31,
+    "end_equity": 19297.31,
+    "market_return_pct": -3.4382,
+    "direction": "down"
+   },
+   {
+    "week_start": 1771200000,
+    "week_end": 1771804800,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 19297.31,
+    "end_equity": 19297.31,
+    "market_return_pct": -1.1243,
+    "direction": "down"
+   },
+   {
+    "week_start": 1771804800,
+    "week_end": 1772409600,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 19297.31,
+    "end_equity": 19297.31,
+    "market_return_pct": 1.3109,
+    "direction": "up"
+   },
+   {
+    "week_start": 1772409600,
+    "week_end": 1773014400,
+    "return_pct": -2.0118,
+    "pnl": -388.23,
+    "start_equity": 19297.31,
+    "end_equity": 18909.08,
+    "market_return_pct": -1.7734,
+    "direction": "down"
+   },
+   {
+    "week_start": 1773014400,
+    "week_end": 1773619200,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 18909.08,
+    "end_equity": 18909.08,
+    "market_return_pct": 8.3752,
+    "direction": "up"
+   },
+   {
+    "week_start": 1773619200,
+    "week_end": 1774224000,
+    "return_pct": -2.1434,
+    "pnl": -405.31,
+    "start_equity": 18909.08,
+    "end_equity": 18503.77,
+    "market_return_pct": -7.7888,
+    "direction": "down"
+   },
+   {
+    "week_start": 1774224000,
+    "week_end": 1774828800,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 18503.77,
+    "end_equity": 18503.77,
+    "market_return_pct": -3.3598,
+    "direction": "down"
+   },
+   {
+    "week_start": 1774828800,
+    "week_end": 1775433600,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 18503.77,
+    "end_equity": 18503.77,
+    "market_return_pct": 2.8268,
+    "direction": "up"
+   },
+   {
+    "week_start": 1775433600,
+    "week_end": 1776038400,
+    "return_pct": -3.9494,
+    "pnl": -730.79,
+    "start_equity": 18503.77,
+    "end_equity": 17772.98,
+    "market_return_pct": 2.3852,
+    "direction": "up"
+   },
+   {
+    "week_start": 1776038400,
+    "week_end": 1776643200,
+    "return_pct": -3.2576,
+    "pnl": -578.97,
+    "start_equity": 17772.98,
+    "end_equity": 17194.01,
+    "market_return_pct": 3.9788,
+    "direction": "up"
+   },
+   {
+    "week_start": 1776643200,
+    "week_end": 1777248000,
+    "return_pct": 0.3132,
+    "pnl": 53.85,
+    "start_equity": 17194.01,
+    "end_equity": 17247.86,
+    "market_return_pct": 3.6393,
+    "direction": "up"
+   },
+   {
+    "week_start": 1777248000,
+    "week_end": 1777852800,
+    "return_pct": -1.7563,
+    "pnl": -302.93,
+    "start_equity": 17247.86,
+    "end_equity": 16944.93,
+    "market_return_pct": -3.0381,
+    "direction": "down"
+   },
+   {
+    "week_start": 1777852800,
+    "week_end": 1778457600,
+    "return_pct": -3.6883,
+    "pnl": -624.98,
+    "start_equity": 16944.93,
+    "end_equity": 16319.95,
+    "market_return_pct": 2.3593,
+    "direction": "up"
+   },
+   {
+    "week_start": 1778457600,
+    "week_end": 1779062400,
+    "return_pct": -1.5413,
+    "pnl": -251.55,
+    "start_equity": 16319.95,
+    "end_equity": 16068.4,
+    "market_return_pct": -4.1,
+    "direction": "down"
+   },
+   {
+    "week_start": 1779062400,
+    "week_end": 1779667200,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 16068.4,
+    "end_equity": 16068.4,
+    "market_return_pct": -0.9394,
+    "direction": "down"
+   },
+   {
+    "week_start": 1779667200,
+    "week_end": 1780272000,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 16068.4,
+    "end_equity": 16068.4,
+    "market_return_pct": -4.25,
+    "direction": "down"
+   },
+   {
+    "week_start": 1780272000,
+    "week_end": 1780876800,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 16068.4,
+    "end_equity": 16068.4,
+    "market_return_pct": -14.0629,
+    "direction": "down"
+   },
+   {
+    "week_start": 1780876800,
+    "week_end": 1781481600,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 16068.4,
+    "end_equity": 16068.4,
+    "market_return_pct": 2.9798,
+    "direction": "up"
+   },
+   {
+    "week_start": 1781481600,
+    "week_end": 1782086400,
+    "return_pct": -1.7523,
+    "pnl": -281.56,
+    "start_equity": 16068.4,
+    "end_equity": 15786.84,
+    "market_return_pct": -4.0344,
+    "direction": "down"
+   },
+   {
+    "week_start": 1782086400,
+    "week_end": 1782691200,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 15786.84,
+    "end_equity": 15786.84,
+    "market_return_pct": -7.2726,
+    "direction": "down"
+   },
+   {
+    "week_start": 1782691200,
+    "week_end": 1783296000,
+    "return_pct": -0.7119,
+    "pnl": -112.38,
+    "start_equity": 15786.84,
+    "end_equity": 15674.46,
+    "market_return_pct": 10.2088,
+    "direction": "up"
+   },
+   {
+    "week_start": 1783296000,
+    "week_end": 1783900800,
+    "return_pct": -3.6053,
+    "pnl": -565.11,
+    "start_equity": 15674.46,
+    "end_equity": 15109.34,
+    "market_return_pct": 0.8034,
+    "direction": "up"
+   },
+   {
+    "week_start": 1783900800,
+    "week_end": 1784505600,
+    "return_pct": -1.8435,
+    "pnl": -278.55,
+    "start_equity": 15109.34,
+    "end_equity": 14830.8,
+    "market_return_pct": 3.0644,
+    "direction": "up"
+   },
+   {
+    "week_start": 1784505600,
+    "week_end": 1785110400,
+    "return_pct": -1.5534,
+    "pnl": -230.38,
+    "start_equity": 14830.8,
+    "end_equity": 14600.42,
+    "market_return_pct": 1.1736,
+    "direction": "up"
+   },
+   {
+    "week_start": 1785110400,
+    "week_end": 1785715200,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 14600.42,
+    "end_equity": 14600.42,
+    "market_return_pct": -2.6495,
+    "direction": "down"
+   },
+   {
+    "week_start": 1785715200,
+    "week_end": 1786320000,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 14600.42,
+    "end_equity": 14600.42,
+    "market_return_pct": 2.9303,
+    "direction": "up"
+   },
+   {
+    "week_start": 1786320000,
+    "week_end": 1786924800,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 14600.42,
+    "end_equity": 14600.42,
+    "market_return_pct": -3.2107,
+    "direction": "down"
+   },
+   {
+    "week_start": 1786924800,
+    "week_end": 1787529600,
+    "return_pct": 13.2647,
+    "pnl": 1936.7,
+    "start_equity": 14600.42,
+    "end_equity": 16537.12,
+    "market_return_pct": 29.7149,
+    "direction": "up"
+   },
+   {
+    "week_start": 1787529600,
+    "week_end": 1788134400,
+    "return_pct": -1.0769,
+    "pnl": -178.09,
+    "start_equity": 16537.12,
+    "end_equity": 16359.03,
+    "market_return_pct": -0.5632,
+    "direction": "down"
+   },
+   {
+    "week_start": 1788134400,
+    "week_end": 1788739200,
+    "return_pct": 3.7646,
+    "pnl": 615.85,
+    "start_equity": 16359.03,
+    "end_equity": 16974.88,
+    "market_return_pct": 3.8623,
+    "direction": "up"
+   },
+   {
+    "week_start": 1788739200,
+    "week_end": 1789344000,
+    "return_pct": -3.5579,
+    "pnl": -603.94,
+    "start_equity": 16974.88,
+    "end_equity": 16370.94,
+    "market_return_pct": -3.4942,
+    "direction": "down"
+   },
+   {
+    "week_start": 1789344000,
+    "week_end": 1789948800,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 16370.94,
+    "end_equity": 16370.94,
+    "market_return_pct": 4.6323,
+    "direction": "up"
+   },
+   {
+    "week_start": 1789948800,
+    "week_end": 1790553600,
+    "return_pct": -1.971,
+    "pnl": -322.67,
+    "start_equity": 16370.94,
+    "end_equity": 16048.27,
+    "market_return_pct": 3.7472,
+    "direction": "up"
+   },
+   {
+    "week_start": 1790553600,
+    "week_end": 1791158400,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 16048.27,
+    "end_equity": 16048.27,
+    "market_return_pct": 2.8234,
+    "direction": "up"
+   },
+   {
+    "week_start": 1791158400,
+    "week_end": 1791763200,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 16048.27,
+    "end_equity": 16048.27,
+    "market_return_pct": -6.6737,
+    "direction": "down"
+   },
+   {
+    "week_start": 1791763200,
+    "week_end": 1792368000,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 16048.27,
+    "end_equity": 16048.27,
+    "market_return_pct": -5.3298,
+    "direction": "down"
+   },
+   {
+    "week_start": 1792368000,
+    "week_end": 1792972800,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 16048.27,
+    "end_equity": 16048.27,
+    "market_return_pct": -2.8788,
+    "direction": "down"
+   },
+   {
+    "week_start": 1792972800,
+    "week_end": 1793577600,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 16048.27,
+    "end_equity": 16048.27,
+    "market_return_pct": -1.57,
+    "direction": "down"
+   },
+   {
+    "week_start": 1793577600,
+    "week_end": 1794182400,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 16048.27,
+    "end_equity": 16048.27,
+    "market_return_pct": -7.8372,
+    "direction": "down"
+   },
+   {
+    "week_start": 1794182400,
+    "week_end": 1794787200,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 16048.27,
+    "end_equity": 16048.27,
+    "market_return_pct": -12.6346,
+    "direction": "down"
+   },
+   {
+    "week_start": 1794787200,
+    "week_end": 1795392000,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 16048.27,
+    "end_equity": 16048.27,
+    "market_return_pct": -5.7432,
+    "direction": "down"
+   },
+   {
+    "week_start": 1795392000,
+    "week_end": 1795996800,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 16048.27,
+    "end_equity": 16048.27,
+    "market_return_pct": -2.0459,
+    "direction": "down"
+   },
+   {
+    "week_start": 1795996800,
+    "week_end": 1796601600,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 16048.27,
+    "end_equity": 16048.27,
+    "market_return_pct": -18.4372,
+    "direction": "down"
+   },
+   {
+    "week_start": 1796601600,
+    "week_end": 1797206400,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 16048.27,
+    "end_equity": 16048.27,
+    "market_return_pct": 0.842,
+    "direction": "up"
+   },
+   {
+    "week_start": 1797206400,
+    "week_end": 1797811200,
+    "return_pct": -0.359,
+    "pnl": -57.62,
+    "start_equity": 16048.27,
+    "end_equity": 15990.66,
+    "market_return_pct": -0.6894,
+    "direction": "down"
+   },
+   {
+    "week_start": 1797811200,
+    "week_end": 1798416000,
+    "return_pct": -3.4688,
+    "pnl": -554.69,
+    "start_equity": 15990.66,
+    "end_equity": 15435.97,
+    "market_return_pct": 4.931,
+    "direction": "up"
+   },
+   {
+    "week_start": 1798416000,
+    "week_end": 1799020800,
+    "return_pct": 0,
+    "pnl": 0,
+    "start_equity": 15435.97,
+    "end_equity": 15435.97,
+    "market_return_pct": -2.1806,
+    "direction": "down"
+   }
+  ],
+  "pass": false
+ },
+ "verdict": {
+  "verdict": "REJECT",
+  "gates": {
+   "seeds": true,
+   "splits": true,
+   "neighbours": true,
+   "cost": true,
+   "weeks": false,
+   "drawdown": false
+  },
+  "failed": [
+   "week split (top 3 weeks 198.1% of gain, positive weeks 26/139, median week 0.00%)",
+   "drawdown (sealed 39.91% is over the 25% playbook limit)"
+  ],
+  "reject_reasons": [
+   "all of the sealed gain came from a handful of weeks (the top 3 weeks made 198.1% of the 5435.99 dollar gain)",
+   "the sealed drawdown was 39.91%, over the 25% playbook limit"
+  ],
+  "reason": "All of the sealed gain came from a handful of weeks (the top 3 weeks made 198.1% of the 5435.99 dollar gain); the sealed drawdown was 39.91%, over the 25% playbook limit."
+ },
+ "note": "Robustness attack only. It does not change fees, rules or any live bot setting."
+}
