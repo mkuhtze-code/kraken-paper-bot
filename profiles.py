@@ -38,6 +38,20 @@ PROFILES = {
         "daily_only": False, "strategy": "daytrade", "pullback": 3,
         "filter_ma": 100, "filter_slope_lb": 5,
     },
+    # Median day-rule setting from the fee sensitivity run in
+    # docs/DAILY_PROFIT_FEASIBILITY.md (variant V0022: filter_ma 70, slope 8,
+    # breakout 15, pullback 3, stop 1.5 x ATR(16), confirm_candles 3,
+    # exit filter_flip, taker entry). Pre-registered paper test profile only.
+    "crypto-daytrade-median": {
+        "market": "crypto",
+        "label": ("crypto day median (fee sensitivity): 15m entries, 4h filter 70-bar average rising/falling "
+                  "over 8 bars, 3-candle pullback then fresh 15-bar high/low, 1.5 x ATR(16) stop, "
+                  "3-candle confirmation, exit when the 4h filter flips"),
+        "candle_minutes": 15, "ma_period": 70, "breakout": 15, "slope_lb": 8, "exit_ma": 70,
+        "stop_mode": "atr", "stop_value": 1.5, "atr_period": 16, "risk_pct": 0.01,
+        "daily_only": False, "strategy": "daytrade", "pullback": 3,
+        "filter_ma": 70, "filter_slope_lb": 8, "confirm_candles": 3, "exit_mode": "filter_flip",
+    },
     # Default crypto profile for new crypto bots (for example XRP): ATR stop on 4h candles.
     "crypto": {
         "market": "crypto", "label": "crypto: 4h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",

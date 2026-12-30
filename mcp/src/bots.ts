@@ -19,6 +19,7 @@ export const ALLOWED_BOT_FIELDS = [
   "day_entry",
   "day_exit",
   "maker_entry",
+  "slippage_mode",
   "duration_days",
   "loss_cap_usd",
   "restart_token",
@@ -48,6 +49,7 @@ const DEFAULT_TIMEFRAME: Record<string, string> = { crypto: "4h", stock: "1d", f
 const PROFILES: Record<string, { market: string; strategy: string }> = {
   "crypto-btceth-v2": { market: "crypto", strategy: "trend" },
   "crypto-daytrade": { market: "crypto", strategy: "daytrade" },
+  "crypto-daytrade-median": { market: "crypto", strategy: "daytrade" },
   crypto: { market: "crypto", strategy: "trend" },
   stock: { market: "stock", strategy: "trend" },
   forex: { market: "forex", strategy: "trend" },
@@ -83,6 +85,7 @@ export interface NormalizedBot {
   day_entry: string;
   day_exit: string;
   maker_entry: boolean;
+  slippage_mode: string;
   duration_days: number | null;
   loss_cap_usd: number | null;
   restart_token?: string;
@@ -199,11 +202,11 @@ export function validateBotEntry(raw: unknown, index = 0): NormalizedBot {
     else if (market === "stock") source = "yahoo";
     else source = ["15m", "1h", "4h"].includes(timeframe) ? "histdata" : "yahoo";
   }
-  if (!["kraken", "yahoo", "histdata"].includes(source)) {
-    throw new ValidationError(`bot ${bid}: data_source must be 'kraken', 'yahoo' or 'histdata'`);
+  if (!["kraken", "binance", "yahoo", "histdata"].includes(source)) {
+    throw new ValidationError(`bot ${bid}: data_source must be 'kraken', 'binance', 'yahoo' or 'histdata'`);
   }
-  if (market === "crypto" && source !== "kraken") {
-    throw new ValidationError(`bot ${bid}: crypto bots use data_source 'kraken'`);
+  if (market === "crypto" && source !== "kraken" && source !== "binance") {
+    throw new ValidationError(`bot ${bid}: crypto bots use data_source 'kraken' or 'binance' (spot)`);
   }
   if (market === "stock" && source !== "yahoo") {
     throw new ValidationError(`bot ${bid}: stock bots use data_source 'yahoo' (free daily candles)`);
@@ -301,6 +304,11 @@ export function validateBotEntry(raw: unknown, index = 0): NormalizedBot {
   }
 
   const makerEntry = raw.maker_entry === undefined ? false : asBool(raw.maker_entry, "maker_entry", bid);
+  const slippageMode = typeof raw.slippage_mode === "string" && raw.slippage_mode.trim()
+    ? raw.slippage_mode.trim().toLowerCase() : "none";
+  if (!["none", "measured"].includes(slippageMode)) {
+    throw new ValidationError(`bot ${bid}: slippage_mode must be 'none' or 'measured'`);
+  }
   const durationRaw = raw.duration_days;
   let durationDays: number | null = null;
   if (durationRaw !== undefined && durationRaw !== null && durationRaw !== "") {
@@ -356,6 +364,7 @@ export function validateBotEntry(raw: unknown, index = 0): NormalizedBot {
     day_entry: dayEntry,
     day_exit: dayExit,
     maker_entry: makerEntry,
+    slippage_mode: slippageMode,
     duration_days: durationDays,
     loss_cap_usd: lossCapUsd,
     ...(restartToken ? { restart_token: restartToken } : {}),
@@ -382,6 +391,7 @@ export function serializeBot(bot: NormalizedBot): Record<string, unknown> {
     risk_value: bot.risk_value,
     maker_entry: bot.maker_entry,
   };
+  if (bot.slippage_mode && bot.slippage_mode !== "none") entry.slippage_mode = bot.slippage_mode;
   if (bot.duration_days !== null) entry.duration_days = bot.duration_days;
   if (bot.loss_cap_usd !== null) entry.loss_cap_usd = bot.loss_cap_usd;
   if (bot.restart_token) entry.restart_token = bot.restart_token;

@@ -235,16 +235,19 @@ def _bot_paused(bot, paths):
     return bool(bot.get("paused")) or os.path.exists(paths.bot_paused(bot["id"]))
 
 
-def _close(state, pair, price, now_iso, kind, reason, rec, candle_time=None):
+def _close(state, pair, price, now_iso, kind, reason, rec, candle_time=None,
+           slippage_usd=0.0, slippage_bps=None):
     pos_before = state["positions"].get(pair) or {}
     side = pos_before.get("side", "long")
-    trade, msg = ledger.close_position(state, pair, price, now_iso, kind, reason)
+    trade, msg = ledger.close_position(state, pair, price, now_iso, kind, reason,
+                                       slippage_usd=slippage_usd, slippage_bps=slippage_bps)
     if trade:
         action = "LIQUIDATION" if kind == "liquidation" else ("SELL" if side == "long" else "BUY")
         rec.add(pair, "trade", action, reason, price=price, qty=trade["qty"], pnl=round(trade["pnl"], 2),
                 exit_kind=kind, stop=round(trade["stop_price"], 2), candle_time=candle_time,
                 side=side, leverage=trade.get("leverage", 1.0),
                 liquidation_price=trade.get("liquidation_price"), fees=round(trade.get("fees", 0.0), 2),
+                slippage=round(trade.get("slippage_usd", 0.0), 2), slippage_bps=trade.get("slippage_bps"),
                 funding=round(trade.get("funding", 0.0), 2))
     else:
         rec.add(pair, "error", "ERROR", msg)
@@ -377,6 +380,18 @@ def _latest_prices(bot, source, state):
 
 def _entry_fee_rate(bot):
     return MAKER_FEE if bot.get("maker_entry") else None
+
+
+def _slip_rate(bot, symbol):
+    """Measured slippage per fill as a fraction (0 when the bot keeps none).
+
+    Only bots with "slippage_mode": "measured" pay it. Existing bots default
+    to "none" and keep their old fill model unchanged.
+    """
+    if str(bot.get("slippage_mode") or "none").lower() != "measured":
+        return 0.0
+    bps = SLIPPAGE_BY_SYMBOL_BPS.get(symbol, SLIPPAGE * 10000.0)
+    return float(bps) / 10000.0
 
 
 def _liq_hit(pos, price):
@@ -682,7 +697,10 @@ def _tick_symbol_day(state, bot, profile, symbol, source, rec, now_iso, prices, 
         return
     last = c15[-1]
     candle_time = iso_from_ts(last["t"])
-    entry_chk = daytrade.evaluate_entry(c4h, c15)
+    dparams = daytrade.params_from_profile(profile)
+    slip = _slip_rate(bot, symbol)
+    slip_bps = round(slip * 10000.0, 3) if slip else 0.0
+    entry_chk = daytrade.evaluate_entry(c4h, c15, dparams)
     flt = entry_chk["filter"]
     state.setdefault("market", {})[symbol] = {
         "price": price, "candle_time": candle_time, "close": last["c"], "timeframe": tf,
@@ -718,10 +736,21 @@ def _tick_symbol_day(state, bot, profile, symbol, source, rec, now_iso, prices, 
             reason = (f"STOP HIT: live price {price_text(bot, price)} reached the hard stop {price_text(bot, stop)} "
                       f"on the {side}. Closed at market; the planned loss was ${pos.get('risk_planned') or pos['risk_amount']:,.2f} "
                       f"(the bot's risk setting for this trade).")
-            _close(state, symbol, price, now_iso, "stop", reason, rec, candle_time)
-        elif daytrade.exit_broken(side, c4h):
-            reason = f"4h FILTER FLIP EXIT: {daytrade.filter_side(c4h)['reason']} Closed the {side} at market {price_text(bot, price)}."
-            _close(state, symbol, price, now_iso, "filter_flip", reason, rec, candle_time)
+            fill = price * (1.0 - slip) if long_side else price * (1.0 + slip)
+            slip_usd = pos["qty"] * fill * slip if slip else 0.0
+            if slip:
+                reason += f" Exit fill {price_text(bot, fill)} includes measured slippage {slip_bps:g} bps (${slip_usd:,.2f})."
+            _close(state, symbol, fill, now_iso, "stop", reason, rec, candle_time,
+                   slippage_usd=slip_usd, slippage_bps=slip_bps)
+        elif daytrade.exit_broken(side, c4h, dparams["filter_ma"], dparams["filter_slope_lb"]):
+            flt_now = daytrade.filter_side(c4h, dparams["filter_ma"], dparams["filter_slope_lb"])
+            fill = price * (1.0 - slip) if long_side else price * (1.0 + slip)
+            slip_usd = pos["qty"] * fill * slip if slip else 0.0
+            reason = f"4h FILTER FLIP EXIT: {flt_now['reason']} Closed the {side} at market {price_text(bot, price)}."
+            if slip:
+                reason += f" Exit fill {price_text(bot, fill)} includes measured slippage {slip_bps:g} bps (${slip_usd:,.2f})."
+            _close(state, symbol, fill, now_iso, "filter_flip", reason, rec, candle_time,
+                   slippage_usd=slip_usd, slippage_bps=slip_bps)
         else:
             dist = ((price - stop) / price * 100.0) if long_side else ((stop - price) / price * 100.0)
             liq_txt = ""
@@ -753,9 +782,11 @@ def _tick_symbol_day(state, bot, profile, symbol, source, rec, now_iso, prices, 
         return
     entry_rule = bot.get("day_entry") or "current"
     reason = entry_chk["reason"]
+    confirm_n = int(profile.get("confirm_candles", daytrade.CONFIRM_CANDLES))
     conf = (state.get("confirm") or {}).get(symbol)
     if entry_rule == "confirm2":
-        # Two closes beyond the signal close confirm the trigger (same rule as the backtest).
+        # Closes beyond the signal close confirm the trigger (2 for the original
+        # day profile, 3 for the median profile from the fee sensitivity run).
         if conf:
             cside, ref = conf["side"], float(conf["ref"])
             ok_close = (last["c"] > ref) if cside == "long" else (last["c"] < ref)
@@ -764,17 +795,17 @@ def _tick_symbol_day(state, bot, profile, symbol, source, rec, now_iso, prices, 
                 del state["confirm"][symbol]
                 rec.add(symbol, "skip", "CANCEL",
                         f"CONFIRM ENTRY CANCELLED: the {cside} trigger on close {price_text(bot, ref)} did not get "
-                        f"{daytrade.CONFIRM_CANDLES} confirmation closes. No position was opened.")
+                        f"{confirm_n} confirmation closes. No position was opened.")
                 return
             conf["count"] = int(conf.get("count", 0)) + 1
-            if conf["count"] < daytrade.CONFIRM_CANDLES:
+            if conf["count"] < confirm_n:
                 rec.add(symbol, "check", "CONFIRM",
-                        f"{cside.upper()} trigger confirmed 1 of {daytrade.CONFIRM_CANDLES}: close "
+                        f"{cside.upper()} trigger confirmed {conf['count']} of {confirm_n}: close "
                         f"{price_text(bot, last['c'])} is beyond {price_text(bot, ref)}. Waiting for the next close.")
                 return
             del state["confirm"][symbol]
             side = cside
-            reason = (f"{flt['reason']} 15m trigger {side.upper()} confirmed by {daytrade.CONFIRM_CANDLES} "
+            reason = (f"{flt['reason']} 15m trigger {side.upper()} confirmed by {confirm_n} "
                       f"closes beyond {price_text(bot, ref)}; entry on close {price_text(bot, last['c'])}.")
         else:
             if not entry_chk["ok"]:
@@ -784,7 +815,7 @@ def _tick_symbol_day(state, bot, profile, symbol, source, rec, now_iso, prices, 
                                                         "count": 0}
             rec.add(symbol, "check", "CONFIRM",
                     f"{side.upper()} 15m trigger on close {price_text(bot, last['c'])}. Entry rule confirm2: "
-                    f"waiting for {daytrade.CONFIRM_CANDLES} closed 15m candles that close beyond that price.")
+                    f"waiting for {confirm_n} closed 15m candles that close beyond that price.")
             return
     else:
         if not entry_chk["ok"]:
@@ -801,39 +832,46 @@ def _tick_symbol_day(state, bot, profile, symbol, source, rec, now_iso, prices, 
         return
     if bot.get("maker_entry"):
         limit = entry_chk["close"]
-        stop = daytrade.stop_for_signal(side, limit, entry_chk["trigger"])
+        stop = daytrade.stop_for_signal(side, limit, entry_chk["trigger"], stop_atr=dparams["stop_atr"])
         if stop is None:
             rec.add(symbol, "skip", "SKIP", f"Maker entry skipped: no valid stop price for the {side} limit at {price_text(bot, limit)}.")
             return
         _place_limit(state, bot, profile, symbol, side, limit, stop, last["t"], reason, rec, now_iso, ts)
         return
-    stop = daytrade.stop_for_signal(side, price, entry_chk["trigger"])
+    entry_fill = price * (1.0 + slip) if side == "long" else price * (1.0 - slip)
+    stop = daytrade.stop_for_signal(side, entry_fill, entry_chk["trigger"], stop_atr=dparams["stop_atr"])
     if stop is None:
         rec.add(symbol, "skip", "SKIP", f"{side.upper()} signal ignored: no valid stop price could be set at {price_text(bot, price)}.")
         return
     risk_mode, risk_value = _risk_args(bot, profile)
-    pos, msg = ledger.open_position(state, symbol, price, now_iso, last["t"], reason,
+    pos, msg = ledger.open_position(state, symbol, entry_fill, now_iso, last["t"], reason,
                                     risk_pct=profile["risk_pct"], stop=stop, side=side,
                                     leverage=_leverage(bot), fee_mode="taker", ts=int(ts),
                                     risk_mode=risk_mode, risk_value=risk_value,
-                                    leverage_max=_leverage_max(bot))
+                                    leverage_max=_leverage_max(bot), exit_slippage=slip)
     if not pos:
         rec.add(symbol, "skip", "SKIP", f"{side.upper()} signal for {symbol} not filled: {msg}")
         return
+    entry_slip_usd = pos["qty"] * entry_fill * slip if slip else 0.0
+    pos["entry_slippage_usd"] = entry_slip_usd
+    pos["slippage_bps"] = slip_bps
     word = "BUY (LONG)" if side == "long" else "SELL SHORT"
     liq_txt = (f" Liquidation price {price_text(bot, pos['liquidation_price'])} (paper estimate, "
                f"{pos.get('liq_distance_pct', 0):.2f}% from entry, {pos.get('liq_gap') or 0:.1f}x the stop distance)."
                if pos.get("liquidation_price") else "")
-    stop_kind = ("the trade's range: 1.5 x ATR(14) or the pullback swing, whichever is further")
+    stop_kind = (f"the trade's range: {dparams['stop_atr']:g} x ATR({dparams['atr_period']}) or the pullback swing, whichever is further")
+    slip_txt = (f" Entry fill {price_text(bot, entry_fill)} includes measured slippage {slip_bps:g} bps (${entry_slip_usd:,.2f})."
+                if slip else "")
     rec.add(symbol, "trade", "BUY" if side == "long" else "SHORT",
-            f"{word} {pos['qty']} {symbol} at {price_text(bot, price)}. {reason} "
+            f"{word} {pos['qty']} {symbol} at {price_text(bot, entry_fill)}. {reason} "
             f"Hard stop at {price_text(bot, pos['stop_price'])} ({stop_kind}; "
             f"stop distance {pos.get('stop_distance_pct', 0):.2f}%). "
             f"{_risk_text(pos, bot, profile)}. "
-            f"Leverage {pos['leverage']:g}x (max {_leverage_max(bot):g}x), position ${pos['notional']:,.2f}, margin ${pos['margin']:,.2f}.{liq_txt} "
+            f"Leverage {pos['leverage']:g}x (max {_leverage_max(bot):g}x), position ${pos['notional']:,.2f}, margin ${pos['margin']:,.2f}.{liq_txt}{slip_txt} "
             f"Exit on the hard stop or when the 4h filter flips.",
-            price=price, qty=pos["qty"], stop=round(pos["stop_price"], 6), risk=round(pos["risk_amount"], 3),
-            fee=round(pos["entry_fee"], 2), candle_time=candle_time, side=side, leverage=pos["leverage"],
+            price=entry_fill, qty=pos["qty"], stop=round(pos["stop_price"], 6), risk=round(pos["risk_amount"], 3),
+            fee=round(pos["entry_fee"], 2), slippage=round(entry_slip_usd, 2), slippage_bps=slip_bps,
+            candle_time=candle_time, side=side, leverage=pos["leverage"],
             liquidation_price=pos.get("liquidation_price"),
             equity_after=round(ledger.current_equity(state, prices), 2))
 
@@ -937,8 +975,10 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
             f"Run: {_run_money_text(bot)}. Fee model: {fee_pct_text(MAKER_FEE)} maker / {fee_pct_text(TAKER_FEE)} taker "
             f"({FEE_SOURCE}). Slippage: {SLIPPAGE * 10000:.2f} bps ({SLIPPAGE_SOURCE}). "
             f"Profile: {profile['label']}. The stop distance comes from each trade's own range "
-            f"(1.5 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); "
-            f"size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap.")
+            f"({float(profile.get('stop_value', 1.5)):g} x ATR({profile.get('atr_period', 14)}) of the signal timeframe "
+            f"or the swing beyond the entry, whichever is further); "
+            f"size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. "
+            f"Slippage mode: {bot.get('slippage_mode', 'none')}.")
     if tf_changed:
         rec.add("ALL", "system", "TIMEFRAME",
                 f"Timeframe changed from {prev_tf} to {tf}. The last-candle guard was reset. "
@@ -1242,7 +1282,8 @@ def bot_snapshot(bot, paths, now):
             if not price or side not in ("long", "short"):
                 continue
             trg = {"atr": info.get("atr"), "swing_low": info.get("swing_low"), "swing_high": info.get("swing_high")}
-            stop = daytrade.stop_for_signal(side, price, trg)
+            dparams_calc = daytrade.params_from_profile(profile)
+            stop = daytrade.stop_for_signal(side, price, trg, stop_atr=dparams_calc["stop_atr"])
             if stop is None:
                 continue
             fee_rate = MAKER_FEE if maker else TAKER_FEE
@@ -1280,7 +1321,10 @@ def bot_snapshot(bot, paths, now):
                              else f"taker entry (market at the signal, {fee_pct_text(TAKER_FEE)} fee)"),
         "fee_model": f"{fee_pct_text(MAKER_FEE)} maker / {fee_pct_text(TAKER_FEE)} taker",
         "fee_source": FEE_SOURCE,
-        "slippage_model": f"{SLIPPAGE * 10000:.2f} bps per fill",
+        "slippage_model": (f"measured per-symbol $10k p90 slippage per fill ({', '.join(f'{k} {v:g} bps' for k, v in SLIPPAGE_BY_SYMBOL_BPS.items())})"
+                           if str(bot.get("slippage_mode") or "none").lower() == "measured"
+                           else f"{SLIPPAGE * 10000:.2f} bps per fill"),
+        "slippage_mode": str(bot.get("slippage_mode") or "none"),
         "slippage_source": SLIPPAGE_SOURCE,
         "duration_days": duration_days, "loss_cap_usd": loss_cap_usd,
         "stopped": stopped, "stop_reason": state.get("stop_reason") or "",
@@ -1328,6 +1372,7 @@ def bot_snapshot(bot, paths, now):
                      "day_entry": bot.get("day_entry", "current"), "day_exit": bot.get("day_exit", "filter_flip"),
                      "maker_entry": maker, "entry_mode": "maker" if maker else "taker",
                      "maker_fee_pct": round(MAKER_FEE * 100.0, 4), "taker_fee_pct": round(TAKER_FEE * 100.0, 4),
+                     "slippage_mode": str(bot.get("slippage_mode") or "none"),
                      "slippage_pct": round(SLIPPAGE * 100.0, 5),
                      "slippage_bps": SLIPPAGE * 10000.0,
                      "slippage_by_symbol_bps": SLIPPAGE_BY_SYMBOL_BPS,

@@ -161,14 +161,14 @@ def min_15m_candles(breakout=BREAKOUT, pullback=PULLBACK, atr_period=ATR_PERIOD)
     return max(breakout + 1, 2 * pullback + 1, atr_period + 1)
 
 
-def trigger(candles_15m, breakout=BREAKOUT, pullback=PULLBACK, end=None):
+def trigger(candles_15m, breakout=BREAKOUT, pullback=PULLBACK, end=None, atr_period=ATR_PERIOD):
     """15m trigger on closed 15m candles (oldest first, up to index `end`).
 
     Returns {"long", "short", "prior_high", "prior_low", "pullback_long",
     "pullback_short", "atr", "close"}.
     """
     n = len(candles_15m) if end is None else min(int(end), len(candles_15m))
-    need = min_15m_candles(breakout, pullback)
+    need = min_15m_candles(breakout, pullback, atr_period)
     if n < need:
         return {"long": False, "short": False, "prior_high": None, "prior_low": None,
                 "pullback_long": False, "pullback_short": False, "atr": None,
@@ -187,18 +187,38 @@ def trigger(candles_15m, breakout=BREAKOUT, pullback=PULLBACK, end=None):
     return {"long": long_ok, "short": short_ok, "prior_high": prior_high, "prior_low": prior_low,
             "pullback_long": pull_dip, "pullback_short": pull_bounce,
             "swing_low": swing_low, "swing_high": swing_high,
-            "atr": atr(candles_15m, ATR_PERIOD, end=n), "close": sig["c"]}
+            "atr": atr(candles_15m, atr_period, end=n), "close": sig["c"]}
 
 
-def evaluate_entry(candles_4h, candles_15m):
+def params_from_profile(profile):
+    """Rule numbers for one day trading profile (.py) or default day rules."""
+    p = profile or {}
+    stop_mode = p.get("stop_mode", "atr")
+    stop_atr = p.get("stop_value", STOP_ATR) if stop_mode == "atr" else p.get("stop_atr", STOP_ATR)
+    return {
+        "filter_ma": int(p.get("filter_ma", FILTER_MA)),
+        "filter_slope_lb": int(p.get("filter_slope_lb", FILTER_SLOPE_LB)),
+        "breakout": int(p.get("breakout", BREAKOUT)),
+        "pullback": int(p.get("pullback", PULLBACK)),
+        "stop_atr": float(stop_atr),
+        "atr_period": int(p.get("atr_period", ATR_PERIOD)),
+        "confirm_candles": int(p.get("confirm_candles", CONFIRM_CANDLES)),
+    }
+
+
+def evaluate_entry(candles_4h, candles_15m, params=None):
     """Combined day trading entry check on closed 4h and closed 15m candles.
 
+    params: optional rule numbers from params_from_profile(); defaults are the
+    original live day rules (100/5, 20, 3, 1.5 x ATR(14), 2 confirms).
     Returns {"ok", "side" ("long"/"short"/None), "reason", "close", "atr",
     "prior_high", "prior_low", "filter", "trigger"}.
     """
-    flt = filter_side(candles_4h)
-    trg = trigger(candles_15m)
+    p = params_from_profile(params) if not (isinstance(params, dict) and "stop_atr" in params) else params
+    flt = filter_side(candles_4h, p["filter_ma"], p["filter_slope_lb"])
+    trg = trigger(candles_15m, p["breakout"], p["pullback"], atr_period=p["atr_period"])
     side = flt["side"]
+    breakout = p["breakout"]
     ok = False
     if side == "long" and trg["long"]:
         ok = True
@@ -206,20 +226,20 @@ def evaluate_entry(candles_4h, candles_15m):
         ok = True
     p_close = rules.fmt_price(trg["close"])
     if ok and side == "long":
-        reason = (f"{flt['reason']} 15m trigger LONG: 3-candle pullback then a fresh {BREAKOUT}-bar high "
+        reason = (f"{flt['reason']} 15m trigger LONG: 3-candle pullback then a fresh {breakout}-bar high "
                   f"(close {p_close} is above the {rules.fmt_price(trg['prior_high'])} high of the last "
-                  f"{BREAKOUT} candles). BUY (long) signal.")
+                  f"{breakout} candles). BUY (long) signal.")
     elif ok and side == "short":
-        reason = (f"{flt['reason']} 15m trigger SHORT: 3-candle bounce then a fresh {BREAKOUT}-bar low "
+        reason = (f"{flt['reason']} 15m trigger SHORT: 3-candle bounce then a fresh {breakout}-bar low "
                   f"(close {p_close} is below the {rules.fmt_price(trg['prior_low'])} low of the last "
-                  f"{BREAKOUT} candles). SELL SHORT signal.")
+                  f"{breakout} candles). SELL SHORT signal.")
     elif side == "long":
         reason = (f"{flt['reason']} No long entry: no 15m trigger (need a 3-candle pullback and a close "
-                  f"above the {BREAKOUT}-bar high {rules.fmt_price(trg['prior_high'])}; close is {p_close}). "
+                  f"above the {breakout}-bar high {rules.fmt_price(trg['prior_high'])}; close is {p_close}). "
                   f"Shorts are not allowed against the 4h filter.")
     elif side == "short":
         reason = (f"{flt['reason']} No short entry: no 15m trigger (need a 3-candle bounce and a close "
-                  f"below the {BREAKOUT}-bar low {rules.fmt_price(trg['prior_low'])}; close is {p_close}). "
+                  f"below the {breakout}-bar low {rules.fmt_price(trg['prior_low'])}; close is {p_close}). "
                   f"Longs are not allowed against the 4h filter.")
     else:
         reason = f"{flt['reason']} No day trade without a 4h trend."
@@ -252,17 +272,17 @@ def stop_for(side, entry, atr_value, stop_atr=STOP_ATR, swing=None):
     return None
 
 
-def stop_for_signal(side, entry, trg):
+def stop_for_signal(side, entry, trg, stop_atr=STOP_ATR):
     """stop_for() using the ATR and swing of one trigger result."""
     if not trg:
         return None
     swing = trg.get("swing_low") if side == "long" else trg.get("swing_high")
-    return stop_for(side, entry, trg.get("atr"), swing=swing)
+    return stop_for(side, entry, trg.get("atr"), stop_atr=stop_atr, swing=swing)
 
 
-def exit_broken(side, candles_4h):
+def exit_broken(side, candles_4h, ma_period=FILTER_MA, slope_lb=FILTER_SLOPE_LB):
     """True when the 4h filter no longer allows this position's direction."""
-    flt = filter_side(candles_4h)
+    flt = filter_side(candles_4h, ma_period, slope_lb)
     return flt["side"] != side
 
 

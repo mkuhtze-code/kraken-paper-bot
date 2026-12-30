@@ -354,8 +354,13 @@ def open_position(state, pair, price, time_iso, candle_ts, reason, fee_rate=TAKE
     return pos, msg
 
 
-def close_position(state, pair, price, time_iso, kind, reason, fee_rate=TAKER_FEE):
-    """Close an open position at `price` (taker fee). Returns (trade_or_None, message)."""
+def close_position(state, pair, price, time_iso, kind, reason, fee_rate=TAKER_FEE,
+                   slippage_usd=0.0, slippage_bps=None):
+    """Close an open position at `price` (taker fee). Returns (trade_or_None, message).
+
+    slippage_usd is the measured slippage cost of the exit fill (0 for bots
+    without measured slippage); entry slippage, if any, is stored on the position.
+    """
     pos = state["positions"].get(pair)
     if not pos:
         return None, f"No open position in {pair}, nothing to close."
@@ -403,6 +408,10 @@ def close_position(state, pair, price, time_iso, kind, reason, fee_rate=TAKER_FE
         "exit_kind": kind,
         "exit_reason": reason,
         "exit_fee": exit_fee,
+        "entry_slippage_usd": round(float(pos.get("entry_slippage_usd", 0.0) or 0.0), 6),
+        "exit_slippage_usd": round(float(slippage_usd or 0.0), 6),
+        "slippage_usd": round(float(pos.get("entry_slippage_usd", 0.0) or 0.0) + float(slippage_usd or 0.0), 6),
+        "slippage_bps": (slippage_bps if slippage_bps is not None else pos.get("slippage_bps")),
         "funding": funding,
         "fee_mode": pos.get("fee_mode", "taker"),
         "fees": fees,

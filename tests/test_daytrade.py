@@ -346,7 +346,14 @@ class RegistryLeverageTests(unittest.TestCase):
         self.assertFalse(orb["enabled"])
         self.assertEqual(orb["profile"], "forex-orb")
         self.assertEqual(orb["strategy"], "orb")
-        self.assertEqual(len(reg["bots"]), 7)
+        # Pre-registered 4-week median day-rule paper test bot on Binance spot.
+        med = bots["crypto-day-median"]
+        self.assertEqual(med["strategy"], "daytrade")
+        self.assertEqual(med["profile"], "crypto-daytrade-median")
+        self.assertEqual(med["data_source"], "binance")
+        self.assertEqual(med["duration_days"], 28)
+        self.assertEqual(med["leverage"], 1)
+        self.assertEqual(len(reg["bots"]), 8)
 
 
 class LedgerLeverageTests(unittest.TestCase):
