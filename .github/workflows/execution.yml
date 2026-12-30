@@ -1,0 +1,71 @@
+name: execution-edge
+
+# Manual only (workflow_dispatch). Fetches the bounded Binance USDT-M order-flow
+# sample (calm and stress days across 2025-2026), writes the compact summaries
+# under data/execution/, runs the four execution edge tests and rebuilds
+# docs/EXECUTION_EDGE.md. Raw archives are streamed in memory and never
+# committed. It never changes a live bot, fee, risk or leverage setting.
+#
+# Start it from the Actions tab: workflow "execution-edge" -> Run workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      calibration:
+        description: "Fetch the 2023 top-of-book calibration days too (yes/no)"
+        required: true
+        default: "yes"
+        type: choice
+        options: ["yes", "no"]
+      workers:
+        description: "Download workers (1 to 8)"
+        required: false
+        default: "4"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: execution-edge-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  execution:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch and summarise the execution sample
+        run: |
+          args="--workers ${{ inputs.workers }}"
+          if [ "${{ inputs.calibration }}" = "no" ]; then
+            args="$args --skip-calibration"
+          fi
+          python3 tools/fetch_execution_data.py $args
+
+      - name: Run the four execution edge tests and build the report
+        run: python3 tools/execution_edge_report.py
+
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests
+
+      - name: Commit the compact summaries, results and report
+        run: |
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          git add data/execution docs/EXECUTION_EDGE.md
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "research: execution edge data, results and report"
+            git push
+          fi
