@@ -21,6 +21,9 @@ let data;
 if (cfg.rule === 'day') {
   data = core.loadDayDataset();
   if (cfg.cutoff !== null && cfg.cutoff !== undefined) { data = splits.visibleDay(data, cfg.cutoff); }
+} else if (cfg.rule === 'orb') {
+  data = core.loadOrbDataset();
+  if (cfg.cutoff !== null && cfg.cutoff !== undefined) { data = splits.visibleOrb(data, cfg.cutoff); }
 } else {
   data = core.loadTrendDataset(cfg.market, cfg.timeframe || null);
   if (cfg.cutoff !== null && cfg.cutoff !== undefined) { data = splits.visibleTrend(data, cfg.cutoff); }
@@ -38,6 +41,11 @@ function runBlock(settings, block, cache) {
     for (const pair of Object.keys(data)) {
       const d = data[pair];
       const res = core.simulateDay(settings, d.bars15, d.bars4, block.start, block.end, Object.assign({}, fixed, { pair: pair }));
+      coins.push(res);
+    }
+  } else if (cfg.rule === 'orb') {
+    for (const s of data) {
+      const res = core.simulateOrb(settings, s, block.start, block.end, {});
       coins.push(res);
     }
   } else if (cfg.rule === 'regime') {

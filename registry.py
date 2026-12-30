@@ -82,21 +82,28 @@ def normalise_bot(raw, index=0):
         raise RegistryError(f"bot {bid}: market must be one of {', '.join(MARKETS)}")
     name = str(raw.get("name") or bid).strip()
     symbols = _symbols(raw.get("symbol"))
+    strategy = str(raw.get("strategy") or "trend").strip().lower()
+    if strategy not in ("trend", "daytrade", "orb"):
+        raise RegistryError(f"bot {bid}: strategy must be 'trend', 'daytrade' or 'orb'")
     source = str(raw.get("data_source", "")).strip().lower()
-    if source not in ("kraken", "yahoo"):
-        raise RegistryError(f"bot {bid}: data_source must be 'kraken' or 'yahoo'")
+    if source not in ("kraken", "yahoo", "histdata"):
+        raise RegistryError(f"bot {bid}: data_source must be 'kraken', 'yahoo' or 'histdata'")
     if market == "crypto" and source != "kraken":
         raise RegistryError(f"bot {bid}: crypto bots use data_source 'kraken'")
-    if market in ("stock", "forex") and source != "yahoo":
-        raise RegistryError(f"bot {bid}: {market} bots use data_source 'yahoo' (free daily candles)")
-    timeframe = str(raw.get("timeframe") or DEFAULT_TIMEFRAME[market]).strip().lower()
+    if market in ("stock", "forex") and source not in ("yahoo",):
+        if not (market == "forex" and source == "histdata" and strategy == "orb"):
+            raise RegistryError(f"bot {bid}: {market} bots use data_source 'yahoo' (free daily candles)")
+    default_tf = "15m" if strategy == "orb" else DEFAULT_TIMEFRAME[market]
+    timeframe = str(raw.get("timeframe") or default_tf).strip().lower()
     if timeframe not in TIMEFRAMES:
         raise RegistryError(f"bot {bid}: timeframe must be one of {', '.join(TIMEFRAME_ORDER)}")
-    if timeframe not in ALLOWED_TIMEFRAMES[market]:
+    if strategy == "orb":
+        if market != "forex":
+            raise RegistryError(f"bot {bid}: ORB is for forex bots only")
+        if timeframe != "15m":
+            raise RegistryError(f"bot {bid}: forex ORB uses 15m candles (timeframe 15m)")
+    elif timeframe not in ALLOWED_TIMEFRAMES[market]:
         raise RegistryError(f"bot {bid}: {market} bots can only use timeframe 1d (free daily candles)")
-    strategy = str(raw.get("strategy") or "trend").strip().lower()
-    if strategy not in ("trend", "daytrade"):
-        raise RegistryError(f"bot {bid}: strategy must be 'trend' or 'daytrade'")
     profile_name = raw.get("profile") or None
     if strategy == "daytrade":
         if market != "crypto":
@@ -105,6 +112,8 @@ def normalise_bot(raw, index=0):
             raise RegistryError(f"bot {bid}: day trading uses 15m candles with a 4h trend filter (timeframe 15m)")
         if not profile_name:
             profile_name = "crypto-daytrade"
+    elif strategy == "orb" and not profile_name:
+        profile_name = "forex-orb"
     try:
         profile = get_profile(profile_name, market, timeframe)
     except ProfileError as exc:
@@ -113,6 +122,12 @@ def normalise_bot(raw, index=0):
         raise RegistryError(f"bot {bid}: day trading bots use profile 'crypto-daytrade' (got {profile['name']!r})")
     if strategy == "trend" and profile.get("strategy") == "daytrade":
         raise RegistryError(f"bot {bid}: profile 'crypto-daytrade' needs strategy 'daytrade'")
+    if strategy == "orb" and profile.get("strategy") != "orb":
+        raise RegistryError(f"bot {bid}: ORB bots use profile 'forex-orb' (got {profile['name']!r})")
+    if strategy != "orb" and profile.get("strategy") == "orb":
+        raise RegistryError(f"bot {bid}: profile 'forex-orb' needs strategy 'orb'")
+    if source == "histdata" and strategy != "orb":
+        raise RegistryError(f"bot {bid}: data_source 'histdata' is only for forex ORB")
     lev_raw = raw.get("leverage", LEVERAGE_DEFAULT)
     if isinstance(lev_raw, bool):
         raise RegistryError(f"bot {bid}: leverage must be a number between 1 and {LEVERAGE_MAX:g}")

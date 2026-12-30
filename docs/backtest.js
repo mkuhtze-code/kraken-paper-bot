@@ -5,7 +5,8 @@
   'use strict';
   var BT = global.BT;
   var normaliseParams = BT.normaliseParams, decodeSeries = BT.decodeSeries,
-      simulate = BT.simulate, fmtPrice = BT._fmtPrice;
+      simulate = BT.simulate, fmtPrice = BT._fmtPrice,
+      normaliseOrbParams = BT.normaliseOrbParams, simulateOrb = BT.simulateOrb;
 
   // =========================================================================
   // Page
@@ -205,7 +206,25 @@
     });
   }
 
+  function isOrbInstrument() {
+    return !!(state.inst && (state.inst.strategy === 'orb' || state.inst.profile === 'forex-orb'));
+  }
+
   function settingsFromForm() {
+    if (isOrbInstrument()) {
+      var ds = state.inst.default_settings || {};
+      return {
+        strategy: 'orb',
+        band_candle_minutes: Number($('orb-band').value), band_candles: 2,
+        stop_mode: $('orb-stop-mode').value, stop_atr: Number($('orb-stop-atr').value),
+        atr_period: Number($('orb-atr').value), exit_mode: $('orb-exit').value,
+        max_band_atr: Number($('orb-max-band').value),
+        risk_pct: Number($('orb-risk').value) / 100.0,
+        slippage: Number($('orb-slip').value) / 100.0,
+        starting_balance: ds.starting_balance, leverage: ds.leverage || 1,
+        leverage_max: ds.leverage_max || 1
+      };
+    }
     var mode = $('stop-mode').value;
     var rawStop = Number($('stop-value').value);
     return {
@@ -222,6 +241,23 @@
   }
 
   function fillForm(settings) {
+    if (isOrbInstrument()) {
+      $('trend-settings').classList.add('hidden');
+      $('orb-settings').classList.remove('hidden');
+      $('orb-band').value = String(settings.band_candle_minutes || 60);
+      $('orb-stop-mode').value = settings.stop_mode || 'band';
+      $('orb-stop-atr').value = settings.stop_atr || 1.5;
+      $('orb-atr').value = settings.atr_period || 14;
+      $('orb-exit').value = settings.exit_mode || 'day_close';
+      $('orb-max-band').value = settings.max_band_atr || 6.0;
+      $('orb-risk').value = +((settings.risk_pct || 0.01) * 100).toFixed(4);
+      $('orb-slip').value = +((settings.slippage || 0.0005) * 100).toFixed(4);
+      var on = $('orb-note');
+      if (on && state.inst && state.inst.orb_note) { on.setAttribute('data-cost', state.inst.orb_note); }
+      return;
+    }
+    if ($('trend-settings')) { $('trend-settings').classList.remove('hidden'); }
+    if ($('orb-settings')) { $('orb-settings').classList.add('hidden'); }
     $('entry-ma').value = settings.entry_ma;
     $('exit-ma').value = settings.exit_ma;
     $('breakout').value = settings.breakout;
@@ -321,13 +357,13 @@
     var e = Math.floor(Date.parse($('end').value + 'T23:59:59Z') / 1000);
     if (!isFinite(s) || !isFinite(e) || e <= s) { setStatus('Pick a start date before the end date.'); return; }
     var settings;
-    try { settings = normaliseParams(settingsFromForm()); }
+    try { settings = isOrbInstrument() ? normaliseOrbParams(settingsFromForm()) : normaliseParams(settingsFromForm()); }
     catch (err) { setStatus(err.message); return; }
     var series = state.inst.series.map(function (sid) { return state.seriesData[sid]; });
     if (series.some(function (x) { return !x; })) { return; }
     state.settings = settings;
     var res;
-    try { res = simulate(series, settings, s, e); }
+    try { res = isOrbInstrument() ? simulateOrb(series, settings, s, e) : simulate(series, settings, s, e); }
     catch (err) { setStatus('Backtest failed: ' + err.message); return; }
     state.result = res;
     state.view = null;
@@ -401,11 +437,28 @@
     box.appendChild(statCard('Profit factor', st.profit_factor === null ? 'n/a' : st.profit_factor.toFixed(2), 'gross win / gross loss'));
     box.appendChild(statCard('Time in market', st.exposure_pct.toFixed(0) + '%', 'CAGR ' + fmtPct(st.cagr_pct)));
     var note = el('p', 'small muted stats-note');
-    note.textContent = 'Start ' + fmtMoney(res.params.starting_balance) + ' per bot · fee ' +
-      (res.params.fee * 100).toFixed(2) + '% and slippage ' + (res.params.slippage * 100).toFixed(2) +
-      '% on every fill · risk ' + (res.params.risk_pct * 100).toFixed(2) + '% of equity per trade (cap 1%) · ' +
-      'the 25% drawdown kill switch is not simulated.';
+    if (res.params && res.params.strategy === 'orb') {
+      note.textContent = 'Start ' + fmtMoney(res.params.starting_balance) + ' total (' +
+        fmtMoney(res.params.per_pair_balance || res.params.starting_balance) + ' per pair, each pair its own wallet) · ' +
+        'cost = fixed spread estimate per pair (FX ask = bid + spread, not real quote history) + ' +
+        (res.params.slippage * 100).toFixed(2) + '% slippage per fill · no taker fee · risk ' +
+        (res.params.risk_pct * 100).toFixed(2) + '% of the pair wallet to the stop (size follows stop distance, 1x cap) · ' +
+        'one trade per pair per day; no re-entry after a stop · 25% kill switch not simulated.';
+    } else {
+      note.textContent = 'Start ' + fmtMoney(res.params.starting_balance) + ' per bot · fee ' +
+        (res.params.fee * 100).toFixed(2) + '% and slippage ' + (res.params.slippage * 100).toFixed(2) +
+        '% on every fill · risk ' + (res.params.risk_pct * 100).toFixed(2) + '% of equity per trade (cap 1%) · ' +
+        'the 25% drawdown kill switch is not simulated.';
+    }
     box.appendChild(note);
+    if (st.skips) {
+      var parts = [];
+      Object.keys(st.skips).forEach(function (k) { if (st.skips[k] > 0) { parts.push(k + ' ' + st.skips[k]); } });
+      var skipNote = el('p', 'small muted stats-note');
+      skipNote.textContent = 'Days skipped (' + st.days_considered + ' days considered; ' + (st.skipped_total || 0) +
+        ' skips): ' + (parts.length ? parts.join(', ') : 'none') + '.';
+      box.appendChild(skipNote);
+    }
   }
 
   // ---------------- chart ----------------
@@ -566,8 +619,12 @@
     ctx.font = '10px system-ui, sans-serif';
     ctx.textBaseline = 'top';
     ctx.textAlign = 'left';
-    ctx.fillStyle = COL.fast; ctx.fillText('MA' + state.settings.entry_ma, plotL + 2, 4);
-    ctx.fillStyle = COL.slow; ctx.fillText('MA' + state.settings.exit_ma, plotL + 46, 4);
+    if (state.settings && state.settings.strategy === 'orb') {
+      ctx.fillStyle = COL.fast; ctx.fillText('ORB ' + state.settings.band_candle_minutes + 'm band', plotL + 2, 4);
+    } else {
+      ctx.fillStyle = COL.fast; ctx.fillText('MA' + state.settings.entry_ma, plotL + 2, 4);
+      ctx.fillStyle = COL.slow; ctx.fillText('MA' + state.settings.exit_ma, plotL + 46, 4);
+    }
     ctx.fillStyle = COL.entry; ctx.fillText('▲ buy', plotL + 92, 4);
     ctx.fillStyle = COL.exit; ctx.fillText('▼ sell', plotL + 124, 4);
     ctx.fillStyle = COL.stop; ctx.fillText('stop', plotL + 158, 4);
@@ -781,6 +838,8 @@
     if (kind === 'stop') { return ['buy', 'STOP HIT']; }
     if (kind === 'stop_gap') { return ['err', 'STOP GAP']; }
     if (kind === 'trend_break') { return ['sell', 'TREND BREAK']; }
+    if (kind === 'target') { return ['info', 'TARGET']; }
+    if (kind === 'day_close') { return ['info', 'DAY CLOSE']; }
     return ['info', 'END OF DATA'];
   }
 
@@ -802,7 +861,9 @@
       head.appendChild(el('span', 'trade-pnl ' + pnlClass(t.pnl), fmtSignedMoney(t.pnl) + ' (' + fmtPct(t.pnl_pct) + ')'));
       card.appendChild(head);
       var line1 = el('div', 'trade-line');
-      line1.textContent = 'Bought ' + fmtPrice(t.entry_price) + ' on ' + isoDayTime(t.entry_t) + ' · sold ' +
+      var openWord = t.side === 'short' ? 'Sold ' : 'Bought ';
+      var closeWord = t.side === 'short' ? 'bought back ' : 'sold ';
+      line1.textContent = openWord + fmtPrice(t.entry_price) + ' on ' + isoDayTime(t.entry_t) + ' · ' + closeWord +
         fmtPrice(t.exit_price) + ' on ' + isoDayTime(t.exit_t) + ' (' + t.bars + ' candles held) · fees ' + fmtMoney(t.fees);
       card.appendChild(line1);
       var tagWrap = el('div', 'trade-line');
@@ -971,9 +1032,7 @@
       var sp = idx.splits;
       $('splits-note').textContent = 'Rules were picked on ' + sp.dev_start_date + ' to ' + sp.dev_end_date +
         '; tested once on ' + sp.holdout_start_date + ' to ' + sp.holdout_end_date + '.';
-      $('fixed-note').textContent = 'Fixed, same as live: average slope check over ' + idx.fixed.slope_lb + ' bars, ATR(' +
-        idx.fixed.atr_period + '), long only, no leverage here. Risk per trade is capped at ' + (idx.costs.risk_cap_pct * 100) + '%. ' +
-        'Day trading (long and short, 8 exits x 3 entry rules x taker/maker, sized with the live loss calculator) is in the table below.';
+      $('fixed-note').textContent = idx.fixed.note || '';
       renderDaytrade(idx);
       renderResearch(idx);
       $('reset').title = 'Put back the settings the live bot runs';

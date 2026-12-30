@@ -192,7 +192,10 @@
     for (i = 0; i < n; i++) {
       bars[i] = { t: ts[i], o: co[i] / scale, h: ch[i] / scale, l: cl[i] / scale, c: cc[i] / scale };
     }
-    return { key: doc.key, label: doc.label, bars: bars };
+    var out = { key: doc.key, label: doc.label, bars: bars };
+    if (doc.spread_pips !== undefined && doc.spread_pips !== null) { out.spread_pips = Number(doc.spread_pips); }
+    if (doc.pair) { out.pair = doc.pair; }
+    return out;
   }
 
   function smaList(closes, period) {
@@ -428,8 +431,426 @@
     return { engine_version: ENGINE_VERSION, params: p, trades: trades, stats: stats, curve: curve, ma: ma };
   }
 
+  // =========================================================================
+  // Forex opening range breakout (ORB) rule (keep in step with bt_engine.py)
+  // =========================================================================
+  var ORB_DAY_START_UTC = 22 * 3600;
+  var ORB_DAY_SECONDS = 86400;
+  var ORB_BAR_SECONDS = 900;
+  var ORB_PIP_SIZE = { 'EURUSD': 0.0001, 'EUR/USD': 0.0001, 'GBPUSD': 0.0001, 'GBP/USD': 0.0001, 'USDJPY': 0.01, 'USD/JPY': 0.01 };
+  var ORB_SPREAD_PIPS = { 'EURUSD': 0.8, 'EUR/USD': 0.8, 'GBPUSD': 1.2, 'GBP/USD': 1.2, 'USDJPY': 1.0, 'USD/JPY': 1.0 };
+  var ORB_SKIP_REASONS = ['missing_band', 'no_atr', 'no_session_bars', 'missing_open', 'open_gap',
+    'ambiguous_first_candle', 'band_too_wide', 'no_breakout', 'invalid_stop', 'no_size'];
+  var ORB_DEFAULT_PARAMS = {
+    strategy: 'orb', band_candle_minutes: 60, band_candles: 2,
+    stop_mode: 'band', stop_atr: 1.5, atr_period: 14,
+    exit_mode: 'day_close', max_band_atr: 6.0,
+    risk_pct: 0.01, slippage: 0.0005, starting_balance: 10000.0,
+    leverage: 1.0, leverage_max: 1.0, fee: 0.0
+  };
+  var ORB_LIMITS = {
+    band_candle_minutes: [15, 240], band_candles: [2, 2], stop_atr: [0.1, 10.0],
+    atr_period: [2, 100], max_band_atr: [0.5, 50.0], risk_pct: [0.0001, MAX_RISK_PCT],
+    slippage: [0.0, 0.05], starting_balance: [10.0, 10000000.0],
+    leverage: [1.0, 5.0], leverage_max: [1.0, 5.0]
+  };
+  var ORB_BAND_CHOICES = [15, 60, 240];
+  var ORB_STOP_MODES = ['band', 'atr'];
+  var ORB_EXIT_MODES = ['day_close', 'target_1.5', 'target_2', 'target_3'];
+  var ORB_TARGET_MULT = { 'target_1.5': 1.5, 'target_2': 2.0, 'target_3': 3.0 };
+
+  function normaliseOrbParams(params) {
+    var p = {}, k;
+    for (k in ORB_DEFAULT_PARAMS) { p[k] = ORB_DEFAULT_PARAMS[k]; }
+    if (params) {
+      for (k in params) {
+        if (Object.prototype.hasOwnProperty.call(params, k) && params[k] !== null && params[k] !== undefined) { p[k] = params[k]; }
+      }
+    }
+    var out = { strategy: 'orb' };
+    for (k in ORB_LIMITS) {
+      var v = Number(p[k]);
+      if (!isFinite(v)) { throw new Error(k + ' must be a number'); }
+      if (k === 'band_candle_minutes' || k === 'band_candles' || k === 'atr_period') { v = Math.round(v); }
+      v = Math.min(Math.max(v, ORB_LIMITS[k][0]), ORB_LIMITS[k][1]);
+      out[k] = v;
+    }
+    if (ORB_BAND_CHOICES.indexOf(out.band_candle_minutes) < 0) { throw new Error('band_candle_minutes must be 15, 60 or 240'); }
+    if (out.band_candles !== 2) { throw new Error('band_candles is fixed at 2'); }
+    out.stop_mode = String(p.stop_mode || 'band');
+    if (ORB_STOP_MODES.indexOf(out.stop_mode) < 0) { throw new Error("stop_mode must be 'band' or 'atr'"); }
+    out.exit_mode = String(p.exit_mode || 'day_close');
+    if (ORB_EXIT_MODES.indexOf(out.exit_mode) < 0) { throw new Error('exit_mode must be day_close, target_1.5, target_2 or target_3'); }
+    out.risk_pct = Math.min(out.risk_pct, MAX_RISK_PCT);
+    out.leverage_max = Math.max(out.leverage_max, out.leverage);
+    out.fee = 0.0;
+    return out;
+  }
+
+  function orbWeekday(dayStart) {
+    var wd = (Math.floor(dayStart / ORB_DAY_SECONDS) + 3) % 7;
+    return wd < 0 ? wd + 7 : wd;
+  }
+
+  function orbAtrList(bars, period) {
+    var n = bars.length, out = new Array(n), trs = new Array(n), i, k;
+    for (i = 0; i < n; i++) { out[i] = null; trs[i] = 0.0; }
+    for (i = 1; i < n; i++) {
+      var h = bars[i].h, l = bars[i].l, pc = bars[i - 1].c;
+      trs[i] = Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
+    }
+    for (i = period; i < n; i++) {
+      var s = 0.0;
+      for (k = i - period + 1; k <= i; k++) { s += trs[k]; }
+      out[i] = s / period;
+    }
+    return out;
+  }
+
+  function floorQty8(x) { return Math.floor(x * 1e8) / 1e8; }
+
+  function lowerBound(arr, value) {
+    var lo = 0, hi = arr.length;
+    while (lo < hi) {
+      var mid = (lo + hi) >> 1;
+      if (arr[mid] < value) { lo = mid + 1; } else { hi = mid; }
+    }
+    return lo;
+  }
+
+  function orbPairResult(pairLabel, key, equity, startBalance, maxDd, trades, skips, daysConsidered, curve, totalSessionBars) {
+    var wins = [], losses = [], gp = 0, gl = 0, exitKinds = {}, heldBars = 0, i;
+    for (i = 0; i < trades.length; i++) {
+      var t = trades[i];
+      if (t.pnl > 0) { wins.push(t); gp += t.pnl; } else { losses.push(t); gl += -t.pnl; }
+      exitKinds[t.exit_kind] = (exitKinds[t.exit_kind] || 0) + 1;
+      heldBars += t.bars + 1;
+    }
+    var skipTotal = 0;
+    for (var sk in skips) { if (Object.prototype.hasOwnProperty.call(skips, sk)) { skipTotal += skips[sk]; } }
+    return {
+      pair: pairLabel, key: key,
+      trades: trades.length, wins: wins.length, losses: losses.length,
+      win_rate_pct: trades.length ? (wins.length / trades.length * 100.0) : null,
+      avg_win: wins.length ? gp / wins.length : 0.0,
+      avg_loss: losses.length ? gl / losses.length : 0.0,
+      return_pct: (equity / startBalance - 1.0) * 100.0,
+      total_return_pct: (equity / startBalance - 1.0) * 100.0,
+      final_equity: equity, max_drawdown_pct: maxDd,
+      fees_paid: 0.0, funding_paid: 0.0,
+      profit_factor: gl > 0 ? gp / gl : null,
+      exposure_pct: totalSessionBars ? heldBars / totalSessionBars * 100.0 : 0.0,
+      exit_kinds: exitKinds, skips: skips,
+      days_considered: daysConsidered, skipped_total: skipTotal,
+      trade_log: trades.slice(),
+      equity_curve: curve.map(function (pt) { return { t: pt[0], e: pt[1] }; }),
+      trades_list: trades.slice()
+    };
+  }
+
+  function orbSimulatePair(series, p, startTs, endTs, slip, spreadMult) {
+    var key = series.key, label = series.label || key, pairLabel = series.pair || label;
+    var bars = series.bars.slice().sort(function (a, b) { return a.t - b.t; });
+    var startBalance = p.starting_balance, equity = startBalance, peak = equity, maxDd = 0.0;
+    var trades = [], skips = {}, curve = [], daysConsidered = 0, totalSessionBars = 0, i, tt, r;
+    for (i = 0; i < ORB_SKIP_REASONS.length; i++) { skips[ORB_SKIP_REASONS[i]] = 0; }
+    if (!bars.length) { return orbPairResult(pairLabel, key, equity, startBalance, maxDd, trades, skips, 0, curve, 0); }
+    var spreadPips = series.spread_pips;
+    if (spreadPips === undefined || spreadPips === null) {
+      spreadPips = bars[0].spread_pips !== undefined ? bars[0].spread_pips : (ORB_SPREAD_PIPS[key] !== undefined ? ORB_SPREAD_PIPS[key] : 1.0);
+    }
+    spreadPips = Number(spreadPips);
+    var spreadPrice = spreadPips * spreadMult * (ORB_PIP_SIZE[key] !== undefined ? ORB_PIP_SIZE[key] : 0.0001);
+    var tsList = new Array(bars.length), byT = {};
+    for (i = 0; i < bars.length; i++) { tsList[i] = bars[i].t; byT[bars[i].t] = { i: i, b: bars[i] }; }
+    var atrList = orbAtrList(bars, p.atr_period);
+    var bandBars = Math.floor(p.band_candle_minutes * 60 / ORB_BAR_SECONDS) * p.band_candles;
+    var atrPeriod = p.atr_period, stopAtr = p.stop_atr, maxBandAtr = p.max_band_atr;
+    var stopMode = p.stop_mode, exitMode = p.exit_mode, targetMult = ORB_TARGET_MULT[exitMode];
+    var risk = p.risk_pct, levSet = p.leverage, levMax = p.leverage_max;
+    var firstT = tsList[0], lastT = tsList[tsList.length - 1];
+    var lower = Math.max(startTs, firstT);
+    var d = Math.floor((lower - ORB_DAY_START_UTC + ORB_DAY_SECONDS - 1) / ORB_DAY_SECONDS) * ORB_DAY_SECONDS + ORB_DAY_START_UTC;
+    while (d < endTs && d <= lastT) {
+      var wd = orbWeekday(d);
+      if ([6, 0, 1, 2, 3].indexOf(wd) < 0) { d += ORB_DAY_SECONDS; continue; }
+      daysConsidered++;
+      var skip = null;
+      var bandLo = d - bandBars * ORB_BAR_SECONDS;
+      var bandBarsList = [];
+      var complete = true;
+      for (tt = bandLo; tt < d; tt += ORB_BAR_SECONDS) {
+        var item0 = byT[tt];
+        if (!item0) { complete = false; break; }
+        bandBarsList.push(item0.b);
+      }
+      if (!complete) { skip = 'missing_band'; }
+      var atr = null, j = -1;
+      if (skip === null) {
+        j = lowerBound(tsList, d) - 1;
+        atr = (j >= 0 && j < atrList.length) ? atrList[j] : null;
+        if (atr === null || atr <= 0) { skip = 'no_atr'; }
+      }
+      var session = [];
+      var limit = Math.min(d + ORB_DAY_SECONDS, endTs + 1);
+      for (tt = d; tt < limit; tt += ORB_BAR_SECONDS) {
+        var item1 = byT[tt];
+        if (item1) { session.push(item1.b); }
+      }
+      var bandHigh = null, bandLow = null;
+      if (skip === null) {
+        if (!session.length) { skip = 'no_session_bars'; }
+        else if (session[0].t !== d) { skip = 'missing_open'; }
+      }
+      if (skip === null) {
+        bandHigh = -Infinity; bandLow = Infinity;
+        for (i = 0; i < bandBarsList.length; i++) {
+          if (bandBarsList[i].h > bandHigh) { bandHigh = bandBarsList[i].h; }
+          if (bandBarsList[i].l < bandLow) { bandLow = bandBarsList[i].l; }
+        }
+        var firstBar = session[0];
+        if (firstBar.o > bandHigh || firstBar.o < bandLow) { skip = 'open_gap'; }
+        else if (firstBar.h > bandHigh && firstBar.l < bandLow) { skip = 'ambiguous_first_candle'; }
+        else if ((bandHigh - bandLow) / atr > maxBandAtr) { skip = 'band_too_wide'; }
+      }
+      var side = null, signalI = null, bi;
+      if (skip === null) {
+        totalSessionBars += session.length;
+        for (bi = 0; bi < session.length; bi++) {
+          if (session[bi].c > bandHigh) { side = 'long'; signalI = bi; break; }
+          if (session[bi].c < bandLow) { side = 'short'; signalI = bi; break; }
+        }
+        if (side === null) { skip = 'no_breakout'; }
+      }
+      var sigBar, sigClose, entryIdx, entryPrice, stopBid, riskBid, lossUnit, targetBid;
+      if (skip === null) {
+        sigBar = session[signalI]; sigClose = sigBar.c; entryIdx = byT[sigBar.t].i;
+        if (side === 'long') {
+          entryPrice = (sigClose + spreadPrice) * (1.0 + slip);
+          stopBid = stopMode === 'band' ? bandLow : entryPrice - stopAtr * atr;
+          riskBid = sigClose - stopBid;
+          if (stopBid <= 0 || riskBid <= 0 || stopBid >= entryPrice) { skip = 'invalid_stop'; }
+          else {
+            lossUnit = entryPrice - stopBid * (1.0 - slip);
+            targetBid = targetMult === undefined || targetMult === null ? null : sigClose + targetMult * riskBid;
+          }
+        } else {
+          entryPrice = sigClose * (1.0 - slip);
+          stopBid = stopMode === 'band' ? bandHigh : entryPrice + stopAtr * atr;
+          riskBid = stopBid - sigClose;
+          if (riskBid <= 0 || stopBid <= entryPrice) { skip = 'invalid_stop'; }
+          else {
+            lossUnit = (stopBid + spreadPrice) * (1.0 + slip) - entryPrice;
+            targetBid = targetMult === undefined || targetMult === null ? null : sigClose - targetMult * riskBid;
+          }
+        }
+      }
+      if (skip !== null) {
+        skips[skip]++;
+        curve.push([Math.min(d + ORB_DAY_SECONDS - ORB_BAR_SECONDS, endTs), equity]);
+        d += ORB_DAY_SECONDS;
+        continue;
+      }
+      var planned = equity * risk, qty = 0.0;
+      if (lossUnit > 0 && planned > 0) {
+        var levUsed = Math.min(levSet, levMax);
+        var stopDist = Math.abs(entryPrice - stopBid);
+        if (levUsed > 1.0 && stopDist > 0) {
+          var allowed = Math.min(entryPrice / (1.6 * stopDist), 0.6 * entryPrice / stopDist);
+          if (allowed < levUsed) { levUsed = Math.max(1.0, Math.floor(allowed * 100.0) / 100.0); }
+        }
+        var qtyRisk = planned / lossUnit;
+        var qtyCap = floorQty8((equity * levUsed) / entryPrice);
+        qty = floorQty8(Math.min(qtyRisk, qtyCap));
+      }
+      if (qty <= 0) {
+        skips.no_size++;
+        curve.push([Math.min(d + ORB_DAY_SECONDS - ORB_BAR_SECONDS, endTs), equity]);
+        d += ORB_DAY_SECONDS;
+        continue;
+      }
+      var exitPrice = null, exitKind = null, exitBar = session[session.length - 1];
+      for (bi = signalI + 1; bi < session.length; bi++) {
+        var b = session[bi];
+        if (side === 'long') {
+          if (b.o <= stopBid) { exitPrice = b.o * (1.0 - slip); exitKind = 'stop_gap'; exitBar = b; break; }
+          if (b.l <= stopBid) { exitPrice = stopBid * (1.0 - slip); exitKind = 'stop'; exitBar = b; break; }
+          if (targetBid !== null && b.h >= targetBid) { exitPrice = targetBid * (1.0 - slip); exitKind = 'target'; exitBar = b; break; }
+        } else {
+          if (b.o >= stopBid) { exitPrice = (b.o + spreadPrice) * (1.0 + slip); exitKind = 'stop_gap'; exitBar = b; break; }
+          if (b.h >= stopBid) { exitPrice = (stopBid + spreadPrice) * (1.0 + slip); exitKind = 'stop'; exitBar = b; break; }
+          if (targetBid !== null && b.l <= targetBid) { exitPrice = (targetBid + spreadPrice) * (1.0 + slip); exitKind = 'target'; exitBar = b; break; }
+        }
+      }
+      if (exitPrice === null) {
+        exitBar = session[session.length - 1]; exitKind = 'day_close';
+        if (side === 'long') { exitPrice = exitBar.c * (1.0 - slip); }
+        else { exitPrice = (exitBar.c + spreadPrice) * (1.0 + slip); }
+      }
+      var pnl, entryReason, exitReason;
+      if (side === 'long') {
+        pnl = qty * (exitPrice - entryPrice);
+        entryReason = 'First 15m close above the band high: ' + fmtPrice(sigClose) + ' > ' + fmtPrice(bandHigh) +
+          ' after the 22:00 UTC open; bought at ask ' + fmtPrice(entryPrice) + ' (close + ' + spreadPips + ' pip spread, + ' + (slip * 100) + '% slippage).';
+        exitReason = 'Long closed (' + exitKind + ') at ' + fmtPrice(exitPrice) + ': bid exit with ' + (slip * 100) +
+          '% slippage; stop at ' + fmtPrice(stopBid) + '.';
+      } else {
+        pnl = qty * (entryPrice - exitPrice);
+        entryReason = 'First 15m close below the band low: ' + fmtPrice(sigClose) + ' < ' + fmtPrice(bandLow) +
+          ' after the 22:00 UTC open; sold at bid ' + fmtPrice(entryPrice) + ' (close - ' + (slip * 100) + '% slippage).';
+        exitReason = 'Short closed (' + exitKind + ') at ' + fmtPrice(exitPrice) + ': ask exit (bid + ' + spreadPips +
+          ' pip spread, + ' + (slip * 100) + '% slippage); stop at ' + fmtPrice(stopBid) + '.';
+      }
+      equity += pnl;
+      if (equity > peak) { peak = equity; }
+      var dd = peak > 0 ? (peak - equity) / peak * 100.0 : 0.0;
+      if (dd > maxDd) { maxDd = dd; }
+      var exitIdx = byT[exitBar.t].i;
+      trades.push({
+        symbol: key, label: label, pair: pairLabel, side: side,
+        entry_t: sigBar.t, exit_t: exitBar.t, entry_i: entryIdx, exit_i: exitIdx,
+        entry_price: entryPrice, exit_price: exitPrice, qty: qty, pnl: pnl,
+        pnl_pct: qty * entryPrice ? pnl / (qty * entryPrice) * 100.0 : 0.0,
+        fees: 0.0, exit_kind: exitKind, bars: Math.max(0, exitIdx - entryIdx), stop: stopBid,
+        target: targetBid, entry_reason: entryReason, exit_reason: exitReason,
+        band_high: bandHigh, band_low: bandLow, band_atr: (bandHigh - bandLow) / atr,
+        spread_pips: spreadPips, atr: atr, risk_amount: qty * lossUnit
+      });
+      curve.push([Math.min(d + ORB_DAY_SECONDS - ORB_BAR_SECONDS, endTs), equity]);
+      d += ORB_DAY_SECONDS;
+    }
+    return orbPairResult(pairLabel, key, equity, startBalance, maxDd, trades, skips, daysConsidered, curve, totalSessionBars);
+  }
+
+  function simulateOrb(series, params, startTs, endTs, opts) {
+    var p = normaliseOrbParams(params);
+    if (!Array.isArray(series)) { series = [series]; }
+    opts = opts || {};
+    var slip = (opts.slippage === undefined || opts.slippage === null) ? p.slippage : Number(opts.slippage);
+    var spreadMult = opts.spread_mult === undefined ? 1.0 : Number(opts.spread_mult);
+    var perPair = {}, keys = [], allTrades = [], skipsTotal = {}, startingTotal = 0.0, finalTotal = 0.0, daysTotal = 0, i;
+    for (i = 0; i < ORB_SKIP_REASONS.length; i++) { skipsTotal[ORB_SKIP_REASONS[i]] = 0; }
+    for (i = 0; i < series.length; i++) {
+      var s = series[i];
+      var r = orbSimulatePair(s, p, startTs, endTs, slip, spreadMult);
+      perPair[s.key] = r;
+      keys.push(s.key);
+      for (var ti = 0; ti < r.trade_log.length; ti++) { allTrades.push(r.trade_log[ti]); }
+      startingTotal += p.starting_balance;
+      finalTotal += r.final_equity;
+      daysTotal += r.days_considered;
+      for (var sk in r.skips) {
+        if (Object.prototype.hasOwnProperty.call(r.skips, sk)) { skipsTotal[sk] = (skipsTotal[sk] || 0) + r.skips[sk]; }
+      }
+    }
+    var wins = [], losses = [], gp = 0, gl = 0, exitKinds = {};
+    for (i = 0; i < allTrades.length; i++) {
+      var t = allTrades[i];
+      if (t.pnl > 0) { wins.push(t); gp += t.pnl; } else { losses.push(t); gl += -t.pnl; }
+      exitKinds[t.exit_kind] = (exitKinds[t.exit_kind] || 0) + 1;
+    }
+    var allTsSet = {}, allTs = [];
+    for (i = 0; i < keys.length; i++) {
+      var pts = perPair[keys[i]].equity_curve;
+      for (var pi = 0; pi < pts.length; pi++) {
+        if (!allTsSet[pts[pi].t]) { allTsSet[pts[pi].t] = 1; allTs.push(pts[pi].t); }
+      }
+    }
+    allTs.sort(function (a, b) { return a - b; });
+    var lastEq = {}, idxByPair = {}, combinedCurve = [];
+    for (i = 0; i < keys.length; i++) { lastEq[keys[i]] = p.starting_balance; idxByPair[keys[i]] = 0; }
+    for (var tsi = 0; tsi < allTs.length; tsi++) {
+      var ts = allTs[tsi], sumEq = 0.0;
+      for (i = 0; i < keys.length; i++) {
+        var kk = keys[i], plist = perPair[kk].equity_curve;
+        while (idxByPair[kk] < plist.length && plist[idxByPair[kk]].t <= ts) {
+          lastEq[kk] = plist[idxByPair[kk]].e; idxByPair[kk]++;
+        }
+        sumEq += lastEq[kk];
+      }
+      combinedCurve.push([ts, sumEq]);
+    }
+    var bh = {}, barsInRange = 0, firstBarT = null, lastBarT = null;
+    for (i = 0; i < series.length; i++) {
+      var s2 = series[i], b2 = s2.bars.slice().sort(function (a, b) { return a.t - b.t; });
+      var inRange = b2.filter(function (b) { return b.t >= startTs && b.t <= endTs; });
+      barsInRange += inRange.length;
+      if (inRange.length) {
+        if (firstBarT === null || inRange[0].t < firstBarT) { firstBarT = inRange[0].t; }
+        if (lastBarT === null || inRange[inRange.length - 1].t > lastBarT) { lastBarT = inRange[inRange.length - 1].t; }
+        bh[s2.key] = (inRange[inRange.length - 1].c / inRange[0].c - 1.0) * 100.0;
+      }
+    }
+    var bhVals = Object.keys(bh).map(function (k) { return bh[k]; });
+    var bhAvg = bhVals.length ? bhVals.reduce(function (a, b) { return a + b; }, 0) / bhVals.length : null;
+    bh.avg = bhAvg;
+    var totalReturn = startingTotal ? (finalTotal / startingTotal - 1.0) * 100.0 : 0.0;
+    var years = Math.max((endTs - startTs) / (365.25 * 86400.0), 1e-9);
+    var maxDd = 0.0;
+    for (i = 0; i < keys.length; i++) { if (perPair[keys[i]].max_drawdown_pct > maxDd) { maxDd = perPair[keys[i]].max_drawdown_pct; } }
+    var byPairStats = {};
+    for (i = 0; i < keys.length; i++) {
+      var rp = perPair[keys[i]], cp = {};
+      for (var qk in rp) {
+        if (Object.prototype.hasOwnProperty.call(rp, qk) && qk !== 'trade_log' && qk !== 'equity_curve' && qk !== 'trades_list') { cp[qk] = rp[qk]; }
+      }
+      byPairStats[keys[i]] = cp;
+    }
+    var ranked = allTrades.slice().sort(function (a, b) { return a.pnl - b.pnl; });
+    function brief(x) {
+      return { symbol: x.symbol, label: x.label, entry_t: x.entry_t, exit_t: x.exit_t,
+               entry_price: x.entry_price, exit_price: x.exit_price, pnl: x.pnl, pnl_pct: x.pnl_pct, exit_kind: x.exit_kind };
+    }
+    var biggestWins = [], biggestLosses = [];
+    for (i = ranked.length - 1; i >= Math.max(0, ranked.length - 3); i--) { if (ranked[i] && ranked[i].pnl > 0) { biggestWins.push(brief(ranked[i])); } }
+    for (i = 0; i < Math.min(3, ranked.length); i++) { if (ranked[i] && ranked[i].pnl <= 0) { biggestLosses.push(brief(ranked[i])); } }
+    var exposure = 0.0;
+    if (keys.length) { for (i = 0; i < keys.length; i++) { exposure += perPair[keys[i]].exposure_pct; } exposure /= keys.length; }
+    var bhBySymbol = {};
+    for (i = 0; i < keys.length; i++) { if (bh[keys[i]] !== undefined) { bhBySymbol[keys[i]] = bh[keys[i]]; } }
+    var stats = {
+      trades: allTrades.length, wins: wins.length, losses: losses.length,
+      win_rate_pct: allTrades.length ? wins.length / allTrades.length * 100.0 : null,
+      avg_win: wins.length ? gp / wins.length : 0.0, avg_loss: losses.length ? gl / losses.length : 0.0,
+      total_return_pct: totalReturn, final_equity: finalTotal, starting_equity: startingTotal,
+      cagr_pct: startingTotal > 0 ? (Math.pow(finalTotal / startingTotal, 1.0 / years) - 1.0) * 100.0 : 0.0,
+      max_drawdown_pct: maxDd, fees_paid: 0.0,
+      profit_factor: gl > 0 ? gp / gl : null, exposure_pct: exposure, exit_kinds: exitKinds,
+      biggest_wins: biggestWins, biggest_losses: biggestLosses,
+      start_ts: startTs, end_ts: endTs, bars_in_range: barsInRange,
+      first_bar_t: firstBarT, last_bar_t: lastBarT,
+      buy_hold_pct: bhAvg, buy_hold_by_symbol: bhBySymbol,
+      skips: skipsTotal, skipped_total: Object.keys(skipsTotal).reduce(function (a, k) { return a + skipsTotal[k]; }, 0),
+      days_considered: daysTotal, trades_per_year: years > 0 ? allTrades.length / years : null,
+      by_pair: byPairStats,
+      note: 'FX ask is modelled from the fixed spread estimate in the data (EUR/USD 0.8, GBP/USD 1.2, USD/JPY 1.0 pips), not real quote history. Cost = spread + 0.05% slippage per fill; no taker fee.'
+    };
+    var outParams = {};
+    for (var pk in p) { outParams[pk] = p[pk]; }
+    outParams.fee = 0.0;
+    outParams.starting_balance = series.length > 1 ? startingTotal : p.starting_balance;
+    outParams.per_pair_balance = p.starting_balance;
+    outParams.slippage = slip;
+    var ma = {};
+    for (i = 0; i < series.length; i++) { ma[series[i].key] = { fast: null, slow: null }; }
+    if (series.length === 1) {
+      var only = perPair[series[0].key];
+      var single = {};
+      for (var ok in only) { if (Object.prototype.hasOwnProperty.call(only, ok)) { single[ok] = only[ok]; } }
+      single.engine_version = ENGINE_VERSION; single.params = outParams; single.stats = stats;
+      single.curve = combinedCurve; single.ma = ma; single.by_pair = {}; single.by_pair[series[0].key] = only;
+      single.trades = allTrades; single.return_pct = stats.total_return_pct;
+      delete single.trade_log; delete single.trades_list;
+      return single;
+    }
+    return { engine_version: ENGINE_VERSION, params: outParams, trades: allTrades, stats: stats, curve: combinedCurve, ma: ma,
+             by_pair: perPair, return_pct: stats.total_return_pct, max_drawdown_pct: stats.max_drawdown_pct, fees_paid: 0.0, funding_paid: 0.0 };
+  }
+
   var BT = {
     ENGINE_VERSION: ENGINE_VERSION, MAX_RISK_PCT: MAX_RISK_PCT,
+    ORB_DEFAULT_PARAMS: ORB_DEFAULT_PARAMS, normaliseOrbParams: normaliseOrbParams, simulateOrb: simulateOrb,
+    ORB_DAY_START_UTC: ORB_DAY_START_UTC,
     DEFAULT_PARAMS: DEFAULT_PARAMS, normaliseParams: normaliseParams, ruleProfile: ruleProfile,
     decodeSeries: decodeSeries, simulate: simulate, evaluateEntry: evaluateEntry, evaluateExit: evaluateExit,
     stopFor: stopFor, atrAt: atrAt, smaAt: smaAt, minCandles: minCandles, _fmtPrice: fmtPrice

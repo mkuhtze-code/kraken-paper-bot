@@ -371,6 +371,9 @@ class PageData(unittest.TestCase):
             self.assertTrue(m["venue"])
             if m["market"] == "crypto":
                 self.assertIn("Coinbase", m["venue"])
+            elif m["market"] == "forex" and m["tf"] == "15m":
+                self.assertIn("HistData", m["venue"])
+                self.assertIn("spread_pips", m)
             else:
                 self.assertIn("Yahoo", m["venue"])
         self.assertEqual(self.index["splits"]["dev_start"], research.START)
@@ -419,6 +422,17 @@ class PageData(unittest.TestCase):
         for inst in self.index["instruments"]:
             s = inst["default_settings"]
             prof = profiles.get_profile(inst["profile"], inst.get("market"), inst.get("timeframe"))
+            if prof.get("strategy") == "orb":
+                self.assertEqual(s["strategy"], "orb")
+                self.assertEqual(s["band_candle_minutes"], prof["band_candle_minutes"])
+                self.assertEqual(s["stop_mode"], prof["stop_mode"])
+                self.assertEqual(s["exit_mode"], prof["exit_mode"])
+                self.assertEqual(s["max_band_atr"], prof["max_band_atr"])
+                self.assertEqual(s["risk_pct"], prof["risk_pct"])
+                self.assertEqual(s["fee"], 0.0)
+                self.assertEqual(s["slippage"], config.SLIPPAGE)
+                self.assertIn("11:00 NZ", inst["day_open_nz"])
+                continue
             self.assertEqual(s["entry_ma"], prof["ma_period"])
             self.assertEqual(s["exit_ma"], prof["exit_ma"])
             self.assertEqual(s["breakout"], prof["breakout"])

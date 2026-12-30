@@ -22,7 +22,7 @@
   <a class="btn back" href="./">&larr; Dashboard</a>
 
   <section class="banner warn">
-    <span>This page tests rules on past prices. It never trades and never touches a bot&rsquo;s wallet or state. A good backtest is not a promise of future profit.</span>
+    <span>This page tests rules on past prices. It never trades and never touches a bot&rsquo;s wallet or state. A good backtest is not a promise of future profit. FX ORB uses HistData 15m bid quotes; the FX ask is modelled from a fixed spread estimate, not real quote history.</span>
   </section>
 
   <section class="card bt-setup">
@@ -45,6 +45,7 @@
     <div id="warn" class="banner warn hidden" role="status"></div>
     <div id="fee-warn" class="banner warn hidden" role="status"></div>
 
+    <div id="trend-settings">
     <h2>2. Rule settings</h2>
     <div class="row2">
       <label class="field">
@@ -91,6 +92,65 @@
     </label>
     <p class="small muted" id="fee-note"></p>
     <p class="small muted" id="fixed-note"></p>
+    </div>
+
+    <div id="orb-settings" class="hidden">
+      <h2>2. Forex ORB rule settings</h2>
+      <p class="small muted" id="orb-note"><b>Day open: 22:00 UTC = 17:00 New York (standard) = about 11:00 NZ in summer (NZDT), 10:00 NZ in winter (NZST).</b>
+        The band is the high/low of the last two candles of the previous day. Entry is the first 15m close outside the band after the open; one trade per pair per day; no re-entry after a stop. Stop is the other side of the band or ATR x 1.5; target is a fixed multiple of the stop, or exit at the day close. Risk 1% of each pair's own $10,000 wallet to the stop (size follows stop distance), 1x leverage with the existing cash and liquidation checks. <b>FX ask is modelled from a fixed spread estimate, not real quote history</b> (EUR/USD 0.8, GBP/USD 1.2, USD/JPY 1.0 pips); cost = spread + 0.05% slippage per fill, no 0.40% taker fee. Holes in the bid data are skipped, never filled.</p>
+      <div class="row2">
+        <label class="field">
+          <span class="field-label">Band candle size (last two candles)</span>
+          <select id="orb-band" class="input">
+            <option value="15">15m (30m band)</option>
+            <option value="60">1h (2h band)</option>
+            <option value="240">4h (8h band)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">Stop mode</span>
+          <select id="orb-stop-mode" class="input">
+            <option value="band">Other side of the band</option>
+            <option value="atr">ATR multiple</option>
+          </select>
+        </label>
+      </div>
+      <div class="row2">
+        <label class="field">
+          <span class="field-label">ATR multiple for stop</span>
+          <input id="orb-stop-atr" class="input" type="number" inputmode="decimal" min="0.1" max="10" step="0.1">
+        </label>
+        <label class="field">
+          <span class="field-label">ATR period (15m candles)</span>
+          <input id="orb-atr" class="input" type="number" inputmode="numeric" min="2" max="100" step="1">
+        </label>
+      </div>
+      <div class="row2">
+        <label class="field">
+          <span class="field-label">Target / exit</span>
+          <select id="orb-exit" class="input">
+            <option value="day_close">Exit at day close</option>
+            <option value="target_1.5">Target 1.5 x stop</option>
+            <option value="target_2">Target 2 x stop</option>
+            <option value="target_3">Target 3 x stop</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">Max band width (ATR)</span>
+          <input id="orb-max-band" class="input" type="number" inputmode="decimal" min="0.5" max="50" step="0.1">
+        </label>
+      </div>
+      <div class="row2">
+        <label class="field">
+          <span class="field-label">Risk per trade (% of pair wallet)</span>
+          <input id="orb-risk" class="input" type="number" inputmode="decimal" min="0.01" max="1" step="0.05">
+        </label>
+        <label class="field">
+          <span class="field-label">Slippage per fill (%)</span>
+          <input id="orb-slip" class="input" type="number" inputmode="decimal" min="0" max="5" step="0.01">
+        </label>
+      </div>
+    </div>
 
     <div class="btnrow">
       <button id="run" class="btn primary" type="button">Run backtest</button>
@@ -171,7 +231,7 @@
     <p id="gen-note"></p>
   </footer>
 </main>
-<script src="backtest-engine.js?v=1"></script>
-<script src="backtest.js?v=11"></script>
+<script src="backtest-engine.js?v=2"></script>
+<script src="backtest.js?v=12"></script>
 </body>
 </html>

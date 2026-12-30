@@ -21,6 +21,8 @@ const DAY_SEC = 86400;
 let data;
 if (cfg.rule === 'day') {
   data = core.loadDayDataset();
+} else if (cfg.rule === 'orb') {
+  data = core.loadOrbDataset();
 } else {
   data = core.loadTrendDataset(cfg.market, cfg.timeframe || null);
 }
@@ -102,6 +104,15 @@ function runBlock(settings, block, cache, cost, track) {
         if (res.trade_log) {
           for (const t of res.trade_log) { extras.trade_log.push(Object.assign({ pair: pair }, t)); }
         }
+      }
+    }
+  } else if (cfg.rule === 'orb') {
+    for (const s of data) {
+      const res = core.simulateOrb(settings, s, block.start, block.end, c || {});
+      coins.push(res);
+      if (track && res.equity_curve) { extras.equity_curves.push(res.equity_curve); }
+      if (track && res.trade_log) {
+        for (const t of res.trade_log) { extras.trade_log.push(Object.assign({ pair: res.pair }, t)); }
       }
     }
   } else if (cfg.rule === 'regime') {

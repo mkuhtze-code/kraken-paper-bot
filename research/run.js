@@ -73,7 +73,7 @@ function resolveTimeframe(rule, market, raw) {
   const ruleDef = bounds.getRule(rule);
   if (rule === 'day') { return null; }
   const allowed = ruleDef.timeframes[market];
-  const tf = raw || (rule === 'trend' && market === 'crypto' ? '4h' : '1d');
+  const tf = raw || (rule === 'orb' ? '15m' : (rule === 'trend' && market === 'crypto' ? '4h' : '1d'));
   if (allowed.indexOf(tf) < 0) {
     throw new Error('--timeframe ' + tf + ' is not available for the ' + rule + ' rule on ' + market +
       ' (use ' + allowed.join(' or ') + ')');
@@ -83,11 +83,16 @@ function resolveTimeframe(rule, market, raw) {
 
 function symbolsOf(rule, market, timeframe) {
   if (rule === 'day') { return core.DAY_PAIRS.map(function (p) { return p.pair; }); }
+  if (rule === 'orb') { return core.ORB_SERIES.map(function (p) { return p.pair; }); }
   const specs = core.TREND_SERIES[market][timeframe];
   return specs.map(function (s) { return s.pair; });
 }
 
 function dataSourceText(rule, market, timeframe) {
+  if (rule === 'orb') {
+    return 'data/backtest/EURUSD_15.csv, GBPUSD_15.csv, USDJPY_15.csv (15m UTC bid quotes, HistData.com, ' +
+      '2021-01-03 to 2026-11-13; fixed spread estimate per pair in spread_pips; holes are skipped, never filled)';
+  }
   if (rule === 'day') {
     return 'data/backtest/BTCUSD_15.csv, ETHUSD_15.csv, XRPUSD_15.csv (15m, 12 months, Coinbase Exchange) and ' +
       'data/backtest/*_240.csv (4h trend filter, full history)';
@@ -102,6 +107,12 @@ function fixedText(rule) {
       'the entry (per variant), 1.6x liquidation gap (stop at most 60% of the distance to liquidation), maker/taker ' +
       'entry per variant, exit always taker 0.40% + 0.05% slippage, funding 8% a year on the borrowed part, $10,000 start per coin';
   }
+  if (rule === 'orb') {
+    return '1% of each pair\'s own $10,000 wallet risk to the stop, position size follows stop distance, ' +
+      'leverage 1x with the existing cash and 1.6x liquidation gap checks, one trade per pair per day, no re-entry; ' +
+      'cost = fixed spread estimate per pair (EUR/USD 0.8, GBP/USD 1.2, USD/JPY 1.0 pips; ask = bid + spread, ' +
+      'not real quote history) + 0.05% slippage per fill, no taker fee';
+  }
   if (rule === 'regime') {
     return 'all cash in one position (100% of equity), leverage 1x (no borrowed money, so no funding), no stop (exit on the ' +
       'daily close below the average), taker entry 0.40% + 0.05% slippage or maker limit at the signal close 0.16% with a ' +
@@ -113,12 +124,19 @@ function fixedText(rule) {
 
 function costModel(rule) {
   const ruleDef = bounds.getRule(rule);
-  return {
+  const out = {
     taker_fee: core.TAKER_FEE, maker_fee: core.MAKER_FEE, slippage: core.SLIPPAGE,
     funding_rate_annual: core.FUNDING_RATE_ANNUAL, liq_gap: core.LIQ_GAP, liq_stop_fraction: core.LIQ_STOP_FRACTION,
     maker_fill_candles: core.MAKER_FILL_CANDLES, starting_balance: ruleDef.startingBalance,
     risk: ruleDef.fixed, fixed_text: fixedText(rule)
   };
+  if (rule === 'orb') {
+    out.taker_fee = 0.0;
+    out.spread_pips = { 'EUR/USD': 0.8, 'GBP/USD': 1.2, 'USD/JPY': 1.0 };
+    out.spread_model = 'fixed spread estimate per pair from data/backtest/*.csv spread_pips (ask = bid + spread), not real quote history';
+    out.day_start_utc = '22:00 UTC (17:00 New York standard; about 11:00 NZ in summer, 10:00 NZ in winter)';
+  }
+  return out;
 }
 
 function boundsDoc(rule) {
@@ -134,6 +152,7 @@ function boundsDoc(rule) {
 }
 
 function axisFor(rule, market, timeframe) {
+  if (rule === 'orb') { return splits.orbAxis(core.loadOrbDataset()); }
   if (rule === 'day') {
     const ds = core.loadDayDataset();
     let t0 = Infinity, t1 = -Infinity;
@@ -391,7 +410,7 @@ async function main() {
   if (cmd === 'sealed') { await cmdSealed(opts); return 0; }
   if (cmd === 'robustness') { await cmdRobustness(opts); return 0; }
   console.log('Usage:');
-  console.log('  node research/run.js search --rule day|trend|regime --market crypto|stock|forex [--timeframe 4h|1d] --population N --generations 1..8 [--seed 1] [--workers N] [--run-id id]');
+  console.log('  node research/run.js search --rule orb|day|trend|regime --market crypto|stock|forex [--timeframe 15m|4h|1d] --population N --generations 1..8 [--seed 1] [--workers N] [--run-id id]');
   console.log('  node research/run.js sealed --run-id <run-id> [--workers N]');
   console.log('  node research/run.js robustness --run-id <run-id> [--run-id ...] [--out docs/ROBUSTNESS.md] [--workers N]');
   return cmd === undefined || cmd === 'help' || cmd === '--help' ? 0 : 2;

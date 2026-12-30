@@ -341,7 +341,12 @@ class RegistryLeverageTests(unittest.TestCase):
         self.assertEqual(demo["leverage"], 2)
         self.assertEqual(demo["wallet"], 10000)
         self.assertEqual(demo["symbols"], ["BTC/USD"])
-        self.assertEqual(len(reg["bots"]), 6)
+        # One disabled ORB research bot was added; it is not live and changes no old bot.
+        orb = bots["forex-orb"]
+        self.assertFalse(orb["enabled"])
+        self.assertEqual(orb["profile"], "forex-orb")
+        self.assertEqual(orb["strategy"], "orb")
+        self.assertEqual(len(reg["bots"]), 7)
 
 
 class LedgerLeverageTests(unittest.TestCase):

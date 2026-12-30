@@ -42,6 +42,30 @@ function dayAxis(bars15) {
   return { t0: t0, t1: t1 };
 }
 
+/* Forex ORB rule time axis: close time of each 15m bar (t + 900). */
+function orbAxis(series) {
+  let t0 = Infinity, t1 = -Infinity;
+  for (const s of series) {
+    for (const b of s.bars) {
+      const closeT = b.t + DAY_MS;
+      if (closeT < t0) { t0 = closeT; }
+      if (closeT > t1) { t1 = closeT; }
+    }
+  }
+  if (!isFinite(t0)) { throw new Error('no candles'); }
+  return { t0: t0, t1: t1 };
+}
+
+/* Visible copy for ORB: drop every 15m candle that closes after `cutoff`. */
+function visibleOrb(seriesList, cutoff) {
+  return seriesList.map(function (s) {
+    return {
+      key: s.key, label: s.label, pair: s.pair, spread_pips: s.spread_pips,
+      bars: s.bars.filter(function (b) { return b.t + DAY_MS <= cutoff; })
+    };
+  });
+}
+
 /* Trend rule time axis: the bar timestamps the trend engine uses (bar close). */
 function trendAxis(series) {
   let t0 = Infinity, t1 = -Infinity;
@@ -84,6 +108,10 @@ function maxVisibleTime(rule, dataset) {
       for (const b of dataset[pair].bars15) { hi = Math.max(hi, b.t + DAY_MS); }
       for (const b of dataset[pair].bars4) { hi = Math.max(hi, b.t + H4_MS); }
     }
+  } else if (rule === 'orb') {
+    for (const s of dataset) {
+      for (const b of s.bars) { hi = Math.max(hi, b.t + DAY_MS); }
+    }
   } else {
     for (const s of dataset) {
       for (const b of s.bars) { hi = Math.max(hi, b.t); }
@@ -101,6 +129,6 @@ function blockLabels(splits) {
 }
 
 module.exports = {
-  DAY_MS, H4_MS, DAY_WARMUP, iso, makeSplits, dayAxis, trendAxis, visibleDay, visibleTrend,
+  DAY_MS, H4_MS, DAY_WARMUP, iso, makeSplits, dayAxis, orbAxis, trendAxis, visibleDay, visibleOrb, visibleTrend,
   maxVisibleTime, blockLabels
 };
