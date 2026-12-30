@@ -1,0 +1,394 @@
+{
+  "format": "execution-data-manifest-1",
+  "generated_at": "2026-12-30T06:09:33Z",
+  "source": "Binance Vision public USDT-M perpetual futures daily archives (https://data.binance.vision/data/futures/um/daily/)",
+  "venue_note": "Binance USDT-M perpetual futures, not Kraken and not spot. Fees on Binance are different from the Kraken paper fee assumption (taker 0.40%, maker 0.16%).",
+  "availability_checked_utc": "2026-12-30",
+  "availability": {
+    "aggTrades": "daily 2019-12 .. 2026-12-28, all four symbols",
+    "bookDepth": "daily 2023-01 .. 2026-12-28 (percentage bands 1..5%, snapshots)",
+    "metrics": "daily 2023-01 .. 2026-12-28 (open interest, long/short ratios)",
+    "bookTicker": "daily 2023-05-16 .. 2024-03-30 ONLY (no top-of-book for 2025-2026)",
+    "liquidationSnapshot": "does not exist in the futures/um daily or monthly archive",
+    "trades": "exists but not used (aggTrades is smaller and sufficient)"
+  },
+  "sampling": {
+    "rule": "6 four-month blocks per symbol across 2025-01-01..2026-12-28; in each block the largest daily high-low range day (stress) and the smallest (calm), from data/backtest candles (60m for BTC/ETH/XRP, 15m for SOL). 12 days per symbol.",
+    "days_selected_per_symbol": {
+      "BTCUSDT": [
+        {
+          "day": "2025-02-03",
+          "tag": "stress",
+          "range_pct": 12.526967851129909
+        },
+        {
+          "day": "2025-02-15",
+          "tag": "calm",
+          "range_pct": 0.7948983497147608
+        },
+        {
+          "day": "2025-05-08",
+          "tag": "stress",
+          "range_pct": 7.521861526036441
+        },
+        {
+          "day": "2025-07-05",
+          "tag": "calm",
+          "range_pct": 0.6226300783703534
+        },
+        {
+          "day": "2025-09-21",
+          "tag": "calm",
+          "range_pct": 0.5752137591728229
+        },
+        {
+          "day": "2025-10-10",
+          "tag": "stress",
+          "range_pct": 14.57943925233645
+        },
+        {
+          "day": "2026-01-10",
+          "tag": "calm",
+          "range_pct": 0.49480656428380915
+        },
+        {
+          "day": "2026-02-06",
+          "tag": "stress",
+          "range_pct": 19.509974833752757
+        },
+        {
+          "day": "2026-08-15",
+          "tag": "calm",
+          "range_pct": 0.46740403192677865
+        },
+        {
+          "day": "2026-08-19",
+          "tag": "stress",
+          "range_pct": 9.218861231057382
+        },
+        {
+          "day": "2026-09-12",
+          "tag": "calm",
+          "range_pct": 0.5781214065336678
+        },
+        {
+          "day": "2026-12-04",
+          "tag": "stress",
+          "range_pct": 28.666957039695028
+        }
+      ],
+      "ETHUSDT": [
+        {
+          "day": "2025-02-03",
+          "tag": "stress",
+          "range_pct": 36.027906976744184
+        },
+        {
+          "day": "2025-04-18",
+          "tag": "calm",
+          "range_pct": 1.7182436296625765
+        },
+        {
+          "day": "2025-05-08",
+          "tag": "stress",
+          "range_pct": 23.051404116973814
+        },
+        {
+          "day": "2025-07-05",
+          "tag": "calm",
+          "range_pct": 1.6886352676418575
+        },
+        {
+          "day": "2025-10-10",
+          "tag": "stress",
+          "range_pct": 25.271509971509964
+        },
+        {
+          "day": "2025-12-20",
+          "tag": "calm",
+          "range_pct": 0.9630856522164525
+        },
+        {
+          "day": "2026-01-10",
+          "tag": "calm",
+          "range_pct": 0.8936239427456019
+        },
+        {
+          "day": "2026-01-31",
+          "tag": "stress",
+          "range_pct": 21.05425373200999
+        },
+        {
+          "day": "2026-08-15",
+          "tag": "calm",
+          "range_pct": 0.5929222903558135
+        },
+        {
+          "day": "2026-08-19",
+          "tag": "stress",
+          "range_pct": 22.559726962457344
+        },
+        {
+          "day": "2026-10-03",
+          "tag": "calm",
+          "range_pct": 0.9560437498827465
+        },
+        {
+          "day": "2026-12-04",
+          "tag": "stress",
+          "range_pct": 23.740804483908796
+        }
+      ],
+      "XRPUSDT": [
+        {
+          "day": "2025-02-03",
+          "tag": "stress",
+          "range_pct": 61.25000000000001
+        },
+        {
+          "day": "2025-04-19",
+          "tag": "calm",
+          "range_pct": 1.8996259048729491
+        },
+        {
+          "day": "2025-07-05",
+          "tag": "calm",
+          "range_pct": 1.5164585698070316
+        },
+        {
+          "day": "2025-07-17",
+          "tag": "stress",
+          "range_pct": 18.939368576115708
+        },
+        {
+          "day": "2025-09-06",
+          "tag": "calm",
+          "range_pct": 1.2890289315382422
+        },
+        {
+          "day": "2025-10-10",
+          "tag": "stress",
+          "range_pct": 60.2823263692829
+        },
+        {
+          "day": "2026-01-24",
+          "tag": "calm",
+          "range_pct": 0.9438909281594136
+        },
+        {
+          "day": "2026-02-06",
+          "tag": "stress",
+          "range_pct": 38.64042933810375
+        },
+        {
+          "day": "2026-08-15",
+          "tag": "calm",
+          "range_pct": 0.9928793501153255
+        },
+        {
+          "day": "2026-08-22",
+          "tag": "stress",
+          "range_pct": 26.83582089552238
+        },
+        {
+          "day": "2026-10-03",
+          "tag": "calm",
+          "range_pct": 1.1359026369168306
+        },
+        {
+          "day": "2026-12-04",
+          "tag": "stress",
+          "range_pct": 34.06153846153845
+        }
+      ],
+      "SOLUSDT": [
+        {
+          "day": "2025-01-04",
+          "tag": "calm",
+          "range_pct": 2.1728950079610447
+        },
+        {
+          "day": "2025-03-03",
+          "tag": "stress",
+          "range_pct": 28.920336182745483
+        },
+        {
+          "day": "2025-07-05",
+          "tag": "calm",
+          "range_pct": 1.9191226867717497
+        },
+        {
+          "day": "2025-08-25",
+          "tag": "stress",
+          "range_pct": 15.253871472508488
+        },
+        {
+          "day": "2025-10-10",
+          "tag": "stress",
+          "range_pct": 32.981811718703725
+        },
+        {
+          "day": "2025-12-20",
+          "tag": "calm",
+          "range_pct": 1.2689545091779755
+        },
+        {
+          "day": "2026-01-17",
+          "tag": "calm",
+          "range_pct": 1.1652246720625286
+        },
+        {
+          "day": "2026-02-06",
+          "tag": "stress",
+          "range_pct": 33.0962962962963
+        },
+        {
+          "day": "2026-08-15",
+          "tag": "calm",
+          "range_pct": 0.9193870752831415
+        },
+        {
+          "day": "2026-08-22",
+          "tag": "stress",
+          "range_pct": 17.122663018695846
+        },
+        {
+          "day": "2026-10-03",
+          "tag": "calm",
+          "range_pct": 1.3246709416132363
+        },
+        {
+          "day": "2026-12-04",
+          "tag": "stress",
+          "range_pct": 34.423076923076934
+        }
+      ]
+    },
+    "days_fetched": [
+      "2025-01-04",
+      "2025-02-03",
+      "2025-02-15",
+      "2025-03-03",
+      "2025-04-18",
+      "2025-04-19",
+      "2025-05-08",
+      "2025-07-05",
+      "2025-07-17",
+      "2025-08-25",
+      "2025-09-06",
+      "2025-09-21",
+      "2025-10-10",
+      "2025-12-20",
+      "2026-01-10",
+      "2026-01-17",
+      "2026-01-24",
+      "2026-01-31",
+      "2026-02-06",
+      "2026-08-15",
+      "2026-08-19",
+      "2026-08-22",
+      "2026-09-12",
+      "2026-10-03",
+      "2026-12-04"
+    ],
+    "symbol_days": 48,
+    "no_filling": "No gaps are filled or interpolated. A missing archive file is skipped and noted in raw_file_bytes as absent."
+  },
+  "methods": {
+    "mid": "1-second mid proxy = average of the last aggressive-buy trade price (ask side) and last aggressive-sell trade price (bid side), carried forward within the day.",
+    "spread": "1-second buckets that contain both an aggressive buy and an aggressive sell: (buy VWAP - sell VWAP)/mid in bps; median by hour.",
+    "slippage": "Every 30 seconds: a $Q market buy consumes the next 10 seconds of aggressive-buy prints (VWAP vs mid), a market sell consumes aggressive-sell prints. Costs in bps against the order side; positive = cost. Unfilled samples are dropped and the fill rate is recorded.",
+    "volatility": "realized hourly volatility from 1-minute mid log returns, in bps (sqrt of sum of squared returns).",
+    "passive_fills": "Every 5 minutes a passive buy limit at the touch bid (last aggressive-sell price) and a passive sell limit at the touch ask. It fills when aggressive flow trades through the limit within 60s, with queue 0 or 1x the median 1-second same-side notional of the prior 60s. Markouts are 1s/5s/30s after the fill in bps (positive = price moved for the maker).",
+    "cascade_proxy": "A liquidation file does not exist, so 'forced print' = aggressive flow in one second of at least the floor (BTC/ETH $100k, XRP/SOL $25k), top 60 seconds per side per day. mid_10..mid_3600 are later mids.",
+    "calibration": "bookTicker 2023-08-17 (stress) and 2023-12-15 (calm) top-of-book quoted spreads by hour vs the aggTrades spread estimate for the same hours. These days are outside the 2025-2026 sample."
+  },
+  "raw_files": {
+    "stored": false,
+    "note": "Raw zip files are read into memory and discarded; not committed.",
+    "bytes_by_file": {
+      "aggTrades:2025-07-05": 3180945,
+      "bookDepth:2025-07-05": 473636,
+      "metrics:2025-07-05": 11593,
+      "aggTrades:2025-02-15": 5816153,
+      "bookDepth:2025-02-15": 460635,
+      "metrics:2025-02-15": 11180,
+      "aggTrades:2025-09-21": 4297413,
+      "bookDepth:2025-09-21": 453504,
+      "metrics:2025-09-21": 11221,
+      "aggTrades:2025-05-08": 39200421,
+      "bookDepth:2025-05-08": 86549,
+      "metrics:2025-05-08": 12184,
+      "aggTrades:2026-01-10": 4342685,
+      "bookDepth:2026-01-10": 466405,
+      "metrics:2026-01-10": 11698,
+      "aggTrades:2026-08-15": 1545235,
+      "bookDepth:2026-08-15": 553146,
+      "metrics:2026-08-15": 11313,
+      "aggTrades:2025-02-03": 61737604,
+      "bookDepth:2025-02-03": 485581,
+      "metrics:2025-02-03": 12296,
+      "aggTrades:2026-09-12": 3736187,
+      "bookDepth:2026-09-12": 554208,
+      "metrics:2026-09-12": 11306,
+      "aggTrades:2025-10-10": 25954091,
+      "bookDepth:2025-10-10": 442627,
+      "metrics:2025-10-10": 12084,
+      "aggTrades:2026-08-19": 36595548,
+      "bookDepth:2026-08-19": 606561,
+      "metrics:2026-08-19": 11968,
+      "aggTrades:2025-04-18": 8131367,
+      "bookDepth:2025-04-18": 87391,
+      "metrics:2025-04-18": 11799,
+      "aggTrades:2026-02-06": 15316314,
+      "bookDepth:2026-02-06": 548527,
+      "metrics:2026-02-06": 11920,
+      "aggTrades:2025-12-20": 3043893,
+      "bookDepth:2025-12-20": 445182,
+      "metrics:2025-12-20": 11628,
+      "aggTrades:2026-01-31": 64420967,
+      "bookDepth:2026-01-31": 569215,
+      "metrics:2026-01-31": 12184,
+      "aggTrades:2026-12-04": 9790126,
+      "bookDepth:2026-12-04": 567706,
+      "metrics:2026-12-04": 12000,
+      "aggTrades:2026-10-03": 2394748,
+      "bookDepth:2026-10-03": 560752,
+      "metrics:2026-10-03": 11529,
+      "aggTrades:2025-04-19": 3509898,
+      "bookDepth:2025-04-19": 86515,
+      "metrics:2025-04-19": 11577,
+      "aggTrades:2025-09-06": 3259998,
+      "bookDepth:2025-09-06": 484303,
+      "metrics:2025-09-06": 11639,
+      "aggTrades:2025-07-17": 21997622,
+      "bookDepth:2025-07-17": 482152,
+      "metrics:2025-07-17": 12230,
+      "aggTrades:2026-01-24": 2402121,
+      "bookDepth:2026-01-24": 550089,
+      "metrics:2026-01-24": 11502,
+      "aggTrades:2025-01-04": 2653294,
+      "bookDepth:2025-01-04": 409406,
+      "metrics:2025-01-04": 11012,
+      "aggTrades:2026-08-22": 7495551,
+      "bookDepth:2026-08-22": 555687,
+      "metrics:2026-08-22": 11754,
+      "aggTrades:2025-03-03": 13703422,
+      "bookDepth:2025-03-03": 414461,
+      "metrics:2025-03-03": 11701,
+      "aggTrades:2026-01-17": 2900980,
+      "bookDepth:2026-01-17": 558320,
+      "metrics:2026-01-17": 11698,
+      "aggTrades:2025-08-25": 14387521,
+      "bookDepth:2025-08-25": 460121,
+      "metrics:2025-08-25": 12277
+    }
+  },
+  "files": {
+    "symbol_days.csv": "per symbol-day summary",
+    "hour_cost.csv": "spread, slippage per size and volatility by UTC hour",
+    "anchors.csv.gz": "5-minute touch quote, passive fill model and markout records",
+    "cascade_events.csv": "large aggressive print / cascade proxy events",
+    "bookticker_calibration.csv": "2023 top-of-book comparison with tape estimate"
+  }
+}
