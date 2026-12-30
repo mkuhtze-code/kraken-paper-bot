@@ -17,6 +17,7 @@ its exchange day is over, so a daily bot never trades an unfinished day.
 
 import datetime as dt
 import json
+import os
 import time
 import urllib.parse
 import urllib.request
@@ -162,10 +163,110 @@ class YahooSource:
         return candles
 
 
+def resample_candles(candles, interval_minutes):
+    """Resample older candles to a bigger UTC timeframe (15m -> 1h, 4h or 1d).
+
+    Each bucket starts at a multiple of interval_minutes from the UTC epoch:
+    open = first open, high = highest high, low = lowest low, close = last
+    close, volume = sum. Missing bars are not invented; a bucket holds only
+    the bars that exist. Input must be oldest first.
+    """
+    minutes = int(interval_minutes or 15)
+    if minutes <= 0:
+        raise SourceError(f"bad resample interval {interval_minutes!r}")
+    step = minutes * 60
+    out = []
+    for c in sorted(candles, key=lambda b: b["t"]):
+        bucket = (int(c["t"]) // step) * step
+        if out and out[-1]["t"] == bucket:
+            bar = out[-1]
+            bar["h"] = max(bar["h"], c["h"])
+            bar["l"] = min(bar["l"], c["l"])
+            bar["c"] = c["c"]
+            bar["v"] = bar.get("v", 0.0) + c.get("v", 0.0)
+        else:
+            out.append({"t": bucket, "o": c["o"], "h": c["h"], "l": c["l"],
+                        "c": c["c"], "v": c.get("v", 0.0)})
+    return out
+
+
+ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+class HistDataSource:
+    """Forex intraday: 15m HistData bid candles from data/backtest, resampled.
+
+    Files: data/backtest/EURUSD_15.csv, GBPUSD_15.csv, USDJPY_15.csv (columns
+    t,o,h,l,c,v). The last close is the paper price (bid). No live feed: the
+    committed file ends 2026-11-13, so new candles stop at that date. This is
+    a paper data source only.
+    """
+
+    name = "histdata"
+
+    def __init__(self, root=ROOT_DIR, max_bars=720):
+        self.root = root
+        self.max_bars = int(max_bars)
+        self._raw = {}
+        self._cache = {}
+
+    def _symbol_key(self, symbol):
+        return str(symbol).replace("/", "").upper()
+
+    def _raw_candles(self, symbol):
+        key = self._symbol_key(symbol)
+        if key in self._raw:
+            return self._raw[key]
+        path = os.path.join(self.root, "data", "backtest", f"{key}_15.csv")
+        if not os.path.exists(path):
+            raise SourceError(f"no 15m bid data for {symbol!r} (expected {path})")
+        rows = []
+        with open(path, "r", encoding="utf-8") as fh:
+            header = fh.readline().strip().split(",")
+            idx = {name: i for i, name in enumerate(header)}
+            need = ("t", "o", "h", "l", "c")
+            if any(k not in idx for k in need):
+                raise SourceError(f"bad forex 15m file {path}: columns {header}")
+            for line in fh:
+                parts = line.strip().split(",")
+                if len(parts) < len(header):
+                    continue
+                try:
+                    rows.append({"t": int(float(parts[idx["t"]])),
+                                 "o": float(parts[idx["o"]]), "h": float(parts[idx["h"]]),
+                                 "l": float(parts[idx["l"]]), "c": float(parts[idx["c"]]),
+                                 "v": float(parts[idx["v"]]) if "v" in idx else 0.0})
+                except (ValueError, IndexError):
+                    continue
+        rows.sort(key=lambda b: b["t"])
+        if not rows:
+            raise SourceError(f"no candles in forex 15m file {path}")
+        self._raw[key] = rows
+        return rows
+
+    def candles(self, symbol, interval_minutes=15):
+        key = (self._symbol_key(symbol), int(interval_minutes or 15))
+        if key not in self._cache:
+            bars = self._raw_candles(symbol)
+            if key[1] != 15:
+                bars = resample_candles(bars, key[1])
+            self._cache[key] = bars[-self.max_bars:]
+        return list(self._cache[key])
+
+    def daily(self, market, symbol):
+        return self.candles(symbol, 1440)
+
+    def price(self, symbol):
+        bars = self.candles(symbol, 15)
+        return float(bars[-1]["c"])
+
+
 def get_source(name):
     """Return the source object for a bot's data_source field."""
     if name == "kraken":
         return KrakenSource()
     if name == "yahoo":
         return YahooSource()
-    raise SourceError(f"unknown data source {name!r} (use 'kraken' or 'yahoo')")
+    if name == "histdata":
+        return HistDataSource()
+    raise SourceError(f"unknown data source {name!r} (use 'kraken', 'yahoo' or 'histdata')")

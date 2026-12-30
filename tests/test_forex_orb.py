@@ -359,9 +359,9 @@ class OrbProfilePageReportTests(unittest.TestCase):
         # Existing live bots and fee constants are untouched.
         self.assertEqual(by_id["forex-eurusd"]["profile"], "forex")
         self.assertEqual(by_id["forex-eurusd"]["timeframe"], "1d")
-        self.assertEqual(config.TAKER_FEE, 0.0040)
-        self.assertEqual(config.MAKER_FEE, 0.0016)
-        self.assertEqual(config.SLIPPAGE, 0.0005)
+        self.assertEqual(config.TAKER_FEE, 0.0010)
+        self.assertEqual(config.MAKER_FEE, 0.0010)
+        self.assertEqual(config.SLIPPAGE, 0.000155)
         self.assertNotIn("forex-orb", [b["id"] for b in reg["bots"] if b["enabled"]])
 
     def test_page_index_has_fx_orb_series_and_nz_open_time(self):

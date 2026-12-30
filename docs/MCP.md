@@ -47,8 +47,8 @@ with the available ids.
 | `paper_bot_tick_now` | Dispatches the `bot.yml` workflow with `mode=run`. By default `force=true` so the 10-minute guard does not skip it. No fee, risk, leverage or strategy setting changes. | `force` (boolean, default `true`) |
 | `paper_bot_pause_bot` | Pauses ONE bot: dispatches `bot.yml` with `mode=pause`, `bot=<bot_id>` and a reason. Returns the bot id and the inputs sent. Does not close an open position. | `bot_id` (required); `reason` (string, max 200, default `"Paused by owner from MCP server"`) |
 | `paper_bot_resume_bot` | Resumes ONE paused bot: dispatches `bot.yml` with `mode=resume` and `bot=<bot_id>`. Returns the bot id and the inputs sent. | `bot_id` (required) |
-| `paper_bot_add_bot` | Adds one bot to `data/bots.json` through the GitHub API, validated against the existing schema. Refuses unknown fields, duplicate ids and invalid combinations. Never changes fees or existing bots. | `bot` (required object; required fields `id`, `market`, `symbol`, `data_source`; other fields take schema defaults) |
-| `paper_bot_edit_bot` | Edits one bot in `data/bots.json` through the GitHub API. Send only the fields to change; unknown fields are refused. See the confirmation rules below. | `bot_id` (required); `changes` (required non-empty object); `confirm_risk_change` (default `false`); `confirm_leverage_ceiling_change` (default `false`); `confirm_strategy_change` (default `false`) |
+| `paper_bot_add_bot` | Adds one bot to `data/bots.json` through the GitHub API, validated against the schema. Refuses unknown fields, duplicate ids, symbols with no data in that market and invalid symbol/timeframe pairs with a clear reason. Never changes fees or existing bots. | `bot` (required object; required fields `id`, `market`, `symbol`; `data_source` is optional and auto-chosen from market and timeframe; other fields take schema defaults) |
+| `paper_bot_edit_bot` | Edits one bot in `data/bots.json` through the GitHub API. Send only the fields to change; unknown fields are refused. `duration_days` and `loss_cap_usd` change without a confirmation flag; a new `restart_token` restarts the run with a fresh cap and duration; `null` removes the limit/cap. See the confirmation rules below. | `bot_id` (required); `changes` (required non-empty object); `confirm_risk_change` (default `false`); `confirm_leverage_ceiling_change` (default `false`); `confirm_strategy_change` (default `false`) |
 | `paper_bot_run_backtest` | Dispatches `backtest.yml` with backtest-only rule settings as workflow inputs. Default settings `{}` runs the live rules and writes `data/backtest/results.json`; custom settings or `split=true` writes `data/backtest/requests/<request_name>.json`. No live bot changes. | `settings` (optional object, default `{}`); `split` (boolean, default `false`); `request_name` (optional, lower-case letters, digits, dash, 2-41 chars; default `backtest-<UTC timestamp>`) |
 
 Each act tool returns the action, workflow file, `ref`, the exact `inputs` sent
@@ -81,10 +81,43 @@ change a live bot, fee, risk rule or leverage setting.
 Allowed bot fields are the fields of `data/bots.json`:
 `id`, `name`, `market`, `symbol`, `data_source`, `source_symbol`, `timeframe`,
 `enabled`, `wallet`, `profile`, `strategy`, `leverage`, `leverage_max`,
-`risk_mode`, `risk_value`, `day_entry`, `day_exit`, `maker_entry`, `note`,
-`paused`. Field meanings and schema limits are in
-[`docs/PLATFORM.md`](PLATFORM.md) section 1. Unknown fields (for example any
-fee field) are refused before any GitHub write.
+`risk_mode`, `risk_value`, `day_entry`, `day_exit`, `maker_entry`,
+`duration_days`, `loss_cap_usd`, `restart_token`, `note`, `paused`. Field
+meanings and schema limits are in [`docs/PLATFORM.md`](PLATFORM.md) section 1.
+Unknown fields (for example any fee field) are refused before any GitHub write.
+
+Configurable bot settings:
+
+- `market` is `crypto`, `stock` (the alias `stocks` is accepted and stored as
+  `stock`) or `forex`.
+- `symbol` must have data in that market: crypto `BTC/USD`, `ETH/USD`,
+  `XRP/USD`, `SOL/USD`, `ADA/USD`, `DOGE/USD`, `AVAX/USD`, `LINK/USD`,
+  `DOT/USD`, `LTC/USD`, `BCH/USD`; forex `EUR/USD`, `GBP/USD`, `USD/JPY`;
+  stock `NVDA`, `AAPL`, `MSFT`, `AMZN`, `GOOGL`, `META`, `SPY`. A symbol
+  with no data is refused with a clear reason.
+- `timeframe` is `15m`, `1h`, `4h` or `1d`. Crypto allows all four. Forex
+  allows all four (`15m`/`1h`/`4h` use `histdata` 15m bid data resampled;
+  `1d` defaults to `yahoo`). Stock allows `1d` only. An unsupported
+  symbol/timeframe pair is refused with a clear reason. The rule follows the
+  timeframe (the bot picks the trend rule that fits it).
+- `data_source` is optional. When omitted it is auto-chosen: `kraken` for
+  crypto, `yahoo` for stock and forex `1d`, `histdata` for forex intraday.
+- `duration_days` is a number of days greater than 0, or `null` for no limit.
+  `loss_cap_usd` is a dollar amount greater than 0, or `null` for no cap.
+  Both can be added or changed through `paper_bot_add_bot` and
+  `paper_bot_edit_bot` without a confirmation flag. The runner checks both on
+  every tick before any trade and stops the bot with `Stopped: <n> day run
+  ended` or `Stopped: loss cap $500 reached`.
+- Switching a bot from `enabled: false` to `true` sets a new `restart_token`,
+  which starts a fresh duration and loss cap on the next tick. Sending a new
+  `restart_token` on an edit does the same for a running or stopped bot;
+  the record and open positions are kept.
+
+The paper fee model is fixed by the owner: **0.10% maker and 0.10% taker**,
+source Binance / Bybit spot small-account rate in
+`docs/DAILY_PROFIT_FEASIBILITY.md`, with measured slippage from
+`docs/EXECUTION_EDGE.md` (1.55 bps where no per-symbol line exists). Fees are
+not bot fields and MCP tools never change them.
 
 - `paper_bot_add_bot` validates the whole new bot first. It refuses a duplicate
   id, an unknown field, a wrong market/data-source pair, a bad timeframe or

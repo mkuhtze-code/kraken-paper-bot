@@ -111,8 +111,10 @@ def get_profile(name, market=None, timeframe=None):
         if p.get("strategy") == "orb":
             if tf != "15m":
                 raise ProfileError("forex ORB uses 15m candles (timeframe 15m)")
-        elif p["market"] != "crypto" and tf != "1d":
-            raise ProfileError(f"{p['market']} bots can only use daily candles (timeframe 1d)")
+        elif p["market"] == "stock" and tf != "1d":
+            raise ProfileError("stock bots can only use daily candles (timeframe 1d)")
+        elif p["market"] == "forex" and tf not in ("15m", "1h", "4h", "1d"):
+            raise ProfileError("forex bots use 15m, 1h, 4h or 1d candles")
         if p.get("strategy") == "daytrade" and tf != "15m":
             raise ProfileError("day trading uses 15m entries with a 4h trend filter (timeframe 15m)")
         p["timeframe"] = tf
@@ -121,6 +123,12 @@ def get_profile(name, market=None, timeframe=None):
     p["candle_minutes"] = TIMEFRAMES[p["timeframe"]]
     if p["market"] == "crypto" and p["timeframe"] != "4h":
         p["label"] = p["label"].replace("4h,", f"{p['timeframe']},", 1)
+    if p["market"] in ("stock", "forex") and p.get("strategy") != "orb":
+        # Label the actual candle size: stock is always daily; forex can be
+        # intraday from the 15m bid file resampled to the bot's timeframe.
+        p["label"] = p["label"].replace("daily,", f"{p['timeframe']},", 1)
+        p["label"] = p["label"].replace("50-day", "50-bar").replace("20-day", "20-bar")
+        p["daily_only"] = p["timeframe"] == "1d"
     p["risk_pct"] = min(float(p.get("risk_pct", RISK_CAP_PCT)), RISK_CAP_PCT)
     p["daily_only"] = bool(p.get("daily_only"))
     p["strategy"] = p.get("strategy", "trend")
@@ -133,6 +141,8 @@ def get_profile(name, market=None, timeframe=None):
 
 def stop_description(p):
     """Plain words for the stop rule of a profile (for the log and dashboard)."""
-    if p["stop_mode"] == "pct":
+    if p.get("stop_mode") == "pct":
         return f"{p['stop_value'] * 100:g}% below entry"
-    return f"{p['stop_value']:g} x ATR({p['atr_period']}) below entry"
+    if p.get("stop_mode") == "band":
+        return "other side of the opening range band"
+    return f"{p.get('stop_value', 0):g} x ATR({p.get('atr_period', 14)}) below entry"

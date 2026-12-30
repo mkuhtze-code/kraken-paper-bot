@@ -37,8 +37,14 @@ Each bot entry has:
                 "target_1.5", "target_2", "target_3", "trail_4h", "time_8",
                 "time_16" or "time_32".
   maker_entry   optional true/false, default false (taker). true = entry as a
-                limit order at the signal price (maker fee 0.16%), filled only
+                limit order at the signal price (maker fee 0.10%), filled only
                 if a later candle trades through it, otherwise cancelled.
+  duration_days optional number of days greater than 0, or null (no limit).
+                Starts on first tick after create/enable/restart; stops when up.
+  loss_cap_usd  optional dollar loss cap greater than 0, or null (no cap).
+                Mark-to-market against run-start equity, checked every tick.
+  restart_token optional internal marker. A new value makes the next tick
+                restart the run with a fresh duration and loss cap.
   note          optional short label shown on the bot page (plain words).
   paused        optional true/false (same effect as the per-bot PAUSED file)
 
@@ -51,8 +57,8 @@ import re
 
 import daytrade
 from config import (ALLOWED_TIMEFRAMES, DEFAULT_TIMEFRAME, LEVERAGE_CAP_DEFAULT, LEVERAGE_DEFAULT,
-                    LEVERAGE_MAX, REGISTRY_PATH, RISK_MODE_DEFAULT, RISK_PCT_DEFAULT, RISK_USD_DEFAULT,
-                    STARTING_BALANCE, TIMEFRAME_ORDER, TIMEFRAMES)
+                    LEVERAGE_MAX, MARKET_ALIASES, REGISTRY_PATH, RISK_MODE_DEFAULT, RISK_PCT_DEFAULT,
+                    RISK_USD_DEFAULT, STARTING_BALANCE, SUPPORTED_SYMBOLS, TIMEFRAME_ORDER, TIMEFRAMES)
 from profiles import MARKETS, PROFILES, ProfileError, get_profile
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,31}$")
@@ -70,6 +76,51 @@ def _symbols(value):
     raise RegistryError("symbol must be a string or a non-empty list of strings")
 
 
+def canonical_symbol(market, symbol):
+    """Normalise one symbol and check that this market has data for it."""
+    raw = str(symbol).strip().upper()
+    if market == "crypto" and "/" not in raw:
+        raw = raw + "/USD"
+    if market == "forex" and "/" not in raw and len(raw) == 6:
+        raw = raw[:3] + "/" + raw[3:]
+    allowed = SUPPORTED_SYMBOLS.get(market, ())
+    if raw not in allowed:
+        raise RegistryError(
+            f"no data for symbol {symbol!r} in market {market}. "
+            f"Pick one of: {', '.join(allowed)}")
+    return raw
+
+
+def _data_source(bid, market, timeframe, strategy, source):
+    """Check the market/source pairing and choose the default when omitted."""
+    src = str(source or "").strip().lower()
+    if strategy == "orb":
+        if market != "forex":
+            raise RegistryError(f"bot {bid}: ORB is for forex bots only")
+        if src not in ("", "histdata"):
+            raise RegistryError(f"bot {bid}: forex ORB uses data_source 'histdata'")
+        return "histdata"
+    if not src:
+        if market == "crypto":
+            src = "kraken"
+        elif market == "stock":
+            src = "yahoo"
+        else:
+            src = "histdata" if timeframe in ("15m", "1h", "4h") else "yahoo"
+    if src not in ("kraken", "yahoo", "histdata"):
+        raise RegistryError(f"bot {bid}: data_source must be 'kraken', 'yahoo' or 'histdata'")
+    if market == "crypto" and src != "kraken":
+        raise RegistryError(f"bot {bid}: crypto bots use data_source 'kraken'")
+    if market == "stock" and src != "yahoo":
+        raise RegistryError(f"bot {bid}: stock bots use data_source 'yahoo' (free daily candles)")
+    if market == "forex":
+        if src == "yahoo" and timeframe != "1d":
+            raise RegistryError(
+                f"bot {bid}: forex timeframe {timeframe} uses data_source 'histdata' "
+                f"(15m bid data resampled); 'yahoo' is daily only")
+    return src
+
+
 def normalise_bot(raw, index=0):
     """Validate one bot entry and fill in defaults. Returns a clean dict."""
     if not isinstance(raw, dict):
@@ -77,22 +128,15 @@ def normalise_bot(raw, index=0):
     bid = str(raw.get("id", "")).strip()
     if not ID_RE.match(bid):
         raise RegistryError(f"bot id {bid!r} is not valid (use lower-case letters, digits, dash; 2-32 chars)")
-    market = str(raw.get("market", "")).strip().lower()
+    raw_market = str(raw.get("market", "")).strip().lower()
+    market = MARKET_ALIASES.get(raw_market, raw_market)
     if market not in MARKETS:
-        raise RegistryError(f"bot {bid}: market must be one of {', '.join(MARKETS)}")
+        raise RegistryError(f"bot {bid}: market must be one of crypto, stock (stocks) or forex")
     name = str(raw.get("name") or bid).strip()
-    symbols = _symbols(raw.get("symbol"))
+    symbols = [canonical_symbol(market, s) for s in _symbols(raw.get("symbol"))]
     strategy = str(raw.get("strategy") or "trend").strip().lower()
     if strategy not in ("trend", "daytrade", "orb"):
         raise RegistryError(f"bot {bid}: strategy must be 'trend', 'daytrade' or 'orb'")
-    source = str(raw.get("data_source", "")).strip().lower()
-    if source not in ("kraken", "yahoo", "histdata"):
-        raise RegistryError(f"bot {bid}: data_source must be 'kraken', 'yahoo' or 'histdata'")
-    if market == "crypto" and source != "kraken":
-        raise RegistryError(f"bot {bid}: crypto bots use data_source 'kraken'")
-    if market in ("stock", "forex") and source not in ("yahoo",):
-        if not (market == "forex" and source == "histdata" and strategy == "orb"):
-            raise RegistryError(f"bot {bid}: {market} bots use data_source 'yahoo' (free daily candles)")
     default_tf = "15m" if strategy == "orb" else DEFAULT_TIMEFRAME[market]
     timeframe = str(raw.get("timeframe") or default_tf).strip().lower()
     if timeframe not in TIMEFRAMES:
@@ -103,7 +147,12 @@ def normalise_bot(raw, index=0):
         if timeframe != "15m":
             raise RegistryError(f"bot {bid}: forex ORB uses 15m candles (timeframe 15m)")
     elif timeframe not in ALLOWED_TIMEFRAMES[market]:
-        raise RegistryError(f"bot {bid}: {market} bots can only use timeframe 1d (free daily candles)")
+        if market == "stock":
+            raise RegistryError(f"bot {bid}: stock bots can only use timeframe 1d (free daily candles)")
+        raise RegistryError(
+            f"bot {bid}: {market} bots use timeframe one of {', '.join(ALLOWED_TIMEFRAMES[market])} "
+            f"(got {timeframe})")
+    source = _data_source(bid, market, timeframe, strategy, raw.get("data_source"))
     profile_name = raw.get("profile") or None
     if strategy == "daytrade":
         if market != "crypto":
@@ -126,8 +175,6 @@ def normalise_bot(raw, index=0):
         raise RegistryError(f"bot {bid}: ORB bots use profile 'forex-orb' (got {profile['name']!r})")
     if strategy != "orb" and profile.get("strategy") == "orb":
         raise RegistryError(f"bot {bid}: profile 'forex-orb' needs strategy 'orb'")
-    if source == "histdata" and strategy != "orb":
-        raise RegistryError(f"bot {bid}: data_source 'histdata' is only for forex ORB")
     lev_raw = raw.get("leverage", LEVERAGE_DEFAULT)
     if isinstance(lev_raw, bool):
         raise RegistryError(f"bot {bid}: leverage must be a number between 1 and {LEVERAGE_MAX:g}")
@@ -190,6 +237,36 @@ def normalise_bot(raw, index=0):
     maker_entry = raw.get("maker_entry", False)
     if not isinstance(maker_entry, bool):
         raise RegistryError(f"bot {bid}: maker_entry must be true or false")
+    # Optional run limits. None means no limit / no cap (the old bots keep None).
+    duration_days = raw.get("duration_days")
+    if duration_days in (None, ""):
+        duration_days = None
+    else:
+        if isinstance(duration_days, bool):
+            raise RegistryError(f"bot {bid}: duration_days must be a number of days greater than 0, or null")
+        try:
+            duration_days = float(duration_days)
+        except (TypeError, ValueError):
+            raise RegistryError(f"bot {bid}: duration_days must be a number of days greater than 0, or null")
+        if duration_days != duration_days or duration_days <= 0:
+            raise RegistryError(f"bot {bid}: duration_days must be greater than 0, or null for no limit")
+    loss_cap_usd = raw.get("loss_cap_usd")
+    if loss_cap_usd in (None, ""):
+        loss_cap_usd = None
+    else:
+        if isinstance(loss_cap_usd, bool):
+            raise RegistryError(f"bot {bid}: loss_cap_usd must be a dollar amount greater than 0, or null")
+        try:
+            loss_cap_usd = float(loss_cap_usd)
+        except (TypeError, ValueError):
+            raise RegistryError(f"bot {bid}: loss_cap_usd must be a dollar amount greater than 0, or null")
+        if loss_cap_usd != loss_cap_usd or loss_cap_usd <= 0:
+            raise RegistryError(f"bot {bid}: loss_cap_usd must be greater than 0, or null for no cap")
+    restart_token = raw.get("restart_token")
+    if restart_token is not None:
+        restart_token = str(restart_token).strip()
+        if len(restart_token) > 80:
+            raise RegistryError(f"bot {bid}: restart_token must be at most 80 characters")
     wallet = raw.get("wallet", STARTING_BALANCE)
     try:
         wallet = float(wallet)
@@ -206,8 +283,11 @@ def normalise_bot(raw, index=0):
         "leverage_max": lev_max, "risk_mode": risk_mode, "risk_value": risk_value,
         "day_entry": day_entry, "day_exit": day_exit,
         "maker_entry": bool(maker_entry),
+        "duration_days": duration_days, "loss_cap_usd": loss_cap_usd,
         "note": str(raw.get("note") or "").strip(),
     }
+    if restart_token:
+        bot["restart_token"] = restart_token
     if raw.get("source_symbol"):
         bot["source_symbol"] = str(raw["source_symbol"])
     return bot
@@ -247,6 +327,12 @@ def save_registry(doc, path=REGISTRY_PATH):
                  "risk_mode": bot.get("risk_mode", RISK_MODE_DEFAULT),
                  "risk_value": bot.get("risk_value", RISK_PCT_DEFAULT if bot.get("risk_mode", "pct") == "pct" else RISK_USD_DEFAULT),
                  "maker_entry": bool(bot.get("maker_entry", False))}
+        if bot.get("duration_days") is not None:
+            entry["duration_days"] = bot["duration_days"]
+        if bot.get("loss_cap_usd") is not None:
+            entry["loss_cap_usd"] = bot["loss_cap_usd"]
+        if bot.get("restart_token"):
+            entry["restart_token"] = bot["restart_token"]
         if bot.get("strategy") == "daytrade":
             entry["day_entry"] = bot.get("day_entry", "current")
             entry["day_exit"] = bot.get("day_exit", "filter_flip")

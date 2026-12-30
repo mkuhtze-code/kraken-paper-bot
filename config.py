@@ -11,25 +11,48 @@ CANDLE_INTERVAL = 240
 
 # Per-bot candle timeframe (data/bots.json "timeframe"). A bot looks at CLOSED
 # candles of its own timeframe: 15 minutes, 1 hour, 4 hours or 1 day.
-# Crypto bots can use all four. Stock and forex bots use free daily candles only.
-# The runner ticks every 5 to 15 minutes, so 15m is the fastest a bot can use.
+# Crypto bots can use all four (Kraken OHLC). Forex bots can use all four: the
+# 15m HistData bid file is resampled to 1h, 4h or 1d. Stock bots use daily
+# candles only. The runner ticks every 5 to 15 minutes, so 15m is the fastest a
+# bot can use.
 TIMEFRAMES = {"15m": 15, "1h": 60, "4h": 240, "1d": 1440}
 TIMEFRAME_ORDER = ("15m", "1h", "4h", "1d")
 DEFAULT_TIMEFRAME = {"crypto": "4h", "stock": "1d", "forex": "1d"}
-ALLOWED_TIMEFRAMES = {"crypto": ("15m", "1h", "4h", "1d"), "stock": ("1d",), "forex": ("1d",)}
+ALLOWED_TIMEFRAMES = {"crypto": ("15m", "1h", "4h", "1d"), "stock": ("1d",), "forex": ("15m", "1h", "4h", "1d")}
+
+# Symbols with data in this repo, per market. A bot may use only these.
+SUPPORTED_SYMBOLS = {
+    "crypto": ("BTC/USD", "ETH/USD", "XRP/USD", "SOL/USD", "ADA/USD", "DOGE/USD",
+               "AVAX/USD", "LINK/USD", "DOT/USD", "LTC/USD", "BCH/USD"),
+    "forex": ("EUR/USD", "GBP/USD", "USD/JPY"),
+    "stock": ("NVDA", "AAPL", "MSFT", "AMZN", "GOOGL", "META", "SPY"),
+}
+
+# Accepted market names: "stocks" is an alias for the stored value "stock".
+MARKET_ALIASES = {"stocks": "stock", "stock": "stock", "crypto": "crypto", "forex": "forex"}
 
 # Virtual money at the start of the first bot. Nothing here is real.
 STARTING_BALANCE = 10000.0
 
-# Fee schedule used by the paper bots and the backtests (lowest volume tier).
+# Fee schedule used by the paper bots and the backtests. Small-account spot
+# rate from docs/DAILY_PROFIT_FEASIBILITY.md (Part A, read 2026-12-30):
+# Binance and Bybit spot Regular User is 0.10% maker / 0.10% taker.
 # Taker: a market order that takes liquidity. Maker: a limit order that rests
 # in the book. Paper bots use TAKER unless the bot has "maker_entry": true.
-MAKER_FEE = 0.0016  # 0.16 percent, limit orders that rest in the book
-TAKER_FEE = 0.0040  # 0.40 percent, market orders that take liquidity
+MAKER_FEE = 0.0010  # 0.10 percent, limit orders that rest in the book
+TAKER_FEE = 0.0010  # 0.10 percent, market orders that take liquidity
+FEE_SOURCE = ("Binance / Bybit spot Regular User 0.10% maker / 0.10% taker "
+              "(docs/DAILY_PROFIT_FEASIBILITY.md, read 2026-12-30)")
 
-# Backtest only: price slip on each fill (0.05 percent, against us). A maker
-# entry is a limit order and has no entry slippage; exits always pay it.
-SLIPPAGE = 0.0005
+# Slippage per fill: measured level from docs/EXECUTION_EDGE.md ($10k p90):
+# BTC 0.30 bps, ETH 0.75 bps, XRP 1.55 bps, SOL 1.32 bps. 1.55 bps (the
+# largest measured p90) is the conservative default and the proxy for coins
+# without a measured line. A maker entry is a limit order and has no entry
+# slippage; exits always pay it.
+SLIPPAGE = 0.000155  # 1.55 bps
+SLIPPAGE_BY_SYMBOL_BPS = {"BTC/USD": 0.30, "ETH/USD": 0.75, "XRP/USD": 1.55, "SOL/USD": 1.32}
+SLIPPAGE_SOURCE = ("Measured $10k p90 slippage 0.30-1.55 bps per fill "
+                   "(docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists")
 
 # Maker entry model: the limit order sits at the signal price and fills only
 # if a later 15m candle trades through it within this many candles; otherwise

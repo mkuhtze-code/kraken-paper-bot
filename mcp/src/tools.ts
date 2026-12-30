@@ -43,14 +43,14 @@ const BotInputSchema = z
   .looseObject({
     id: z.string().optional().describe("Unique id: lower-case letters, digits, dash; 2-32 chars. Cannot change later."),
     name: z.string().optional().describe("Display name on the dashboard"),
-    market: z.string().optional().describe("crypto, stock or forex"),
+    market: z.string().optional().describe("crypto, stock (stocks accepted) or forex"),
     symbol: z
       .union([z.string(), z.array(z.string())])
       .optional()
-      .describe("One symbol, or a list for one bot (for example ['BTC/USD', 'ETH/USD'])"),
-    data_source: z.string().optional().describe("kraken for crypto, yahoo for stock/forex, histdata only for forex ORB"),
+      .describe("One supported symbol: crypto BTC/USD, ETH/USD, XRP/USD, SOL/USD, ADA/USD, DOGE/USD, AVAX/USD, LINK/USD, DOT/USD, LTC/USD, BCH/USD; forex EUR/USD, GBP/USD, USD/JPY; stock NVDA, AAPL, MSFT, AMZN, GOOGL, META, SPY"),
+    data_source: z.string().optional().describe("Optional: kraken for crypto, yahoo for stock and forex 1d, histdata for forex intraday and ORB (auto-chosen from market and timeframe when left out)"),
     source_symbol: z.string().optional().describe("Optional data-source ticker when it differs from symbol"),
-    timeframe: z.string().optional().describe("Closed-candle size: 15m, 1h, 4h or 1d"),
+    timeframe: z.string().optional().describe("Closed-candle size: 15m, 1h, 4h or 1d. Crypto and forex allow all four; stock is 1d only"),
     enabled: z.boolean().optional().describe("true runs the bot; false keeps it on the dashboard as OFF"),
     wallet: z.number().optional().describe("Paper wallet balance in virtual dollars"),
     profile: z.string().optional().describe("Rules profile: crypto, stock, forex, crypto-btceth-v2, crypto-daytrade, forex-orb"),
@@ -61,7 +61,10 @@ const BotInputSchema = z
     risk_value: z.number().optional().describe("Risk per trade: fraction for pct (max 0.10) or dollar amount for usd"),
     day_entry: z.string().optional().describe("Day trading entry: current, confirm2 or fresh4h"),
     day_exit: z.string().optional().describe("Day trading exit; live bots must use filter_flip"),
-    maker_entry: z.boolean().optional().describe("true for maker limit entry (0.16%); false for taker market entry"),
+    maker_entry: z.boolean().optional().describe("true for maker limit entry (0.10%); false for taker market entry (0.10%)"),
+    duration_days: z.number().nullable().optional().describe("Run length in days when created/enabled/restarted; null or omitted = no limit"),
+    loss_cap_usd: z.number().nullable().optional().describe("Maximum loss in dollars from run-start equity, mark to market; null or omitted = no cap"),
+    restart_token: z.string().optional().describe("Internal restart marker; set a new value to start a fresh loss cap and duration"),
     note: z.string().optional().describe("Short plain label shown on the bot page"),
     paused: z.boolean().optional().describe("Optional paused flag (pause/resume uses the workflow file switch)"),
   })
@@ -921,7 +924,7 @@ function registerActTools(server: McpServer, github: GitHubClient, repo: string)
     {
       title: "Edit a paper bot",
       description:
-        "Edit one bot in data/bots.json through the GitHub API. Send only the fields to change; unknown fields are refused. Changing risk rules or leverage needs confirm_risk_change=true; changing the leverage ceiling needs confirm_leverage_ceiling_change=true; changing the live strategy (strategy, profile, timeframe, symbol, market, data_source, day entry/exit, maker entry) needs confirm_strategy_change=true. A change that raises leverage above the bot's current ceiling is refused unless the ceiling is also raised with the explicit flag. Fees cannot be set at all.",
+        "Edit one bot in data/bots.json through the GitHub API. Send only the fields to change; unknown fields are refused. Changing risk rules or leverage needs confirm_risk_change=true; changing the leverage ceiling needs confirm_leverage_ceiling_change=true; changing the live strategy (strategy, profile, timeframe, symbol, market, data_source, day entry/exit, maker entry) needs confirm_strategy_change=true. duration_days and loss_cap_usd can be changed without a confirmation flag; loss_cap_usd is a dollar amount and null removes the cap, duration_days is days and null removes the limit. Set restart_token to a new value to restart the bot (fresh loss cap and duration). A change that raises leverage above the bot's current ceiling is refused unless the ceiling is also raised with the explicit flag. Fees cannot be set at all.",
       inputSchema: z.strictObject({
         bot_id: z.string().min(2).max(32).describe("Bot id to edit. The id itself cannot be changed."),
         changes: z.looseObject({}).describe("Object with only the bot fields to change. Allowed fields: " + ALLOWED_BOT_FIELDS.join(", ")),
@@ -1014,6 +1017,10 @@ function registerActTools(server: McpServer, github: GitHubClient, repo: string)
         }
 
         const merged: JsonObject = { ...raw, ...changes };
+        // Switching a bot on starts a fresh loss cap and duration.
+        if (merged.enabled === true && raw.enabled === false && changes.restart_token === undefined) {
+          merged.restart_token = new Date().toISOString();
+        }
         const validated = validateBotEntry(merged, index);
         const entry = serializeBot(validated);
 
@@ -1037,6 +1044,9 @@ function registerActTools(server: McpServer, github: GitHubClient, repo: string)
           ["day_entry", existing.day_entry, validated.day_entry],
           ["day_exit", existing.day_exit, validated.day_exit],
           ["maker_entry", existing.maker_entry, validated.maker_entry],
+          ["duration_days", existing.duration_days, validated.duration_days],
+          ["loss_cap_usd", existing.loss_cap_usd, validated.loss_cap_usd],
+          ["restart_token", existing.restart_token, validated.restart_token],
           ["note", existing.note, validated.note],
         ];
         for (const [key, before, after] of compareKeys) {

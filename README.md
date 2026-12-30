@@ -33,11 +33,14 @@ set per bot: `risk_mode: "pct"` (1% of equity, the default on the old bots) or
 See "Leverage, liquidation and funding" below. The five original bots keep
 their accounts, rules and wallets; only `crypto-btc-day` is new.
 
-Each bot also has a `timeframe`: the size of the **closed candles** it looks at
-(`15m`, `1h`, `4h` or `1d`). The first four bots keep their old timeframes (4h
-crypto, daily stock and forex) because the field defaults to them. The XRP 15m
-bot is a demonstration of a fast bot on closed 15-minute candles. How to change
-it: see **How to make a bot trade more or less often** below.
+Each bot carries its own **name, market, asset, timeframe, run length (or no
+limit) and total loss cap (or no cap)**, plus its own paper wallet. The first
+four bots keep their old timeframes (4h crypto, daily stock and forex) because
+the field defaults to them. The XRP 15m bot is the owner's example: `Crypto XRP
+15m`, crypto, XRP/USD, 15m, $10,000, run for 2 days, total loss cap $500. A bot
+stops by itself when its run time is up (`Stopped: 2 day run ended`) or when
+its mark-to-market loss reaches the cap (`Stopped: loss cap $500 reached`). A
+stopped bot stays stopped until restarted from its dashboard page.
 
 > **Paper only.** No real orders. No exchange API keys. No money can move.
 > Nothing here is financial advice, and no profit is promised. Most mechanical
@@ -66,8 +69,14 @@ it: see **How to make a bot trade more or less often** below.
 ## Multi-bot platform in one minute
 
 - `data/bots.json` lists the bots: id, name, market, symbol(s), data source,
-  timeframe, enabled, paper wallet, rules profile. Add a bot by adding one
-  object there.
+  timeframe, enabled, paper wallet, rules profile, and optional `duration_days`
+  and `loss_cap_usd`. Add a bot by adding one object there, or use the phone
+  dashboard **Create a bot** form (name, market, asset, timeframe, starting
+  money, run days, loss cap). Edit a running bot's run days or loss cap and
+  press **Restart** on its page to start a fresh cap and duration. Dashboard
+  writes use the GitHub Contents API with a fine-grained token kept only in the
+  browser's `localStorage`. Trade size is still chosen by the bot from the
+  existing risk rules.
 - The workflow wakes every 5 minutes, but a guard skips the run when the last
   tick finished less than 10 minutes ago. A tick therefore lands about every 10
   to 15 minutes. `runner.py` ticks every enabled bot on each tick. Each bot has
@@ -150,12 +159,14 @@ that is about 18% of the account in the coin, always less than the cash held.
 - **Trend break:** a 4-hour candle closes below the 100-bar average. Sell at the
   live price on the next check.
 
-**Fees:** every fill is a market order, so the paper account pays Kraken's
-**taker** fee, 0.40% (lowest volume tier). A bot can opt into **maker entry**
-(limit order at the signal price, 0.16%, filled only if a later candle trades
-through it within 3 candles, otherwise cancelled); the exit still pays taker
-0.40% plus 0.05% slippage in the backtest. Bot 1 stays on taker. See **Maker
-entries** below.
+**Fees (owner-approved paper cost model, 2026-12-30):** **0.10% maker and
+0.10% taker**, from the Binance / Bybit spot small-account rate in
+`docs/DAILY_PROFIT_FEASIBILITY.md`, plus measured slippage from
+`docs/EXECUTION_EDGE.md` (1.55 bps per fill where no per-symbol line exists;
+BTC 0.30, ETH 0.75, XRP 1.55, SOL 1.32 bps). A round trip is about **0.231%**
+of the stake; a filled **maker entry** (limit at the signal price, 0.10%) is
+about **0.216%** because there is no entry slippage. Bot 1 stays on taker. No
+rule logic changed. See **Maker entries** below.
 
 **Kill switches**
 
@@ -187,10 +198,10 @@ than a 4h stop. Change the one field, commit, and the next tick uses it:
 
 | Timeframe | A buy can happen | Most candles a day | Notes |
 | --- | --- | ---: | --- |
-| `15m` | once per closed 15-minute candle | 96 | Fastest. Crypto only. A tick lands every 10 to 15 minutes, so a 15m candle is checked about once or twice. |
-| `1h` | once per closed 1-hour candle | 24 | Crypto only. |
-| `4h` | once per closed 4-hour candle | 6 | Default for crypto bots (bot 1 and Crypto XRP today). |
-| `1d` | once per closed daily candle | 1 on market days | Default for stock and forex bots (free daily data only). |
+| `15m` | once per closed 15-minute candle | 96 | Fastest. Crypto and forex. A tick lands every 10 to 15 minutes, so a 15m candle is checked about once or twice. |
+| `1h` | once per closed 1-hour candle | 24 | Crypto and forex. |
+| `4h` | once per closed 4-hour candle | 6 | Default for crypto bots (bot 1 and Crypto XRP today). Forex allowed. |
+| `1d` | once per closed daily candle | 1 on market days | Default for stock and forex bots. Stock is daily only. |
 
 - A bot holds **one position per symbol** and only buys when it is flat. Many
 trades a day needs a fast timeframe **and** signals that close quickly (stop or
@@ -209,28 +220,29 @@ entry lookback on the backtest page first.
 ### The fee trap on fast bots
 
 Fees are charged on the **stake** (the money put into the trade), not on the 1%
-you risk at the stop. At 0.40% taker fee plus 0.05% slippage per fill:
+you risk at the stop. Under the owner-approved paper cost model of **0.10%
+maker / 0.10% taker** plus up to 1.55 bps (0.0155%) measured slippage per fill
+(`docs/DAILY_PROFIT_FEASIBILITY.md`, `docs/EXECUTION_EDGE.md`):
 
-- one round trip (one buy and one sell) costs 2 x (0.40% + 0.05%) = **0.90% of
-the stake**;
-- 5 round trips a day costs **about 4.5% of the stake a day**;
-- in a 20-day month that is about 90% of the stake if the price does not move.
+- one round trip (one buy and one sell) costs about 2 x (0.10% + 0.0155%) =
+  **0.231% of the stake**;
+- 5 round trips a day costs **about 1.16% of the stake a day**;
+- in a 20-day month that is about 23% of the stake if the price does not move.
 
-Worked example: a $10,000 account risks 1% = $100 per trade. Suppose a 15m stop
-is 0.6% below the entry. The size formula puts about $100 / (0.6% + 0.8%) =
-**$7,100** into the trade. One round trip costs about 0.90% x $7,100 = **$64**,
-which is 0.64% of the whole account. Five round trips a day cost about $320, or
-3.2% of the account a day, before any price move. That is why the dashboard and
-the backtest page show a fee warning for fast bots: a fast bot must win more
-than the fees just to break even.
+Worked example: a $10,000 account risks 1% = $100 per trade. A 15m stop near
+0.6% below entry can put about $8,300 into the trade under the size formula.
+One round trip costs about 0.231% x $8,300 = **$19**, which is 0.19% of the
+whole account. Five round trips a day cost about $95, or 0.95% of the account a
+day, before any price move. That is why the dashboard and the backtest page
+show a fee warning for fast bots: a fast bot must win more than the costs just
+to break even.
 
-The live paper bots pay the 0.40% taker fee on each fill (0.80% per round trip)
-and no slippage; the backtest adds 0.05% slippage per fill (0.90%). The fee
-assumption is **not** lowered for fast bots. A bot can switch to **maker entry**
-(see below): the entry is a limit order at the signal price, pays 0.16%, and the
-exit still pays taker 0.40% plus 0.05% slippage, so a filled round trip costs
-about 0.61% of the stake. A maker fill is not guaranteed. Existing bots keep the
-honest taker default (0.40%).
+A bot can switch to **maker entry** (see below): the entry is a limit order at
+the signal price, pays 0.10%, and the exit still pays taker 0.10% plus 0.0155%
+exit slippage, so a filled round trip costs about **0.216%** of the stake. A
+maker fill is not guaranteed. Existing bots keep the taker default (0.10%).
+The cost model was changed by the owner on 2026-12-30; saved research results
+made under the earlier 0.40% / 0.16% / 0.05% assumptions are left as recorded.
 
 ## Day trading bots (15m entries, 4h trend filter)
 
@@ -274,10 +286,11 @@ Five numbers (plus ATR 14): **100, 5, 20, 3, 1.5**.
   places a paper **limit order at the signal close** (long) or at the signal
   close (short), with no entry slippage. It fills only if a **later** 15m candle
   trades through it (`low <= limit` for a long, `high >= limit` for a short)
-  within **3 candles**; then it pays the maker fee 0.16%. If no candle trades
+  within **3 candles**; then it pays the maker fee 0.10%. If no candle trades
   through it in 3 candles the order is **cancelled** and the trade is missed.
-  The exit is always taker: 0.40% plus 0.05% slippage. The live dashboard shows
-  a waiting order and both the fill and the cancel are in the log.
+  The exit is always taker: 0.10% plus 0.0155% measured slippage. The live
+  dashboard shows a waiting order and both the fill and the cancel are in the
+  log.
 - **What the variant test said (12 months of 15m Coinbase candles, 2025-12-30
   to 2026-12-29, BTC/USD, ETH/USD and XRP/USD, $10,000 each, $250 risk per
   trade, leverage up to 2x with a 50x ceiling):** 24 fixed variants (8 exits x
@@ -360,17 +373,17 @@ fire first. Full text in `docs/PLATFORM.md`.
 
 ## Maker entries (limit orders)
 
-Every bot has `"maker_entry": true|false` (default `false`, taker 0.40%). With
+Every bot has `"maker_entry": true|false` (default `false`, taker 0.10%). With
 `true`, the next entry is placed as a **limit order at the signal price**
 instead of a market buy. It fills only if a later candle trades through the
 limit within **3 candles** (`MAKER_FILL_CANDLES`), at the limit price with the
-**maker fee 0.16%** and no entry slippage; otherwise it is **cancelled** and the
-trade is missed. The exit is always taker (0.40% + 0.05% slippage). Round trip:
-**0.61%** when a maker entry fills vs **0.90%** for taker entry. The bot page
-labels the mode ("maker entry" / "taker entry"), shows any waiting limit order
-with its limit, stop and expiry, and the log records `LIMIT`, `MAKER LIMIT
-FILLED` and `CANCELLED`. The backtest page shows both fee paths for the same
-day trading rules side by side.
+**maker fee 0.10%** and no entry slippage; otherwise it is **cancelled** and the
+trade is missed. The exit is always taker (0.10% + 0.0155% measured slippage).
+Round trip: **0.216%** when a maker entry fills vs **0.231%** for taker entry.
+The bot page labels the mode ("maker entry" / "taker entry"), shows any
+waiting limit order with its limit, stop and expiry, and the log records
+`LIMIT`, `MAKER LIMIT FILLED` and `CANCELLED`. The backtest page shows both fee
+paths for the same day trading rules side by side.
 
 ## Backtest (honest numbers)
 
@@ -406,7 +419,7 @@ a different venue from Kraken (the live bot reads Kraken): both are USD spot
 markets, prices track closely but are not identical. A summary of the old
 2026 Kraken backtest is kept at `data/backtest/results_kraken_2026_v1.json`.
 
-Costs on every test: **0.40% taker fee plus 0.05% slippage per fill**. One
+Costs on every test: **0.10% taker fee plus measured slippage (1.55 bps by default) per fill** (owner-approved paper cost model; source `docs/DAILY_PROFIT_FEASIBILITY.md` and `docs/EXECUTION_EDGE.md`). One
 shared $10,000 account, both pairs, long only, risk 1% at the stop. The 25%
 drawdown kill switch is not simulated in the backtest (it needs an owner reset
 and would stop a 10-year test for good); it is live in the bot.
@@ -602,8 +615,8 @@ touch targets 44 px or more, no sideways scroll). It shows:
 
 - **Equity and PnL since start**, today's change, cash, fees paid, max
   drawdown, trades, **trades per day**, the bot's **timeframe** (15m, 1h, 4h or
-  daily) and the **round trip cost** (fee plus slippage: 0.90% taker, 0.61%
-  maker entry), then **leverage** (with the max of 5x), **maker entry**
+  daily) and the **round trip cost** (fee plus slippage: 0.231% taker, 0.216%
+  maker entry, with the fee rate and its source), then **leverage** (with the max of 5x), **maker entry**
   (yes/no with the fee) and **funding paid** (paper estimate), and the bot's
   rules line (profile, stop, risk, long only or long+short for day trading,
   source).
@@ -611,8 +624,9 @@ touch targets 44 px or more, no sideways scroll). It shows:
   the top of its page. The home card tags the bot with its leverage and says
   "day trade (long/short)" or "maker entry" when that applies.
 - **Fee warning for fast bots:** when a 15m or 1h bot is open, a plain warning
-  shows 0.40% fee + 0.05% slippage per fill = about 0.90% of the stake per
-  round trip, and 5 round trips a day costs about 4.5% of the stake a day.
+  shows 0.10% fee + 1.55 bps measured slippage per fill = about 0.231% of the
+  stake per round trip, and 5 round trips a day costs about 1.16% of the stake
+  a day.
 - **Equity chart** with the bot's starting balance as a dashed line.
 - **Open positions:** leverage, position size in dollars, margin used,
   liquidation price and distance to it (paper estimate), funding cost so far
@@ -650,7 +664,7 @@ bot's wallet or state.
 | Entry lookback (bars) | A buy also needs a close above the highest high of this many bars before it. | 55 crypto, 20 stock and forex |
 | Stop type and size | The hard stop, set at entry and never moved: a percent below entry or a multiple of ATR(14). | bot 1: 5%; crypto: 3 x ATR; stock: 3 x ATR; forex: 2.5 x ATR |
 | Risk per trade (%) | The most the stop may cost, as a share of the bot's equity. Capped at 1%, same as live. | 1% |
-| Fee and slippage (%) | Costs on every buy and sell fill. | 0.40% and 0.05% |
+| Fee and slippage (%) | Costs on every buy and sell fill. | 0.10% and 0.0155% (measured slip) |
 
 **Reset to live bot settings** puts back the settings the selected bot runs
 now (the dates stay). Fixed, same as live: 5-bar average slope check, ATR(14),
@@ -669,14 +683,15 @@ Finance for stock and forex), the data range and the candle count are printed
 above the result.
 
 **Fast bots on the backtest page:** pick **Crypto XRP 15m** (or a 1h pick) and
-a fee warning shows above the result: 0.40% fee + 0.05% slippage per fill =
-0.90% of the stake per round trip, and 5 round trips a day costs about 4.5% of
-the stake a day. The numbers also show **trades a day**. The fee assumption is
-not lowered: 0.40% taker and 0.05% slippage stay. **Use maker fee 0.16% to
-compare** is a labelled comparison only (0.61% per round trip: 0.16% maker
-entry + 0.40% taker exit + 0.05% exit slippage, limit orders that rest in the
-book and may not fill); **Reset to live bot settings** puts 0.40% back. Worked
-example and fee maths: see **The fee trap on fast bots** above.
+a fee warning shows above the result: 0.10% fee + 1.55 bps measured slippage
+per fill = about 0.231% of the stake per round trip, and 5 round trips a day
+costs about 1.16% of the stake a day. The numbers also show **trades a day**.
+The cost model is not lowered: 0.10% taker and 1.55 bps measured slippage stay.
+**Use maker fee 0.10% to compare** is a labelled comparison only (0.216% per
+round trip: 0.10% maker entry + 0.10% taker exit + 0.0155% exit slippage, limit
+orders that rest in the book and may not fill); **Reset to live bot settings**
+puts the taker model back. Worked example and fee maths: see **The fee trap on
+fast bots** above.
 
 **Day trading table on the backtest page:** a separate section shows the day
 trading rules precomputed by `tools/daytrade_report.py` on 12 months of 15m
@@ -721,20 +736,20 @@ candles and settings.
 
 | File | Purpose |
 | --- | --- |
-| `data/bots.json` | Bot list: id, name, market, symbol(s), data source, enabled, wallet, profile, strategy, leverage, maker_entry. |
+| `data/bots.json` | Bot list: id, name, market, symbol(s), data source, timeframe, enabled, wallet, profile, strategy, leverage, maker_entry, duration_days, loss_cap_usd, restart_token. |
 | `registry.py` | Reads and checks `data/bots.json`. |
 | `profiles.py` | The rules profiles per market (`crypto-btceth-v2`, `crypto`, `stock`, `forex`, plus `crypto-daytrade`). |
 | `daytrade.py` | Day trading rules (4h trend filter, 15m pullback-and-breakout trigger, 1.5 x ATR stop) and their backtest simulator (leverage, liquidation, funding, maker limit fills). |
 | `rules.py` | Shared buy tests, ATR, exit test and stop calculation used by the profiles. |
 | `strategy.py` | Bot 1's rules (v2), in one file with plain comments. |
-| `config.py` | Pairs, candle size, starting balance, fees (taker 0.40%, maker 0.16%, slippage 0.05%), leverage default 2 / max 5 / warning 3, funding 8% a year, rules version, drawdown limit, news and AI limits. |
+| `config.py` | Pairs, supported symbols, timeframes, starting balance, owner-approved fees (taker 0.10%, maker 0.10%, measured slippage 1.55 bps; sources in `docs/DAILY_PROFIT_FEASIBILITY.md` and `docs/EXECUTION_EDGE.md`), leverage default 2 / max 5 / warning 3, funding 8% a year, rules version, drawdown limit, news and AI limits. |
 | `kraken_api.py` | Public Kraken OHLC and Ticker client with retries. |
-| `data_sources.py` | Kraken candles and price, Yahoo Finance daily candles. |
+| `data_sources.py` | Kraken candles and price, Yahoo Finance daily candles, HistData 15m forex bid candles resampled to 1h/4h/1d. |
 | `news.py` | Free RSS feeds per bot, headline parsing and symbol filtering. |
 | `ai.py` | Optional Gemini note from new headlines (off without `AI_API_KEY`). |
 | `ledger.py` | Paper account: cash, long and short positions (day trading only), leverage, margin, borrowing, liquidation price, funding estimate, fees, trades, equity, drawdown. |
 | `runner.py` | Multi-bot check, pause/resume (global or one bot), migration, dashboard JSON export, `--due-check` guard for scheduled runs. |
-| `fees.py` | Fee maths: 0.90% taker round trip, 0.61% maker-entry round trip, 4.5% for 5 round trips a day, entry/exit cost helpers, trades per day, fast-bot fee warning text. |
+| `fees.py` | Fee maths: 0.231% taker round trip, 0.216% maker-entry round trip, 1.16% for 5 round trips a day, entry/exit cost helpers, trades per day, fast-bot fee warning text with rate source. |
 | `backtest.py` | Backtest of bot 1's rules (full range or `--split`). |
 | `bt_engine.py` | Backtest engine for the page and tests: calls `rules.py`, same fills as the backtest tool. |
 | `docs/backtest.html`, `docs/backtest-engine.js`, `docs/backtest.js`, `docs/backtest.css` | Read-only backtest page (chart, equity, compare, trade list). |

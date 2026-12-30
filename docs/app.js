@@ -72,6 +72,33 @@
     return tf === "15m" ? "15-minute" : tf === "1h" ? "1-hour" : tf === "4h" ? "4-hour" : tf === "1d" ? "daily" : String(tf || "");
   }
   function tfShort(tf) { return tf === "1d" ? "daily" : String(tf || ""); }
+  function durationText(seconds) {
+    if (seconds == null) return "No limit";
+    var s = Math.max(0, Math.floor(Number(seconds)));
+    var d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+    if (d > 0) return d + "d " + h + "h";
+    if (h > 0) return h + "h " + m + "m";
+    return m + "m";
+  }
+  function capText(b) {
+    if (b.loss_cap_usd == null) return "No cap";
+    return usd(b.loss_cap_used_usd || 0) + " of " + usd(b.loss_cap_usd);
+  }
+  function timeLeftText(b) {
+    if (b.duration_days == null) return "No limit";
+    if (b.stopped) return "Stopped";
+    return durationText(b.time_left_seconds);
+  }
+  function feeSourceLine(b) {
+    var st = b.settings || {};
+    var maker = st.maker_fee_pct == null ? 0.10 : st.maker_fee_pct;
+    var taker = st.taker_fee_pct == null ? 0.10 : st.taker_fee_pct;
+    var slipBps = st.slippage_bps == null ? 1.55 : st.slippage_bps;
+    return "Fee model: " + Number(maker).toFixed(2) + "% maker / " + Number(taker).toFixed(2) + "% taker. " +
+      "Source: " + (b.fee_source || st.fee_source || "Binance / Bybit spot Regular User 0.10% maker / 0.10% taker (docs/DAILY_PROFIT_FEASIBILITY.md)") +
+      ". Slippage: " + Number(slipBps).toFixed(2) + " bps per fill. Source: " +
+      (b.slippage_source || st.slippage_source || "Measured $10k p90 (docs/EXECUTION_EDGE.md)") + ".";
+  }
   function gapText(g) {
     if (!g || !g.end) return "";
     var mins = Math.round(Number(g.minutes != null ? g.minutes : (Number(g.seconds || 0) / 60)));
@@ -84,22 +111,25 @@
     return "Last gap: " + shortTime(g.start) + " to " + shortTime(g.end) + " (" + len + ")";
   }
   function botStateLabel(b) {
+    if (b.stopped) return "STOPPED";
     if (!b.enabled) return "OFF";
     return b.paused ? "PAUSED" : "ON";
   }
   function homeStateText(d) {
     var bots = d.bots || [];
-    var on = 0, paused = 0, off = 0;
+    var on = 0, paused = 0, off = 0, stopped = 0;
     bots.forEach(function (b) {
-      if (!b.enabled) { off++; } else if (b.paused) { paused++; } else { on++; }
+      if (b.stopped) { stopped++; } else if (!b.enabled) { off++; } else if (b.paused) { paused++; } else { on++; }
     });
     var text = on + " of " + bots.length + " ON";
     if (paused) text += ", " + paused + " paused";
+    if (stopped) text += ", " + stopped + " stopped";
     if (off) text += ", " + off + " off";
     return text + (d.global_paused ? " \u00b7 global pause ON" : " \u00b7 not paused");
   }
   function botStateText(b) {
     var label = botStateLabel(b);
+    if (b.stopped) return label + (b.stop_reason ? " \u00b7 " + b.stop_reason : "");
     if (!b.enabled) return label + " (switched off)";
     if (b.paused) return label;
     return label + " \u00b7 not paused";
@@ -208,20 +238,26 @@
 
     var box = $("bots");
     box.innerHTML = (d.bots || []).map(function (b) {
-      var state = !b.enabled ? "OFF" : (b.paused ? "PAUSED" : "ON");
-      var cls = !b.enabled ? "off" : (b.paused ? "pause" : "on");
+      var state = botStateLabel(b);
+      var cls = b.stopped ? "stop" : (!b.enabled ? "off" : (b.paused ? "pause" : "on"));
       var lc = b.last_check;
       return '<a class="botcard" href="#/bot/' + encodeURIComponent(b.id) + '">' +
         '<div class="botcard-head"><span class="botname">' + esc(b.name) + '</span><span class="estate ' + cls + '">' + state + "</span></div>" +
-        '<div class="botmeta muted small">' + esc(marketName(b.market)) + " \u00b7 " + esc(b.symbols.join(", ")) + " \u00b7 " + esc(tfShort(b.timeframe)) +
+        '<div class="botmeta muted small">' + esc(marketName(b.market)) + " \u00b7 " + esc((b.symbols || []).join(", ")) + " \u00b7 " + esc(tfShort(b.timeframe)) +
         " \u00b7 " + esc(Number(b.leverage || 1) + "x") + (b.strategy === "daytrade" ? " \u00b7 day trade (long/short)" : "") +
         (b.maker_entry ? " \u00b7 maker entry" : "") +
         (b.leverage_warning ? ' <span class="tag stop">' + esc(Number(b.leverage) + "x leverage") + "</span>" : "") + "</div>" +
         '<div class="botcard-nums">' +
-        '<div><span class="label">Equity</span><b>' + usd(b.equity) + "</b></div>" +
+        '<div><span class="label">Money left</span><b>' + usd(b.equity) + "</b></div>" +
+        '<div><span class="label">Loss cap used of total</span><b>' + esc(capText(b)) + "</b></div>" +
+        '<div><span class="label">Time left</span><b>' + esc(timeLeftText(b)) + "</b></div>" +
+        "</div>" +
+        '<div class="botcard-nums" style="margin-top:8px">' +
         '<div><span class="label">Since start</span><b class="' + tone(b.pnl) + '">' + pct(b.pnl_pct) + "</b></div>" +
         '<div><span class="label">Today</span><b class="' + tone(b.today_pnl) + '">' + pct(b.today_pnl_pct) + "</b></div>" +
+        '<div><span class="label">Equity</span><b>' + usd(b.equity) + "</b></div>" +
         "</div>" +
+        (b.stopped && b.stop_reason ? '<div class="botcard-stop">' + esc(b.stop_reason) + "</div>" : "") +
         '<div class="botcard-foot muted small">Last checked ' + ago(lc && lc.ts) + (lc && !lc.ok ? " \u00b7 data error" : "") + " \u203a</div>" +
         "</a>";
     }).join("") || '<div class="empty">No bots in data/bots.json yet.</div>';
@@ -250,7 +286,12 @@
         ' signal fires at the current price. It is not an order.</p>';
     }
     var riskSet = c.risk_mode === "usd" ? usd(c.risk_setting) + " per trade" : (Number(c.risk_setting || 0) * 100).toFixed(2) + "% of equity per trade";
-    var feeMode = c.fee_mode === "maker" ? "maker entry 0.16% + taker exit 0.40% + slippage" : "taker entry 0.40% + taker exit 0.40% + slippage";
+    var cst = b.settings || {};
+    var cm = cst.maker_fee_pct == null ? 0.10 : cst.maker_fee_pct;
+    var ct = cst.taker_fee_pct == null ? 0.10 : cst.taker_fee_pct;
+    var feeMode = c.fee_mode === "maker"
+      ? "maker entry " + Number(cm).toFixed(2) + "% + taker exit " + Number(ct).toFixed(2) + "% + slippage"
+      : "taker entry " + Number(ct).toFixed(2) + "% + taker exit " + Number(ct).toFixed(2) + "% + slippage";
     var liqRow = "";
     if (c.liquidation_price) {
       liqRow = '<div class="kv stop"><span>Liquidation price (paper est.)</span><b>' + price(c.liquidation_price, b.market) + '</b></div>' +
@@ -281,6 +322,7 @@
     }
     document.title = b.name + " \u00b7 " + signedUsd(b.pnl);
     statusBlock("bot-", d, b);
+    populateEditForm(b);
     $("bot-name").textContent = b.name + " \u00b7 " + marketName(b.market) + " \u00b7 " + b.symbols.join(", ");
     $("bot-equity").textContent = usd(b.equity);
     var pnlEl = $("bot-pnl");
@@ -293,6 +335,20 @@
     $("bot-fees").textContent = usd(b.fees_paid);
     $("bot-start").textContent = usd(b.starting_balance, 0);
     $("bot-dd").textContent = "-" + Number(b.max_drawdown_pct || 0).toFixed(2) + "%";
+    if ($("bot-money-left")) $("bot-money-left").textContent = usd(b.equity);
+    if ($("bot-loss-cap")) $("bot-loss-cap").textContent = capText(b) + (b.loss_cap_usd != null && !b.stopped ? " (room " + usd(b.loss_cap_remaining_usd) + ")" : "");
+    if ($("bot-time-left")) $("bot-time-left").textContent = timeLeftText(b) + (b.duration_days != null && b.run_ends_at && !b.stopped ? " \u00b7 ends " + shortTime(b.run_ends_at) : "");
+    var stoppedBanner = $("bot-stopped");
+    if (stoppedBanner) {
+      if (b.stopped) {
+        stoppedBanner.className = "banner";
+        stoppedBanner.innerHTML = esc(b.stop_reason || "Stopped") + '<span class="banner-sub">The bot stays stopped and keeps its record. Press Restart below to start a fresh loss cap and duration.</span>';
+      } else { stoppedBanner.className = "banner hidden"; stoppedBanner.textContent = ""; }
+    }
+    var stoppedReason = $("bot-stopped-reason");
+    if (stoppedReason) stoppedReason.textContent = b.stopped && b.stop_reason ? b.stop_reason : "";
+    var feeModelEl = $("bot-fee-model");
+    if (feeModelEl) feeModelEl.textContent = feeSourceLine(b);
     var s = b.stats || {};
     $("bot-ntrades").textContent = s.closed_trades == null ? "\u2014" : s.closed_trades + (s.win_rate_pct == null ? "" : " \u00b7 " + Math.round(s.win_rate_pct) + "% win");
     var st = b.settings || {};
@@ -300,7 +356,9 @@
     $("bot-tf").textContent = st.timeframe || b.timeframe || "\u2014";
     $("bot-rt").textContent = st.round_trip_cost_pct == null ? "\u2014" : Number(st.round_trip_cost_pct).toFixed(2) + "%";
     $("bot-lev").textContent = Number(b.leverage || 1) + "x (max " + Number(b.leverage_max || 5) + "x)";
-    $("bot-mode").textContent = b.maker_entry ? "Yes: limit at the signal price, 0.16% fee" : "No: taker 0.40% fee";
+    $("bot-mode").textContent = b.maker_entry
+      ? "Yes: limit at the signal price, " + Number(st.maker_fee_pct == null ? 0.10 : st.maker_fee_pct).toFixed(2) + "% fee"
+      : "No: taker " + Number(st.taker_fee_pct == null ? 0.10 : st.taker_fee_pct).toFixed(2) + "% fee";
     $("bot-funding").textContent = usd(b.funding_paid) + " (paper est.)";
     $("bot-funding-note").textContent = b.funding_note || "";
     var levWarn = $("bot-lev-warn");
@@ -325,8 +383,8 @@
       (st.daily_only ? "Daily candles only: acts on a new trading day." :
         "Checked every 5 to 15 minutes on closed " + esc(tfName(st.timeframe)) + " candles; an entry is checked once per closed candle.") +
       " Entry: " + esc(b.entry_mode_label || (b.maker_entry ? "maker entry" : "taker entry")) +
-      ". Round trip cost (fee plus slippage): " + (st.round_trip_cost_pct == null ? "\u2014" : Number(st.round_trip_cost_pct).toFixed(2) + "%") +
-      ". Data source: " + esc(b.data_source) + ".";
+      ". Round trip cost (fee plus slippage): " + (st.round_trip_cost_pct == null ? "\u2014" : Number(st.round_trip_cost_pct).toFixed(3) + "%") +
+      ". Fee model: " + esc(feeSourceLine(b)) + " Data source: " + esc(b.data_source) + ".";
     var noteEl = $("bot-note");
     if (noteEl) { noteEl.textContent = b.note || ""; }
     renderCalculator(b);
@@ -337,7 +395,7 @@
         '<div class="kv"><span>Maker limit order</span><b>' + (o.side === "short" ? "SELL SHORT at " : "BUY at ") + price(o.limit, b.market) + "</b></div>" +
         '<div class="kv"><span>Hard stop if filled</span><b>' + price(o.stop, b.market) + "</b></div>" +
         '<p class="reason">Fills only if a later candle trades through the limit within ' + esc(o.expires_candles) +
-        " candles (maker fee 0.16%, no entry slippage); otherwise it is cancelled. Placed " + esc(shortTime(o.placed_at)) + ".</p></article>";
+        " candles (maker fee " + Number(st.maker_fee_pct == null ? 0.10 : st.maker_fee_pct).toFixed(2) + "%, no entry slippage); otherwise it is cancelled. Placed " + esc(shortTime(o.placed_at)) + ".</p></article>";
     }).join("");
     $("bot-positions").innerHTML = pending + ((b.open_positions || []).length ? b.open_positions.map(function (p) {
       var isShort = p.side === "short";
@@ -354,7 +412,9 @@
         '<div class="kv"><span>Margin used</span><b>' + usd(p.margin_used) + "</b></div>" +
         liqRows +
         '<div class="kv"><span>Funding cost so far (paper est.)</span><b>' + usd(p.funding_cost) + " at " + Number(p.funding_rate_annual_pct || 8).toFixed(0) + "% a year on the borrowed part</b></div>" +
-        '<div class="kv"><span>Entry mode</span><b>' + (p.fee_mode === "maker" ? "maker entry (0.16%)" : "taker entry (0.40%)") + "</b></div>" +
+        '<div class="kv"><span>Entry mode</span><b>' + (p.fee_mode === "maker"
+          ? "maker entry (" + Number(st.maker_fee_pct == null ? 0.10 : st.maker_fee_pct).toFixed(2) + "%)"
+          : "taker entry (" + Number(st.taker_fee_pct == null ? 0.10 : st.taker_fee_pct).toFixed(2) + "%)") + "</b></div>" +
         '<div class="kv stop"><span>Hard stop</span><b>' + price(p.stop_price, b.market) + "</b></div>" +
         '<div class="kv dist"><span>Distance to stop</span><b>' + Number(p.distance_to_stop_pct).toFixed(2) + "%</b></div>" +
         '<div class="kv"><span>Last price</span><b>' + price(p.last_price, b.market) + "</b></div>" +
@@ -439,6 +499,205 @@
   }
 
   var lastData = null;
+  var currentBotId = null;
+
+  // Dashboard control: create, edit and restart bots through the GitHub API.
+  // The owner's token stays in this browser localStorage only.
+  var GH_REPO = "mkuhtze-code/kraken-paper-bot";
+  var GH_BRANCH = "main";
+  var REGISTRY_URL = "https://api.github.com/repos/" + GH_REPO + "/contents/data/bots.json";
+  var TOKEN_KEY = "paperbot_github_token";
+  var MARKET_INFO = {
+    crypto: { label: "Crypto", symbols: ["BTC/USD", "ETH/USD", "XRP/USD", "SOL/USD", "ADA/USD", "DOGE/USD", "AVAX/USD", "LINK/USD", "DOT/USD", "LTC/USD", "BCH/USD"], timeframes: ["15m", "1h", "4h", "1d"], defaultTf: "4h" },
+    forex: { label: "Forex", symbols: ["EUR/USD", "GBP/USD", "USD/JPY"], timeframes: ["15m", "1h", "4h", "1d"], defaultTf: "1d" },
+    stock: { label: "Stocks", symbols: ["NVDA", "AAPL", "MSFT", "AMZN", "GOOGL", "META", "SPY"], timeframes: ["1d"], defaultTf: "1d" }
+  };
+
+  function getToken() { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } }
+  function saveTokenValue(value) { try { if (value) localStorage.setItem(TOKEN_KEY, value); else localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+  function b64encode(text) { return btoa(unescape(encodeURIComponent(text))); }
+  function b64decode(text) {
+    var bin = atob(String(text || "").replace(/\s/g, ""));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    if (typeof TextDecoder !== "undefined") return new TextDecoder("utf-8").decode(bytes);
+    return decodeURIComponent(escape(bin));
+  }
+  function ghHeaders(needAuth) {
+    var h = { "Accept": "application/vnd.github+json", "Content-Type": "application/json" };
+    var tok = getToken();
+    if (needAuth && !tok) throw new Error("Add a GitHub token first in the Dashboard control card.");
+    if (tok) h.Authorization = "Bearer " + tok;
+    return h;
+  }
+  function readRegistry() {
+    return fetch(REGISTRY_URL + "?ref=" + GH_BRANCH + "&t=" + Date.now(), { cache: "no-store", headers: ghHeaders(false) })
+      .then(function (res) { if (!res.ok) throw new Error("GitHub HTTP " + res.status); return res.json(); })
+      .then(function (j) { return { doc: JSON.parse(b64decode(j.content)), sha: j.sha }; });
+  }
+  function writeRegistry(doc, sha, message) {
+    var headers = ghHeaders(true);
+    return fetch(REGISTRY_URL, {
+      method: "PUT", headers: headers,
+      body: JSON.stringify({ message: message, content: b64encode(JSON.stringify(doc, null, 2) + "\n"), sha: sha, branch: GH_BRANCH })
+    }).then(function (res) {
+      return res.json().then(function (j) {
+        if (!res.ok) throw new Error((j && j.message) || ("GitHub HTTP " + res.status));
+        return j;
+      });
+    });
+  }
+  function setText(id, text, bad) {
+    var el = $(id);
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "refresh-result small" + (bad ? " bad" : "");
+  }
+  function slugId(name) {
+    var base = String(name || "bot").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    if (base.length < 2) base = "bot-" + base;
+    return base.slice(0, 26);
+  }
+  function fillCreateOptions(keep) {
+    var marketSel = $("new-market"), symSel = $("new-symbol"), tfSel = $("new-timeframe");
+    if (!marketSel || !symSel || !tfSel) return;
+    var info = MARKET_INFO[marketSel.value] || MARKET_INFO.crypto;
+    var prevSym = keep ? symSel.value : "";
+    var prevTf = keep ? tfSel.value : "";
+    symSel.innerHTML = info.symbols.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + "</option>"; }).join("");
+    tfSel.innerHTML = info.timeframes.map(function (t) { return '<option value="' + esc(t) + '">' + esc(tfShort(t)) + "</option>"; }).join("");
+    if (prevSym && info.symbols.indexOf(prevSym) >= 0) symSel.value = prevSym;
+    if (prevTf && info.timeframes.indexOf(prevTf) >= 0) tfSel.value = prevTf; else tfSel.value = info.defaultTf;
+    var note = $("new-asset-note");
+    if (note) note.textContent = "Data and rule: " + marketName(marketSel.value) + " on " + symSel.value + " at " + tfName(tfSel.value) +
+      ". Rule: the " + marketName(marketSel.value).toLowerCase() + " trend rule on " + tfShort(tfSel.value) + " closed candles (the bot picks it)." +
+      (marketSel.value === "stock" ? " Stocks have daily data only." : (marketSel.value === "forex" && tfSel.value !== "1d" ? " Forex intraday uses 15m bid data resampled." : ""));
+  }
+  function validateCreate() {
+    var name = ($("new-name") || {}).value ? $("new-name").value.trim() : "";
+    var market = $("new-market") ? $("new-market").value : "";
+    var symbol = $("new-symbol") ? $("new-symbol").value : "";
+    var timeframe = $("new-timeframe") ? $("new-timeframe").value : "";
+    var wallet = Number(($("new-wallet") || {}).value);
+    var durRaw = ($("new-duration") || {}).value;
+    var capRaw = ($("new-cap") || {}).value;
+    if (!name) return "Give the bot a name.";
+    var info = MARKET_INFO[market];
+    if (!info) return "Pick a market: crypto, forex or stock.";
+    if (info.symbols.indexOf(symbol) < 0) return "No data for " + symbol + " in " + info.label + ". Pick one of: " + info.symbols.join(", ") + ".";
+    if (info.timeframes.indexOf(timeframe) < 0) return "No " + timeframe + " data for " + info.label + " bots. Use: " + info.timeframes.join(", ") + ".";
+    if (!isFinite(wallet) || wallet <= 0) return "Starting money must be greater than $0.";
+    if (durRaw !== "" && durRaw != null && (!isFinite(Number(durRaw)) || Number(durRaw) <= 0)) return "Run days must be greater than 0, or leave it empty for no limit.";
+    if (capRaw !== "" && capRaw != null && (!isFinite(Number(capRaw)) || Number(capRaw) <= 0)) return "Loss cap must be greater than $0, or leave it empty for no cap.";
+    return "";
+  }
+  function createBotFromForm() {
+    var err = validateCreate();
+    if (err) { setText("create-result", err, true); return; }
+    var name = $("new-name").value.trim();
+    var market = $("new-market").value;
+    var symbol = $("new-symbol").value;
+    var timeframe = $("new-timeframe").value;
+    var wallet = Number($("new-wallet").value);
+    var durRaw = $("new-duration").value;
+    var capRaw = $("new-cap").value;
+    var tf = timeframe;
+    var source = market === "crypto" ? "kraken" : (market === "stock" ? "yahoo" : (tf === "1d" ? "yahoo" : "histdata"));
+    var profile = market;
+    setText("create-result", "Saving the new bot...", false);
+    $("create-bot-btn").disabled = true;
+    readRegistry().then(function (r) {
+      var ids = (r.doc.bots || []).map(function (b) { return b.id; });
+      var base = slugId(name), id = base, n = 2;
+      while (ids.indexOf(id) >= 0) { id = base.slice(0, 24) + "-" + n; n++; }
+      var entry = { id: id, name: name, market: market, symbol: symbol, data_source: source, timeframe: tf,
+        enabled: true, wallet: wallet, profile: profile, strategy: "trend", leverage: 1, maker_entry: false };
+      if (durRaw !== "" && durRaw != null) entry.duration_days = Number(durRaw);
+      if (capRaw !== "" && capRaw != null) entry.loss_cap_usd = Number(capRaw);
+      r.doc.bots = (r.doc.bots || []).concat([entry]);
+      return writeRegistry(r.doc, r.sha, "bot: add " + id + " from dashboard");
+    }).then(function () {
+      setText("create-result", "Created " + name + ". It starts on the next check (5 to 15 minutes).", false);
+    }).catch(function (e) {
+      setText("create-result", "Could not create the bot: " + (e && e.message ? e.message : "unknown error"), true);
+    }).then(function () { $("create-bot-btn").disabled = false; load(); });
+  }
+  function populateEditForm(b) {
+    currentBotId = b.id;
+    var dEl = $("bot-edit-duration"), cEl = $("bot-edit-cap");
+    if (!dEl || !cEl) return;
+    if (dEl.dataset.botId !== b.id || dEl.dataset.dirty !== "1") {
+      dEl.value = b.duration_days == null ? "" : String(b.duration_days);
+      dEl.dataset.botId = b.id; dEl.dataset.dirty = "";
+    }
+    if (cEl.dataset.botId !== b.id || cEl.dataset.dirty !== "1") {
+      cEl.value = b.loss_cap_usd == null ? "" : String(b.loss_cap_usd);
+      cEl.dataset.botId = b.id; cEl.dataset.dirty = "";
+    }
+  }
+  function saveBotSettings() {
+    if (!currentBotId) return;
+    var durRaw = $("bot-edit-duration").value;
+    var capRaw = $("bot-edit-cap").value;
+    if (durRaw !== "" && (!isFinite(Number(durRaw)) || Number(durRaw) <= 0)) { setText("bot-edit-result", "Run days must be greater than 0, or empty for no limit.", true); return; }
+    if (capRaw !== "" && (!isFinite(Number(capRaw)) || Number(capRaw) <= 0)) { setText("bot-edit-result", "Loss cap must be greater than $0, or empty for no cap.", true); return; }
+    var bid = currentBotId;
+    setText("bot-edit-result", "Saving...", false);
+    readRegistry().then(function (r) {
+      var bot = null;
+      (r.doc.bots || []).forEach(function (b) { if (b.id === bid) bot = b; });
+      if (!bot) throw new Error("bot not found in data/bots.json");
+      if (durRaw === "") delete bot.duration_days; else bot.duration_days = Number(durRaw);
+      if (capRaw === "") delete bot.loss_cap_usd; else bot.loss_cap_usd = Number(capRaw);
+      return writeRegistry(r.doc, r.sha, "bot: edit run settings for " + bid + " from dashboard");
+    }).then(function () {
+      setText("bot-edit-result", "Saved. The next check uses the new run length and loss cap.", false);
+      $("bot-edit-duration").dataset.dirty = ""; $("bot-edit-cap").dataset.dirty = "";
+    }).catch(function (e) {
+      setText("bot-edit-result", "Could not save: " + (e && e.message ? e.message : "unknown error"), true);
+    });
+  }
+  function restartBot() {
+    if (!currentBotId) return;
+    var bid = currentBotId;
+    setText("bot-edit-result", "Requesting restart...", false);
+    readRegistry().then(function (r) {
+      var bot = null;
+      (r.doc.bots || []).forEach(function (b) { if (b.id === bid) bot = b; });
+      if (!bot) throw new Error("bot not found in data/bots.json");
+      bot.enabled = true;
+      bot.restart_token = new Date().toISOString() + "-" + Math.floor(Math.random() * 1e6);
+      return writeRegistry(r.doc, r.sha, "bot: restart " + bid + " from dashboard");
+    }).then(function () {
+      setText("bot-edit-result", "Restart requested. The next check starts a fresh loss cap and duration and keeps the record.", false);
+    }).catch(function (e) {
+      setText("bot-edit-result", "Could not restart: " + (e && e.message ? e.message : "unknown error"), true);
+    });
+  }
+  function initControl() {
+    var tokEl = $("gh-token");
+    if (tokEl) tokEl.value = getToken();
+    if ($("save-token")) $("save-token").addEventListener("click", function () {
+      var v = ($("gh-token").value || "").trim();
+      saveTokenValue(v);
+      setText("token-result", v ? "Token saved in this browser only." : "No token saved.", false);
+    });
+    if ($("clear-token")) $("clear-token").addEventListener("click", function () {
+      saveTokenValue(""); if ($("gh-token")) $("gh-token").value = "";
+      setText("token-result", "Token cleared from this browser.", false);
+    });
+    if ($("new-market")) $("new-market").addEventListener("change", function () { fillCreateOptions(false); });
+    if ($("new-symbol")) $("new-symbol").addEventListener("change", function () { fillCreateOptions(true); });
+    if ($("new-timeframe")) $("new-timeframe").addEventListener("change", function () { fillCreateOptions(true); });
+    if ($("create-bot-btn")) $("create-bot-btn").addEventListener("click", createBotFromForm);
+    if ($("bot-save-settings")) $("bot-save-settings").addEventListener("click", saveBotSettings);
+    if ($("bot-restart")) $("bot-restart").addEventListener("click", restartBot);
+    ["bot-edit-duration", "bot-edit-cap"].forEach(function (id) {
+      var el = $(id);
+      if (el) el.addEventListener("input", function () { el.dataset.dirty = "1"; });
+    });
+    fillCreateOptions(false);
+  }
 
   function route() {
     var hash = location.hash || "#/";
@@ -559,6 +818,7 @@
   $("refresh").addEventListener("click", refreshNow);
   $("bot-refresh").addEventListener("click", refreshNow);
   window.addEventListener("hashchange", route);
+  initControl();
   load();
   setInterval(load, 60000);
   setInterval(function () { if (lastData) route(); }, 15000);

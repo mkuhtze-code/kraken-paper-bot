@@ -75,7 +75,8 @@
   }
 
   // Fast bots (15m, 1h): the fee warning with the worked maths, and a labelled
-  // maker-fee comparison. The default fee stays the taker 0.40% + 0.05% slip.
+  // maker-fee comparison. The default fee is the 0.10% / 0.10% paper rate
+  // plus the measured slippage from docs/EXECUTION_EDGE.md.
   function showFeeWarning() {
     var box = $('fee-warn');
     if (!box) { return; }
@@ -88,7 +89,7 @@
     var costs = inst.costs || {};
     if (costs.maker_note) {
       box.appendChild(el('div', 'small', costs.maker_note));
-      var btn = el('button', 'btn', 'Use maker fee 0.16% to compare');
+      var btn = el('button', 'btn', 'Use maker fee 0.10% to compare');
       btn.type = 'button';
       btn.id = 'maker-fee';
       btn.addEventListener('click', function () {

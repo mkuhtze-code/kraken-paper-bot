@@ -97,7 +97,7 @@
     <div id="orb-settings" class="hidden">
       <h2>2. Forex ORB rule settings</h2>
       <p class="small muted" id="orb-note"><b>Day open: 22:00 UTC = 17:00 New York (standard) = about 11:00 NZ in summer (NZDT), 10:00 NZ in winter (NZST).</b>
-        The band is the high/low of the last two candles of the previous day. Entry is the first 15m close outside the band after the open; one trade per pair per day; no re-entry after a stop. Stop is the other side of the band or ATR x 1.5; target is a fixed multiple of the stop, or exit at the day close. Risk 1% of each pair's own $10,000 wallet to the stop (size follows stop distance), 1x leverage with the existing cash and liquidation checks. <b>FX ask is modelled from a fixed spread estimate, not real quote history</b> (EUR/USD 0.8, GBP/USD 1.2, USD/JPY 1.0 pips); cost = spread + 0.05% slippage per fill, no 0.40% taker fee. Holes in the bid data are skipped, never filled.</p>
+        The band is the high/low of the last two candles of the previous day. Entry is the first 15m close outside the band after the open; one trade per pair per day; no re-entry after a stop. Stop is the other side of the band or ATR x 1.5; target is a fixed multiple of the stop, or exit at the day close. Risk 1% of each pair's own $10,000 wallet to the stop (size follows stop distance), 1x leverage with the existing cash and liquidation checks. <b>FX ask is modelled from a fixed spread estimate, not real quote history</b> (EUR/USD 0.8, GBP/USD 1.2, USD/JPY 1.0 pips); cost = spread + 0.05% slippage per fill, no taker fee. Holes in the bid data are skipped, never filled.</p>
       <div class="row2">
         <label class="field">
           <span class="field-label">Band candle size (last two candles)</span>

@@ -19,6 +19,9 @@ export const ALLOWED_BOT_FIELDS = [
   "day_entry",
   "day_exit",
   "maker_entry",
+  "duration_days",
+  "loss_cap_usd",
+  "restart_token",
   "note",
   "paused",
 ] as const;
@@ -26,11 +29,20 @@ export const ALLOWED_BOT_FIELDS = [
 const ALLOWED_FIELD_SET = new Set<string>(ALLOWED_BOT_FIELDS);
 const ID_RE = /^[a-z0-9][a-z0-9-]{1,31}$/;
 const MARKETS = ["crypto", "stock", "forex"] as const;
+const MARKET_ALIASES: Record<string, string> = { stocks: "stock", stock: "stock", crypto: "crypto", forex: "forex" };
+const SUPPORTED_SYMBOLS: Record<string, readonly string[]> = {
+  crypto: [
+    "BTC/USD", "ETH/USD", "XRP/USD", "SOL/USD", "ADA/USD", "DOGE/USD",
+    "AVAX/USD", "LINK/USD", "DOT/USD", "LTC/USD", "BCH/USD",
+  ],
+  forex: ["EUR/USD", "GBP/USD", "USD/JPY"],
+  stock: ["NVDA", "AAPL", "MSFT", "AMZN", "GOOGL", "META", "SPY"],
+};
 const TIMEFRAMES: Record<string, string> = { "15m": "15m", "1h": "1h", "4h": "4h", "1d": "1d" };
 const ALLOWED_TIMEFRAMES: Record<string, readonly string[]> = {
   crypto: ["15m", "1h", "4h", "1d"],
   stock: ["1d"],
-  forex: ["1d"],
+  forex: ["15m", "1h", "4h", "1d"],
 };
 const DEFAULT_TIMEFRAME: Record<string, string> = { crypto: "4h", stock: "1d", forex: "1d" };
 const PROFILES: Record<string, { market: string; strategy: string }> = {
@@ -71,6 +83,9 @@ export interface NormalizedBot {
   day_entry: string;
   day_exit: string;
   maker_entry: boolean;
+  duration_days: number | null;
+  loss_cap_usd: number | null;
+  restart_token?: string;
   note: string;
 }
 
@@ -102,6 +117,19 @@ function maybeInt(n: number): number {
   return Number.isInteger(n) ? n : n;
 }
 
+function canonicalSymbol(market: string, symbol: string): string {
+  let raw = symbol.trim().toUpperCase();
+  if (market === "crypto" && !raw.includes("/")) raw = `${raw}/USD`;
+  if (market === "forex" && !raw.includes("/") && raw.length === 6) raw = `${raw.slice(0, 3)}/${raw.slice(3)}`;
+  const allowed = SUPPORTED_SYMBOLS[market] ?? [];
+  if (!allowed.includes(raw)) {
+    throw new ValidationError(
+      `no data for symbol '${symbol}' in market ${market}. Pick one of: ${allowed.join(", ")}`,
+    );
+  }
+  return raw;
+}
+
 export function assertKnownBotFields(raw: Record<string, unknown>, context = "bot"): void {
   const unknown = Object.keys(raw).filter((key) => !ALLOWED_FIELD_SET.has(key));
   if (unknown.length) {
@@ -122,43 +150,30 @@ export function validateBotEntry(raw: unknown, index = 0): NormalizedBot {
     );
   }
   const rawMarket = typeof raw.market === "string" ? raw.market.trim().toLowerCase() : "";
-  if (!MARKETS.includes(rawMarket as (typeof MARKETS)[number])) {
-    throw new ValidationError(`bot ${bid}: market must be one of ${MARKETS.join(", ")}`);
+  const market = MARKET_ALIASES[rawMarket] ?? rawMarket;
+  if (!MARKETS.includes(market as (typeof MARKETS)[number])) {
+    throw new ValidationError(`bot ${bid}: market must be one of crypto, stock (stocks) or forex`);
   }
-  const market = rawMarket;
   const name = (typeof raw.name === "string" ? raw.name : bid).trim() || bid;
 
-  let symbols: string[];
+  let rawSymbols: string[];
   if (typeof raw.symbol === "string" && raw.symbol.trim()) {
-    symbols = [raw.symbol];
+    rawSymbols = [raw.symbol];
   } else if (
     Array.isArray(raw.symbol) &&
     raw.symbol.length > 0 &&
     raw.symbol.every((s) => typeof s === "string" && s.trim().length > 0)
   ) {
-    symbols = raw.symbol.map((s) => s as string);
+    rawSymbols = raw.symbol.map((s) => s as string);
   } else {
     throw new ValidationError("symbol must be a string or a non-empty list of strings");
   }
+  const symbols = rawSymbols.map((s) => canonicalSymbol(market, s));
 
   const rawStrategy = typeof raw.strategy === "string" ? raw.strategy.trim().toLowerCase() : "";
   const strategy = rawStrategy || "trend";
   if (!["trend", "daytrade", "orb"].includes(strategy)) {
     throw new ValidationError(`bot ${bid}: strategy must be 'trend', 'daytrade' or 'orb'`);
-  }
-
-  const source = typeof raw.data_source === "string" ? raw.data_source.trim().toLowerCase() : "";
-  if (!["kraken", "yahoo", "histdata"].includes(source)) {
-    throw new ValidationError(`bot ${bid}: data_source must be 'kraken', 'yahoo' or 'histdata'`);
-  }
-  if (market === "crypto" && source !== "kraken") {
-    throw new ValidationError(`bot ${bid}: crypto bots use data_source 'kraken'`);
-  }
-  if (market === "stock" || market === "forex") {
-    const allowed = source === "yahoo" || (market === "forex" && source === "histdata" && strategy === "orb");
-    if (!allowed) {
-      throw new ValidationError(`bot ${bid}: ${market} bots use data_source 'yahoo' (free daily candles)`);
-    }
   }
 
   const defaultTf = strategy === "orb" ? "15m" : DEFAULT_TIMEFRAME[market];
@@ -171,7 +186,32 @@ export function validateBotEntry(raw: unknown, index = 0): NormalizedBot {
     if (market !== "forex") throw new ValidationError(`bot ${bid}: ORB is for forex bots only`);
     if (timeframe !== "15m") throw new ValidationError(`bot ${bid}: forex ORB uses 15m candles (timeframe 15m)`);
   } else if (!(ALLOWED_TIMEFRAMES[market] ?? []).includes(timeframe)) {
-    throw new ValidationError(`bot ${bid}: ${market} bots can only use timeframe 1d (free daily candles)`);
+    if (market === "stock") throw new ValidationError(`bot ${bid}: stock bots can only use timeframe 1d (free daily candles)`);
+    throw new ValidationError(`bot ${bid}: ${market} bots use timeframe one of ${(ALLOWED_TIMEFRAMES[market] ?? []).join(", ")} (got ${timeframe})`);
+  }
+
+  let source = typeof raw.data_source === "string" ? raw.data_source.trim().toLowerCase() : "";
+  if (strategy === "orb") {
+    if (source && source !== "histdata") throw new ValidationError(`bot ${bid}: forex ORB uses data_source 'histdata'`);
+    source = "histdata";
+  } else if (!source) {
+    if (market === "crypto") source = "kraken";
+    else if (market === "stock") source = "yahoo";
+    else source = ["15m", "1h", "4h"].includes(timeframe) ? "histdata" : "yahoo";
+  }
+  if (!["kraken", "yahoo", "histdata"].includes(source)) {
+    throw new ValidationError(`bot ${bid}: data_source must be 'kraken', 'yahoo' or 'histdata'`);
+  }
+  if (market === "crypto" && source !== "kraken") {
+    throw new ValidationError(`bot ${bid}: crypto bots use data_source 'kraken'`);
+  }
+  if (market === "stock" && source !== "yahoo") {
+    throw new ValidationError(`bot ${bid}: stock bots use data_source 'yahoo' (free daily candles)`);
+  }
+  if (market === "forex" && source === "yahoo" && timeframe !== "1d") {
+    throw new ValidationError(
+      `bot ${bid}: forex timeframe ${timeframe} uses data_source 'histdata' (15m bid data resampled); 'yahoo' is daily only`,
+    );
   }
 
   let profileName = typeof raw.profile === "string" ? raw.profile.trim() : "";
@@ -204,10 +244,6 @@ export function validateBotEntry(raw: unknown, index = 0): NormalizedBot {
   if (strategy !== "orb" && profile.strategy === "orb") {
     throw new ValidationError(`bot ${bid}: profile 'forex-orb' needs strategy 'orb'`);
   }
-  if (source === "histdata" && strategy !== "orb") {
-    throw new ValidationError(`bot ${bid}: data_source 'histdata' is only for forex ORB`);
-  }
-
   const levRaw = raw.leverage === undefined ? DEFAULT_LEVERAGE : raw.leverage;
   let lev = asNumber(levRaw, "leverage", bid);
   if (lev > HARD_MAX_LEVERAGE) {
@@ -265,6 +301,28 @@ export function validateBotEntry(raw: unknown, index = 0): NormalizedBot {
   }
 
   const makerEntry = raw.maker_entry === undefined ? false : asBool(raw.maker_entry, "maker_entry", bid);
+  const durationRaw = raw.duration_days;
+  let durationDays: number | null = null;
+  if (durationRaw !== undefined && durationRaw !== null && durationRaw !== "") {
+    durationDays = asNumber(durationRaw, "duration_days", bid);
+    if (durationDays <= 0) {
+      throw new ValidationError(`bot ${bid}: duration_days must be greater than 0, or null for no limit`);
+    }
+  }
+  const lossCapRaw = raw.loss_cap_usd;
+  let lossCapUsd: number | null = null;
+  if (lossCapRaw !== undefined && lossCapRaw !== null && lossCapRaw !== "") {
+    lossCapUsd = asNumber(lossCapRaw, "loss_cap_usd", bid);
+    if (lossCapUsd <= 0) {
+      throw new ValidationError(`bot ${bid}: loss_cap_usd must be greater than 0, or null for no cap`);
+    }
+  }
+  let restartToken: string | undefined;
+  if (raw.restart_token !== undefined && raw.restart_token !== null && raw.restart_token !== "") {
+    if (typeof raw.restart_token !== "string") throw new ValidationError(`bot ${bid}: restart_token must be a string`);
+    restartToken = raw.restart_token.trim();
+    if (restartToken.length > 80) throw new ValidationError(`bot ${bid}: restart_token must be at most 80 characters`);
+  }
   const wallet = asNumber(raw.wallet === undefined ? DEFAULT_WALLET : raw.wallet, "wallet", bid);
   if (wallet <= 0) throw new ValidationError(`bot ${bid}: wallet must be positive`);
   const enabled = raw.enabled === undefined ? true : asBool(raw.enabled, "enabled", bid);
@@ -298,6 +356,9 @@ export function validateBotEntry(raw: unknown, index = 0): NormalizedBot {
     day_entry: dayEntry,
     day_exit: dayExit,
     maker_entry: makerEntry,
+    duration_days: durationDays,
+    loss_cap_usd: lossCapUsd,
+    ...(restartToken ? { restart_token: restartToken } : {}),
     note,
   };
 }
@@ -321,6 +382,9 @@ export function serializeBot(bot: NormalizedBot): Record<string, unknown> {
     risk_value: bot.risk_value,
     maker_entry: bot.maker_entry,
   };
+  if (bot.duration_days !== null) entry.duration_days = bot.duration_days;
+  if (bot.loss_cap_usd !== null) entry.loss_cap_usd = bot.loss_cap_usd;
+  if (bot.restart_token) entry.restart_token = bot.restart_token;
   if (bot.strategy === "daytrade") {
     entry.day_entry = bot.day_entry;
     entry.day_exit = bot.day_exit;

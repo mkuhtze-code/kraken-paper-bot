@@ -41,7 +41,7 @@ MAX_RISK_PCT = 0.01  # never risk more than 1% of equity per trade
 DEFAULT_PARAMS = {
     "entry_ma": 100, "breakout": 55, "slope_lb": 5, "exit_ma": 100,
     "stop_mode": "pct", "stop_value": 0.05, "atr_period": 14,
-    "risk_pct": 0.01, "fee": 0.0040, "slippage": 0.0005, "starting_balance": 10000.0,
+    "risk_pct": 0.01, "fee": 0.0010, "slippage": 0.000155, "starting_balance": 10000.0,
 }
 
 PARAM_LIMITS = {

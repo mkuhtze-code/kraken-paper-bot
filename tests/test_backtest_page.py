@@ -402,19 +402,19 @@ class PageData(unittest.TestCase):
         self.assertEqual(len(fast), 1)
         self.assertEqual(fast[0]["timeframe"], "15m")
         self.assertTrue(fast[0]["fast"])
-        self.assertIn("0.90%", fast[0]["fee_warning"])
-        self.assertIn("4.5%", fast[0]["fee_warning"])
+        self.assertIn("0.231%", fast[0]["fee_warning"])
+        self.assertIn("1.16%", fast[0]["fee_warning"])
         self.assertEqual(fast[0]["series"], ["xrp-15m"])
-        self.assertIn("comparison", fast[0]["costs"]["maker_note"].lower())
+        self.assertIn("maker entry mode", fast[0]["costs"]["maker_note"].lower())
         slow = [i for i in self.index["instruments"] if i["id"] == "bot1"][0]
         self.assertFalse(slow["fast"])
         self.assertEqual(slow["fee_warning"], "")
-        # The fee assumption is not lowered for fast bots.
-        self.assertEqual(self.index["costs"]["fee"], 0.0040)
-        self.assertEqual(self.index["costs"]["slippage"], 0.0005)
-        self.assertEqual(self.index["costs"]["maker_fee"], 0.0016)
-        self.assertAlmostEqual(self.index["costs"]["round_trip_taker_pct"], 0.90, places=6)
-        self.assertAlmostEqual(self.index["costs"]["round_trip_maker_pct"], 0.61, places=6)
+        # Owner-approved paper cost model: 0.10% / 0.10% and measured slippage.
+        self.assertEqual(self.index["costs"]["fee"], 0.0010)
+        self.assertEqual(self.index["costs"]["slippage"], 0.000155)
+        self.assertEqual(self.index["costs"]["maker_fee"], 0.0010)
+        self.assertAlmostEqual(self.index["costs"]["round_trip_taker_pct"], 0.23, places=2)
+        self.assertAlmostEqual(self.index["costs"]["round_trip_maker_pct"], 0.22, places=2)
 
     def test_default_settings_are_the_live_bot_settings(self):
         reg = registry.load_registry(os.path.join(ROOT, "data", "bots.json"))
@@ -430,7 +430,7 @@ class PageData(unittest.TestCase):
                 self.assertEqual(s["max_band_atr"], prof["max_band_atr"])
                 self.assertEqual(s["risk_pct"], prof["risk_pct"])
                 self.assertEqual(s["fee"], 0.0)
-                self.assertEqual(s["slippage"], config.SLIPPAGE)
+                self.assertEqual(s["slippage"], 0.0005)   # ORB keeps the 5 bps FX assumption
                 self.assertIn("11:00 NZ", inst["day_open_nz"])
                 continue
             self.assertEqual(s["entry_ma"], prof["ma_period"])

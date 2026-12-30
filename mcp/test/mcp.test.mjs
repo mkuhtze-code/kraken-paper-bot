@@ -603,10 +603,10 @@ test("add bot: validates schema, refuses unknown fields and duplicates, writes t
       name: "paper_bot_add_bot",
       arguments: {
         bot: {
-          id: "stock-amd",
-          name: "Stock AMD",
+          id: "stock-msft",
+          name: "Stock MSFT",
           market: "stock",
-          symbol: "AMD",
+          symbol: "MSFT",
           data_source: "yahoo",
           fee: 0.001,
         },
@@ -652,10 +652,10 @@ test("add bot: validates schema, refuses unknown fields and duplicates, writes t
       name: "paper_bot_add_bot",
       arguments: {
         bot: {
-          id: "stock-amd",
-          name: "Stock AMD",
+          id: "stock-msft",
+          name: "Stock MSFT",
           market: "stock",
-          symbol: "AMD",
+          symbol: "MSFT",
           data_source: "yahoo",
           wallet: 5000,
           enabled: true,
@@ -664,13 +664,13 @@ test("add bot: validates schema, refuses unknown fields and duplicates, writes t
       },
     });
     assert.ok(!added.isError, textOf(added));
-    assert.equal(added.structuredContent.bot_id, "stock-amd");
+    assert.equal(added.structuredContent.bot_id, "stock-msft");
     assert.equal(added.structuredContent.bot.profile, "stock");
     assert.equal(added.structuredContent.bot.timeframe, "1d");
     const saved = JSON.parse(fake.files.get("data/bots.json"));
     assert.equal(saved.bots.length, 3);
-    const entry = saved.bots.find((b) => b.id === "stock-amd");
-    assert.equal(entry.symbol, "AMD");
+    const entry = saved.bots.find((b) => b.id === "stock-msft");
+    assert.equal(entry.symbol, "MSFT");
     assert.equal(entry.leverage_max, 5);
     assert.ok(!("fee" in entry));
   });
@@ -857,7 +857,7 @@ test("validation parity: real data/bots.json passes; leverage ceilings, profiles
     /backtest variant only/,
   );
   assert.throws(
-    () => validateBotEntry({ ...REGISTRY.bots[0], market: "stock", data_source: "yahoo" }),
+    () => validateBotEntry({ ...REGISTRY.bots[0], market: "stock", symbol: "NVDA", data_source: "yahoo" }),
     /profile 'crypto' is for market 'crypto'/,
   );
 });
@@ -874,6 +874,80 @@ test("validation: stock bot ceiling limit and defaults", () => {
   assert.equal(bot.leverage_max, 5);
   assert.equal(bot.risk_mode, "pct");
   assert.equal(bot.risk_value, 0.01);
+});
+
+test("configurable bots: stocks alias, duration and loss cap on add/edit, clear symbol and timeframe blocks", async () => {
+  const stock = validateBotEntry({
+    id: "stock-aapl",
+    name: "Stocks AAPL",
+    market: "stocks",
+    symbol: "AAPL",
+    timeframe: "1d",
+    duration_days: 2,
+    loss_cap_usd: 500,
+  });
+  assert.equal(stock.market, "stock");
+  assert.equal(stock.data_source, "yahoo");
+  assert.equal(stock.duration_days, 2);
+  assert.equal(stock.loss_cap_usd, 500);
+  const fx = validateBotEntry({ id: "forex-eur-1h", market: "forex", symbol: "EUR/USD", timeframe: "1h" });
+  assert.equal(fx.data_source, "histdata");
+  assert.equal(fx.profile, "forex");
+  assert.throws(() => validateBotEntry({ id: "stock-btc", market: "stock", symbol: "BTC/USD" }), /no data for symbol/);
+  assert.throws(() => validateBotEntry({ id: "stock-15m", market: "stock", symbol: "NVDA", timeframe: "15m" }), /stock/i);
+  assert.throws(() => validateBotEntry({ id: "crypto-bad", market: "crypto", symbol: "XRP/USD", duration_days: 0 }), /duration_days must be greater than 0/);
+  assert.throws(() => validateBotEntry({ id: "crypto-bad", market: "crypto", symbol: "XRP/USD", loss_cap_usd: -5 }), /loss_cap_usd must be greater than 0/);
+
+  const fake = new FakeGitHub();
+  await withClient(fake, async (client) => {
+    const added = await client.callTool({
+      name: "paper_bot_add_bot",
+      arguments: {
+        bot: {
+          id: "stock-aapl",
+          name: "Stocks AAPL",
+          market: "stocks",
+          symbol: "AAPL",
+          duration_days: 2,
+          loss_cap_usd: 500,
+        },
+        response_format: "json",
+      },
+    });
+    assert.ok(!added.isError, textOf(added));
+    assert.equal(added.structuredContent.bot.duration_days, 2);
+    assert.equal(added.structuredContent.bot.loss_cap_usd, 500);
+    assert.equal(added.structuredContent.bot.market, "stock");
+
+    const edited = await client.callTool({
+      name: "paper_bot_edit_bot",
+      arguments: {
+        bot_id: "stock-aapl",
+        changes: { duration_days: 5, loss_cap_usd: 750 },
+        response_format: "json",
+      },
+    });
+    assert.ok(!edited.isError, textOf(edited));
+    assert.equal(edited.structuredContent.bot.duration_days, 5);
+    assert.equal(edited.structuredContent.bot.loss_cap_usd, 750);
+    assert.deepEqual(edited.structuredContent.changed_fields.sort(), ["duration_days", "loss_cap_usd"]);
+
+    const restarted = await client.callTool({
+      name: "paper_bot_edit_bot",
+      arguments: {
+        bot_id: "stock-aapl",
+        changes: { restart_token: "dashboard-2026-12-30" },
+        response_format: "json",
+      },
+    });
+    assert.ok(!restarted.isError, textOf(restarted));
+    assert.equal(restarted.structuredContent.bot.restart_token, "dashboard-2026-12-30");
+    const saved = JSON.parse(fake.files.get("data/bots.json"));
+    const entry = saved.bots.find((b) => b.id === "stock-aapl");
+    assert.equal(entry.duration_days, 5);
+    assert.equal(entry.loss_cap_usd, 750);
+    assert.equal(entry.restart_token, "dashboard-2026-12-30");
+  });
 });
 
 test("github client: cache, ETag 304 revalidation, single-flight, rate limit and clear errors", async () => {

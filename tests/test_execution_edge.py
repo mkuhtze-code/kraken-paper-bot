@@ -156,9 +156,9 @@ class ExecutionResultsTests(unittest.TestCase):
         self.assertNotIn("runner.py", text)
 
     def test_live_fees_risk_and_bots_unchanged(self):
-        self.assertAlmostEqual(config.TAKER_FEE, 0.0040)
-        self.assertAlmostEqual(config.MAKER_FEE, 0.0016)
-        self.assertAlmostEqual(config.SLIPPAGE, 0.0005)
+        self.assertAlmostEqual(config.TAKER_FEE, 0.0010)
+        self.assertAlmostEqual(config.MAKER_FEE, 0.0010)
+        self.assertAlmostEqual(config.SLIPPAGE, 0.000155)
         self.assertAlmostEqual(config.LEVERAGE_MAX, 50.0)
         self.assertAlmostEqual(config.RISK_PCT_DEFAULT, 0.01)
         with open(os.path.join(ROOT, "data", "bots.json"), encoding="utf-8") as fh:

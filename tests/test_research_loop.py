@@ -675,11 +675,13 @@ class ResearchDeliveryTests(unittest.TestCase):
             self.assertIn("beat_both_share", nb["all"])
             self.assertEqual(nb["one_step_n"], sum(1 for r in nb["rows"] if r["steps"] == 1), rid)
             self.assertIn("pass", nb["plateau"])
-            # Test 4: both cost cases exist, constants unchanged, taker + doubled slippage.
-            self.assertEqual(res["cost_constants"]["taker_fee"], config.TAKER_FEE)
-            self.assertEqual(res["cost_constants"]["maker_fee"], config.MAKER_FEE)
-            self.assertEqual(res["cost_constants"]["slippage"], config.SLIPPAGE)
-            self.assertEqual(res["cost_constants"]["doubled_slippage"], config.SLIPPAGE * 2)
+            # Test 4: both cost cases exist and the saved result records the costs it ran with.
+            # The cost model changed after this research run; do not rewrite the saved result.
+            cc = res["cost_constants"]
+            self.assertEqual(cc["taker_fee"], 0.004)
+            self.assertEqual(cc["maker_fee"], 0.0016)
+            self.assertEqual(cc["slippage"], 0.0005)
+            self.assertEqual(cc["doubled_slippage"], 0.001)
             self.assertEqual(res["cost"]["taker"]["settings"]["fee_mode"], "taker")
             self.assertEqual(res["cost"]["taker2x"]["settings"]["fee_mode"], "taker")
             self.assertGreater(res["cost"]["taker2x"]["winner"]["hold"], -1e9)
