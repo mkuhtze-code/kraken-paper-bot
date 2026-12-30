@@ -25,6 +25,7 @@ TOOLS = [
     "paper_bot_resume_bot",
     "paper_bot_add_bot",
     "paper_bot_edit_bot",
+    "paper_bot_delete_bot",
     "paper_bot_run_backtest",
 ]
 
@@ -140,6 +141,7 @@ class McpDocsAndConfigTests(unittest.TestCase):
             "act tools: tick, pause, resume",
             "add bot: validates schema",
             "edit bot: refuses unknown fields",
+            "delete bot: archives state and open trade record",
             "run backtest: dispatches backtest.yml",
             "validation parity: real data/bots.json passes",
             "github client: cache, ETag 304",

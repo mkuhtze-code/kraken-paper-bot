@@ -1143,6 +1143,105 @@ function registerActTools(server: McpServer, github: GitHubClient, repo: string)
   );
 
   server.registerTool(
+    "paper_bot_delete_bot",
+    {
+      title: "Delete a paper bot",
+      description:
+        "Delete one bot through the GitHub API. First archives its files (data/bots/<id>/state.json, log.jsonl, news.json and open_positions.json for any open trade) to data/deleted/<id>-<timestamp>/, then removes the bot from data/bots.json and deletes the original files. The bot then disappears from paper_bot_list_bots and the dashboard. The last bot cannot be deleted. Requires Contents write on the repo.",
+      inputSchema: z.strictObject({
+        bot_id: z.string().min(2).max(32).describe("Bot id to delete."),
+        response_format: ResponseFormatSchema,
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+    },
+    async ({ bot_id, response_format }, ctx) =>
+      runTool(async () => {
+        const fresh = await loadRegistryFresh(github, ctx.mcpReq.signal);
+        const { index } = findBot(fresh, bot_id);
+        if (fresh.bots.length <= 1) {
+          throw new ValidationError("Cannot delete the last bot: data/bots.json must keep at least one bot. No change was made.");
+        }
+        const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+        const archivePath = `data/deleted/${bot_id}-${stamp}`;
+        const botDir = `data/bots/${bot_id}`;
+        const entries = await github.listDirectoryFresh(botDir, ctx.mcpReq.signal);
+        const files = entries.filter((e) => e.type === "file");
+        const archivedFiles: string[] = [];
+        let openPositions: unknown[] = [];
+        for (const f of files) {
+          const got = await github.getFileForWrite(`${botDir}/${f.name}`, ctx.mcpReq.signal);
+          if (f.name === "state.json") {
+            try {
+              const st = JSON.parse(got.text) as Record<string, unknown>;
+              const positions = isRecord(st.positions) ? st.positions : {};
+              openPositions = Object.entries(positions).map(([pair, pos]) =>
+                isRecord(pos) ? { ...pos, pair } : { pair, position: pos },
+              );
+            } catch {
+              openPositions = [];
+            }
+          }
+          await github.putFile(
+            `${archivePath}/${f.name}`,
+            got.text,
+            undefined,
+            `bot: archive ${bot_id} ${f.name} before delete via MCP`,
+            ctx.mcpReq.signal,
+          );
+          archivedFiles.push(f.name);
+        }
+        await github.putFile(
+          `${archivePath}/open_positions.json`,
+          `${JSON.stringify(openPositions, null, 2)}\n`,
+          undefined,
+          `bot: archive open trades for ${bot_id} via MCP`,
+          ctx.mcpReq.signal,
+        );
+        archivedFiles.push("open_positions.json");
+        await github.putFile(
+          `${archivePath}/deleted.json`,
+          `${JSON.stringify({ bot_id, deleted_at: stamp, archived_files: archivedFiles, removed_from_registry: true }, null, 2)}\n`,
+          undefined,
+          `bot: archive delete note for ${bot_id} via MCP`,
+          ctx.mcpReq.signal,
+        );
+        archivedFiles.push("deleted.json");
+        const doc = { version: fresh.version || 1, bots: fresh.bots.filter((_, i) => i !== index) };
+        const write = await github.putFile(
+          REPO_FILES.registry,
+          `${JSON.stringify(doc, null, 2)}\n`,
+          fresh.sha,
+          `bot: delete ${bot_id} via MCP`,
+          ctx.mcpReq.signal,
+        );
+        for (const f of files) {
+          try {
+            await github.deleteFile(`${botDir}/${f.name}`, f.sha, `bot: remove ${bot_id} files after archive via MCP`, ctx.mcpReq.signal);
+          } catch {
+            // The archive and registry write are already done; a leftover file is harmless.
+          }
+        }
+        const data = {
+          action: "delete",
+          bot_id,
+          archive_path: archivePath,
+          archived_files: archivedFiles,
+          open_positions: openPositions.length,
+          removed_from_registry: true,
+          commit_sha: write.commit_sha,
+          file_sha: write.sha,
+        };
+        const md = [
+          `Deleted bot \`${bot_id}\` from \`data/bots.json\`.`,
+          `Archived to \`${archivePath}/\`: ${archivedFiles.join(", ")}.`,
+          `Open positions kept in the archive: ${openPositions.length}.`,
+          "The bot no longer appears in paper_bot_list_bots or the dashboard. Restore by hand from the archive folder if needed.",
+        ].join("\n");
+        return render(data, md, response_format);
+      }),
+  );
+
+  server.registerTool(
     "paper_bot_run_backtest",
     {
       title: "Run a backtest request",

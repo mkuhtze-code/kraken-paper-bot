@@ -49,7 +49,8 @@ with the available ids.
 | `paper_bot_pause_bot` | Pauses ONE bot: dispatches `bot.yml` with `mode=pause`, `bot=<bot_id>` and a reason. Returns the bot id and the inputs sent. Does not close an open position. | `bot_id` (required); `reason` (string, max 200, default `"Paused by owner from MCP server"`) |
 | `paper_bot_resume_bot` | Resumes ONE paused bot: dispatches `bot.yml` with `mode=resume` and `bot=<bot_id>`. Returns the bot id and the inputs sent. | `bot_id` (required) |
 | `paper_bot_add_bot` | Adds one bot to `data/bots.json` through the GitHub API, validated against the schema. Refuses unknown fields, duplicate ids, symbols with no data in that market and invalid symbol/timeframe pairs with a clear reason. Never changes fees or existing bots. | `bot` (required object; required fields `id`, `market`, `symbol`; `data_source` is optional and auto-chosen from market and timeframe; other fields take schema defaults) |
-| `paper_bot_edit_bot` | Edits one bot in `data/bots.json` through the GitHub API. Send only the fields to change; unknown fields are refused. `duration_days` and `loss_cap_usd` change without a confirmation flag; a new `restart_token` restarts the run with a fresh cap and duration; `null` removes the limit/cap. See the confirmation rules below. | `bot_id` (required); `changes` (required non-empty object); `confirm_risk_change` (default `false`); `confirm_leverage_ceiling_change` (default `false`); `confirm_strategy_change` (default `false`) |
+| `paper_bot_edit_bot` | Edits one bot in `data/bots.json` through the GitHub API. Send only the fields to change; unknown fields are refused. Editable fields include name, symbol, timeframe, wallet, duration_days, loss_cap_usd, risk_mode, risk_value, leverage, leverage_max, maker_entry (fee mode), slippage_mode, enabled and note. `duration_days` and `loss_cap_usd` change without a confirmation flag; a new `restart_token` restarts the run with a fresh cap and duration; `null` removes the limit/cap. See the confirmation rules below. | `bot_id` (required); `changes` (required non-empty object); `confirm_risk_change` (default `false`); `confirm_leverage_ceiling_change` (default `false`); `confirm_strategy_change` (default `false`) |
+| `paper_bot_delete_bot` | Deletes one bot from `data/bots.json` through the GitHub API. Moves its files (`data/bots/<id>/state.json`, `log.jsonl`, `news.json`, and any open trade record as `open_positions.json`) to `data/deleted/<id>-<timestamp>/` first, then removes the bot from the registry and deletes the original files. The last bot cannot be deleted. Requires Contents write on the repo. | `bot_id` (required); `response_format` |
 | `paper_bot_run_backtest` | Dispatches `backtest.yml` with backtest-only rule settings as workflow inputs. Default settings `{}` runs the live rules and writes `data/backtest/results.json`; custom settings or `split=true` writes `data/backtest/requests/<request_name>.json`. No live bot changes. | `settings` (optional object, default `{}`); `split` (boolean, default `false`); `request_name` (optional, lower-case letters, digits, dash, 2-41 chars; default `backtest-<UTC timestamp>`) |
 
 Each act tool returns the action, workflow file, `ref`, the exact `inputs` sent
@@ -130,6 +131,15 @@ not bot fields and MCP tools never change them.
   hard maximum (50; stock and forex bots are capped at 5). Then it reads
   `data/bots.json` with its current SHA and writes the new list.
 - `paper_bot_edit_bot` cannot change the bot id. Unknown fields are refused.
+  **Asset or timeframe change with an open trade:** if `symbol` or
+  `timeframe` changes while a trade is open, the runner closes the open trade
+  at the next check at market with the normal taker fee and the bot's
+  slippage mode, then switches to the new asset or timeframe. Waiting maker
+  limit orders for the old setting are cancelled and the log says
+  `SETTING CHANGE EXIT`. The edit keeps the bot's record, equity history and
+  open positions; it does not reset the bot. Use a new `restart_token` only
+  for a fresh run. Every edit is logged on the bot with time, field, old
+  value and new value (`recent_changes` on the bot page and `EDIT` log entries).
   Changes that need an explicit confirmation input (the tool refuses and says
   which flag to send, and writes nothing):
   - `risk_mode`, `risk_value` or `leverage` need `confirm_risk_change=true`.
@@ -148,6 +158,13 @@ not bot fields and MCP tools never change them.
   for its SHA, and write through the GitHub Contents API. If the file changed
   in between, GitHub rejects the write and the tool returns a plain error to
   try again.
+- `paper_bot_delete_bot` removes one bot from `data/bots.json` and archives
+  its folder to `data/deleted/<id>-<timestamp>/` (UTC stamp, for example
+  `data/deleted/crypto-xrp-20261230T195500Z/`), including the trade record
+  and `open_positions.json` for any open trade. The folder also gets
+  `deleted.json`. The bot then disappears from `paper_bot_list_bots` and the
+  dashboard. The last bot is refused because `data/bots.json` must keep at
+  least one bot. Restore by hand from the archive folder if needed.
 
 ## One example call
 

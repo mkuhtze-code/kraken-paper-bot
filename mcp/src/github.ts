@@ -423,20 +423,58 @@ export class GitHubClient {
     return { text, sha: parsed.sha };
   }
 
+  /** Fresh directory listing for archive/delete moves. Returns [] when the folder does not exist. */
+  async listDirectoryFresh(path: string, signal?: AbortSignal): Promise<Array<{ name: string; path: string; type: string; sha: string }>> {
+    const url = this.apiUrl(`/contents/${encodePath(path)}`, `?ref=${encodeURIComponent(this.branch)}`);
+    let response: Response;
+    try {
+      response = await this.request(
+        url,
+        { method: "GET", headers: this.headers(this.jsonHeaders()) },
+        signal,
+      );
+    } catch (error) {
+      if (error instanceof GitHubError && error.status === 404) return [];
+      throw error;
+    }
+    if (response.status === 404) return [];
+    let parsed: unknown;
+    try {
+      parsed = await response.json();
+    } catch {
+      throw new GitHubError(`Could not read the directory ${path} from GitHub.`);
+    }
+    if (!Array.isArray(parsed)) return [];
+    const out: Array<{ name: string; path: string; type: string; sha: string }> = [];
+    for (const entry of parsed) {
+      if (
+        isRecord(entry) &&
+        typeof entry.name === "string" &&
+        typeof entry.path === "string" &&
+        typeof entry.type === "string" &&
+        typeof entry.sha === "string"
+      ) {
+        out.push({ name: entry.name, path: entry.path, type: entry.type, sha: entry.sha });
+      }
+    }
+    return out;
+  }
+
   async putFile(
     path: string,
     text: string,
-    sha: string,
+    sha: string | undefined,
     message: string,
     signal?: AbortSignal,
   ): Promise<GitHubWriteResult> {
     const url = this.apiUrl(`/contents/${encodePath(path)}`);
-    const body = JSON.stringify({
+    const payload: Record<string, unknown> = {
       message,
       content: b64encode(text),
-      sha,
       branch: this.branch,
-    });
+    };
+    if (sha) payload.sha = sha;
+    const body = JSON.stringify(payload);
     const response = await this.request(
       url,
       { method: "PUT", headers: this.headers(this.jsonHeaders(), { "Content-Type": "application/json" }), body },
@@ -459,6 +497,18 @@ export class GitHubClient {
     this.cache.delete(`raw:${this.repo}:${this.branch}:${path}`);
     this.cache.delete(`dir:${this.repo}:${this.branch}:${path}`);
     return { sha: fileSha, commit_sha: commitSha };
+  }
+
+  async deleteFile(path: string, sha: string, message: string, signal?: AbortSignal): Promise<void> {
+    const url = this.apiUrl(`/contents/${encodePath(path)}`);
+    const body = JSON.stringify({ message, sha, branch: this.branch });
+    await this.request(
+      url,
+      { method: "DELETE", headers: this.headers(this.jsonHeaders(), { "Content-Type": "application/json" }), body },
+      signal,
+    );
+    this.cache.delete(`raw:${this.repo}:${this.branch}:${path}`);
+    this.cache.delete(`dir:${this.repo}:${this.branch}:${path}`);
   }
 
   async dispatchWorkflow(
