@@ -141,7 +141,11 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(by_id["stock-nvda"]["market"], "stock")
         self.assertEqual(by_id["stock-nvda"]["profile"], "stock")
         self.assertEqual(by_id["forex-eurusd"]["profile"], "forex")
-        self.assertTrue(all(b["enabled"] is True for b in reg["bots"]))
+        # The disabled forex ORB research bot is the only disabled entry.
+        self.assertTrue(all(b["enabled"] is True for b in reg["bots"] if b["id"] != "forex-orb"))
+        self.assertFalse(by_id["forex-orb"]["enabled"])
+        self.assertEqual(by_id["forex-orb"]["profile"], "forex-orb")
+        self.assertEqual(by_id["forex-orb"]["strategy"], "orb")
         # The existing 4 bots keep their old timeframes (default: 4h crypto, 1d stock/forex).
         self.assertEqual(bot1["timeframe"], "4h")
         self.assertEqual(by_id["crypto-xrp"]["timeframe"], "4h")

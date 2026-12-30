@@ -59,6 +59,21 @@ PROFILES = {
         "stop_mode": "atr", "stop_value": 2.5, "atr_period": 14, "risk_pct": 0.01,
         "daily_only": True,
     },
+    # Forex opening range breakout (owner's rule), disabled in data/bots.json:
+    # 15m candles, day open 22:00 UTC (17:00 New York standard; about 11:00 NZ
+    # in summer), band = high/low of the last two 1h candles of the previous
+    # day, entry on the first 15m close outside the band, stop at the other
+    # side of the band, exit at the day close. Cost = fixed spread estimate
+    # per pair plus 0.05% slippage per fill; no taker fee. 1% risk, 1x.
+    "forex-orb": {
+        "market": "forex",
+        "label": ("forex ORB: 22:00 UTC open (17:00 New York; about 11:00 NZ in summer), last two 1h candles band, "
+                  "first 15m close outside, stop other side of band, day-close exit, 1% risk, 1x"),
+        "candle_minutes": 15, "strategy": "orb", "daily_only": False,
+        "band_candle_minutes": 60, "band_candles": 2, "stop_mode": "band", "stop_atr": 1.5,
+        "atr_period": 14, "exit_mode": "day_close", "max_band_atr": 6.0,
+        "risk_pct": 0.01, "slippage": 0.0005,
+    },
 }
 
 # Default profile per market (used when a bot does not name one).
@@ -93,7 +108,10 @@ def get_profile(name, market=None, timeframe=None):
         tf = str(timeframe).strip().lower()
         if tf not in TIMEFRAMES:
             raise ProfileError(f"unknown timeframe {timeframe!r}")
-        if p["market"] != "crypto" and tf != "1d":
+        if p.get("strategy") == "orb":
+            if tf != "15m":
+                raise ProfileError("forex ORB uses 15m candles (timeframe 15m)")
+        elif p["market"] != "crypto" and tf != "1d":
             raise ProfileError(f"{p['market']} bots can only use daily candles (timeframe 1d)")
         if p.get("strategy") == "daytrade" and tf != "15m":
             raise ProfileError("day trading uses 15m entries with a 4h trend filter (timeframe 15m)")
@@ -106,6 +124,10 @@ def get_profile(name, market=None, timeframe=None):
     p["risk_pct"] = min(float(p.get("risk_pct", RISK_CAP_PCT)), RISK_CAP_PCT)
     p["daily_only"] = bool(p.get("daily_only"))
     p["strategy"] = p.get("strategy", "trend")
+    if p["strategy"] == "orb":
+        p["market"] = "forex"
+        p["timeframe"] = "15m"
+        p["candle_minutes"] = 15
     return p
 
 

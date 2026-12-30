@@ -24,6 +24,10 @@ process.stdin.on('end', function () {
     out = req.cases.map(function (c) { return core.calcTrade(c); });
   } else if (req.cmd === 'day') {
     out = core.simulateDay(req.params, req.bars15, req.bars4, req.start, req.end, req.opts || {});
+  } else if (req.cmd === 'orb') {
+    out = core.simulateOrb(req.params, req.series, req.start, req.end, req.opts || {});
+  } else if (req.cmd === 'orb_bt') {
+    out = core.BT.simulateOrb(req.series, req.params, req.start, req.end, req.opts || {});
   } else if (req.cmd === 'trend_signals') {
     // Compare the precomputed entry/exit arrays with the backtest page engine.
     const p = req.params || {};

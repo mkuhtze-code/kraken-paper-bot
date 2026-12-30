@@ -56,6 +56,25 @@ const RULES = {
       { name: 'fee_mode', type: 'choice', values: ['taker', 'maker'], default: 'taker' }
     ]
   },
+  orb: {
+    id: 'orb',
+    label: 'Forex opening range breakout (17:00 New York open, last two candles band, first 15m close outside)',
+    markets: ['forex'],
+    timeframes: { forex: ['15m'] },
+    min_population: 24,
+    default_population: 24,
+    startingBalance: 10000.0,
+    fixed: {
+      risk_mode: 'pct', risk_value: 0.01, leverage: 1.0, leverage_max: 1.0,
+      band_candles: 2, max_band_atr: 6.0, stop_atr: 1.5, atr_period: 14,
+      risk_pct: 0.01, fee: 0.0
+    },
+    settings: [
+      { name: 'band_candle_minutes', type: 'choice', values: [15, 60, 240], default: 60 },
+      { name: 'stop_mode', type: 'choice', values: ['band', 'atr'], default: 'band' },
+      { name: 'exit_mode', type: 'choice', values: ['day_close', 'target_1.5', 'target_2', 'target_3'], default: 'day_close' }
+    ]
+  },
   regime: {
     id: 'regime',
     label: 'Hold while above the moving average (daily close above the N-day average, exit below)',
@@ -78,7 +97,7 @@ const RULES = {
 function getRule(ruleId) {
   const r = RULES[ruleId];
   if (!r) {
-    throw new SettingsError('unknown rule family "' + ruleId + '" (use day, trend or regime)');
+    throw new SettingsError('unknown rule family "' + ruleId + '" (use orb, day, trend or regime)');
   }
   return r;
 }
@@ -109,7 +128,7 @@ function checkSetting(ruleId, name, value) {
     throw new SettingsError('setting "' + name + '" is not in the ' + ruleId + ' rule bounds');
   }
   if (spec.type === 'choice') {
-    if (typeof value !== 'string' || spec.values.indexOf(value) < 0) {
+    if (spec.values.indexOf(value) < 0) {
       throw new SettingsError(name + ' must be one of ' + spec.values.join(', ') + ' (got ' + JSON.stringify(value) + ')');
     }
     return value;

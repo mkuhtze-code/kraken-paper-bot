@@ -67,6 +67,23 @@ SERIES = {
                   "step": 86400, "dec": 5, "venue": "Yahoo Finance daily candles for EURUSD=X (EUR/USD spot)",
                   "source": "Yahoo Finance public chart JSON, range=10y interval=1d, today's open bar dropped"},
     # Fast crypto timeframes: 1h is the last 2 years, 15m is the last 12 months (XRP only).
+    # Forex 15m bid quotes for the opening range breakout rule (HistData.com).
+    # The ask is modelled from the fixed spread_pips estimate, not quote history.
+    "eurusd-15m": {"csv": "EURUSD_15.csv", "key": "EUR/USD", "symbol": "EUR/USD", "market": "forex", "tf": "15m",
+                  "step": BARS_15M, "dec": 5, "spread_pips": 0.8,
+                  "venue": "HistData.com free ASCII M1 (bid quotes, fixed spread estimate)",
+                  "source": "HistData.com M1 bid quotes resampled to 15m UTC; ask modelled as bid + fixed 0.8 pip spread",
+                  "range_note": "FX ask is modelled from a fixed spread estimate, not real quote history; holes are skipped, never filled."},
+    "gbpusd-15m": {"csv": "GBPUSD_15.csv", "key": "GBP/USD", "symbol": "GBP/USD", "market": "forex", "tf": "15m",
+                  "step": BARS_15M, "dec": 5, "spread_pips": 1.2,
+                  "venue": "HistData.com free ASCII M1 (bid quotes, fixed spread estimate)",
+                  "source": "HistData.com M1 bid quotes resampled to 15m UTC; ask modelled as bid + fixed 1.2 pip spread",
+                  "range_note": "FX ask is modelled from a fixed spread estimate, not real quote history; holes are skipped, never filled."},
+    "usdjpy-15m": {"csv": "USDJPY_15.csv", "key": "USD/JPY", "symbol": "USD/JPY", "market": "forex", "tf": "15m",
+                  "step": BARS_15M, "dec": 3, "spread_pips": 1.0,
+                  "venue": "HistData.com free ASCII M1 (bid quotes, fixed spread estimate)",
+                  "source": "HistData.com M1 bid quotes resampled to 15m UTC; ask modelled as bid + fixed 1.0 pip spread",
+                  "range_note": "FX ask is modelled from a fixed spread estimate, not real quote history; holes are skipped, never filled."},
     "xrp-15m": {"csv": "XRPUSD_15.csv", "key": "XRP/USD", "symbol": "XRP/USD", "market": "crypto", "tf": "15m",
                 "step": BARS_15M, "dec": 4, "venue": "Coinbase Exchange (XRP-USD, from 2019-02-26)",
                 "source": "Coinbase Exchange public candles API, 15m candles, last 12 months",
@@ -125,6 +142,17 @@ EXTRA_INSTRUMENTS = [
 
 def series_for_bot(bot):
     """Page candle files for a live bot's symbols and timeframe, or None."""
+    if bot.get("strategy") == "orb":
+        if bot["market"] != "forex" or bot["timeframe"] != "15m":
+            return None
+        fx = {"EUR/USD": "eurusd-15m", "GBP/USD": "gbpusd-15m", "USD/JPY": "usdjpy-15m"}
+        out = []
+        for sym in bot["symbols"]:
+            sid = fx.get(sym)
+            if not sid:
+                return None
+            out.append(sid)
+        return out
     if bot["market"] == "crypto":
         out = []
         for sym in bot["symbols"]:
@@ -171,8 +199,11 @@ def load_csv(name):
     out = []
     with open(path, "r", encoding="utf-8") as fh:
         for row in csv.DictReader(fh):
-            out.append({"t": int(row["t"]), "o": float(row["o"]), "h": float(row["h"]),
-                        "l": float(row["l"]), "c": float(row["c"])})
+            bar = {"t": int(row["t"]), "o": float(row["o"]), "h": float(row["h"]),
+                   "l": float(row["l"]), "c": float(row["c"])}
+            if row.get("spread_pips"):
+                bar["spread_pips"] = float(row["spread_pips"])
+            out.append(bar)
     out.sort(key=lambda b: b["t"])
     return out
 
@@ -212,6 +243,8 @@ def encode_series(sid, spec, bars):
         "start_utc": iso(bars[0]["t"]), "end_utc": iso(bars[-1]["t"] + step),
         "venue": spec["venue"], "source": spec["source"],
     }
+    if spec.get("spread_pips") is not None:
+        doc["spread_pips"] = spec["spread_pips"]
     if t_mode == "array":
         doc["t"] = pack_ints([b["t"] for b in bars])
     elif overrides:
@@ -223,6 +256,16 @@ def live_settings(bot_entry, profile_name, market=None, timeframe=None):
     """The settings a bot runs today, in the backtest page's parameter names."""
     profile = profiles.get_profile(profile_name, market, timeframe)
     wallet = float(bot_entry["wallet"]) if bot_entry else config.STARTING_BALANCE
+    if profile.get("strategy") == "orb":
+        return {
+            "strategy": "orb", "band_candle_minutes": profile["band_candle_minutes"],
+            "band_candles": profile.get("band_candles", 2), "stop_mode": profile["stop_mode"],
+            "stop_atr": profile.get("stop_atr", 1.5), "atr_period": profile["atr_period"],
+            "exit_mode": profile["exit_mode"], "max_band_atr": profile["max_band_atr"],
+            "risk_pct": profile["risk_pct"], "slippage": profile.get("slippage", config.SLIPPAGE),
+            "starting_balance": wallet, "leverage": float((bot_entry or {}).get("leverage", 1)),
+            "leverage_max": 1.0, "fee": 0.0,
+        }
     return {
         "entry_ma": profile["ma_period"], "exit_ma": profile["exit_ma"], "breakout": profile["breakout"],
         "slope_lb": profile["slope_lb"], "atr_period": profile["atr_period"],
@@ -316,6 +359,9 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
             "range_note": spec.get("range_note", ""),
             "price_decimals": spec["dec"], "candle_bytes": b64,
         }
+        if spec.get("spread_pips") is not None:
+            series_meta[sid]["spread_pips"] = spec["spread_pips"]
+            series_meta[sid]["spread_model"] = "fixed spread estimate (ask = bid + spread_pips), not real quote history"
 
     cost_info = {
         "fee": config.TAKER_FEE, "slippage": config.SLIPPAGE, "maker_fee": config.MAKER_FEE,
@@ -335,20 +381,30 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
         last_bar = max(b["t"] for x in ser for b in x["bars"])
         step = SERIES[inst["series"][0]]["step"]
         end_ts = last_bar + step - 1
-        res = bt_engine.simulate(ser, settings, start_ts, end_ts)
+        is_orb = profile.get("strategy") == "orb"
+        if is_orb:
+            res = bt_engine.simulate_orb(ser, settings, start_ts, end_ts)
+        else:
+            res = bt_engine.simulate(ser, settings, start_ts, end_ts)
         range_notes = []
         for sid in inst["series"]:
             rn = series_meta[sid]["range_note"]
             if rn and rn not in range_notes:
                 range_notes.append(rn)
-        fast = tf in fees.FAST_TIMEFRAMES
+        fast = tf in fees.FAST_TIMEFRAMES and not is_orb
+        orb_note = ("FX ORB cost = fixed spread estimate per pair (EUR/USD 0.8, GBP/USD 1.2, USD/JPY 1.0 pips; "
+                    "ask = bid + spread) + 0.05% slippage per fill; no 0.40% taker fee. The FX ask is modelled "
+                    "from the fixed spread estimate, not real quote history. One trade per pair per day; each "
+                    "pair has its own $10,000 wallet.") if is_orb else ""
         instruments.append({
             "id": inst["id"], "label": inst["label"], "market": inst["market"], "bot_id": inst.get("bot_id"),
             "profile": inst["profile"], "profile_label": profile.get("label", inst["profile"]),
-            "timeframe": tf, "fast": fast,
-            "fee_warning": fees.fee_warning_text(tf),
-            "fee_range_note": " ".join(range_notes),
-            "costs": dict(cost_info, maker_note=fees.maker_note_text() if fast else ""),
+            "strategy": profile.get("strategy", "trend"), "timeframe": tf, "fast": fast,
+            "fee_warning": "" if is_orb else fees.fee_warning_text(tf),
+            "fee_range_note": " ".join(range_notes), "orb_note": orb_note,
+            "day_open_utc": "22:00 UTC" if is_orb else None,
+            "day_open_nz": "about 11:00 NZ in summer (NZDT), 10:00 NZ in winter (NZST)" if is_orb else None,
+            "costs": dict(cost_info, maker_note="" if is_orb else (fees.maker_note_text() if fast else "")),
             "symbols": [SERIES[s]["symbol"] for s in inst["series"]], "series": inst["series"],
             "default_settings": settings,
             "range": {"start_ts": start_ts, "end_ts": end_ts,
@@ -373,9 +429,11 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
         "costs": dict(cost_info, starting_balance=config.STARTING_BALANCE,
                       risk_cap_pct=bt_engine.MAX_RISK_PCT),
         "fixed": {"slope_lb": 5, "atr_period": 14,
-                  "note": ("Every profile uses a 5-bar average slope check and ATR(14). They are fixed on the page. "
-                           "The interactive backtest is the long-only trend rules; the day trading rules (15m entries, 4h filter, "
-                           "long and short, 1x and 2x, taker vs maker) are precomputed by tools/daytrade_report.py.")},
+                  "note": ("Every trend profile uses a 5-bar average slope check and ATR(14). They are fixed on the page. "
+                           "The interactive backtest also runs the forex ORB rule (22:00 UTC open = 17:00 New York standard; "
+                           "about 11:00 NZ in summer, 10:00 NZ in winter) on the FX 15m bid files; the FX ask is modelled from "
+                           "a fixed spread estimate, not real quote history. The trend rules stay long only; day trading "
+                           "(15m entries, 4h filter, long and short, 1x and 2x, taker vs maker) is precomputed by tools/daytrade_report.py.")},
         "series": series_meta, "instruments": instruments,
     }
     day_path = os.path.join(src_dir, "daytrade_results.json")

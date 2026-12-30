@@ -53,6 +53,11 @@ const DAY_PAIRS = [
   { pair: 'ETH/USD', key: 'ETHUSD' },
   { pair: 'XRP/USD', key: 'XRPUSD' }
 ];
+const ORB_SERIES = [
+  { pair: 'EUR/USD', key: 'EURUSD', spread_pips: 0.8 },
+  { pair: 'GBP/USD', key: 'GBPUSD', spread_pips: 1.2 },
+  { pair: 'USD/JPY', key: 'USDJPY', spread_pips: 1.0 }
+];
 const TREND_SERIES = {
   crypto: {
     '4h': [
@@ -1026,6 +1031,35 @@ function simulateRegime(params, bars, startTs, endTs, opts) {
 }
 
 /* ------------------------------------------------------------------------- */
+/* Forex opening range breakout (ORB) rule                                    */
+/* ------------------------------------------------------------------------- */
+
+/* One pair: same rule as bt_engine.simulate_orb / docs/backtest-engine.js.
+ * Each pair has its own $10,000 wallet, 1% risk to the stop, 1x leverage cap
+ * (existing cash / liquidation checks), no taker fee: cost is the fixed spread
+ * estimate per pair (ask = bid + spread) plus 0.05% slippage per fill. */
+function simulateOrb(params, series, startTs, endTs, opts) {
+  opts = opts || {};
+  var btOpts = {};
+  if (opts.slippage !== undefined) { btOpts.slippage = opts.slippage; }
+  if (opts.spread_mult !== undefined) { btOpts.spread_mult = opts.spread_mult; }
+  var res = BT.simulateOrb([series], params, startTs, endTs, btOpts);
+  var st = res.stats;
+  var pair = series.pair || series.label || series.key;
+  return {
+    pair: pair, key: series.key, trades: st.trades, wins: st.wins, losses: st.losses,
+    win_rate_pct: st.win_rate_pct, avg_win: st.avg_win, avg_loss: st.avg_loss,
+    return_pct: st.total_return_pct, final_equity: st.final_equity,
+    max_drawdown_pct: st.max_drawdown_pct, fees_paid: 0.0, funding_paid: 0.0,
+    profit_factor: st.profit_factor, exposure_pct: st.exposure_pct,
+    exit_kinds: st.exit_kinds, skips: st.skips, days_considered: st.days_considered,
+    skipped_total: st.skipped_total,
+    trade_log: res.trades.slice(),
+    equity_curve: res.curve.map(function (p) { return { t: p[0], e: p[1] }; })
+  };
+}
+
+/* ------------------------------------------------------------------------- */
 /* Data loading (cached candles)                                              */
 /* ------------------------------------------------------------------------- */
 
@@ -1037,7 +1071,9 @@ function loadCsv(name) {
     const line = lines[i];
     if (!line) { continue; }
     const c = line.split(',');
-    out.push({ t: Number(c[0]), o: Number(c[1]), h: Number(c[2]), l: Number(c[3]), c: Number(c[4]) });
+    const bar = { t: Number(c[0]), o: Number(c[1]), h: Number(c[2]), l: Number(c[3]), c: Number(c[4]) };
+    if (c.length > 6 && c[6] !== '') { bar.spread_pips = Number(c[6]); }
+    out.push(bar);
   }
   out.sort(function (a, b) { return a.t - b.t; });
   return out;
@@ -1052,6 +1088,15 @@ function loadDayDataset() {
     };
   }
   return ds;
+}
+
+function loadOrbDataset() {
+  return ORB_SERIES.map(function (spec) {
+    return {
+      key: spec.key, label: spec.pair, pair: spec.pair,
+      spread_pips: spec.spread_pips, bars: loadCsv(spec.key + '_15.csv')
+    };
+  });
 }
 
 function loadTrendDataset(market, timeframe) {
@@ -1102,9 +1147,10 @@ function holdReturns(rule, data, start, end) {
 
 module.exports = {
   TAKER_FEE, MAKER_FEE, SLIPPAGE, FUNDING_RATE_ANNUAL, LIQ_GAP, LIQ_STOP_FRACTION, MAKER_FILL_CANDLES,
-  STARTING_BALANCE, QTY_DECIMALS, DAY_MS, H4_MS, DAY_PAIRS, TREND_SERIES, BT,
+  STARTING_BALANCE, QTY_DECIMALS, DAY_MS, H4_MS, DAY_PAIRS, ORB_SERIES, TREND_SERIES, BT,
   DAY_CONFIRM_ENTRY_BARS, DAY_FRESH_BREAKOUT_4H, DAY_FRESH_WINDOW_15M,
   floorQty, liquidationPrice, riskAmountFor, calcTrade,
   dayFilterSide, dayAtr, dayTrigger, dayStopFor, dayStopForSignal, dayFreshBreakoutSide, h4Index,
-  simulateDay, simulateTrend, trendArrays, simulateRegime, loadDayDataset, loadTrendDataset, holdReturns
+  simulateDay, simulateTrend, trendArrays, simulateRegime, simulateOrb, loadDayDataset, loadOrbDataset,
+  loadTrendDataset, holdReturns
 };

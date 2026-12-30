@@ -30,6 +30,7 @@ the same candles and settings, and that the browser copy (docs/backtest-engine.j
 gives the same numbers again.
 """
 
+import bisect
 import math
 
 import rules
@@ -305,6 +306,475 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
             "curve": curve, "ma": ma}
 
 
+# ===========================================================================
+# Forex opening range breakout (ORB) rule
+# ===========================================================================
+# Day open: 17:00 New York. The cached bid data is on a fixed UTC grid, so the
+# day starts at 22:00 UTC (17:00 New York standard; about 11:00 NZ in summer,
+# 10:00 NZ in winter). The band is the high/low of the last two candles of the
+# previous day (band_candle_minutes = 15, 60 or 240 -> 30m, 2h or 8h window).
+# Entry is the first 15m close after the open outside the band. One trade per
+# pair per day, no re-entry. FX cost = fixed spread estimate per pair
+# (spread_pips in the CSV; ask = bid + spread) plus 0.05% slippage per fill.
+# There is no 0.40% taker fee on FX ORB; the platform fee constants are not
+# changed. The ask is modelled from a fixed spread estimate, not real quote
+# history.
+
+ORB_DAY_START_UTC = 22 * 3600
+ORB_DAY_SECONDS = 86400
+ORB_BAR_SECONDS = 900
+ORB_PIP_SIZE = {
+    "EURUSD": 0.0001, "EUR/USD": 0.0001, "GBPUSD": 0.0001, "GBP/USD": 0.0001,
+    "USDJPY": 0.01, "USD/JPY": 0.01,
+}
+ORB_SPREAD_PIPS = {"EURUSD": 0.8, "EUR/USD": 0.8, "GBPUSD": 1.2, "GBP/USD": 1.2,
+                  "USDJPY": 1.0, "USD/JPY": 1.0}
+ORB_SKIP_REASONS = ("missing_band", "no_atr", "no_session_bars", "missing_open", "open_gap",
+                    "ambiguous_first_candle", "band_too_wide", "no_breakout", "invalid_stop", "no_size")
+ORB_DEFAULT_PARAMS = {
+    "strategy": "orb", "band_candle_minutes": 60, "band_candles": 2,
+    "stop_mode": "band", "stop_atr": 1.5, "atr_period": 14,
+    "exit_mode": "day_close", "max_band_atr": 6.0,
+    "risk_pct": 0.01, "slippage": 0.0005, "starting_balance": 10000.0,
+    "leverage": 1.0, "leverage_max": 1.0, "fee": 0.0,
+}
+ORB_PARAM_LIMITS = {
+    "band_candle_minutes": (15, 240), "band_candles": (2, 2), "stop_atr": (0.1, 10.0),
+    "atr_period": (2, 100), "max_band_atr": (0.5, 50.0), "risk_pct": (0.0001, MAX_RISK_PCT),
+    "slippage": (0.0, 0.05), "starting_balance": (10.0, 10_000_000.0),
+    "leverage": (1.0, 5.0), "leverage_max": (1.0, 5.0),
+}
+ORB_BAND_CHOICES = (15, 60, 240)
+ORB_STOP_MODES = ("band", "atr")
+ORB_EXIT_MODES = ("day_close", "target_1.5", "target_2", "target_3")
+ORB_TARGET_MULT = {"target_1.5": 1.5, "target_2": 2.0, "target_3": 3.0}
+
+
+def normalise_orb_params(params=None):
+    """Clean ORB settings. Risk is capped at 1%; fee is always 0 (cost = spread + slippage)."""
+    p = dict(ORB_DEFAULT_PARAMS)
+    p.update({k: v for k, v in (params or {}).items() if v is not None})
+    out = {"strategy": "orb"}
+    for name, (lo, hi) in ORB_PARAM_LIMITS.items():
+        try:
+            v = float(p[name])
+        except (TypeError, ValueError) as exc:
+            raise ParamError(f"{name} must be a number") from exc
+        if not math.isfinite(v):
+            raise ParamError(f"{name} must be a finite number")
+        if name in ("band_candle_minutes", "band_candles", "atr_period"):
+            v = int(round(v))
+        v = min(max(v, lo), hi)
+        out[name] = v
+    if out["band_candle_minutes"] not in ORB_BAND_CHOICES:
+        raise ParamError("band_candle_minutes must be 15, 60 or 240")
+    if out["band_candles"] != 2:
+        raise ParamError("band_candles is fixed at 2")
+    out["band_candle_minutes"] = int(out["band_candle_minutes"])
+    out["band_candles"] = 2
+    out["atr_period"] = int(out["atr_period"])
+    out["stop_mode"] = str(p.get("stop_mode") or "band")
+    if out["stop_mode"] not in ORB_STOP_MODES:
+        raise ParamError("stop_mode must be 'band' or 'atr'")
+    out["exit_mode"] = str(p.get("exit_mode") or "day_close")
+    if out["exit_mode"] not in ORB_EXIT_MODES:
+        raise ParamError("exit_mode must be day_close, target_1.5, target_2 or target_3")
+    out["risk_pct"] = min(out["risk_pct"], MAX_RISK_PCT)
+    out["leverage_max"] = max(out["leverage_max"], out["leverage"])
+    out["fee"] = 0.0
+    return out
+
+
+def _orb_weekday(day_start):
+    """Monday=0 ... Sunday=6 for a UTC timestamp."""
+    return ((day_start // ORB_DAY_SECONDS) + 3) % 7
+
+
+def _orb_atr_list(bars, period):
+    """ATR(period) of valid 15m bars; missing bars are never filled or invented."""
+    n = len(bars)
+    out = [None] * n
+    trs = [0.0] * n
+    for i in range(1, n):
+        h, l, pc = bars[i]["h"], bars[i]["l"], bars[i - 1]["c"]
+        trs[i] = max(h - l, abs(h - pc), abs(l - pc))
+    for i in range(period, n):
+        s = 0.0
+        for k in range(i - period + 1, i + 1):
+            s += trs[k]
+        out[i] = s / period
+    return out
+
+
+def _floor_qty(x):
+    return math.floor(x * 1e8) / 1e8
+
+
+def _orb_simulate_pair(series, p, start_ts, end_ts, slip, spread_mult, track):
+    key = series["key"]
+    label = series.get("label", key)
+    pair_label = series.get("pair") or label
+    bars = sorted(series["bars"], key=lambda b: b["t"])
+    start_balance = p["starting_balance"]
+    equity = start_balance
+    peak = equity
+    max_dd = 0.0
+    trades = []
+    skips = {k: 0 for k in ORB_SKIP_REASONS}
+    days_considered = 0
+    closed_trades = 0
+    curve = []
+    if not bars:
+        return _orb_pair_result(pair_label, key, equity, start_balance, max_dd, trades, skips,
+                                 days_considered, curve, [], 0, track)
+
+    spread_pips = series.get("spread_pips")
+    if spread_pips is None:
+        spread_pips = bars[0].get("spread_pips", ORB_SPREAD_PIPS.get(key, 1.0))
+    spread_price = float(spread_pips) * spread_mult * ORB_PIP_SIZE.get(key, 0.0001)
+    ts_list = [b["t"] for b in bars]
+    by_t = {b["t"]: (i, b) for i, b in enumerate(bars)}
+    atr_list = _orb_atr_list(bars, p["atr_period"])
+    band_minutes = p["band_candle_minutes"]
+    band_bars = int(band_minutes * 60 // ORB_BAR_SECONDS) * p["band_candles"]
+    atr_period = p["atr_period"]
+    stop_atr = p["stop_atr"]
+    max_band_atr = p["max_band_atr"]
+    stop_mode = p["stop_mode"]
+    exit_mode = p["exit_mode"]
+    target_mult = ORB_TARGET_MULT.get(exit_mode)
+    risk = p["risk_pct"]
+    lev_set = p["leverage"]
+    lev_max = p["leverage_max"]
+    first_t = ts_list[0]
+    last_t = ts_list[-1]
+    lower = max(start_ts, first_t)
+    d = ((lower - ORB_DAY_START_UTC + ORB_DAY_SECONDS - 1) // ORB_DAY_SECONDS) * ORB_DAY_SECONDS + ORB_DAY_START_UTC
+    total_session_bars = 0
+
+    while d < end_ts and d <= last_t:
+        wd = _orb_weekday(d)
+        if wd not in (6, 0, 1, 2, 3):  # Sunday-Thursday open; Friday close -> weekend
+            d += ORB_DAY_SECONDS
+            continue
+        days_considered += 1
+        skip = None
+        # Band: every 15m bar in the last two candles of the previous day must exist.
+        band_lo = d - band_bars * ORB_BAR_SECONDS
+        band_bars_list = []
+        complete = True
+        for tt in range(band_lo, d, ORB_BAR_SECONDS):
+            item = by_t.get(tt)
+            if item is None:
+                complete = False
+                break
+            band_bars_list.append(item[1])
+        if not complete:
+            skip = "missing_band"
+        if skip is None:
+            j = bisect.bisect_left(ts_list, d) - 1
+            atr = atr_list[j] if j >= 0 and j < len(atr_list) else None
+            if atr is None or atr <= 0:
+                skip = "no_atr"
+        # Session bars after the open (only valid bars that exist).
+        session = []
+        limit = min(d + ORB_DAY_SECONDS, end_ts + 1)
+        tt = d
+        while tt < limit:
+            item = by_t.get(tt)
+            if item is not None:
+                session.append(item[1])
+            tt += ORB_BAR_SECONDS
+        if skip is None:
+            if not session:
+                skip = "no_session_bars"
+            elif session[0]["t"] != d:
+                skip = "missing_open"
+        if skip is None:
+            band_high = max(b["h"] for b in band_bars_list)
+            band_low = min(b["l"] for b in band_bars_list)
+            first_bar = session[0]
+            if first_bar["o"] > band_high or first_bar["o"] < band_low:
+                skip = "open_gap"
+            elif first_bar["h"] > band_high and first_bar["l"] < band_low:
+                skip = "ambiguous_first_candle"
+            elif (band_high - band_low) / atr > max_band_atr:
+                skip = "band_too_wide"
+        if skip is None:
+            total_session_bars += len(session)
+            side = None
+            signal_i = None
+            for bi, b in enumerate(session):
+                if b["c"] > band_high:
+                    side, signal_i = "long", bi
+                    break
+                if b["c"] < band_low:
+                    side, signal_i = "short", bi
+                    break
+            if side is None:
+                skip = "no_breakout"
+        if skip is None:
+            sig_bar = session[signal_i]
+            sig_close = sig_bar["c"]
+            entry_idx, _ = by_t[sig_bar["t"]]
+            if side == "long":
+                entry_price = (sig_close + spread_price) * (1.0 + slip)
+                stop_bid = band_low if stop_mode == "band" else entry_price - stop_atr * atr
+                risk_bid = sig_close - stop_bid
+                if stop_bid <= 0 or risk_bid <= 0 or stop_bid >= entry_price:
+                    skip = "invalid_stop"
+                else:
+                    loss_unit = entry_price - stop_bid * (1.0 - slip)
+                    target_bid = None if target_mult is None else sig_close + target_mult * risk_bid
+            else:
+                entry_price = sig_close * (1.0 - slip)
+                stop_bid = band_high if stop_mode == "band" else entry_price + stop_atr * atr
+                risk_bid = stop_bid - sig_close
+                if risk_bid <= 0 or stop_bid <= entry_price:
+                    skip = "invalid_stop"
+                else:
+                    loss_unit = (stop_bid + spread_price) * (1.0 + slip) - entry_price
+                    target_bid = None if target_mult is None else sig_close - target_mult * risk_bid
+        if skip is not None:
+            skips[skip] += 1
+            curve.append([min(d + ORB_DAY_SECONDS - ORB_BAR_SECONDS, end_ts), equity])
+            d += ORB_DAY_SECONDS
+            continue
+
+        planned = equity * risk
+        qty = 0.0
+        if loss_unit > 0 and planned > 0:
+            lev_used = min(lev_set, lev_max)
+            stop_dist = abs(entry_price - stop_bid)
+            if lev_used > 1.0 and stop_dist > 0:
+                allowed = min(entry_price / (1.6 * stop_dist), 0.6 * entry_price / stop_dist)
+                if allowed < lev_used:
+                    lev_used = max(1.0, math.floor(allowed * 100.0) / 100.0)
+            qty_risk = planned / loss_unit
+            qty_cap = _floor_qty((equity * lev_used) / entry_price)
+            qty = _floor_qty(min(qty_risk, qty_cap))
+        if qty <= 0:
+            skips["no_size"] += 1
+            curve.append([min(d + ORB_DAY_SECONDS - ORB_BAR_SECONDS, end_ts), equity])
+            d += ORB_DAY_SECONDS
+            continue
+
+        exit_price = None
+        exit_kind = None
+        exit_bar = session[-1]
+        for b in session[signal_i + 1:]:
+            if side == "long":
+                if b["o"] <= stop_bid:
+                    exit_price = b["o"] * (1.0 - slip); exit_kind = "stop_gap"; exit_bar = b; break
+                if b["l"] <= stop_bid:
+                    exit_price = stop_bid * (1.0 - slip); exit_kind = "stop"; exit_bar = b; break
+                if target_bid is not None and b["h"] >= target_bid:
+                    exit_price = target_bid * (1.0 - slip); exit_kind = "target"; exit_bar = b; break
+            else:
+                if b["o"] >= stop_bid:
+                    exit_price = (b["o"] + spread_price) * (1.0 + slip); exit_kind = "stop_gap"; exit_bar = b; break
+                if b["h"] >= stop_bid:
+                    exit_price = (stop_bid + spread_price) * (1.0 + slip); exit_kind = "stop"; exit_bar = b; break
+                if target_bid is not None and b["l"] <= target_bid:
+                    exit_price = (target_bid + spread_price) * (1.0 + slip); exit_kind = "target"; exit_bar = b; break
+        if exit_price is None:
+            exit_bar = session[-1]
+            exit_kind = "day_close"
+            if side == "long":
+                exit_price = exit_bar["c"] * (1.0 - slip)
+            else:
+                exit_price = (exit_bar["c"] + spread_price) * (1.0 + slip)
+
+        if side == "long":
+            pnl = qty * (exit_price - entry_price)
+            entry_reason = (f"First 15m close above the band high: {sig_close:.5f} > {band_high:.5f} after the 22:00 UTC open; "
+                            f"bought at ask {entry_price:.5f} (close + {spread_pips:g} pip spread, + {slip * 100:g}% slippage).")
+            exit_reason = (f"Long closed ({exit_kind}) at {exit_price:.5f}: bid exit with {slip * 100:g}% slippage; "
+                           f"stop at {stop_bid:.5f}.")
+        else:
+            pnl = qty * (entry_price - exit_price)
+            entry_reason = (f"First 15m close below the band low: {sig_close:.5f} < {band_low:.5f} after the 22:00 UTC open; "
+                            f"sold at bid {entry_price:.5f} (close - {slip * 100:g}% slippage).")
+            exit_reason = (f"Short closed ({exit_kind}) at {exit_price:.5f}: ask exit (bid + {spread_pips:g} pip spread, "
+                           f"+ {slip * 100:g}% slippage); stop at {stop_bid:.5f}.")
+        equity += pnl
+        closed_trades += 1
+        if equity > peak:
+            peak = equity
+        dd = (peak - equity) / peak * 100.0 if peak > 0 else 0.0
+        if dd > max_dd:
+            max_dd = dd
+        exit_idx, _ = by_t[exit_bar["t"]]
+        trades.append({
+            "symbol": key, "label": label, "pair": pair_label, "side": side,
+            "entry_t": sig_bar["t"], "exit_t": exit_bar["t"],
+            "entry_i": entry_idx, "exit_i": exit_idx,
+            "entry_price": entry_price, "exit_price": exit_price, "qty": qty,
+            "pnl": pnl, "pnl_pct": pnl / (qty * entry_price) * 100.0 if qty * entry_price else 0.0,
+            "fees": 0.0, "exit_kind": exit_kind, "bars": max(0, exit_idx - entry_idx),
+            "stop": stop_bid, "target": target_bid, "entry_reason": entry_reason,
+            "exit_reason": exit_reason, "band_high": band_high, "band_low": band_low,
+            "band_atr": (band_high - band_low) / atr, "spread_pips": float(spread_pips),
+            "atr": atr, "risk_amount": qty * loss_unit,
+        })
+        curve.append([min(d + ORB_DAY_SECONDS - ORB_BAR_SECONDS, end_ts), equity])
+        d += ORB_DAY_SECONDS
+
+    return _orb_pair_result(pair_label, key, equity, start_balance, max_dd, trades, skips,
+                             days_considered, curve, bars, total_session_bars, track)
+
+
+def _orb_pair_result(pair_label, key, equity, start_balance, max_dd, trades, skips,
+                     days_considered, curve, bars, total_session_bars, track):
+    wins = [t for t in trades if t["pnl"] > 0]
+    losses = [t for t in trades if t["pnl"] <= 0]
+    gp = sum(t["pnl"] for t in wins)
+    gl = -sum(t["pnl"] for t in losses)
+    exit_kinds = {}
+    for t in trades:
+        exit_kinds[t["exit_kind"]] = exit_kinds.get(t["exit_kind"], 0) + 1
+    held_bars = sum(t["bars"] + 1 for t in trades)
+    return {
+        "pair": pair_label, "key": key,
+        "trades": len(trades), "wins": len(wins), "losses": len(losses),
+        "win_rate_pct": (len(wins) / len(trades) * 100.0) if trades else None,
+        "avg_win": (gp / len(wins)) if wins else 0.0,
+        "avg_loss": (gl / len(losses)) if losses else 0.0,
+        "return_pct": (equity / start_balance - 1.0) * 100.0,
+        "total_return_pct": (equity / start_balance - 1.0) * 100.0,
+        "final_equity": equity, "max_drawdown_pct": max_dd,
+        "fees_paid": 0.0, "funding_paid": 0.0,
+        "profit_factor": (gp / gl) if gl > 0 else None,
+        "exposure_pct": (held_bars / total_session_bars * 100.0) if total_session_bars else 0.0,
+        "exit_kinds": exit_kinds, "skips": dict(skips),
+        "days_considered": days_considered, "skipped_total": sum(skips.values()),
+        "trade_log": list(trades),
+        "equity_curve": [{"t": p[0], "e": p[1]} for p in curve],
+        "trades_list": list(trades),
+    }
+
+
+def simulate_orb(series, params=None, start_ts=0, end_ts=10 ** 12, opts=None):
+    """Run the forex ORB rule on one or more pairs (each pair has its own wallet).
+
+    series: list of {"key": "EURUSD", "label": "EUR/USD", "bars": [...], "spread_pips": 0.8}
+    returns the same shape as simulate() for the page plus per-pair results.
+    opts: {"slippage": override, "spread_mult": 1.0, "track": true} (overrides are
+          for the robustness cost attack only; the default cost is never lowered).
+    """
+    p = normalise_orb_params(params)
+    if isinstance(series, dict):
+        series = [series]
+    opts = opts or {}
+    slip = p["slippage"] if opts.get("slippage") is None else float(opts["slippage"])
+    spread_mult = float(opts.get("spread_mult", 1.0))
+    track = bool(opts.get("track"))
+    per_pair = {}
+    all_trades = []
+    skips_total = {k: 0 for k in ORB_SKIP_REASONS}
+    starting_total = 0.0
+    final_total = 0.0
+    days_total = 0
+    curve_by_pair = {}
+    for s in series:
+        r = _orb_simulate_pair(s, p, start_ts, end_ts, slip, spread_mult, track)
+        per_pair[s["key"]] = r
+        all_trades.extend(r["trade_log"])
+        starting_total += p["starting_balance"]
+        final_total += r["final_equity"]
+        days_total += r["days_considered"]
+        for k, v in r["skips"].items():
+            skips_total[k] = skips_total.get(k, 0) + v
+    wins = [t for t in all_trades if t["pnl"] > 0]
+    losses = [t for t in all_trades if t["pnl"] <= 0]
+    gp = sum(t["pnl"] for t in wins)
+    gl = -sum(t["pnl"] for t in losses)
+    exit_kinds = {}
+    for t in all_trades:
+        exit_kinds[t["exit_kind"]] = exit_kinds.get(t["exit_kind"], 0) + 1
+    # Combined equity curve: sum each pair's last equity at each timestamp.
+    all_ts = sorted({pt["t"] for r in per_pair.values() for pt in r["equity_curve"]})
+    last_eq = {key: p["starting_balance"] for key in per_pair}
+    idx_by_pair = {key: 0 for key in per_pair}
+    combined_curve = []
+    for ts in all_ts:
+        for key, r in per_pair.items():
+            pts = r["equity_curve"]
+            while idx_by_pair[key] < len(pts) and pts[idx_by_pair[key]]["t"] <= ts:
+                last_eq[key] = pts[idx_by_pair[key]]["e"]
+                idx_by_pair[key] += 1
+        combined_curve.append([ts, sum(last_eq.values())])
+    bh = {}
+    bars_in_range = 0
+    first_bar_t = None
+    last_bar_t = None
+    for s in series:
+        key = s["key"]
+        bars = sorted(s["bars"], key=lambda b: b["t"])
+        in_range = [b for b in bars if start_ts <= b["t"] <= end_ts]
+        bars_in_range += len(in_range)
+        if in_range:
+            if first_bar_t is None or in_range[0]["t"] < first_bar_t:
+                first_bar_t = in_range[0]["t"]
+            if last_bar_t is None or in_range[-1]["t"] > last_bar_t:
+                last_bar_t = in_range[-1]["t"]
+            bh[key] = (in_range[-1]["c"] / in_range[0]["c"] - 1.0) * 100.0
+    bh["avg"] = (sum(bh.values()) / len(bh)) if bh else None
+    total_return = (final_total / starting_total - 1.0) * 100.0 if starting_total else 0.0
+    years = max((end_ts - start_ts) / (365.25 * 86400.0), 1e-9)
+    max_dd = max([r["max_drawdown_pct"] for r in per_pair.values()] or [0.0])
+    stats = {
+        "trades": len(all_trades), "wins": len(wins), "losses": len(losses),
+        "win_rate_pct": (len(wins) / len(all_trades) * 100.0) if all_trades else None,
+        "avg_win": (gp / len(wins)) if wins else 0.0,
+        "avg_loss": (gl / len(losses)) if losses else 0.0,
+        "total_return_pct": total_return, "final_equity": final_total,
+        "starting_equity": starting_total,
+        "cagr_pct": ((final_total / starting_total) ** (1.0 / years) - 1.0) * 100.0 if starting_total > 0 else 0.0,
+        "max_drawdown_pct": max_dd, "fees_paid": 0.0,
+        "profit_factor": (gp / gl) if gl > 0 else None,
+        "exposure_pct": (sum(r["exposure_pct"] for r in per_pair.values()) / len(per_pair)) if per_pair else 0.0,
+        "exit_kinds": exit_kinds,
+        "biggest_wins": sorted(all_trades, key=lambda t: t["pnl"], reverse=True)[:3] if all_trades else [],
+        "biggest_losses": sorted(all_trades, key=lambda t: t["pnl"])[:3] if all_trades else [],
+        "start_ts": start_ts, "end_ts": end_ts, "bars_in_range": bars_in_range,
+        "first_bar_t": first_bar_t, "last_bar_t": last_bar_t,
+        "buy_hold_pct": bh["avg"], "buy_hold_by_symbol": {k: v for k, v in bh.items() if k != "avg"},
+        "skips": skips_total, "skipped_total": sum(skips_total.values()),
+        "days_considered": days_total, "trades_per_year": (len(all_trades) / years) if years > 0 else None,
+        "by_pair": {k: {kk: vv for kk, vv in r.items() if kk not in ("trade_log", "equity_curve", "trades_list")}
+                    for k, r in per_pair.items()},
+        "note": ("FX ask is modelled from the fixed spread estimate in the data (EUR/USD 0.8, GBP/USD 1.2, "
+                 "USD/JPY 1.0 pips), not real quote history. Cost = spread + 0.05% slippage per fill; no taker fee."),
+    }
+    out_params = dict(p)
+    out_params["fee"] = 0.0
+    out_params["starting_balance"] = starting_total if len(series) > 1 else p["starting_balance"]
+    out_params["per_pair_balance"] = p["starting_balance"]
+    out_params["slippage"] = slip
+    if len(series) == 1:
+        only = list(per_pair.values())[0]
+        result = dict(only)
+        result.update({
+            "engine_version": ENGINE_VERSION, "params": out_params,
+            "stats": stats, "curve": combined_curve,
+            "ma": {s["key"]: {"fast": None, "slow": None} for s in series},
+            "by_pair": {s["key"]: only}, "trades": all_trades,
+        })
+        result["return_pct"] = stats["total_return_pct"]
+        result.pop("trade_log", None)
+        result.pop("trades_list", None)
+        return result
+    # Combined result for the page: keep trades separate from the count fields.
+    return {
+        "engine_version": ENGINE_VERSION, "params": out_params, "trades": all_trades,
+        "stats": stats, "curve": combined_curve,
+        "ma": {s["key"]: {"fast": None, "slow": None} for s in series},
+        "by_pair": per_pair, "return_pct": stats["total_return_pct"],
+        "max_drawdown_pct": stats["max_drawdown_pct"], "fees_paid": 0.0, "funding_paid": 0.0,
+    }
+
+
 def decode_series(doc):
     """Turn one page candle file (docs/data/backtest/<id>.json) into engine series.
 
@@ -331,7 +801,12 @@ def decode_series(doc):
     cols = {name: unpack(doc[name], n) for name in ("o", "h", "l", "c")}
     bars = [{"t": ts[i], "o": cols["o"][i] / scale, "h": cols["h"][i] / scale,
              "l": cols["l"][i] / scale, "c": cols["c"][i] / scale} for i in range(n)]
-    return {"key": doc["key"], "label": doc["label"], "bars": bars}
+    out = {"key": doc["key"], "label": doc["label"], "bars": bars}
+    if doc.get("spread_pips") is not None:
+        out["spread_pips"] = float(doc["spread_pips"])
+    if doc.get("pair"):
+        out["pair"] = doc["pair"]
+    return out
 
 
 def decode_file(path):

@@ -652,10 +652,11 @@ is loaded at a time. The page footer shows the size of what was loaded.
 
 These files are committed under `data/backtest/` and
 `data/backtest/derivatives/` and tracked in `data/backtest/manifest.json`
-(source, range, bars, gaps, missing bars, last updated). They are **not** loaded
-by the phone backtest page (the page only loads the series listed in
-`tools/build_backtest_page.py`); they are stored for the research loop and the
-next strategy tests. All are free, no-key sources.
+(source, range, bars, gaps, missing bars, last updated). They are stored for the
+research loop and the next strategy tests. All are free, no-key sources. The
+three FX 15m bid files are also loaded by the backtest page for the disabled
+`forex-orb` profile (fixed spread estimate per pair, not real quote history);
+the other research files are not loaded by the page.
 
 | Data | Source | Range (UTC) | Files / bars | Notes |
 | --- | --- | --- | --- | --- |
@@ -681,6 +682,18 @@ python3 tools/build_backtest_page.py      # only needed because NVDA changed
 python3 tools/research_data.py --check    # manifest vs CSVs + gap checks
 python3 -m unittest discover -s tests
 ```
+
+**Forex opening range breakout (ORB) result:** the owner's FX ORB rule is in the
+backtest core (`bt_engine.simulate_orb`, `docs/backtest-engine.js` `simulateOrb`)
+and the research loop (`--rule orb --market forex --timeframe 15m`). The disabled
+profile/bot `forex-orb` is in `profiles.py` and `data/bots.json` (`enabled: false`).
+The rule opens the day at 22:00 UTC (17:00 New York standard; about 11:00 NZ in
+summer, 10:00 NZ in winter), uses the last two candles of the previous day as
+the band, enters on the first 15m close outside it, and charges the fixed spread
+estimate per pair plus 0.05% slippage per fill. The full test and its tables are
+in `docs/FOREX_ORB.md`; the verdict is **REJECT** (all 24 tested settings lose
+money after cost; no proposal; sealed slice also negative). No live bot, fee,
+risk or leverage setting was changed.
 
 Gap policy: no bar is invented or interpolated. Missing bars stay missing and
 are counted per file in `data/backtest/manifest.json` (`gaps`, `missing_bars`,
