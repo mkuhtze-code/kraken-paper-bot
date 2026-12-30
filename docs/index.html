@@ -40,7 +40,7 @@
 
     <section class="card" id="create-card">
       <h2>Create a bot</h2>
-      <p class="small muted">Paper only. Pick the market, asset and timeframe. The bot picks the rule that fits the timeframe. A pair with no data is blocked.</p>
+      <p class="small muted">Paper only. Pick the market, asset and timeframe. The bot picks the rule that fits the timeframe. A pair with no data is blocked. Defaults are filled in: $10,000 start, 1% risk per trade, 1x leverage, taker fee, no slippage model.</p>
       <div class="formgrid">
         <label>Name<input id="new-name" type="text" maxlength="60" placeholder="Crypto XRP 15m"></label>
         <label>Market<select id="new-market"><option value="crypto">Crypto</option><option value="forex">Forex</option><option value="stock">Stocks</option></select></label>
@@ -49,15 +49,21 @@
         <label>Starting money ($)<input id="new-wallet" type="number" inputmode="decimal" min="1" step="100" value="10000"></label>
         <label>Run for (days)<input id="new-duration" type="number" inputmode="decimal" min="0.25" step="0.25" placeholder="No limit"></label>
         <label>Total loss cap ($)<input id="new-cap" type="number" inputmode="decimal" min="1" step="50" placeholder="No cap"></label>
+        <label>Risk per trade<input id="new-risk-value" type="number" inputmode="decimal" min="0.01" step="0.1" value="1"></label>
+        <label>Risk unit<select id="new-risk-mode"><option value="pct">Percent of equity (%)</option><option value="usd">Dollars ($)</option></select></label>
+        <label>Leverage (1 to 5 for a new bot)<input id="new-leverage" type="number" inputmode="decimal" min="1" max="5" step="1" value="1"></label>
+        <label>Fee mode<select id="new-fee-mode"><option value="taker">Taker entry (market, 0.10%)</option><option value="maker">Maker entry (limit at signal, 0.10%)</option></select></label>
+        <label>Slippage mode<select id="new-slippage-mode"><option value="none">None (1.55 bps default)</option><option value="measured">Measured per symbol ($10k p90)</option></select></label>
       </div>
       <p class="small muted" id="new-asset-note"></p>
+      <p class="small muted">Fee model is fixed at 0.10% maker / 0.10% taker (source: DAILY_PROFIT_FEASIBILITY.md). Leverage at 3x or more shows a plain warning and adds funding cost on the borrowed part. The loss calculator cuts size so the stop stays 1.6x nearer than the liquidation price.</p>
       <button id="create-bot-btn" class="btn" type="button">Create bot</button>
       <div id="create-result" class="refresh-result small" role="status" aria-live="polite"></div>
     </section>
 
     <section class="card" id="token-card">
       <h2>Dashboard control</h2>
-      <p class="small muted">Creating, editing and restarting bots writes <code>data/bots.json</code> through the GitHub API. Paste a fine-grained GitHub token with Contents read and write for this repo. It stays in this browser only and is never saved in the repo.</p>
+      <p class="small muted">Make a fine-grained GitHub token at github.com/settings/personal-access-tokens/new for this repo only with Contents: Read and write (and Metadata: Read-only), then paste it here. It stays in this browser only and is never saved in the repo. The same add, edit and delete actions work from MCP for a client that has the token (docs/MCP.md).</p>
       <label>GitHub token<input id="gh-token" type="password" autocomplete="off" placeholder="github_pat_..."></label>
       <button id="save-token" class="btn" type="button">Save token</button>
       <button id="clear-token" class="btn" type="button">Clear token</button>
@@ -100,6 +106,7 @@
 
     <section>
       <h2>Bots</h2>
+      <div id="home-result" class="refresh-result small" role="status" aria-live="polite"></div>
       <div id="bots"></div>
     </section>
   </div>
@@ -169,15 +176,39 @@
     </section>
 
     <section class="card" id="bot-edit-card">
-      <h2>Edit run settings</h2>
-      <p class="small muted">Change the run length or the total loss cap while the bot runs. Leave a field empty for no limit or no cap.</p>
+      <h2>Edit bot</h2>
+      <p class="small muted">Current values are filled in. Save changes everything in one go; the card shows the new values at once. The bot keeps its record and equity history; an edit does not reset it. If the asset or timeframe changes while a trade is open, the bot closes that trade at market at the next check with the normal fees and slippage, then switches. Leave run days or loss cap empty for no limit or no cap. Use Restart only to start a fresh run.</p>
       <div class="formgrid">
+        <label>Name<input id="bot-edit-name" type="text" maxlength="60"></label>
+        <label>Asset<select id="bot-edit-symbol"></select></label>
+        <label>Timeframe<select id="bot-edit-timeframe"></select></label>
+        <label>Starting money ($)<input id="bot-edit-wallet" type="number" inputmode="decimal" min="1" step="100"></label>
         <label>Run for (days)<input id="bot-edit-duration" type="number" inputmode="decimal" min="0.25" step="0.25" placeholder="No limit"></label>
         <label>Total loss cap ($)<input id="bot-edit-cap" type="number" inputmode="decimal" min="1" step="50" placeholder="No cap"></label>
+        <label>Risk per trade<input id="bot-edit-risk-value" type="number" inputmode="decimal" min="0.01" step="0.1"></label>
+        <label>Risk unit<select id="bot-edit-risk-mode"><option value="pct">Percent of equity (%)</option><option value="usd">Dollars ($)</option></select></label>
+        <label>Leverage<input id="bot-edit-leverage" type="number" inputmode="decimal" min="1" step="1"></label>
+        <label>Fee mode<select id="bot-edit-fee-mode"><option value="taker">Taker entry (market, 0.10%)</option><option value="maker">Maker entry (limit at signal, 0.10%)</option></select></label>
+        <label>Slippage mode<select id="bot-edit-slippage-mode"><option value="none">None (1.55 bps default)</option><option value="measured">Measured per symbol ($10k p90)</option></select></label>
       </div>
-      <button id="bot-save-settings" class="btn" type="button">Save run settings</button>
+      <p class="small muted" id="bot-edit-symbol-note"></p>
+      <button id="bot-save-settings" class="btn" type="button">Save changes</button>
       <button id="bot-restart" class="btn" type="button">Restart (fresh cap and duration)</button>
       <div id="bot-edit-result" class="refresh-result small" role="status" aria-live="polite"></div>
+      <h3>Last changes</h3>
+      <div id="bot-recent-changes"></div>
+    </section>
+
+    <section class="card" id="bot-delete-card">
+      <h2>Delete bot</h2>
+      <p class="small muted">Deleting removes the bot from <code>data/bots.json</code> and from the dashboard and MCP list. Its state, trade record, log, news and any open trade record move to <code>data/deleted/&lt;id&gt;-&lt;timestamp&gt;/</code> so the history is kept and a mistake can be undone by hand.</p>
+      <button id="bot-delete-btn" class="btn" type="button">Delete this bot</button>
+      <div id="bot-delete-confirm" class="hidden">
+        <p class="reason" id="bot-delete-warn"></p>
+        <button id="bot-delete-confirm-btn" class="btn" type="button">Confirm delete</button>
+        <button id="bot-delete-cancel-btn" class="btn" type="button">Cancel</button>
+      </div>
+      <div id="bot-delete-result" class="refresh-result small" role="status" aria-live="polite"></div>
     </section>
 
     <section class="card">
@@ -229,6 +260,6 @@
     <br><a href="backtest.html" style="color:var(--accent)">Backtest page</a>
   </footer>
 </main>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

@@ -63,9 +63,11 @@ The registry never holds keys or secrets. PAPER ONLY.
 import json
 import os
 import re
+import shutil
+import time
 
 import daytrade
-from config import (ALLOWED_TIMEFRAMES, DEFAULT_TIMEFRAME, LEVERAGE_CAP_DEFAULT, LEVERAGE_DEFAULT,
+from config import (ALLOWED_TIMEFRAMES, BOTS_DIR, DEFAULT_TIMEFRAME, LEVERAGE_CAP_DEFAULT, LEVERAGE_DEFAULT,
                     LEVERAGE_MAX, MARKET_ALIASES, REGISTRY_PATH, RISK_MODE_DEFAULT, RISK_PCT_DEFAULT,
                     RISK_USD_DEFAULT, STARTING_BALANCE, SUPPORTED_SYMBOLS, TIMEFRAME_ORDER, TIMEFRAMES)
 from profiles import MARKETS, PROFILES, ProfileError, get_profile
@@ -367,3 +369,69 @@ def save_registry(doc, path=REGISTRY_PATH):
         fh.write("\n")
     os.replace(tmp, path)
     return clean
+
+
+def delete_bot(bot_id, root=".", now=None, registry_path=None, bots_dir=None, deleted_dir=None):
+    """Delete one bot: remove it from data/bots.json and archive its files.
+
+    The bot's state, trade record, log, news and PAUSED marker move to
+    data/deleted/<id>-<timestamp>/ (UTC stamp, for example
+    20261230T195500Z). The open trade record is kept in that folder too
+    (positions stay in state.json and are also copied to open_positions.json).
+    The history is kept so a mistake can be undone by hand. The last bot cannot
+    be deleted because data/bots.json must keep at least one bot.
+    Returns the archive folder path.
+    """
+    registry_path = registry_path or os.path.join(root, REGISTRY_PATH)
+    bots_dir = bots_dir or os.path.join(root, BOTS_DIR)
+    deleted_dir = deleted_dir or os.path.join(root, "data", "deleted")
+    doc = load_registry(registry_path)
+    bot = None
+    keep = []
+    for b in doc["bots"]:
+        if b["id"] == bot_id:
+            bot = b
+        else:
+            keep.append(b)
+    if bot is None:
+        raise RegistryError(f"bot {bot_id!r} not found in data/bots.json")
+    if not keep:
+        raise RegistryError("cannot delete the last bot: data/bots.json must keep at least one bot")
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(now if now is not None else time.time()))
+    archive = os.path.join(deleted_dir, f"{bot_id}-{stamp}")
+    os.makedirs(archive, exist_ok=True)
+    src_dir = os.path.join(bots_dir, bot_id)
+    archived = []
+    if os.path.isdir(src_dir):
+        for name in sorted(os.listdir(src_dir)):
+            src = os.path.join(src_dir, name)
+            dst = os.path.join(archive, name)
+            if os.path.isdir(src):
+                shutil.move(src, dst)
+            else:
+                shutil.move(src, dst)
+            archived.append(name)
+        try:
+            os.rmdir(src_dir)
+        except OSError:
+            pass
+    open_positions = []
+    state_path = os.path.join(archive, "state.json")
+    if os.path.exists(state_path):
+        try:
+            with open(state_path, "r", encoding="utf-8") as fh:
+                state = json.load(fh)
+            for pair, pos in (state.get("positions") or {}).items():
+                if isinstance(pos, dict):
+                    open_positions.append(dict(pos, pair=pair))
+        except (OSError, ValueError):
+            pass
+    with open(os.path.join(archive, "open_positions.json"), "w", encoding="utf-8") as fh:
+        json.dump(open_positions, fh, indent=2)
+        fh.write("\n")
+    with open(os.path.join(archive, "deleted.json"), "w", encoding="utf-8") as fh:
+        json.dump({"bot_id": bot_id, "name": bot.get("name"), "deleted_at": stamp,
+                   "archived_files": archived, "open_positions": len(open_positions)}, fh, indent=2)
+        fh.write("\n")
+    save_registry({"version": 1, "bots": keep}, registry_path)
+    return archive

@@ -70,23 +70,62 @@ tools.
    `data/bots/<id>/` folder (state, log, news). It shows up on the dashboard
    after that run.
 
-### Create, edit and restart from the phone dashboard
+### Create, edit, delete and restart from the phone dashboard
 
-The dashboard (`docs/index.html`) has a short **Create a bot** form: name,
-market, asset, timeframe, starting money, run length in days (empty = no
-limit) and total loss cap in dollars (empty = no cap). The asset and timeframe
+The dashboard (`docs/index.html`) is a full control panel. The **Create a bot**
+form has name, market, asset, timeframe, starting money, run length in days
+(empty = no limit), total loss cap in dollars (empty = no cap), risk per trade
+(percent of equity or dollars), leverage (1 to 5 for a new bot, ceiling 5;
+crypto hard maximum 50), fee mode (taker or maker entry) and slippage mode
+(`measured` or `none`). Defaults are filled in: $10,000 start, 1% risk per
+trade, 1x leverage, taker fee, no slippage model. The asset and timeframe
 lists only offer pairs that have data, and a pair with no data is blocked with
-the reason. Trade size is still chosen by the bot from the existing 1% risk
-rule and stop distance; the form does not ask for it.
+the same plain reason the runner gives. Leverage at 3x or more shows a plain
+warning and adds funding cost on the borrowed part.
 
-Creating, editing and restarting write `data/bots.json` through the GitHub
-Contents API (`main` branch). The owner supplies one fine-grained GitHub token
-with Contents read/write on this repo. It is stored only in this browser's
+Each bot page has **Edit bot** with the current values filled in: name, asset,
+timeframe, starting money, run days, loss cap, risk per trade, leverage, fee
+mode (maker/taker) and slippage mode. One save writes all changes to
+`data/bots.json` and the card shows the new values at once. The edit keeps the
+bot's record and equity history; it does not reset the bot. Use **Restart**
+only for a fresh run (fresh loss cap and duration from current equity).
+
+**Asset or timeframe change with an open trade:** if the asset or timeframe
+changes while a trade is open, the bot closes the open trade at the next
+check at market with the normal taker fee and the bot's slippage mode, then
+switches to the new asset or timeframe. Waiting maker limit orders for the old
+setting are cancelled. The log record says `SETTING CHANGE EXIT` and the save
+result on the page tells the owner this will happen. A multi-asset bot keeps
+its list; change that list in `data/bots.json`.
+
+**Change log:** every edit is compared with the bot's saved settings on the
+next tick and logged with time, field, old value and new value (`EDIT` in the
+bot log, and `recent_changes` in the bot state). The bot page shows the last
+few changes under **Last changes**. This covers dashboard edits, MCP edits and
+hand edits to `data/bots.json`.
+
+**Delete bot:** the bot page has a two-step **Delete this bot** button: tap
+once to see what will be lost, then confirm. Delete removes the bot from
+`data/bots.json` (so it leaves the dashboard and the MCP list) and moves its
+state, trade record, log, news and any open trade record to
+`data/deleted/<id>-<timestamp>/` (UTC stamp, for example
+`data/deleted/crypto-xrp-20261230T195500Z/`). The folder keeps `state.json`,
+`log.jsonl`, `news.json` and adds `open_positions.json` and `deleted.json`, so
+the history is kept and a mistake can be undone by hand. The last bot cannot
+be deleted.
+
+Creating, editing, deleting and restarting write `data/bots.json` and the
+archive folder through the GitHub Contents API (`main` branch). The owner
+supplies one fine-grained GitHub token for this repo only with Contents read
+and write (and Metadata read-only). It is stored only in this browser's
 `localStorage` under `paperbot_github_token`; it is never committed or shown
-in a URL. A bot page shows **Run settings** to change the loss cap and run
-length of a running or stopped bot, and a **Restart** button. On each bot card
-the dashboard shows the name, asset, timeframe, money left, loss cap used of
-total, time left and the stop reason when stopped.
+in a URL. If a save fails on auth, the page says the token is missing or lacks
+Contents read/write, not a raw status code. The same add, edit (all fields
+above) and delete actions work from MCP for a client that has the token; see
+`docs/MCP.md` (`paper_bot_add_bot`, `paper_bot_edit_bot`,
+`paper_bot_delete_bot`). On each bot card the dashboard shows the name, asset,
+timeframe, money left, loss cap used of total, time left and the stop reason
+when stopped.
 
 ### Two automatic stops
 

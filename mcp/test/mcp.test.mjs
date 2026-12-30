@@ -291,7 +291,19 @@ class FakeGitHub {
     }
     if (method === "GET" && url.includes("/contents/")) {
       const path = decodeContentsPath(url);
-      if (!this.files.has(path)) return this.jsonResponse(404, { message: "Not Found" });
+      if (!this.files.has(path)) {
+        const prefix = `${path}/`;
+        const children = [...this.files.keys()].filter((k) => k.startsWith(prefix));
+        if (children.length) {
+          return this.jsonResponse(200, children.map((k) => ({
+            name: k.slice(prefix.length),
+            path: k,
+            type: "file",
+            sha: this.shas.get(k) || `sha-${k}`,
+          })));
+        }
+        return this.jsonResponse(404, { message: "Not Found" });
+      }
       const text = this.files.get(path);
       const accept = headers.get("accept") || "";
       if (accept.includes("raw")) {
@@ -306,17 +318,25 @@ class FakeGitHub {
         content: Buffer.from(text, "utf8").toString("base64"),
       });
     }
-    if (method === "PUT" && url.includes("/contents/data/bots.json")) {
-      this.putCount += 1;
+    if (method === "PUT" && url.includes("/contents/")) {
+      const path = decodeContentsPath(url);
+      if (path === "data/bots.json") this.putCount += 1;
       const body = JSON.parse(String(init.body));
       const text = Buffer.from(body.content, "base64").toString("utf8");
-      this.files.set("data/bots.json", text);
-      const sha = `new-sha-${this.putCount}`;
-      this.shas.set("data/bots.json", sha);
+      this.files.set(path, text);
+      const sha = `new-sha-${this.putCount}-${this.files.size}`;
+      this.shas.set(path, sha);
       return this.jsonResponse(200, {
         content: { sha },
-        commit: { sha: `commit-${this.putCount}` },
+        commit: { sha: `commit-${this.putCount ?? 0}` },
       });
+    }
+    if (method === "DELETE" && url.includes("/contents/")) {
+      const path = decodeContentsPath(url);
+      if (!this.files.has(path)) return this.jsonResponse(404, { message: "Not Found" });
+      this.files.delete(path);
+      this.shas.delete(path);
+      return this.jsonResponse(200, { commit: { sha: "delete-commit" } });
     }
     if (method === "POST" && url.includes("/actions/workflows/")) {
       if (url.includes("missing.yml")) return this.jsonResponse(404, { message: "Not Found" });
@@ -439,6 +459,7 @@ test("tools/list: schemas, descriptions, read-only hints and no old SDK imports"
     const names = tools.map((t) => t.name).sort();
     assert.deepEqual(names, [
       "paper_bot_add_bot",
+      "paper_bot_delete_bot",
       "paper_bot_edit_bot",
       "paper_bot_get_bot",
       "paper_bot_get_latest_research",
@@ -847,6 +868,40 @@ test("edit bot: refuses unknown fields, unleaded risk/ceiling/strategy changes, 
         assert.ok(!value.includes(TOKEN), "MCP bearer token must not be sent to GitHub");
       }
     }
+  });
+});
+
+test("delete bot: archives state and open trade record, removes from registry, refuses last bot", async () => {
+  const fake = new FakeGitHub();
+  await withClient(fake, async (client) => {
+    const missing = await client.callTool({ name: "paper_bot_delete_bot", arguments: { bot_id: "no-such-bot" } });
+    assert.equal(missing.isError, true);
+    assert.match(textOf(missing), /Unknown bot id/);
+    const del = await client.callTool({
+      name: "paper_bot_delete_bot",
+      arguments: { bot_id: "crypto-xrp", response_format: "json" },
+    });
+    assert.ok(!del.isError, textOf(del));
+    const out = del.structuredContent;
+    assert.equal(out.action, "delete");
+    assert.equal(out.removed_from_registry, true);
+    assert.match(out.archive_path, /^data\/deleted\/crypto-xrp-\d{8}T\d{6}Z$/);
+    assert.ok(out.archived_files.includes("state.json"));
+    assert.ok(out.archived_files.includes("news.json"));
+    assert.ok(out.archived_files.includes("open_positions.json"));
+    assert.ok(fake.files.has(`${out.archive_path}/state.json`));
+    assert.ok(fake.files.has(`${out.archive_path}/open_positions.json`));
+    assert.ok(!fake.files.has("data/bots/crypto-xrp/state.json"));
+    const saved = JSON.parse(fake.files.get("data/bots.json"));
+    assert.deepEqual(saved.bots.map((b) => b.id), ["crypto-btc-day"]);
+    const list = await client.callTool({ name: "paper_bot_list_bots", arguments: { response_format: "json" } });
+    assert.equal(list.structuredContent.bots.some((b) => b.id === "crypto-xrp"), false);
+
+    // The last remaining bot cannot be deleted.
+    const last = await client.callTool({ name: "paper_bot_delete_bot", arguments: { bot_id: "crypto-btc-day" } });
+    assert.equal(last.isError, true);
+    assert.match(textOf(last), /last bot/i);
+    assert.equal(JSON.parse(fake.files.get("data/bots.json")).bots.length, 1);
   });
 });
 

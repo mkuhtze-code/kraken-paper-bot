@@ -63,6 +63,7 @@ class Paths:
         self.paused_file = os.path.join(root, PAUSED_FILE)
         self.dashboard = os.path.join(root, DASHBOARD_PATH)
         self.auto_pause_log = os.path.join(root, "data", "auto_pause_log.jsonl")
+        self.deleted_dir = os.path.join(root, "data", "deleted")
         self.legacy_state = os.path.join(root, LEGACY_STATE)
         self.legacy_log = os.path.join(root, LEGACY_LOG)
 
@@ -447,6 +448,106 @@ def _slip_rate(bot, symbol):
         return 0.0
     bps = SLIPPAGE_BY_SYMBOL_BPS.get(symbol, SLIPPAGE * 10000.0)
     return float(bps) / 10000.0
+
+
+# Registry settings tracked for the change log and the asset/timeframe switch rule.
+CONFIG_FIELDS = ("name", "symbols", "timeframe", "wallet", "duration_days", "loss_cap_usd",
+                 "risk_mode", "risk_value", "leverage", "maker_entry", "slippage_mode",
+                 "market", "data_source", "profile")
+
+
+def _config_values(bot):
+    return {key: bot.get(key) for key in CONFIG_FIELDS}
+
+
+def _fmt_change(value):
+    if value is None:
+        return "(none)"
+    if isinstance(value, (list, tuple)):
+        return ", ".join(str(v) for v in value) or "(none)"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return str(value)
+
+
+def _price_for_close(bot, state, source, symbol):
+    """Best price to close an old position at a settings change. Never raises."""
+    if source is not None:
+        try:
+            if hasattr(source, "price"):
+                return float(source.price(symbol))
+            if hasattr(source, "daily"):
+                bars = source.daily(bot["market"], symbol)
+                if bars:
+                    return float(bars[-1]["c"])
+        except Exception:  # noqa: BLE001 - fall back to the last saved price
+            pass
+    info = (state.get("market") or {}).get(symbol) or {}
+    if info.get("price"):
+        return float(info["price"])
+    pos = state["positions"].get(symbol) or {}
+    if pos.get("last_price"):
+        return float(pos["last_price"])
+    return float(pos.get("entry_price") or 0.0)
+
+
+def _switch_cleanup(bot, state, prev_config, source, rec, now_iso, prices, ts):
+    """After an asset or timeframe edit: close open trades at market, then switch.
+
+    Normal taker fee and the bot's slippage mode apply (the same as any other
+    market exit). The bot keeps its record and equity history; the edit does
+    not reset it. Pending maker limit orders for the old setting are cancelled.
+    Returns the list of closed pairs.
+    """
+    if not isinstance(prev_config, dict):
+        return []
+    old_tf = prev_config.get("timeframe")
+    new_tf = bot.get("timeframe")
+    old_symbols = list(prev_config.get("symbols") or [])
+    new_symbols = list(bot.get("symbols") or [])
+    tf_changed = bool(old_tf) and old_tf != new_tf
+    sym_changed = old_symbols != new_symbols
+    if not tf_changed and not sym_changed:
+        return []
+    if tf_changed:
+        what = f"timeframe changed from {old_tf} to {new_tf}"
+        to_close = list(state["positions"].keys())
+    else:
+        what = f"asset changed from {', '.join(old_symbols)} to {', '.join(new_symbols)}"
+        to_close = [pair for pair in state["positions"].keys() if pair not in new_symbols]
+    closed = []
+    for pair in to_close:
+        pos = state["positions"].get(pair) or {}
+        side = pos.get("side", "long")
+        price = _price_for_close(bot, state, source, pair)
+        if price <= 0:
+            rec.add(pair, "error", "ERROR",
+                    f"Could not close {pair} after {what}: no price. It will retry on the next check.")
+            continue
+        prices[pair] = price
+        slip = _slip_rate(bot, pair)
+        slip_bps = round(slip * 10000.0, 3) if slip else 0.0
+        fill = price * (1.0 - slip) if side == "long" else price * (1.0 + slip)
+        slip_usd = pos.get("qty", 0.0) * fill * slip if slip else 0.0
+        reason = (f"SETTING CHANGE EXIT: {what} while a trade was open. Closed the {side} in {pair} at market "
+                  f"{price_text(bot, price)} with the normal fee and slippage")
+        if slip:
+            reason += (f" (measured {slip_bps:g} bps, fill {price_text(bot, fill)}, "
+                       f"slippage ${slip_usd:,.2f})")
+        reason += f", then switched to {', '.join(new_symbols)} on {new_tf}."
+        _close(state, pair, fill if slip else price, now_iso, "config_change", reason, rec,
+               slippage_usd=slip_usd, slippage_bps=slip_bps)
+        closed.append(pair)
+        rec.add("ALL", "system", "SWITCH",
+                f"Closed the open trade in {pair} at market before switching ({what}). "
+                f"Normal taker fee and slippage applied. New setting: {', '.join(new_symbols)} on {new_tf}.")
+    pending = state.get("pending") or {}
+    for pair in list(pending.keys()):
+        if tf_changed or pair not in new_symbols:
+            pending.pop(pair, None)
+            rec.add(pair, "system", "CANCEL",
+                    f"Cancelled the waiting limit order in {pair} after {what}.")
+    return closed
 
 
 def _liq_hit(pos, price):
@@ -1015,6 +1116,22 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
     state["timeframe"] = tf
     _init_run(state, bot, now_iso, ts, rec)
 
+    # --- Setting change log (time, field, old value, new value) --------------
+    prev_config = state.get("config") if isinstance(state.get("config"), dict) else None
+    config_now = _config_values(bot)
+    if prev_config is not None:
+        for key in CONFIG_FIELDS:
+            old_val, new_val = prev_config.get(key), config_now.get(key)
+            if json.dumps(old_val, sort_keys=True) != json.dumps(new_val, sort_keys=True):
+                change = {"time": now_iso, "field": key, "old": old_val, "new": new_val}
+                state.setdefault("config_changes", []).append(change)
+                rec.add("ALL", "system", "EDIT",
+                        f"Setting changed at {now_iso}: {key} from {_fmt_change(old_val)} to {_fmt_change(new_val)}. "
+                        f"The bot keeps its record and equity history; an edit does not reset it.",
+                        field=key, old=old_val, new=new_val)
+        state["config_changes"] = (state.get("config_changes") or [])[-20:]
+    state["config"] = config_now
+
     risk_mode, risk_value = _risk_args(bot, profile)
     _planned, risk_note = ledger.risk_amount_for(ledger.current_equity(state, {}), risk_mode, risk_value)
     rec.add("ALL", "system", "START",
@@ -1086,6 +1203,10 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
     state["paused_reason"] = ""
 
     source = sources.get(bot["data_source"])
+
+    # --- Asset/timeframe edit: close open trades at market, then switch ------
+    switch_prices = {}
+    _switch_cleanup(bot, state, prev_config, source, rec, now_iso, switch_prices, ts)
 
     # --- Loss cap stop (mark to market, checked every tick before any trade) --
     loss_cap = bot.get("loss_cap_usd")
@@ -1398,6 +1519,8 @@ def bot_snapshot(bot, paths, now):
                            else f"{SLIPPAGE * 10000:.2f} bps per fill"),
         "slippage_mode": str(bot.get("slippage_mode") or "none"),
         "slippage_source": SLIPPAGE_SOURCE,
+        "wallet": float(bot["wallet"]),
+        "recent_changes": (state.get("config_changes") or [])[-5:],
         "duration_days": duration_days, "loss_cap_usd": loss_cap_usd,
         "stopped": stopped, "stop_reason": state.get("stop_reason") or "",
         "stop_kind": state.get("stop_kind") or "", "stopped_at": state.get("stopped_at") or "",
