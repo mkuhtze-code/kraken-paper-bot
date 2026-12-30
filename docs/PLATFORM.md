@@ -648,6 +648,50 @@ is loaded at a time. The page footer shows the size of what was loaded.
 - The pages are rebuilt by the **backtest-data** workflow
   (`tools/fetch_history.py` then `tools/build_backtest_page.py`).
 
+**Research data for the next strategy tests (added 2026-12-30)**
+
+These files are committed under `data/backtest/` and
+`data/backtest/derivatives/` and tracked in `data/backtest/manifest.json`
+(source, range, bars, gaps, missing bars, last updated). They are **not** loaded
+by the phone backtest page (the page only loads the series listed in
+`tools/build_backtest_page.py`); they are stored for the research loop and the
+next strategy tests. All are free, no-key sources.
+
+| Data | Source | Range (UTC) | Files / bars | Notes |
+| --- | --- | --- | --- | --- |
+| FX 15m, EUR/USD, GBP/USD, USD/JPY | HistData.com free ASCII M1 (bid), resampled to 15m UTC | 2021-01-03 to 2026-11-13 | 3 files: EURUSD 142,984; GBPUSD 142,906; USDJPY 142,900 bars | Bid quotes only; fixed spread estimate per pair: EUR/USD 0.8 pips, GBP/USD 1.2 pips, USD/JPY 1.0 pips (`spread_pips`, labelled `fixed_estimate`; ask = bid + spread). HistData free archive ends 2026-11-13 and has recurring source holes: EURUSD 707 gaps / 3,592 missing 15m bars; GBPUSD 702 / 3,632; USDJPY 708 / 3,646 (weekend closures excluded from gap count). |
+| Crypto 15m, 8 more coins | Binance Vision public spot 15m klines (USDT pairs) | 2023-12-01 to 2026-12-29 | 8 files (SOL, ADA, DOGE, AVAX, LINK, DOT, LTC, BCH), 108,000 bars each | Same shape as `XRPUSD_15.csv` (`t,o,h,l,c,v`); no gaps; USDT used as USD proxy; not Coinbase/Kraken. |
+| Funding, BTC/ETH/XRP perpetuals | Binance Vision USDT-M monthly fundingRate | 2020-01-01 (XRP 2020-01-06) to 2026-11-30 | 3 files, 7,578 bars each (XRP 7,562), 8-hourly | `t,funding_interval_hours,funding_rate`; no gaps. |
+| Open interest, BTC/ETH/XRP perpetuals | Binance Vision USDT-M daily metrics (last 5-minute snapshot each day) | BTC 2021-01-01, ETH/XRP 2021-12-01 to 2026-12-28 | BTC 2,188; ETH 1,854; XRP 1,854 daily bars | `t,open_interest_contracts,open_interest_usdt`; no gaps inside the listed range; earlier ETH/XRP metrics files do not exist. |
+| US stocks + SPY daily | Yahoo Finance public chart JSON | 2016-12-30 to 2026-12-29 | 7 files (NVDA updated; AAPL, MSFT, AMZN, GOOGL, META, SPY new), 2,512 bars each | Same shape as old `NVDA_1440.csv`; 96 weekday gaps are exchange holidays, not filled. |
+
+Data size after this fetch: `data/` is about 87 MB (`data/backtest/` about
+75 MB); the largest file is 7.1 MB, under GitHub's 100 MB per-file limit, so
+the files are committed directly (no Git LFS or external storage).
+
+**How to refresh the research data** (run from the repo root; needs network,
+not used by research code or tests):
+
+```bash
+python3 tools/fetch_histdata_fx.py        # FX 15m bid + fixed spread estimate
+python3 tools/fetch_binance_15m.py        # 8 crypto 15m files
+python3 tools/fetch_binance_derivatives.py  # funding 8h + daily open interest
+python3 tools/fetch_yahoo_research.py     # NVDA/AAPL/MSFT/AMZN/GOOGL/META + SPY daily
+python3 tools/build_backtest_page.py      # only needed because NVDA changed
+python3 tools/research_data.py --check    # manifest vs CSVs + gap checks
+python3 -m unittest discover -s tests
+```
+
+Gap policy: no bar is invented or interpolated. Missing bars stay missing and
+are counted per file in `data/backtest/manifest.json` (`gaps`, `missing_bars`,
+`gap_examples`). The gap check reports gaps only; `tools/research_data.py
+--check` fails if the manifest no longer matches the CSVs. `data/backtest/sources.json`
+remains the older Coinbase/Yahoo manifest; the new manifest is the one for the
+files above. FX bid/ask history for 5+ years was not available free: Dukascopy
+minute files needed about 11,000 requests and timed out too often, and the
+Twelve Data free demo is limited to EUR/USD and USD/JPY with no GBP/USD or
+bid/ask, so HistData bid quotes plus the documented fixed spread are used.
+
 **Fast bots and fees on the page**
 
 When you pick a 15m or 1h bot, the page shows a plain fee warning above the

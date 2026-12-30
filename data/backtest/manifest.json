@@ -1,0 +1,966 @@
+{
+  "format": "research-data-manifest-1",
+  "generated_at": "2026-12-30T03:11:08Z",
+  "notes": [
+    "All timestamps are UTC epoch seconds and mark the bar open.",
+    "Data are stored as fetched. Missing bars are never filled or interpolated.",
+    "range_start_utc and range_end_utc are the first and last bar timestamps.",
+    "FX 15m files are HistData bid quotes; ask = bid + spread_pips, where spread_pips is a fixed documented estimate.",
+    "Crypto 15m files are Binance spot USDT pairs (USDT is used as a USD proxy), not Coinbase or Kraken.",
+    "Funding and open interest come from Binance USDT-M perpetual futures public archives.",
+    "Stocks and SPY are Yahoo Finance daily chart data; weekday gaps are exchange holidays."
+  ],
+  "files": {
+    "AAPL_1440.csv": {
+      "path": "data/backtest/AAPL_1440.csv",
+      "step_seconds": 86400,
+      "gap_kind": "daily_weekday",
+      "range_start_utc": "2016-12-30 14:30",
+      "range_end_utc": "2026-12-29 14:30",
+      "bars": 2512,
+      "gaps": 96,
+      "missing_bars": 96,
+      "gap_examples": [
+        {
+          "from_utc": "2017-01-02",
+          "to_utc": "2017-01-02",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-01-16",
+          "to_utc": "2017-01-16",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-02-20",
+          "to_utc": "2017-02-20",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-04-14",
+          "to_utc": "2017-04-14",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-05-29",
+          "to_utc": "2017-05-29",
+          "missing_bars": 1
+        }
+      ],
+      "updated_at": "2026-12-30T03:04:42Z",
+      "market": "stock",
+      "symbol": "AAPL",
+      "timeframe": "1d",
+      "source": "Yahoo Finance public chart JSON, daily",
+      "source_url": "https://query1.finance.yahoo.com/v8/finance/chart/AAPL?range=10y&interval=1d",
+      "venue": "Nasdaq (AAPL)",
+      "range": "10y",
+      "columns": [
+        "t",
+        "o",
+        "h",
+        "l",
+        "c",
+        "v"
+      ],
+      "volume_note": "Yahoo daily chart path sets v=0.0, matching the existing NVDA_1440.csv shape.",
+      "gaps_note": "Weekday gaps are exchange holidays; they are reported and left unfilled."
+    },
+    "ADAUSD_15.csv": {
+      "path": "data/backtest/ADAUSD_15.csv",
+      "step_seconds": 900,
+      "gap_kind": "24x7",
+      "range_start_utc": "2023-12-01 00:00",
+      "range_end_utc": "2026-12-29 23:45",
+      "bars": 108000,
+      "gaps": 0,
+      "missing_bars": 0,
+      "gap_examples": [],
+      "updated_at": "2026-12-30T03:03:52Z",
+      "market": "crypto",
+      "symbol": "ADA/USD",
+      "timeframe": "15m",
+      "source": "Binance Vision public spot 15m klines (USDT pair)",
+      "source_url": "https://data.binance.vision/data/spot/monthly/klines/ADAUSDT/15m/",
+      "quote_asset": "USDT",
+      "venue_note": "Binance spot USDT pair; USDT is used as a USD proxy; not Coinbase or Kraken.",
+      "columns": [
+        "t",
+        "o",
+        "h",
+        "l",
+        "c",
+        "v"
+      ],
+      "volume_note": "v is base-asset volume from the Binance kline."
+    },
+    "AMZN_1440.csv": {
+      "path": "data/backtest/AMZN_1440.csv",
+      "step_seconds": 86400,
+      "gap_kind": "daily_weekday",
+      "range_start_utc": "2016-12-30 14:30",
+      "range_end_utc": "2026-12-29 14:30",
+      "bars": 2512,
+      "gaps": 96,
+      "missing_bars": 96,
+      "gap_examples": [
+        {
+          "from_utc": "2017-01-02",
+          "to_utc": "2017-01-02",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-01-16",
+          "to_utc": "2017-01-16",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-02-20",
+          "to_utc": "2017-02-20",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-04-14",
+          "to_utc": "2017-04-14",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-05-29",
+          "to_utc": "2017-05-29",
+          "missing_bars": 1
+        }
+      ],
+      "updated_at": "2026-12-30T03:04:42Z",
+      "market": "stock",
+      "symbol": "AMZN",
+      "timeframe": "1d",
+      "source": "Yahoo Finance public chart JSON, daily",
+      "source_url": "https://query1.finance.yahoo.com/v8/finance/chart/AMZN?range=10y&interval=1d",
+      "venue": "Nasdaq (AMZN)",
+      "range": "10y",
+      "columns": [
+        "t",
+        "o",
+        "h",
+        "l",
+        "c",
+        "v"
+      ],
+      "volume_note": "Yahoo daily chart path sets v=0.0, matching the existing NVDA_1440.csv shape.",
+      "gaps_note": "Weekday gaps are exchange holidays; they are reported and left unfilled."
+    },
+    "AVAXUSD_15.csv": {
+      "path": "data/backtest/AVAXUSD_15.csv",
+      "step_seconds": 900,
+      "gap_kind": "24x7",
+      "range_start_utc": "2023-12-01 00:00",
+      "range_end_utc": "2026-12-29 23:45",
+      "bars": 108000,
+      "gaps": 0,
+      "missing_bars": 0,
+      "gap_examples": [],
+      "updated_at": "2026-12-30T03:03:57Z",
+      "market": "crypto",
+      "symbol": "AVAX/USD",
+      "timeframe": "15m",
+      "source": "Binance Vision public spot 15m klines (USDT pair)",
+      "source_url": "https://data.binance.vision/data/spot/monthly/klines/AVAXUSDT/15m/",
+      "quote_asset": "USDT",
+      "venue_note": "Binance spot USDT pair; USDT is used as a USD proxy; not Coinbase or Kraken.",
+      "columns": [
+        "t",
+        "o",
+        "h",
+        "l",
+        "c",
+        "v"
+      ],
+      "volume_note": "v is base-asset volume from the Binance kline."
+    },
+    "BCHUSD_15.csv": {
+      "path": "data/backtest/BCHUSD_15.csv",
+      "step_seconds": 900,
+      "gap_kind": "24x7",
+      "range_start_utc": "2023-12-01 00:00",
+      "range_end_utc": "2026-12-29 23:45",
+      "bars": 108000,
+      "gaps": 0,
+      "missing_bars": 0,
+      "gap_examples": [],
+      "updated_at": "2026-12-30T03:04:07Z",
+      "market": "crypto",
+      "symbol": "BCH/USD",
+      "timeframe": "15m",
+      "source": "Binance Vision public spot 15m klines (USDT pair)",
+      "source_url": "https://data.binance.vision/data/spot/monthly/klines/BCHUSDT/15m/",
+      "quote_asset": "USDT",
+      "venue_note": "Binance spot USDT pair; USDT is used as a USD proxy; not Coinbase or Kraken.",
+      "columns": [
+        "t",
+        "o",
+        "h",
+        "l",
+        "c",
+        "v"
+      ],
+      "volume_note": "v is base-asset volume from the Binance kline."
+    },
+    "DOGEUSD_15.csv": {
+      "path": "data/backtest/DOGEUSD_15.csv",
+      "step_seconds": 900,
+      "gap_kind": "24x7",
+      "range_start_utc": "2023-12-01 00:00",
+      "range_end_utc": "2026-12-29 23:45",
+      "bars": 108000,
+      "gaps": 0,
+      "missing_bars": 0,
+      "gap_examples": [],
+      "updated_at": "2026-12-30T03:03:55Z",
+      "market": "crypto",
+      "symbol": "DOGE/USD",
+      "timeframe": "15m",
+      "source": "Binance Vision public spot 15m klines (USDT pair)",
+      "source_url": "https://data.binance.vision/data/spot/monthly/klines/DOGEUSDT/15m/",
+      "quote_asset": "USDT",
+      "venue_note": "Binance spot USDT pair; USDT is used as a USD proxy; not Coinbase or Kraken.",
+      "columns": [
+        "t",
+        "o",
+        "h",
+        "l",
+        "c",
+        "v"
+      ],
+      "volume_note": "v is base-asset volume from the Binance kline."
+    },
+    "DOTUSD_15.csv": {
+      "path": "data/backtest/DOTUSD_15.csv",
+      "step_seconds": 900,
+      "gap_kind": "24x7",
+      "range_start_utc": "2023-12-01 00:00",
+      "range_end_utc": "2026-12-29 23:45",
+      "bars": 108000,
+      "gaps": 0,
+      "missing_bars": 0,
+      "gap_examples": [],
+      "updated_at": "2026-12-30T03:04:02Z",
+      "market": "crypto",
+      "symbol": "DOT/USD",
+      "timeframe": "15m",
+      "source": "Binance Vision public spot 15m klines (USDT pair)",
+      "source_url": "https://data.binance.vision/data/spot/monthly/klines/DOTUSDT/15m/",
+      "quote_asset": "USDT",
+      "venue_note": "Binance spot USDT pair; USDT is used as a USD proxy; not Coinbase or Kraken.",
+      "columns": [
+        "t",
+        "o",
+        "h",
+        "l",
+        "c",
+        "v"
+      ],
+      "volume_note": "v is base-asset volume from the Binance kline."
+    },
+    "EURUSD_15.csv": {
+      "path": "data/backtest/EURUSD_15.csv",
+      "step_seconds": 900,
+      "gap_kind": "fx_15m",
+      "range_start_utc": "2021-01-03 22:00",
+      "range_end_utc": "2026-11-13 21:45",
+      "bars": 142984,
+      "gaps": 707,
+      "missing_bars": 3592,
+      "gap_examples": [
+        {
+          "after_utc": "2021-03-28 22:45",
+          "before_utc": "2021-03-29 00:00",
+          "missing_bars": 4
+        },
+        {
+          "after_utc": "2021-04-20 21:00",
+          "before_utc": "2021-04-20 21:30",
+          "missing_bars": 1
+        },
+        {
+          "after_utc": "2021-05-31 03:45",
+          "before_utc": "2021-06-01 00:00",
+          "missing_bars": 80
+        },
+        {
+          "after_utc": "2022-03-27 22:45",
+          "before_utc": "2022-03-28 00:00",
+          "missing_bars": 4
+        },
+        {
+          "after_utc": "2023-01-27 10:45",
+          "before_utc": "2023-01-27 12:00",
+          "missing_bars": 4
+        }
+      ],
+      "updated_at": "2026-12-30T03:10:49Z",
+      "market": "fx",
+      "symbol": "EUR/USD",
+      "timeframe": "15m",
+      "source": "HistData.com free ASCII M1 bid quotes, aggregated to 15m UTC",
+      "source_url": "https://www.histdata.com/download-free-forex-historical-data/?/ascii/1-minute-bar-quotes/eurusd/",
+      "quote_side": "bid",
+      "ask_model": "bid plus fixed spread_pips (not real quoted ask history)",
+      "spread_pips": 0.8,
+      "spread_source": "fixed_estimate",
+      "timezone_note": "HistData timestamps are New York local time (EST/EDT, DST-aware); converted to UTC.",
+      "gaps_note": "Weekend closures (gaps spanning a UTC Saturday) are not counted as gaps; weekday holidays and intraday/source holes are counted and left unfilled. HistData free archives contain recurring holes (see gaps/missing_bars).",
+      "archive_note": "Newest HistData free archive available at fetch time ended at range_end_utc; HistData can publish a partial month. Re-run to pick up newer files.",
+      "columns": [
+        "t",
+        "o",
+        "h",
+        "l",
+        "c",
+        "v",
+        "spread_pips"
+      ],
+      "volume_note": "HistData ASCII volume column is zero; v is 0.0."
+    },
+    "GBPUSD_15.csv": {
+      "path": "data/backtest/GBPUSD_15.csv",
+      "step_seconds": 900,
+      "gap_kind": "fx_15m",
+      "range_start_utc": "2021-01-03 22:00",
+      "range_end_utc": "2026-11-13 21:45",
+      "bars": 142906,
+      "gaps": 702,
+      "missing_bars": 3632,
+      "gap_examples": [
+        {
+          "after_utc": "2021-03-28 22:45",
+          "before_utc": "2021-03-29 00:00",
+          "missing_bars": 4
+        },
+        {
+          "after_utc": "2021-05-31 03:45",
+          "before_utc": "2021-06-01 00:00",
+          "missing_bars": 80
+        },
+        {
+          "after_utc": "2022-03-27 22:45",
+          "before_utc": "2022-03-28 00:00",
+          "missing_bars": 4
+        },
+        {
+          "after_utc": "2022-12-13 08:45",
+          "before_utc": "2022-12-13 10:00",
+          "missing_bars": 4
+        },
+        {
+          "after_utc": "2022-12-13 14:45",
+          "before_utc": "2022-12-13 16:00",
+          "missing_bars": 4
+        }
+      ],
+      "updated_at": "2026-12-30T03:10:57Z",
+      "market": "fx",
+      "symbol": "GBP/USD",
+      "timeframe": "15m",
+      "source": "HistData.com free ASCII M1 bid quotes, aggregated to 15m UTC",
+      "source_url": "https://www.histdata.com/download-free-forex-historical-data/?/ascii/1-minute-bar-quotes/gbpusd/",
+      "quote_side": "bid",
+      "ask_model": "bid plus fixed spread_pips (not real quoted ask history)",
+      "spread_pips": 1.2,
+      "spread_source": "fixed_estimate",
+      "timezone_note": "HistData timestamps are New York local time (EST/EDT, DST-aware); converted to UTC.",
+      "gaps_note": "Weekend closures (gaps spanning a UTC Saturday) are not counted as gaps; weekday holidays and intraday/source holes are counted and left unfilled. HistData free archives contain recurring holes (see gaps/missing_bars).",
+      "archive_note": "Newest HistData free archive available at fetch time ended at range_end_utc; HistData can publish a partial month. Re-run to pick up newer files.",
+      "columns": [
+        "t",
+        "o",
+        "h",
+        "l",
+        "c",
+        "v",
+        "spread_pips"
+      ],
+      "volume_note": "HistData ASCII volume column is zero; v is 0.0."
+    },
+    "GOOGL_1440.csv": {
+      "path": "data/backtest/GOOGL_1440.csv",
+      "step_seconds": 86400,
+      "gap_kind": "daily_weekday",
+      "range_start_utc": "2016-12-30 14:30",
+      "range_end_utc": "2026-12-29 14:30",
+      "bars": 2512,
+      "gaps": 96,
+      "missing_bars": 96,
+      "gap_examples": [
+        {
+          "from_utc": "2017-01-02",
+          "to_utc": "2017-01-02",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-01-16",
+          "to_utc": "2017-01-16",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-02-20",
+          "to_utc": "2017-02-20",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-04-14",
+          "to_utc": "2017-04-14",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-05-29",
+          "to_utc": "2017-05-29",
+          "missing_bars": 1
+        }
+      ],
+      "updated_at": "2026-12-30T03:04:42Z",
+      "market": "stock",
+      "symbol": "GOOGL",
+      "timeframe": "1d",
+      "source": "Yahoo Finance public chart JSON, daily",
+      "source_url": "https://query1.finance.yahoo.com/v8/finance/chart/GOOGL?range=10y&interval=1d",
+      "venue": "Nasdaq (GOOGL)",
+      "range": "10y",
+      "columns": [
+        "t",
+        "o",
+        "h",
+        "l",
+        "c",
+        "v"
+      ],
+      "volume_note": "Yahoo daily chart path sets v=0.0, matching the existing NVDA_1440.csv shape.",
+      "gaps_note": "Weekday gaps are exchange holidays; they are reported and left unfilled."
+    },
+    "LINKUSD_15.csv": {
+      "path": "data/backtest/LINKUSD_15.csv",
+      "step_seconds": 900,
+      "gap_kind": "24x7",
+      "range_start_utc": "2023-12-01 00:00",
+      "range_end_utc": "2026-12-29 23:45",
+      "bars": 108000,
+      "gaps": 0,
+      "missing_bars": 0,
+      "gap_examples": [],
+      "updated_at": "2026-12-30T03:03:59Z",
+      "market": "crypto",
+      "symbol": "LINK/USD",
+      "timeframe": "15m",
+      "source": "Binance Vision public spot 15m klines (USDT pair)",
+      "source_url": "https://data.binance.vision/data/spot/monthly/klines/LINKUSDT/15m/",
+      "quote_asset": "USDT",
+      "venue_note": "Binance spot USDT pair; USDT is used as a USD proxy; not Coinbase or Kraken.",
+      "columns": [
+        "t",
+        "o",
+        "h",
+        "l",
+        "c",
+        "v"
+      ],
+      "volume_note": "v is base-asset volume from the Binance kline."
+    },
+    "LTCUSD_15.csv": {
+      "path": "data/backtest/LTCUSD_15.csv",
+      "step_seconds": 900,
+      "gap_kind": "24x7",
+      "range_start_utc": "2023-12-01 00:00",
+      "range_end_utc": "2026-12-29 23:45",
+      "bars": 108000,
+      "gaps": 0,
+      "missing_bars": 0,
+      "gap_examples": [],
+      "updated_at": "2026-12-30T03:04:04Z",
+      "market": "crypto",
+      "symbol": "LTC/USD",
+      "timeframe": "15m",
+      "source": "Binance Vision public spot 15m klines (USDT pair)",
+      "source_url": "https://data.binance.vision/data/spot/monthly/klines/LTCUSDT/15m/",
+      "quote_asset": "USDT",
+      "venue_note": "Binance spot USDT pair; USDT is used as a USD proxy; not Coinbase or Kraken.",
+      "columns": [
+        "t",
+        "o",
+        "h",
+        "l",
+        "c",
+        "v"
+      ],
+      "volume_note": "v is base-asset volume from the Binance kline."
+    },
+    "META_1440.csv": {
+      "path": "data/backtest/META_1440.csv",
+      "step_seconds": 86400,
+      "gap_kind": "daily_weekday",
+      "range_start_utc": "2016-12-30 14:30",
+      "range_end_utc": "2026-12-29 14:30",
+      "bars": 2512,
+      "gaps": 96,
+      "missing_bars": 96,
+      "gap_examples": [
+        {
+          "from_utc": "2017-01-02",
+          "to_utc": "2017-01-02",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-01-16",
+          "to_utc": "2017-01-16",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-02-20",
+          "to_utc": "2017-02-20",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-04-14",
+          "to_utc": "2017-04-14",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-05-29",
+          "to_utc": "2017-05-29",
+          "missing_bars": 1
+        }
+      ],
+      "updated_at": "2026-12-30T03:04:43Z",
+      "market": "stock",
+      "symbol": "META",
+      "timeframe": "1d",
+      "source": "Yahoo Finance public chart JSON, daily",
+      "source_url": "https://query1.finance.yahoo.com/v8/finance/chart/META?range=10y&interval=1d",
+      "venue": "Nasdaq (META)",
+      "range": "10y",
+      "columns": [
+        "t",
+        "o",
+        "h",
+        "l",
+        "c",
+        "v"
+      ],
+      "volume_note": "Yahoo daily chart path sets v=0.0, matching the existing NVDA_1440.csv shape.",
+      "gaps_note": "Weekday gaps are exchange holidays; they are reported and left unfilled."
+    },
+    "MSFT_1440.csv": {
+      "path": "data/backtest/MSFT_1440.csv",
+      "step_seconds": 86400,
+      "gap_kind": "daily_weekday",
+      "range_start_utc": "2016-12-30 14:30",
+      "range_end_utc": "2026-12-29 14:30",
+      "bars": 2512,
+      "gaps": 96,
+      "missing_bars": 96,
+      "gap_examples": [
+        {
+          "from_utc": "2017-01-02",
+          "to_utc": "2017-01-02",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-01-16",
+          "to_utc": "2017-01-16",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-02-20",
+          "to_utc": "2017-02-20",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-04-14",
+          "to_utc": "2017-04-14",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-05-29",
+          "to_utc": "2017-05-29",
+          "missing_bars": 1
+        }
+      ],
+      "updated_at": "2026-12-30T03:04:42Z",
+      "market": "stock",
+      "symbol": "MSFT",
+      "timeframe": "1d",
+      "source": "Yahoo Finance public chart JSON, daily",
+      "source_url": "https://query1.finance.yahoo.com/v8/finance/chart/MSFT?range=10y&interval=1d",
+      "venue": "Nasdaq (MSFT)",
+      "range": "10y",
+      "columns": [
+        "t",
+        "o",
+        "h",
+        "l",
+        "c",
+        "v"
+      ],
+      "volume_note": "Yahoo daily chart path sets v=0.0, matching the existing NVDA_1440.csv shape.",
+      "gaps_note": "Weekday gaps are exchange holidays; they are reported and left unfilled."
+    },
+    "NVDA_1440.csv": {
+      "path": "data/backtest/NVDA_1440.csv",
+      "step_seconds": 86400,
+      "gap_kind": "daily_weekday",
+      "range_start_utc": "2016-12-30 14:30",
+      "range_end_utc": "2026-12-29 14:30",
+      "bars": 2512,
+      "gaps": 96,
+      "missing_bars": 96,
+      "gap_examples": [
+        {
+          "from_utc": "2017-01-02",
+          "to_utc": "2017-01-02",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-01-16",
+          "to_utc": "2017-01-16",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-02-20",
+          "to_utc": "2017-02-20",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-04-14",
+          "to_utc": "2017-04-14",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-05-29",
+          "to_utc": "2017-05-29",
+          "missing_bars": 1
+        }
+      ],
+      "updated_at": "2026-12-30T03:04:42Z",
+      "market": "stock",
+      "symbol": "NVDA",
+      "timeframe": "1d",
+      "source": "Yahoo Finance public chart JSON, daily",
+      "source_url": "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?range=10y&interval=1d",
+      "venue": "Nasdaq (NVDA)",
+      "range": "10y",
+      "columns": [
+        "t",
+        "o",
+        "h",
+        "l",
+        "c",
+        "v"
+      ],
+      "volume_note": "Yahoo daily chart path sets v=0.0, matching the existing NVDA_1440.csv shape.",
+      "gaps_note": "Weekday gaps are exchange holidays; they are reported and left unfilled."
+    },
+    "SOLUSD_15.csv": {
+      "path": "data/backtest/SOLUSD_15.csv",
+      "step_seconds": 900,
+      "gap_kind": "24x7",
+      "range_start_utc": "2023-12-01 00:00",
+      "range_end_utc": "2026-12-29 23:45",
+      "bars": 108000,
+      "gaps": 0,
+      "missing_bars": 0,
+      "gap_examples": [],
+      "updated_at": "2026-12-30T03:03:49Z",
+      "market": "crypto",
+      "symbol": "SOL/USD",
+      "timeframe": "15m",
+      "source": "Binance Vision public spot 15m klines (USDT pair)",
+      "source_url": "https://data.binance.vision/data/spot/monthly/klines/SOLUSDT/15m/",
+      "quote_asset": "USDT",
+      "venue_note": "Binance spot USDT pair; USDT is used as a USD proxy; not Coinbase or Kraken.",
+      "columns": [
+        "t",
+        "o",
+        "h",
+        "l",
+        "c",
+        "v"
+      ],
+      "volume_note": "v is base-asset volume from the Binance kline."
+    },
+    "SPY_1440.csv": {
+      "path": "data/backtest/SPY_1440.csv",
+      "step_seconds": 86400,
+      "gap_kind": "daily_weekday",
+      "range_start_utc": "2016-12-30 14:30",
+      "range_end_utc": "2026-12-29 14:30",
+      "bars": 2512,
+      "gaps": 96,
+      "missing_bars": 96,
+      "gap_examples": [
+        {
+          "from_utc": "2017-01-02",
+          "to_utc": "2017-01-02",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-01-16",
+          "to_utc": "2017-01-16",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-02-20",
+          "to_utc": "2017-02-20",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-04-14",
+          "to_utc": "2017-04-14",
+          "missing_bars": 1
+        },
+        {
+          "from_utc": "2017-05-29",
+          "to_utc": "2017-05-29",
+          "missing_bars": 1
+        }
+      ],
+      "updated_at": "2026-12-30T03:04:43Z",
+      "market": "index",
+      "symbol": "SPY",
+      "timeframe": "1d",
+      "source": "Yahoo Finance public chart JSON, daily",
+      "source_url": "https://query1.finance.yahoo.com/v8/finance/chart/SPY?range=10y&interval=1d",
+      "venue": "NYSE Arca (SPY, SPDR S&P 500 ETF)",
+      "range": "10y",
+      "columns": [
+        "t",
+        "o",
+        "h",
+        "l",
+        "c",
+        "v"
+      ],
+      "volume_note": "Yahoo daily chart path sets v=0.0, matching the existing NVDA_1440.csv shape.",
+      "gaps_note": "Weekday gaps are exchange holidays; they are reported and left unfilled."
+    },
+    "USDJPY_15.csv": {
+      "path": "data/backtest/USDJPY_15.csv",
+      "step_seconds": 900,
+      "gap_kind": "fx_15m",
+      "range_start_utc": "2021-01-03 22:00",
+      "range_end_utc": "2026-11-13 21:45",
+      "bars": 142900,
+      "gaps": 708,
+      "missing_bars": 3646,
+      "gap_examples": [
+        {
+          "after_utc": "2021-03-28 22:45",
+          "before_utc": "2021-03-29 00:00",
+          "missing_bars": 4
+        },
+        {
+          "after_utc": "2021-05-31 03:45",
+          "before_utc": "2021-06-01 00:00",
+          "missing_bars": 80
+        },
+        {
+          "after_utc": "2022-03-27 22:45",
+          "before_utc": "2022-03-28 00:00",
+          "missing_bars": 4
+        },
+        {
+          "after_utc": "2022-09-01 02:45",
+          "before_utc": "2022-09-01 04:00",
+          "missing_bars": 4
+        },
+        {
+          "after_utc": "2022-09-01 17:45",
+          "before_utc": "2022-09-01 19:00",
+          "missing_bars": 4
+        }
+      ],
+      "updated_at": "2026-12-30T03:11:08Z",
+      "market": "fx",
+      "symbol": "USD/JPY",
+      "timeframe": "15m",
+      "source": "HistData.com free ASCII M1 bid quotes, aggregated to 15m UTC",
+      "source_url": "https://www.histdata.com/download-free-forex-historical-data/?/ascii/1-minute-bar-quotes/usdjpy/",
+      "quote_side": "bid",
+      "ask_model": "bid plus fixed spread_pips (not real quoted ask history)",
+      "spread_pips": 1.0,
+      "spread_source": "fixed_estimate",
+      "timezone_note": "HistData timestamps are New York local time (EST/EDT, DST-aware); converted to UTC.",
+      "gaps_note": "Weekend closures (gaps spanning a UTC Saturday) are not counted as gaps; weekday holidays and intraday/source holes are counted and left unfilled. HistData free archives contain recurring holes (see gaps/missing_bars).",
+      "archive_note": "Newest HistData free archive available at fetch time ended at range_end_utc; HistData can publish a partial month. Re-run to pick up newer files.",
+      "columns": [
+        "t",
+        "o",
+        "h",
+        "l",
+        "c",
+        "v",
+        "spread_pips"
+      ],
+      "volume_note": "HistData ASCII volume column is zero; v is 0.0."
+    },
+    "data/backtest/derivatives/BTC_funding_8h.csv": {
+      "path": "data/backtest/derivatives/BTC_funding_8h.csv",
+      "step_seconds": 28800,
+      "gap_kind": "interval",
+      "range_start_utc": "2020-01-01 00:00",
+      "range_end_utc": "2026-11-30 16:00",
+      "bars": 7578,
+      "gaps": 0,
+      "missing_bars": 0,
+      "gap_examples": [],
+      "updated_at": "2026-12-30T03:05:13Z",
+      "market": "crypto_perp",
+      "symbol": "BTC/USDT",
+      "timeframe": "8h",
+      "source": "Binance Vision USDT-M perpetual monthly fundingRate archives",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/BTCUSDT/",
+      "columns": [
+        "t",
+        "funding_interval_hours",
+        "funding_rate"
+      ],
+      "funding_note": "funding_rate is the decimal rate per funding interval (not percent); funding_interval_hours is mostly 8; timestamps are calc_time converted to UTC seconds.",
+      "missing_months": []
+    },
+    "data/backtest/derivatives/BTC_open_interest_daily.csv": {
+      "path": "data/backtest/derivatives/BTC_open_interest_daily.csv",
+      "step_seconds": 86400,
+      "gap_kind": "daily",
+      "range_start_utc": "2021-01-01 00:00",
+      "range_end_utc": "2026-12-28 00:00",
+      "bars": 2188,
+      "gaps": 0,
+      "missing_bars": 0,
+      "gap_examples": [],
+      "updated_at": "2026-12-30T03:05:33Z",
+      "market": "crypto_perp",
+      "symbol": "BTC/USDT",
+      "timeframe": "1d",
+      "source": "Binance Vision USDT-M daily metrics archives, 5-minute snapshots aggregated to daily last snapshot",
+      "source_url": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/",
+      "snapshot": "Last 5-minute metrics row of each UTC day (23:55 UTC); t is the UTC day start (00:00).",
+      "columns": [
+        "t",
+        "open_interest_contracts",
+        "open_interest_usdt"
+      ],
+      "units_note": "open_interest_contracts = sum_open_interest (contracts); open_interest_usdt = sum_open_interest_value (USDT notional).",
+      "missing_days": 0,
+      "missing_day_examples": []
+    },
+    "data/backtest/derivatives/ETH_funding_8h.csv": {
+      "path": "data/backtest/derivatives/ETH_funding_8h.csv",
+      "step_seconds": 28800,
+      "gap_kind": "interval",
+      "range_start_utc": "2020-01-01 00:00",
+      "range_end_utc": "2026-11-30 16:00",
+      "bars": 7578,
+      "gaps": 0,
+      "missing_bars": 0,
+      "gap_examples": [],
+      "updated_at": "2026-12-30T03:05:15Z",
+      "market": "crypto_perp",
+      "symbol": "ETH/USDT",
+      "timeframe": "8h",
+      "source": "Binance Vision USDT-M perpetual monthly fundingRate archives",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/ETHUSDT/",
+      "columns": [
+        "t",
+        "funding_interval_hours",
+        "funding_rate"
+      ],
+      "funding_note": "funding_rate is the decimal rate per funding interval (not percent); funding_interval_hours is mostly 8; timestamps are calc_time converted to UTC seconds.",
+      "missing_months": []
+    },
+    "data/backtest/derivatives/ETH_open_interest_daily.csv": {
+      "path": "data/backtest/derivatives/ETH_open_interest_daily.csv",
+      "step_seconds": 86400,
+      "gap_kind": "daily",
+      "range_start_utc": "2021-12-01 00:00",
+      "range_end_utc": "2026-12-28 00:00",
+      "bars": 1854,
+      "gaps": 0,
+      "missing_bars": 0,
+      "gap_examples": [],
+      "updated_at": "2026-12-30T03:05:48Z",
+      "market": "crypto_perp",
+      "symbol": "ETH/USDT",
+      "timeframe": "1d",
+      "source": "Binance Vision USDT-M daily metrics archives, 5-minute snapshots aggregated to daily last snapshot",
+      "source_url": "https://data.binance.vision/data/futures/um/daily/metrics/ETHUSDT/",
+      "snapshot": "Last 5-minute metrics row of each UTC day (23:55 UTC); t is the UTC day start (00:00).",
+      "columns": [
+        "t",
+        "open_interest_contracts",
+        "open_interest_usdt"
+      ],
+      "units_note": "open_interest_contracts = sum_open_interest (contracts); open_interest_usdt = sum_open_interest_value (USDT notional).",
+      "missing_days": 334,
+      "missing_day_examples": [
+        "2021-01-01",
+        "2021-01-02",
+        "2021-01-03",
+        "2021-01-04",
+        "2021-01-05"
+      ]
+    },
+    "data/backtest/derivatives/XRP_funding_8h.csv": {
+      "path": "data/backtest/derivatives/XRP_funding_8h.csv",
+      "step_seconds": 28800,
+      "gap_kind": "interval",
+      "range_start_utc": "2020-01-06 08:00",
+      "range_end_utc": "2026-11-30 16:00",
+      "bars": 7562,
+      "gaps": 0,
+      "missing_bars": 0,
+      "gap_examples": [],
+      "updated_at": "2026-12-30T03:05:17Z",
+      "market": "crypto_perp",
+      "symbol": "XRP/USDT",
+      "timeframe": "8h",
+      "source": "Binance Vision USDT-M perpetual monthly fundingRate archives",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/XRPUSDT/",
+      "columns": [
+        "t",
+        "funding_interval_hours",
+        "funding_rate"
+      ],
+      "funding_note": "funding_rate is the decimal rate per funding interval (not percent); funding_interval_hours is mostly 8; timestamps are calc_time converted to UTC seconds.",
+      "missing_months": []
+    },
+    "data/backtest/derivatives/XRP_open_interest_daily.csv": {
+      "path": "data/backtest/derivatives/XRP_open_interest_daily.csv",
+      "step_seconds": 86400,
+      "gap_kind": "daily",
+      "range_start_utc": "2021-12-01 00:00",
+      "range_end_utc": "2026-12-28 00:00",
+      "bars": 1854,
+      "gaps": 0,
+      "missing_bars": 0,
+      "gap_examples": [],
+      "updated_at": "2026-12-30T03:06:03Z",
+      "market": "crypto_perp",
+      "symbol": "XRP/USDT",
+      "timeframe": "1d",
+      "source": "Binance Vision USDT-M daily metrics archives, 5-minute snapshots aggregated to daily last snapshot",
+      "source_url": "https://data.binance.vision/data/futures/um/daily/metrics/XRPUSDT/",
+      "snapshot": "Last 5-minute metrics row of each UTC day (23:55 UTC); t is the UTC day start (00:00).",
+      "columns": [
+        "t",
+        "open_interest_contracts",
+        "open_interest_usdt"
+      ],
+      "units_note": "open_interest_contracts = sum_open_interest (contracts); open_interest_usdt = sum_open_interest_value (USDT notional).",
+      "missing_days": 334,
+      "missing_day_examples": [
+        "2021-01-01",
+        "2021-01-02",
+        "2021-01-03",
+        "2021-01-04",
+        "2021-01-05"
+      ]
+    }
+  }
+}
