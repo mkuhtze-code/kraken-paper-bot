@@ -35,6 +35,8 @@ npm run research:day            # day rule, crypto, 300 per generation, 3 genera
 npm run research:trend          # plain trend rule, crypto 4h, 300 per generation, 3 generations
 npm run research:regime         # hold-above-average rule, crypto daily, 100 per generation, 2 generations
 npm run research:xsec           # cross-sectional momentum, crypto daily, whole 144-setting space
+npm run research:carry          # funding carry, crypto daily, whole 72-setting space
+npm run research:oi             # open-interest regime, crypto daily, whole 48-setting space
 npm run research:sealed -- --run-id <run-id>
 npm run research:test           # node unit tests (split, bounds, summary, plateau)
 
@@ -49,10 +51,10 @@ Options for `search`:
 
 | Option | Values | Meaning |
 |---|---|---|
-| `--rule` | `day`, `trend`, `regime`, `xsec` (plus `orb` for forex) | Rule family (see below) |
-| `--market` | day and xsec: `crypto` only; trend and regime: `crypto`, `stock`, `forex`; orb: `forex` | Coins or symbols to test: crypto xsec = 8 coins plus BTC/USD and XRP/USD; other crypto rules = BTC/USD, ETH/USD, XRP/USD; stock = NVDA; forex = EUR/USD |
-| `--timeframe` | trend crypto: `4h` (default) or `1d`; stock, forex, regime and xsec: `1d` only; day: ignored; orb: `15m` | Candle size. A timeframe the rule does not have for that market is rejected |
-| `--population` | day and trend: 300 to 1000; regime: 40 to 1000; xsec: 144 to 1000 | Variants in each generation. Values outside are rejected. If the bounded space is smaller than the population, the whole space is tried and the loop stops |
+| `--rule` | `day`, `trend`, `regime`, `xsec`, `carry`, `oi` (plus `orb` for forex) | Rule family (see below) |
+| `--market` | day, xsec, carry and oi: `crypto` only; trend and regime: `crypto`, `stock`, `forex`; orb: `forex` | Coins or symbols to test: crypto xsec = 8 coins plus BTC/USD and XRP/USD; other crypto rules = BTC/USD, ETH/USD, XRP/USD; stock = NVDA; forex = EUR/USD |
+| `--timeframe` | trend crypto: `4h` (default) or `1d`; stock, forex, regime, xsec, carry and oi: `1d` only; day: ignored; orb: `15m` | Candle size. A timeframe the rule does not have for that market is rejected |
+| `--population` | day and trend: 300 to 1000; regime: 40 to 1000; xsec: 144 to 1000; carry: 72 to 1000; oi: 48 to 1000 | Variants in each generation. Values outside are rejected. If the bounded space is smaller than the population, the whole space is tried and the loop stops |
 | `--generations` | 1 to 8 | Maximum generations. Values outside are rejected |
 | `--seed` | whole number | Random seed (a run is repeatable with the same seed) |
 | `--workers` | 1 to 16 | Worker threads (default: CPU count - 1, at most 8) |
@@ -75,7 +77,7 @@ there. Guidance: 300 x 2 generations is well under 10 minutes on 2 cores; for 10
 on the day rule use the GitHub workflow, not a laptop. The loop stops earlier if
 nothing improves for two generations.
 
-## The three rule families and their bounds
+## The rule families and their bounds
 
 Every setting is bounded. A value outside its minimum/maximum, off its step grid, a
 word that is not in its list, or a setting that is not in the list is **rejected with an
@@ -209,6 +211,39 @@ slice not opened). Re-run with `npm run research:xsec` or the manual-only resear
 workflow (`rule = xsec`, `market = crypto`, `timeframe = 1d`, `population = 144`). The
 report is rebuilt with `python3 tools/cross_sectional_report.py`.
 
+### 5. Funding carry and open interest rules (`carry` and `oi`, crypto daily, three coins)
+
+Both new families read the existing derivative files only: funding 8h and daily open
+interest for BTC/USD, ETH/USD and XRP/USD (`data/backtest/derivatives/`), plus the cached
+daily price bars. Only these three coins have funding/OI data, so this is a three-coin
+test, not a general edge. Fixed (not tuned): full equity 1x per coin, $10,000 start, no
+leverage, no stop, taker 0.40% + 0.05% slippage per fill (maker 0.16% stays fixed and is
+not assumed); `funding_mode=spot` charges no funding, `funding_mode=perp` charges the
+actual 8h funding rate on the full held notional at each event while held (long pays
+positive, short receives positive; negative reverses; mark price is the prior daily
+close).
+
+| Rule | Setting | Values | Default | What it moves |
+|---|---|---|---|---|
+| `carry` | `entry_threshold` | 0.0001, 0.0003, 0.0005 | 0.0003 | per-8h funding threshold (0.01% / 0.03% / 0.05%) |
+| `carry` | `lookback_days` | 1, 3, 7 | 3 | days of 8h rates averaged to define "high" funding |
+| `carry` | `hold` | `until_flip`, 1, 3, 7 | `until_flip` | hold until the average funding crosses zero, or a fixed number of days |
+| `carry` | `funding_mode` | `spot`, `perp` | `spot` | 1x spot-style (no funding) or actual 8h perp funding on the held notional |
+| `oi` | `oi_lookback` | 1, 3, 7 | 3 | days for the OI and price change |
+| `oi` | `quadrant` | `new_longs`, `new_shorts`, `short_covering`, `long_liquidation` | `new_longs` | OI direction x price direction regime |
+| `oi` | `mode` | `gate`, `standalone` | `gate` | gate a simple long trend entry (100-day average + 20-day high) or trade the quadrant on its own |
+| `oi` | `funding_mode` | `spot`, `perp` | `spot` | same two funding modes as carry |
+
+Carry has 72 settings and OI has 48; each run scores the whole space in generation 0 and
+stops. Full report: `docs/FUNDING_CARRY.md` (runs `carry-crypto-20261230-1` and
+`oi-crypto-20261230-1`, verdict **REJECT for both**; carry 0/72 positive on tune+prove,
+median fitness -89.92% vs buy-and-hold median +239.18% tune / +197.52% prove; OI 2/48
+positive on both but both exceed 25% drawdown and the best is a lone spike, median fitness
+-22.99% vs buy-and-hold -16.75% tune / +60.70% prove; no proposal, sealed block not
+opened). Re-run with `npm run research:carry` / `npm run research:oi` or the manual-only
+workflow (`rule = carry` or `oi`, `market = crypto`, `timeframe = 1d`, `population = 72`
+or `48`). Rebuild with `python3 tools/funding_carry_report.py`.
+
 ## The three time blocks (no peeking)
 
 Each data set is cut by time into three blocks (`research/splits.js`):
@@ -223,10 +258,10 @@ How no peeking is enforced:
 
 - Before the workers start, `run.js` computes the split and passes `cutoff = prove_end`
   to the worker pool. Each worker loads the cached candles and cuts them with
-  `visibleDay` / `visibleTrend`: every 15m candle closing after `prove_end` and every 4h
-  candle closing after `prove_end` (trend: every bar stamped after `prove_end`) is
-  dropped **before** any variant is scored. The sealed candles are never loaded during a
-  search.
+  `visibleDay` / `visibleTrend` (and `visibleOrb` / `visibleXsec` / `visibleCarry` /
+  `visibleOi` for the other families): every candle closing after `prove_end` and every
+  derivative row not yet known by `prove_end` is dropped **before** any variant is scored.
+  The sealed candles are never loaded during a search.
 - The day simulator closes an open position at the last candle **inside the block**, never
   at the last candle of the file (that would peek at sealed prices).
 - The `sealed` command is the only code path that passes `cutoff: null`. It refuses to

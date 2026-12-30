@@ -95,6 +95,43 @@ const RULES = {
       { name: 'market_filter', type: 'choice', values: ['off', 'spy_200', 'btc_200'], default: 'spy_200' }
     ]
   },
+  carry: {
+    id: 'carry',
+    label: 'Funding carry (crowded long perps when 8h funding is high, reverse when negative)',
+    markets: ['crypto'],
+    timeframes: { crypto: ['1d'] },
+    min_population: 72,
+    default_population: 72,
+    startingBalance: 10000.0,
+    fixed: {
+      leverage: 1.0, leverage_max: 1.0, fee_mode: 'taker', stop_mode: 'none', start_utc_day: 'next daily close'
+    },
+    settings: [
+      { name: 'entry_threshold', type: 'choice', values: [0.0001, 0.0003, 0.0005], default: 0.0003 },
+      { name: 'lookback_days', type: 'choice', values: [1, 3, 7], default: 3 },
+      { name: 'hold', type: 'choice', values: ['until_flip', '1', '3', '7'], default: 'until_flip' },
+      { name: 'funding_mode', type: 'choice', values: ['spot', 'perp'], default: 'spot' }
+    ]
+  },
+  oi: {
+    id: 'oi',
+    label: 'Open-interest regime (OI change and price direction as a trend gate or standalone signal)',
+    markets: ['crypto'],
+    timeframes: { crypto: ['1d'] },
+    min_population: 48,
+    default_population: 48,
+    startingBalance: 10000.0,
+    fixed: {
+      leverage: 1.0, leverage_max: 1.0, fee_mode: 'taker', stop_mode: 'none', start_utc_day: 'next daily close',
+      trend_ma: 100, trend_breakout: 20
+    },
+    settings: [
+      { name: 'oi_lookback', type: 'choice', values: [1, 3, 7], default: 3 },
+      { name: 'quadrant', type: 'choice', values: ['new_longs', 'new_shorts', 'short_covering', 'long_liquidation'], default: 'new_longs' },
+      { name: 'mode', type: 'choice', values: ['gate', 'standalone'], default: 'gate' },
+      { name: 'funding_mode', type: 'choice', values: ['spot', 'perp'], default: 'spot' }
+    ]
+  },
   regime: {
     id: 'regime',
     label: 'Hold while above the moving average (daily close above the N-day average, exit below)',
@@ -117,7 +154,7 @@ const RULES = {
 function getRule(ruleId) {
   const r = RULES[ruleId];
   if (!r) {
-    throw new SettingsError('unknown rule family "' + ruleId + '" (use orb, day, trend, regime or xsec)');
+    throw new SettingsError('unknown rule family "' + ruleId + '" (use orb, day, trend, regime, xsec, carry or oi)');
   }
   return r;
 }

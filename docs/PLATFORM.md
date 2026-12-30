@@ -704,6 +704,19 @@ closes as 200-day filters. It is a spot-style test at 1x with no funding charged
 tune and prove, median fitness -72.27%, best -38.25%, sealed slice not opened). No live
 bot, fee, risk or leverage setting was changed.
 
+**Funding carry and open-interest result:** two more manual-only research families are in
+the loop (`--rule carry` and `--rule oi`, crypto daily, on the existing BTC/ETH/XRP
+funding 8h and daily OI files plus cached daily prices; three coins only). Carry tests 72
+settings (entry threshold, 1/3/7 day funding average, hold until flip or 1/3/7 days,
+spot-style vs actual 8h perp funding on the held notional). OI tests 48 settings (four
+OI/price quadrants, 1/3/7 day lookback, trend gate or standalone, spot vs perp funding).
+The full test, baselines, distributions and limits are in `docs/FUNDING_CARRY.md`; the
+verdict is **REJECT for both** (carry: 0/72 positive on tune+prove, median fitness
+-89.92% vs buy-and-hold median +239.18% tune / +197.52% prove; OI: 2/48 positive on both
+but both exceed 25% drawdown and the best is a lone spike, median fitness -22.99% vs
+buy-and-hold -16.75% tune / +60.70% prove). No proposal, sealed block not opened, no
+robustness run, and no live bot, fee, risk, leverage or funding setting was changed.
+
 Gap policy: no bar is invented or interpolated. Missing bars stay missing and
 are counted per file in `data/backtest/manifest.json` (`gaps`, `missing_bars`,
 `gap_examples`). The gap check reports gaps only; `tools/research_data.py

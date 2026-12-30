@@ -8,6 +8,8 @@
     "research:trend": "node research/run.js search --rule trend --market crypto --population 300 --generations 3",
     "research:regime": "node research/run.js search --rule regime --market crypto --population 100 --generations 2",
     "research:xsec": "node research/run.js search --rule xsec --market crypto --timeframe 1d --population 144 --generations 1 --seed 1",
+    "research:carry": "node research/run.js search --rule carry --market crypto --timeframe 1d --population 72 --generations 1 --seed 1",
+    "research:oi": "node research/run.js search --rule oi --market crypto --timeframe 1d --population 48 --generations 1 --seed 1",
     "research:sealed": "node research/run.js sealed",
     "research:robustness": "node research/run.js robustness",
     "research:test": "node tests/research_unit.js"

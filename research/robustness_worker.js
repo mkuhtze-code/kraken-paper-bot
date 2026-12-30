@@ -25,6 +25,10 @@ if (cfg.rule === 'day') {
   data = core.loadOrbDataset();
 } else if (cfg.rule === 'xsec') {
   data = core.loadXsecDataset();
+} else if (cfg.rule === 'carry') {
+  data = core.loadCarryDataset();
+} else if (cfg.rule === 'oi') {
+  data = core.loadOiDataset();
 } else {
   data = core.loadTrendDataset(cfg.market, cfg.timeframe || null);
 }
@@ -138,6 +142,18 @@ function runBlock(settings, block, cache, cost, track) {
     if (track && res.equity_curve) { extras.equity_curves.push(res.equity_curve); }
     if (track && res.trade_log) {
       for (const t of res.trade_log) { extras.trade_log.push(t); }
+    }
+  } else if (cfg.rule === 'carry' || cfg.rule === 'oi') {
+    for (const s of data) {
+      const opts = Object.assign({ startingBalance: rule.startingBalance, leverage: fixed.leverage }, c, trackOpt);
+      const res = cfg.rule === 'carry'
+        ? core.simulateCarry(settings, s, block.start, block.end, opts)
+        : core.simulateOi(settings, s, block.start, block.end, opts);
+      coins.push(res);
+      if (track && res.equity_curve) { extras.equity_curves.push(res.equity_curve); }
+      if (track && res.trade_log) {
+        for (const t of res.trade_log) { extras.trade_log.push(Object.assign({ pair: s.key }, t)); }
+      }
     }
   } else {
     const opts = Object.assign({

@@ -93,6 +93,60 @@ function visibleXsec(dataset, cutoff) {
   };
 }
 
+/* Funding carry time axis: common funding range across the three coins,
+ * ending one 8h interval after the last common funding timestamp. Signals and
+ * trades use daily bar closes (t + 86400), so the axis is in close time. */
+function carryAxis(dataset) {
+  let t0 = -Infinity, t1 = Infinity;
+  for (const c of dataset) {
+    if (!c.funding || !c.funding.length) { throw new Error('no funding data'); }
+    t0 = Math.max(t0, c.funding[0].t);
+    t1 = Math.min(t1, c.funding[c.funding.length - 1].t + 8 * 3600);
+  }
+  if (!isFinite(t0) || !isFinite(t1) || !(t1 > t0)) { throw new Error('empty funding range'); }
+  return { t0: t0, t1: t1 };
+}
+
+/* Visible copy for the carry search: drop daily price bars that close after
+ * `cutoff` and funding rows stamped after `cutoff`. */
+function visibleCarry(dataset, cutoff) {
+  return dataset.map(function (c) {
+    return {
+      key: c.key, label: c.label,
+      bars: c.bars.filter(function (b) { return b.t + 86400 <= cutoff; }),
+      funding: c.funding.filter(function (f) { return f.t <= cutoff; })
+    };
+  });
+}
+
+/* Open-interest time axis: common OI range (ETH/XRP OI starts 2021-12-01)
+ * capped at the end of common funding coverage so both funding modes use the
+ * same dates. Axis is in daily close time. */
+function oiAxis(dataset) {
+  let t0 = -Infinity, t1 = Infinity;
+  for (const c of dataset) {
+    if (!c.oi || !c.oi.length || !c.funding || !c.funding.length) { throw new Error('no OI/funding data'); }
+    t0 = Math.max(t0, c.oi[0].t + 86400);
+    t1 = Math.min(t1, c.oi[c.oi.length - 1].t + 86400, c.funding[c.funding.length - 1].t + 8 * 3600);
+  }
+  if (!isFinite(t0) || !isFinite(t1) || !(t1 > t0)) { throw new Error('empty OI range'); }
+  return { t0: t0, t1: t1 };
+}
+
+/* Visible copy for the OI search: daily price bars that close after `cutoff`
+ * are dropped, OI rows known only after `cutoff` are dropped, and funding rows
+ * stamped after `cutoff` are dropped. */
+function visibleOi(dataset, cutoff) {
+  return dataset.map(function (c) {
+    return {
+      key: c.key, label: c.label,
+      bars: c.bars.filter(function (b) { return b.t + 86400 <= cutoff; }),
+      oi: c.oi.filter(function (o) { return o.t + 86400 <= cutoff; }),
+      funding: c.funding.filter(function (f) { return f.t <= cutoff; })
+    };
+  });
+}
+
 /* Trend rule time axis: the bar timestamps the trend engine uses (bar close). */
 function trendAxis(series) {
   let t0 = Infinity, t1 = -Infinity;
@@ -145,6 +199,17 @@ function maxVisibleTime(rule, dataset) {
     }
     for (const b of dataset.spy) { hi = Math.max(hi, b.t); }
     for (const b of dataset.btc) { hi = Math.max(hi, b.t); }
+  } else if (rule === 'carry') {
+    for (const c of dataset) {
+      for (const b of c.bars) { hi = Math.max(hi, b.t + 86400); }
+      for (const f of c.funding) { hi = Math.max(hi, f.t); }
+    }
+  } else if (rule === 'oi') {
+    for (const c of dataset) {
+      for (const b of c.bars) { hi = Math.max(hi, b.t + 86400); }
+      for (const o of c.oi) { hi = Math.max(hi, o.t + 86400); }
+      for (const f of c.funding) { hi = Math.max(hi, f.t); }
+    }
   } else {
     for (const s of dataset) {
       for (const b of s.bars) { hi = Math.max(hi, b.t); }
@@ -162,6 +227,7 @@ function blockLabels(splits) {
 }
 
 module.exports = {
-  DAY_MS, H4_MS, DAY_WARMUP, iso, makeSplits, dayAxis, orbAxis, trendAxis, xsecAxis, visibleDay, visibleOrb, visibleTrend, visibleXsec,
+  DAY_MS, H4_MS, DAY_WARMUP, iso, makeSplits, dayAxis, orbAxis, trendAxis, xsecAxis, carryAxis, oiAxis,
+  visibleDay, visibleOrb, visibleTrend, visibleXsec, visibleCarry, visibleOi,
   maxVisibleTime, blockLabels
 };
