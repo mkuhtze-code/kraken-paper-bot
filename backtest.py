@@ -15,8 +15,10 @@ this report). It uses:
 Usage:
   python backtest.py            full range 2016-06-01 .. 2026-12-29 (default)
   python backtest.py --split    development part and held-out part separately
+  python backtest.py --settings-json '{"entry_ma": 50}' --out data/backtest/requests/demo.json
 
-Writes data/backtest/results.json (default run).
+Writes data/backtest/results.json (default run). Custom settings are
+backtest-only; they never change a live bot, fee, risk or leverage setting.
 """
 
 import argparse
@@ -38,6 +40,78 @@ PAIRS = research.PAIRS
 # The rules the bot runs today (kept in step with strategy.py; tests check this).
 CHOSEN = {"name": "chosen_v2_slow_filter", "entry_ma": 100, "breakout": 55, "slope_lb": 5,
           "stop_mode": "pct", "stop_value": 0.05, "exit_ma": 100}
+
+# Backtest-only rule overrides accepted by the backtest workflow / MCP tool.
+# Fees, risk rules, leverage and live bot fields are deliberately NOT here.
+SETTING_KEYS = ("entry_ma", "exit_ma", "breakout", "slope_lb", "stop_mode", "stop_value", "regime", "timeframe")
+
+
+def parse_settings(raw):
+    """Validate optional backtest-only rule overrides. Returns a fresh settings dict.
+
+    Unknown keys (including fee, risk and leverage keys) are rejected with a clear
+    error, never ignored. The live CHOSEN dict is never mutated.
+    """
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        raw = "{}"
+    if isinstance(raw, str):
+        try:
+            overrides = json.loads(raw)
+        except ValueError as exc:
+            raise ValueError(f"settings must be valid JSON: {exc}") from exc
+    else:
+        overrides = raw
+    if not isinstance(overrides, dict):
+        raise ValueError("settings must be a JSON object (for example {})")
+    unknown = sorted(set(overrides) - set(SETTING_KEYS))
+    if unknown:
+        raise ValueError("unknown setting(s) " + ", ".join(repr(k) for k in unknown)
+                         + ". Allowed settings: " + ", ".join(SETTING_KEYS)
+                         + ". Fees, risk rules, leverage and live bot fields cannot be set here.")
+
+    def whole(key, low, high):
+        value = overrides[key]
+        if isinstance(value, bool) or not isinstance(value, int) or value < low or value > high:
+            raise ValueError(f"{key} must be a whole number from {low} to {high}")
+        return value
+
+    settings = dict(CHOSEN)
+    if not overrides:
+        return settings
+    settings["name"] = "request_custom"
+    if "entry_ma" in overrides:
+        settings["entry_ma"] = whole("entry_ma", 20, 200)
+    if "exit_ma" in overrides:
+        settings["exit_ma"] = whole("exit_ma", 20, 200)
+    if "breakout" in overrides:
+        settings["breakout"] = whole("breakout", 5, 120)
+    if "slope_lb" in overrides:
+        settings["slope_lb"] = whole("slope_lb", 1, 20)
+    if "stop_mode" in overrides:
+        if overrides["stop_mode"] not in ("pct", "atr"):
+            raise ValueError("stop_mode must be 'pct' or 'atr'")
+        settings["stop_mode"] = overrides["stop_mode"]
+    if "stop_value" in overrides:
+        value = overrides["stop_value"]
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value or value <= 0:
+            raise ValueError("stop_value must be a number greater than 0")
+        value = float(value)
+        if settings["stop_mode"] == "pct" and value > 0.5:
+            raise ValueError("stop_value for stop_mode 'pct' must be at most 0.5 (50%)")
+        if settings["stop_mode"] == "atr" and value > 20:
+            raise ValueError("stop_value for stop_mode 'atr' must be at most 20")
+        settings["stop_value"] = value
+    if "regime" in overrides:
+        if not isinstance(overrides["regime"], bool):
+            raise ValueError("regime must be true or false")
+        settings["regime"] = overrides["regime"]
+    if "timeframe" in overrides:
+        tf = overrides["timeframe"]
+        if tf not in ("4h", "1d"):
+            raise ValueError("timeframe must be '4h' or '1d' for a backtest")
+        settings["timeframe"] = tf
+        settings["bar_seconds"] = 86400 if tf == "1d" else 4 * 3600
+    return settings
 
 
 def _iso(ts):
@@ -93,12 +167,23 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", action="store_true", help="print development and held-out parts separately")
     ap.add_argument("--no-write", action="store_true")
+    ap.add_argument("--settings-json", default="{}", help="JSON object of backtest-only rule overrides")
+    ap.add_argument("--out", default=None, help="output JSON path (default data/backtest/results.json)")
     args = ap.parse_args(argv)
+    try:
+        settings = parse_settings(args.settings_json)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    custom = bool(json.loads(args.settings_json) if isinstance(args.settings_json, str) and args.settings_json.strip() else {})
 
     data = research.build_data()
     research.prepare_regime(data)
-    out = {"rules_version": RULES_VERSION, "rules_name": RULES_NAME, "strategy": CHOSEN,
+    out = {"rules_version": RULES_VERSION, "rules_name": RULES_NAME, "strategy": settings,
            "fee": TAKER_FEE, "slippage": SLIPPAGE, "note": "Coinbase Exchange candles; past results are not a forecast. Paper only."}
+    if custom:
+        out["request"] = {"settings": json.loads(args.settings_json), "split": bool(args.split),
+                          "backtest_only": True, "note": "Custom backtest settings only; no live bot, fee, risk or leverage setting changed."}
 
     if args.split:
         _, dev_s, _, _ = run(data, research.START, research.HOLDOUT_START - 1, "DEV (selection part)")
@@ -106,7 +191,8 @@ def main(argv=None):
         out["dev"] = dev_s
         out["holdout"] = hold_s
     else:
-        res, s, benches, bh = run(data, research.START, research.END, "FULL RANGE 2016-06-01 .. 2026-12-29")
+        label = "CUSTOM FULL RANGE 2016-06-01 .. 2026-12-29" if custom else "FULL RANGE 2016-06-01 .. 2026-12-29"
+        res, s, benches, bh = run(data, research.START, research.END, label)
         out["data"] = {"pairs": PAIRS, "candles": {p: len([b for b in data["bars"][p] if research.START <= b["t"] <= research.END]) for p in PAIRS},
                        "start_utc": _iso(research.START), "end_utc": _iso(research.END), "source": "Coinbase Exchange public candles (resampled to 4h UTC)"}
         out["full"] = s
@@ -114,7 +200,10 @@ def main(argv=None):
         out["benchmarks"] = [{"name": b["name"], "trades": b["trades"], "return_pct": b["return_pct"], "max_drawdown_pct": b["max_dd"], "fees": b["fees"]} for b in benches]
 
     if not args.no_write:
-        path = os.path.join(DATA_DIR, "results.json")
+        path = args.out or os.path.join(DATA_DIR, "results.json")
+        if not os.path.isabs(path):
+            path = os.path.join(ROOT, path)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as fh:
             json.dump(out, fh, indent=1)
         print(f"Saved {path}")

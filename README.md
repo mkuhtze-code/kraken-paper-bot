@@ -50,6 +50,7 @@ it: see **How to make a bot trade more or less often** below.
 | Backtest page (read only) | https://mkuhtze-code.github.io/kraken-paper-bot/backtest.html |
 | Code and state | https://github.com/mkuhtze-code/kraken-paper-bot |
 | Platform guide (multi-bot) | [`docs/PLATFORM.md`](docs/PLATFORM.md) |
+| MCP server for AI assistants (read and control paper bots) | [`docs/MCP.md`](docs/MCP.md) |
 | Strategy review (why v2) | [`docs/STRATEGY_REVIEW.md`](docs/STRATEGY_REVIEW.md) |
 | Strategy research (what works by market) | [`docs/STRATEGY_RESEARCH.md`](docs/STRATEGY_RESEARCH.md) |
 | Strategy playbook (how to test and promote) | [`docs/STRATEGY_PLAYBOOK.md`](docs/STRATEGY_PLAYBOOK.md) |

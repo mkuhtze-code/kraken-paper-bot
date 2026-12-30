@@ -42,6 +42,35 @@ class BacktestRuleSyncTests(unittest.TestCase):
             self.assertEqual(v4[key], backtest.CHOSEN[key])
 
 
+class BacktestSettingsTests(unittest.TestCase):
+    def test_empty_settings_keep_the_live_rules(self):
+        self.assertEqual(backtest.parse_settings("{}"), backtest.CHOSEN)
+        self.assertEqual(backtest.parse_settings(""), backtest.CHOSEN)
+
+    def test_custom_settings_are_backtest_only_and_do_not_mutate_chosen(self):
+        before = dict(backtest.CHOSEN)
+        s = backtest.parse_settings('{"entry_ma": 50, "timeframe": "1d", "stop_mode": "atr", "stop_value": 2.5}')
+        self.assertEqual(s["entry_ma"], 50)
+        self.assertEqual(s["bar_seconds"], 86400)
+        self.assertEqual(s["stop_mode"], "atr")
+        self.assertEqual(s["stop_value"], 2.5)
+        self.assertEqual(backtest.CHOSEN, before)
+        self.assertEqual(backtest.CHOSEN["entry_ma"], 100)
+
+    def test_unknown_or_fee_risk_leverage_settings_are_refused(self):
+        for key in ("fee", "taker_fee", "risk", "risk_value", "leverage", "leverage_max", "bogus"):
+            with self.assertRaises(ValueError) as ctx:
+                backtest.parse_settings('{"%s": 1}' % key)
+            self.assertIn("unknown setting", str(ctx.exception))
+            self.assertIn(key, str(ctx.exception))
+        with self.assertRaises(ValueError):
+            backtest.parse_settings('{"entry_ma": 5}')
+        with self.assertRaises(ValueError):
+            backtest.parse_settings('{"stop_mode": "pct", "stop_value": 0.9}')
+        with self.assertRaises(ValueError):
+            backtest.parse_settings("[1, 2]")
+
+
 class SimulatorFillTests(unittest.TestCase):
     def setUp(self):
         # 130 rising 4h bars (101..230), then 60 more rising fast, then a drop

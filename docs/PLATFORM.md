@@ -134,6 +134,46 @@ cron stays as a backup.)
    in `.github/workflows/bot.yml` stays as a backup. To stop a ticker, disable
    or delete the cron job, or run `npx wrangler delete`.
 
+### AI assistant (MCP server): the owner's setup steps (plain words)
+
+The repo has an MCP server in `mcp/` so an AI assistant can read the bots and
+ask GitHub Actions to tick, pause, resume, add or edit a bot and run a
+backtest. It runs as a separate free Cloudflare Worker named
+`kraken-paper-bot-mcp`. Full tool list, inputs, limits and the example call are
+in [`docs/MCP.md`](MCP.md). Do these steps once on your computer:
+
+1. **Make one fine-grained GitHub token.** GitHub -> your picture ->
+   **Settings -> Developer settings -> Personal access tokens -> Fine-grained
+   tokens -> Generate new token**. Repository access: Only select repositories
+   -> `kraken-paper-bot`. Repository permissions: **Actions: Read and write**
+   and **Contents: Read and write**. No other permissions. Never put the token
+   in this repo or in a file.
+2. **Make a bearer token** (a long random value, for example
+   `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
+   Your MCP client sends it; it is not a GitHub token.
+3. **Deploy the Worker.** From the repo folder:
+
+   ```bash
+   cd mcp
+   npm ci
+   npx wrangler login
+   npx wrangler secret put MCP_BEARER_TOKEN   # paste the bearer token
+   npx wrangler secret put GITHUB_TOKEN       # paste the GitHub token
+   npx wrangler deploy
+   ```
+
+   The deploy prints the Worker URL, usually
+   `https://kraken-paper-bot-mcp.<your-subdomain>.workers.dev`. The endpoint is
+   that URL plus `/mcp`.
+4. **Connect the client.** URL:
+   `https://kraken-paper-bot-mcp.<your-subdomain>.workers.dev/mcp`; header:
+   `Authorization: Bearer <MCP_BEARER_TOKEN>`. The client must use Streamable
+   HTTP. Ask it to list the paper bots to test the connection.
+
+If `MCP_BEARER_TOKEN` or `GITHUB_TOKEN` is missing, the server returns a clear
+error that names the secret and the `wrangler secret put` command; it never
+returns a token or a stack trace.
+
 ### How bots work alone and together
 
 - Every enabled bot gets one check per run. Each has its own wallet cash,

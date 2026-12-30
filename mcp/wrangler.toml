@@ -1,0 +1,23 @@
+# MCP server for the paper-bot platform (free Cloudflare Worker).
+# Streamable HTTP, stateless JSON, MCP SDK v2.
+#
+# Deploy from this folder:
+#   npm ci
+#   npx wrangler login
+#   npx wrangler secret put MCP_BEARER_TOKEN   # token your MCP client sends
+#   npx wrangler secret put GITHUB_TOKEN       # one fine-grained GitHub PAT
+#   npx wrangler deploy
+#
+# Secrets are Worker secrets, never files in this repo. See docs/MCP.md.
+name = "kraken-paper-bot-mcp"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+GITHUB_REPO = "mkuhtze-code/kraken-paper-bot"
+GITHUB_BRANCH = "main"
+
+# Optional: lower or raise the per-Worker GitHub request window.
+# GITHUB_RATE_LIMIT_MAX = "30"
+# GITHUB_RATE_LIMIT_WINDOW_SECONDS = "60"

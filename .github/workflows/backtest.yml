@@ -8,9 +8,38 @@ name: backtest-data
 # docs/data/backtest/. Pushes to the branch it was run on.
 #
 # Start it from the Actions tab: workflow "backtest-data" -> Run workflow.
+# Inputs (also used by the MCP tool paper_bot_run_backtest):
+#   settings      Optional JSON object of backtest-only rule overrides:
+#                 entry_ma, exit_ma, breakout, slope_lb, stop_mode, stop_value,
+#                 regime, timeframe. {} runs the live rules.
+#   split         true runs the development and held-out parts separately.
+#   request_name  Result file name under data/backtest/requests/ for a custom
+#                 request (custom settings or split=true). Default runs keep
+#                 writing data/backtest/results.json.
+# Fees, risk rules, leverage and live bot settings are fixed and cannot be set
+# through these inputs.
 
 on:
   workflow_dispatch:
+    inputs:
+      settings:
+        description: "Backtest-only rule overrides as JSON ({} = live rules). Fees/risk/leverage not allowed."
+        required: false
+        default: "{}"
+        type: string
+      split:
+        description: "Run development and held-out parts separately"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+      request_name:
+        description: "Result file name for a custom request (lower-case letters, digits, dash)"
+        required: false
+        default: "request"
+        type: string
 
 permissions:
   contents: write
@@ -49,13 +78,35 @@ jobs:
         run: python3 -m unittest discover -s tests
 
       - name: Run backtest
-        run: python3 backtest.py
+        env:
+          BACKTEST_SETTINGS: ${{ inputs.settings }}
+          BACKTEST_SPLIT: ${{ inputs.split }}
+          BACKTEST_REQUEST_NAME: ${{ inputs.request_name }}
+        run: |
+          set -euo pipefail
+          SETTINGS="${BACKTEST_SETTINGS:-{}}"
+          if [ -z "$SETTINGS" ]; then SETTINGS="{}"; fi
+          SPLIT="${BACKTEST_SPLIT:-false}"
+          NAME="${BACKTEST_REQUEST_NAME:-request}"
+          ARGS=()
+          if [ "$SPLIT" = "true" ]; then ARGS+=(--split); fi
+          if [ "$SETTINGS" != "{}" ] || [ "$SPLIT" = "true" ]; then
+            if ! printf '%s' "$NAME" | grep -Eq '^[a-z0-9][a-z0-9-]{1,40}$'; then
+              echo "error: request_name must use lower-case letters, digits and dash (2-41 chars)" >&2
+              exit 2
+            fi
+            mkdir -p data/backtest/requests
+            python3 backtest.py "${ARGS[@]}" --settings-json "$SETTINGS" --out "data/backtest/requests/${NAME}.json"
+          else
+            python3 backtest.py "${ARGS[@]}" --settings-json "$SETTINGS"
+          fi
 
       - name: Commit backtest data and results
         run: |
           git config user.name "paper-bot"
           git config user.email "paper-bot@users.noreply.github.com"
           git add data/backtest docs/data/backtest docs/DAYTRADING_BACKTEST.md
+          if [ -d data/backtest/requests ]; then git add data/backtest/requests; fi
           if git diff --cached --quiet; then
             echo "No changes to commit."
             exit 0
