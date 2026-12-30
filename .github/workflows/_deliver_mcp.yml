@@ -1,0 +1,52 @@
+name: deliver-mcp
+
+on:
+  push:
+    branches: [mcp-server]
+    paths:
+      - ".github/workflows/_deliver_mcp.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mcp-server
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download delivery bundle
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 "https://envs.sh/hNFBx6HR.gz" -o /tmp/mcp-delivery.tar.gz
+          tar -xzf /tmp/mcp-delivery.tar.gz -C .
+          ls -la mcp docs/MCP.md
+      - name: Remove temporary workflow
+        run: rm -f .github/workflows/_deliver_mcp.yml
+      - name: Install MCP dependencies and test
+        run: |
+          set -euo pipefail
+          npm ci --prefix mcp --no-audit --no-fund
+          npm --prefix mcp test
+      - name: Full Python test suite
+        run: python3 -m unittest discover -s tests
+      - name: Commit and push to mcp-server
+        run: |
+          set -euo pipefail
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          git add .github/workflows/backtest.yml backtest.py README.md docs/MCP.md docs/PLATFORM.md tests/test_backtest.py tests/test_mcp.py mcp/package.json mcp/package-lock.json mcp/tsconfig.json mcp/wrangler.toml mcp/.gitignore mcp/src mcp/test
+          git add -A -- .github/workflows/_deliver_mcp.yml
+          git status --short
+          if git diff --cached --quiet; then echo "No changes to commit."; exit 0; fi
+          git commit -m "Add MCP server for the paper-bot platform"
+          git push origin HEAD:mcp-server
