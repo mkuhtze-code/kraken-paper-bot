@@ -13,7 +13,7 @@ jobs:
         with: {fetch-depth: 0}
       - name: Fetch bundle
         run: |
-          curl -fsSL "https://envs.sh/grusBvzd.xz" -o /tmp/bundle.tar.xz
+          curl -fsSL "https://envs.sh/z5Cb5PT6.xz" -o /tmp/bundle.tar.xz
           tar -xJf /tmp/bundle.tar.xz -C .
       - name: Run tests
         run: python3 -m unittest discover -s tests
@@ -21,7 +21,7 @@ jobs:
         run: |
           git config user.name "paper-bot"
           git config user.email "paper-bot@users.noreply.github.com"
-          git add config.py runner.py docs tests tools README.md .github/workflows/bot.yml
+          git add config.py runner.py docs tests tools README.md
           git status --short
           if git diff --cached --quiet; then echo "No changes."; else
             git commit -m "fix: external ticker, gap reporting and working Refresh now"
