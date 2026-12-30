@@ -348,7 +348,12 @@ function simulateDay(params, bars15, bars4, startTs, endTs, opts) {
   if (DAY_EXIT_MODES.indexOf(exitMode) < 0) { throw new Error('unknown exit_mode ' + JSON.stringify(exitMode)); }
   if (!(confirmCandles >= 0 && confirmCandles <= DAY_CONFIRM_ENTRY_BARS)) { throw new Error('bad confirm_candles'); }
   const makerEntry = feeMode === 'maker';
-  const feeRate = makerEntry ? MAKER_FEE : TAKER_FEE;
+  // Cost overrides are used only by the robustness attack. The defaults are
+  // the same fee constants as always (never lowered).
+  const takerFee = opts.takerFee === undefined ? TAKER_FEE : Number(opts.takerFee);
+  const makerFee = opts.makerFee === undefined ? MAKER_FEE : Number(opts.makerFee);
+  const slippage = opts.slippage === undefined ? SLIPPAGE : Number(opts.slippage);
+  const feeRate = makerEntry ? makerFee : takerFee;
 
   const h4At = h4Index(bars15, bars4);
   const first15OfK4 = {};
@@ -389,7 +394,7 @@ function simulateDay(params, bars15, bars4, startTs, endTs, opts) {
   }
 
   function closePos(sidePrice, ts, kind, reason, feeSlip) {
-    const slip = feeSlip === false ? 0.0 : SLIPPAGE;
+    const slip = feeSlip === false ? 0.0 : slippage;
     let fill, gross;
     if (pos.side === 'long') {
       fill = sidePrice * (1.0 - slip);
@@ -398,7 +403,7 @@ function simulateDay(params, bars15, bars4, startTs, endTs, opts) {
       fill = sidePrice * (1.0 + slip);
       gross = pos.qty * (pos.entry - fill);
     }
-    const exitFee = pos.qty * fill * TAKER_FEE;
+    const exitFee = pos.qty * fill * takerFee;
     cash += pos.margin + gross - exitFee;
     const pnl = gross - pos.entry_fee - exitFee - pos.funding;
     trades.push({
@@ -425,7 +430,7 @@ function simulateDay(params, bars15, bars4, startTs, endTs, opts) {
     const calc = calcTrade({
       equity: eq, cash: cash, entry: entryPrice, stop: stop, feeRate: feeRate, side: side,
       leverage: lev, leverageMax: levMax, riskMode: riskMode, riskValue: riskValue,
-      exitSlippage: SLIPPAGE, exitFeeRate: TAKER_FEE, fundingRate: FUNDING_RATE_ANNUAL
+      exitSlippage: slippage, exitFeeRate: takerFee, fundingRate: FUNDING_RATE_ANNUAL
     });
     if (calc.skip) {
       skippedCount++;
@@ -560,7 +565,7 @@ function simulateDay(params, bars15, bars4, startTs, endTs, opts) {
               pending = { side: cside, limit: bar.c, signal_i: i, trg: trg, reason: reason };
               pendingPlaced++;
             } else {
-              const entry = cside === 'long' ? bar.c * (1.0 + SLIPPAGE) : bar.c * (1.0 - SLIPPAGE);
+              const entry = cside === 'long' ? bar.c * (1.0 + slippage) : bar.c * (1.0 - slippage);
               tryOpen(bar, cside, entry, trg, ts, reason, 'taker_market');
             }
           }
@@ -586,7 +591,7 @@ function simulateDay(params, bars15, bars4, startTs, endTs, opts) {
       pendingPlaced++;
       continue;
     }
-    const entry = side === 'long' ? bar.c * (1.0 + SLIPPAGE) : bar.c * (1.0 - SLIPPAGE);
+    const entry = side === 'long' ? bar.c * (1.0 + slippage) : bar.c * (1.0 - slippage);
     tryOpen(bar, side, entry, trg, ts, reason, 'taker_market');
   }
 
@@ -617,7 +622,8 @@ function simulateDay(params, bars15, bars4, startTs, endTs, opts) {
     maker_orders_placed: pendingPlaced, maker_orders_filled: pendingFilled,
     maker_orders_cancelled: pendingCancelled, skipped_trades: skippedCount,
     exit_mode: exitMode, entry_rule: confirmCandles >= 1 ? ('confirm' + confirmCandles) : 'current',
-    leverage_max: levMax, risk_mode: riskMode, risk_value: riskValue
+    leverage_max: levMax, risk_mode: riskMode, risk_value: riskValue,
+    trade_log: opts.track ? trades.slice() : undefined
   };
 }
 
@@ -686,7 +692,12 @@ function simulateTrend(params, seriesList, startTs, endTs, opts) {
   const levMax = opts.leverageMax === undefined ? 1.0 : Number(opts.leverageMax);
   const riskPct = opts.riskPct === undefined ? 0.01 : Number(opts.riskPct);
   const makerEntry = p.fee_mode === 'maker';
-  const feeRate = makerEntry ? MAKER_FEE : TAKER_FEE;
+  // Cost overrides are used only by the robustness attack. The defaults are
+  // the same fee constants as always (never lowered).
+  const takerFee = opts.takerFee === undefined ? TAKER_FEE : Number(opts.takerFee);
+  const makerFee = opts.makerFee === undefined ? MAKER_FEE : Number(opts.makerFee);
+  const slippage = opts.slippage === undefined ? SLIPPAGE : Number(opts.slippage);
+  const feeRate = makerEntry ? makerFee : takerFee;
   const cache = opts.cache || null;
 
   const rp = BT.ruleProfile({
@@ -719,6 +730,7 @@ function simulateTrend(params, seriesList, startTs, endTs, opts) {
   const pending = {};
   const lastClose = {};
   const trades = [];
+  const curve = [];
   let peak = startingBalance, maxDd = 0.0, heldSlots = 0, totalSlots = 0;
   let lastTs = null;
 
@@ -746,7 +758,7 @@ function simulateTrend(params, seriesList, startTs, endTs, opts) {
   function closePos(key, price, ts, kind, reason) {
     const pos = positions[key];
     const gross = pos.qty * (price - pos.entry_price);
-    const exitFee = pos.qty * price * TAKER_FEE;
+    const exitFee = pos.qty * price * takerFee;
     cash += pos.margin + gross - exitFee;
     const pnl = gross - pos.entry_fee - exitFee - pos.funding;
     trades.push({
@@ -763,7 +775,7 @@ function simulateTrend(params, seriesList, startTs, endTs, opts) {
     const calc = calcTrade({
       equity: equityValue(), cash: cash, entry: price, stop: stop, feeRate: feeRate, side: 'long',
       leverage: leverage, leverageMax: levMax, riskMode: 'pct', riskValue: riskPct,
-      exitSlippage: SLIPPAGE, exitFeeRate: TAKER_FEE, fundingRate: FUNDING_RATE_ANNUAL
+      exitSlippage: slippage, exitFeeRate: takerFee, fundingRate: FUNDING_RATE_ANNUAL
     });
     if (calc.skip) { return false; }
     cash -= calc.margin + calc.entry_fee;
@@ -794,11 +806,11 @@ function simulateTrend(params, seriesList, startTs, endTs, opts) {
         pos.bars++;
         const stop = pos.stop;
         if (bar.o <= stop) {
-          closePos(key, bar.o * (1.0 - SLIPPAGE), t, 'stop_gap', 'Hard stop hit at the open.');
+          closePos(key, bar.o * (1.0 - slippage), t, 'stop_gap', 'Hard stop hit at the open.');
         } else if (bar.l <= stop) {
-          closePos(key, stop * (1.0 - SLIPPAGE), t, 'stop', 'Hard stop hit.');
+          closePos(key, stop * (1.0 - slippage), t, 'stop', 'Hard stop hit.');
         } else if (arr.exitBroken[idx]) {
-          closePos(key, bar.c * (1.0 - SLIPPAGE), t, 'trend_break',
+          closePos(key, bar.c * (1.0 - slippage), t, 'trend_break',
             'Candle closed below the ' + exitMa + '-bar average.');
         }
       }
@@ -829,7 +841,7 @@ function simulateTrend(params, seriesList, startTs, endTs, opts) {
               pending[key] = { limit: limit, stop: stop, atr: atr, ev: ev, signal_i: idx, reason: ev.reason };
             }
           } else {
-            const price = bar.c * (1.0 + SLIPPAGE);
+            const price = bar.c * (1.0 + slippage);
             const stop = BT.stopFor(rp, price, atr);
             if (stop !== null) { openPos(key, price, t, stop, atr, ev, ev.reason); }
           }
@@ -840,12 +852,14 @@ function simulateTrend(params, seriesList, startTs, endTs, opts) {
     if (eq > peak) { peak = eq; }
     const dd = peak > 0 ? (peak - eq) / peak * 100.0 : 0.0;
     if (dd > maxDd) { maxDd = dd; }
+    if (opts.track) { curve.push({ t: t, e: eq }); }
   }
 
   for (const key of Object.keys(positions)) {
-    closePos(key, lastClose[key] * (1.0 - SLIPPAGE), lastTs, 'end_of_data', 'Still open at the end of the test.');
+    closePos(key, lastClose[key] * (1.0 - slippage), lastTs, 'end_of_data', 'Still open at the end of the test.');
   }
   for (const key of Object.keys(pending)) { delete pending[key]; }
+  if (opts.track && curve.length) { curve.push({ t: lastTs, e: cash }); }
 
   let wins = 0, losses = 0, gp = 0, gl = 0, feesTotal = 0;
   const exitKinds = {};
@@ -864,7 +878,9 @@ function simulateTrend(params, seriesList, startTs, endTs, opts) {
     profit_factor: gl > 0 ? gp / gl : null,
     exposure_pct: totalSlots ? heldSlots / totalSlots * 100.0 : 0.0,
     exit_kinds: exitKinds, exit_mode: 'trend_break', entry_rule: 'breakout',
-    leverage_max: levMax, risk_mode: 'pct', risk_value: riskPct
+    leverage_max: levMax, risk_mode: 'pct', risk_value: riskPct,
+    trade_log: opts.track ? trades.slice() : undefined,
+    equity_curve: opts.track ? curve : undefined
   };
 }
 
@@ -887,7 +903,12 @@ function simulateRegime(params, bars, startTs, endTs, opts) {
   const maDays = Number(p.ma_days);
   const band = Number(p.band_pct || 0) / 100.0;
   const makerEntry = p.fee_mode === 'maker';
-  const entryFeeRate = makerEntry ? MAKER_FEE : TAKER_FEE;
+  // Cost overrides are used only by the robustness attack. The defaults are
+  // the same fee constants as always (never lowered).
+  const takerFee = opts.takerFee === undefined ? TAKER_FEE : Number(opts.takerFee);
+  const makerFee = opts.makerFee === undefined ? MAKER_FEE : Number(opts.makerFee);
+  const slippage = opts.slippage === undefined ? SLIPPAGE : Number(opts.slippage);
+  const entryFeeRate = makerEntry ? makerFee : takerFee;
 
   const list = bars.filter(function (b) { return b.t <= endTs; }).sort(function (a, b) { return a.t - b.t; });
   const closes = new Float64Array(list.length);
@@ -897,18 +918,19 @@ function simulateRegime(params, bars, startTs, endTs, opts) {
   let pos = null;      // {qty, entry, entryFee, entry_t, bars}
   let pending = null;  // {limit, signal_i}
   const trades = [];
+  const curve = [];
   let peak = startingBalance, maxDd = 0.0, held = 0, total = 0;
   let lastBar = null, lastTs = null;
 
   function sell(price, ts, kind) {
-    const fill = price * (1.0 - SLIPPAGE);
-    const proceeds = pos.qty * fill * (1.0 - TAKER_FEE);
+    const fill = price * (1.0 - slippage);
+    const proceeds = pos.qty * fill * (1.0 - takerFee);
     cash += proceeds;
     const pnl = proceeds - (pos.qty * pos.entry + pos.entryFee);
     trades.push({
       pair: pair, side: 'long', entry_t: pos.entry_t, exit_t: ts,
       entry_price: pos.entry, exit_price: fill, qty: pos.qty, pnl: pnl,
-      fees: pos.entryFee + pos.qty * fill * TAKER_FEE, funding: 0.0,
+      fees: pos.entryFee + pos.qty * fill * takerFee, funding: 0.0,
       exit_kind: kind, bars: pos.bars
     });
     pos = null;
@@ -959,7 +981,7 @@ function simulateRegime(params, bars, startTs, endTs, opts) {
       if (makerEntry) {
         pending = { limit: bar.c, signal_i: i };
       } else {
-        const price = bar.c * (1.0 + SLIPPAGE);
+        const price = bar.c * (1.0 + slippage);
         const qty = floorQty(cash / (price * (1.0 + entryFeeRate)));
         if (qty > 0) {
           const notional = qty * price;
@@ -974,9 +996,11 @@ function simulateRegime(params, bars, startTs, endTs, opts) {
     if (eq > peak) { peak = eq; }
     const dd = peak > 0 ? (peak - eq) / peak * 100.0 : 0.0;
     if (dd > maxDd) { maxDd = dd; }
+    if (opts.track) { curve.push({ t: bar.t, e: eq }); }
   }
 
   if (pos && lastBar) { sell(lastBar.c, lastTs, 'end_of_data'); }
+  if (opts.track && curve.length) { curve.push({ t: lastTs, e: cash }); }
 
   let wins = 0, losses = 0, gp = 0, gl = 0, feesTotal = 0;
   const exitKinds = {};
@@ -995,7 +1019,9 @@ function simulateRegime(params, bars, startTs, endTs, opts) {
     profit_factor: gl > 0 ? gp / gl : null,
     exposure_pct: total ? held / total * 100.0 : 0.0,
     exit_kinds: exitKinds, exit_mode: 'below_average', entry_rule: 'above_average',
-    leverage_max: 1.0, risk_mode: 'none', risk_value: null
+    leverage_max: 1.0, risk_mode: 'none', risk_value: null,
+    trade_log: opts.track ? trades.slice() : undefined,
+    equity_curve: opts.track ? curve : undefined
   };
 }
 
