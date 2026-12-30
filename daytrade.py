@@ -62,6 +62,7 @@ Fee model in the simulator
 """
 
 import math
+import time
 
 import fees
 import ledger
@@ -343,7 +344,8 @@ def _summarise(starting_balance, cash, trades, placed, filled, cancelled, total,
 def simulate(bars_15, bars_4, start_ts, end_ts, maker_entry=False, leverage=1.0,
              starting_balance=STARTING_BALANCE, risk_pct=RISK_PCT, maker_wait=MAKER_FILL_CANDLES,
              funding_rate=FUNDING_RATE_ANNUAL, pair="BTC/USD", exit_mode="filter_flip",
-             entry_mode="current", risk_mode="pct", risk_value=None, leverage_max=None):
+             entry_mode="current", risk_mode="pct", risk_value=None, leverage_max=None,
+             allowed_hours=None):
     """Run the day trading rules over past 15m candles with a 4h filter.
 
     bars_15, bars_4: lists of {t,o,h,l,c}, oldest first, full history.
@@ -355,8 +357,15 @@ def simulate(bars_15, bars_4, start_ts, end_ts, maker_entry=False, leverage=1.0,
                (only in the first 6 hours after a fresh 4h breakout).
     Sizing uses ledger.calc_trade (same calculator as the live bot): risk
     amount / stop distance, cut to leverage_max, cash and the 1.6x liq gap.
+    allowed_hours: optional set of UTC hours (0..23) when a new entry may be
+    placed (signal candle close time). None means every hour (the live default).
+    An entry blocked by the gate is recorded in skipped and no trade is opened.
     Returns trades, equity curve and stats.
     """
+    if allowed_hours is not None:
+        allowed_hours = {int(h) for h in allowed_hours}
+        if any(h < 0 or h > 23 for h in allowed_hours):
+            raise ValueError("allowed_hours must contain UTC hours 0..23")
     lev = float(leverage)
     if lev < 1.0:
         raise ValueError("leverage must be at least 1")
@@ -576,6 +585,10 @@ def simulate(bars_15, bars_4, start_ts, end_ts, maker_entry=False, leverage=1.0,
                     confirm["count"] += 1
                     if confirm["count"] >= CONFIRM_CANDLES:
                         confirm = None
+                        if allowed_hours is not None and time.gmtime(ts).tm_hour not in allowed_hours:
+                            skipped.append({"t": ts, "side": cside,
+                                            "reason": "Entry hour gate (UTC hour not allowed)."})
+                            continue
                         trg = trigger(bars_15, end=i + 1)
                         reason = (f"{flt['reason']} 15m trigger {cside.upper()} confirmed by {CONFIRM_CANDLES} "
                                   f"closes beyond {rules.fmt_price(ref)}; entry on close {rules.fmt_price(bar['c'])}.")
@@ -605,6 +618,10 @@ def simulate(bars_15, bars_4, start_ts, end_ts, maker_entry=False, leverage=1.0,
             if not in_window:
                 continue
             reason = "Fresh 4h breakout, first 6 hours: " + reason
+        if allowed_hours is not None and time.gmtime(ts).tm_hour not in allowed_hours:
+            skipped.append({"t": ts, "side": side,
+                            "reason": "Entry hour gate (UTC hour not allowed)."})
+            continue
         if entry_mode == "confirm2":
             confirm = {"side": side, "ref": bar["c"], "signal_i": i, "count": 0}
             continue
@@ -628,5 +645,6 @@ def simulate(bars_15, bars_4, start_ts, end_ts, maker_entry=False, leverage=1.0,
                       pending_cancelled, total, held, leverage, maker_entry, pair, max_dd, curve,
                       extra={"exit_mode": exit_mode, "entry_rule": entry_mode, "leverage_max": lev_max,
                              "risk_mode": risk_mode, "risk_value": risk_value,
+                             "allowed_hours": None if allowed_hours is None else sorted(allowed_hours),
                              "skipped_trades": len(skipped),
                              "skip_reasons": skipped[:20]})

@@ -57,6 +57,7 @@ it: see **How to make a bot trade more or less often** below.
 | Forex opening range breakout test and verdict (REJECT) | [`docs/FOREX_ORB.md`](docs/FOREX_ORB.md) |
 | Cross-sectional momentum test and verdict (REJECT) | [`docs/CROSS_SECTIONAL.md`](docs/CROSS_SECTIONAL.md) |
 | Funding carry and open interest test and verdict (REJECT) | [`docs/FUNDING_CARRY.md`](docs/FUNDING_CARRY.md) |
+| Execution and liquidity edge test on real order-flow data and verdict (REJECT) | [`docs/EXECUTION_EDGE.md`](docs/EXECUTION_EDGE.md) |
 | Bot list | [`data/bots.json`](data/bots.json) |
 | Bot 1 decision log (starts with the old single-bot log) | [`data/bots/crypto-btc-eth/log.jsonl`](data/bots/crypto-btc-eth/log.jsonl) |
 | Bot 1 saved account state | [`data/bots/crypto-btc-eth/state.json`](data/bots/crypto-btc-eth/state.json) |
@@ -741,6 +742,9 @@ candles and settings.
 | `tools/fetch_history.py` | Builds `data/backtest/*.csv`: Coinbase 4h/daily candles, Yahoo daily NVDA and EUR/USD. |
 | `tools/build_backtest_page.py` | Builds `docs/data/backtest/` (compact candle files per symbol, index with live defaults, venues, splits, day trading table). |
 | `tools/daytrade_report.py` | Runs the day trading rules on 12 months of 15m BTC/ETH/XRP with a 4h filter (taker/maker, 1x/2x) and writes `data/backtest/daytrade_results.json` and `docs/DAYTRADING_BACKTEST.md`. |
+| `tools/fetch_execution_data.py` | Downloads a bounded Binance USDT-M order-flow sample in memory and writes compact summaries to `data/execution/` (manifest, hourly cost, touch fills, cascade events, 2023 top-of-book calibration). Raw archives are never committed. |
+| `tools/execution_edge_report.py` | Runs the four execution edge tests (maker-first entry, cascade reversion, spread capture, time-of-day gate) on `data/execution/`, logs every setting to `data/execution/results.json` and writes `docs/EXECUTION_EDGE.md`. |
+| `.github/workflows/execution.yml` | Manual-only workflow: fetches the execution sample, rebuilds the report, runs tests and commits the compact data and report. Never touches a live bot. |
 | `.github/workflows/bot.yml` | Scheduled workflow (`*/5` cron with a 10-minute guard): ticks all bots, commits state, logs and dashboard. |
 | `tools/external_tick/` | Primary free Cloudflare Worker cron that asks GitHub to start the tick every 5 minutes. See `docs/PLATFORM.md` for setup. |
 | `.github/workflows/backtest.yml` | Manual workflow: refreshes backtest data and page files, runs tests and results, commits `data/backtest` and `docs/data/backtest`. |
@@ -766,6 +770,8 @@ python3 backtest.py                     # full-range backtest of bot 1's rules
 python3 backtest.py --split             # development and held-out parts
 python3 tools/research.py both          # every variant, both parts
 python3 tools/build_backtest_page.py    # rebuild docs/data/backtest/ (read only)
+python3 tools/fetch_execution_data.py   # download the bounded order-flow sample in memory, summarise to data/execution/
+python3 tools/execution_edge_report.py  # run the four execution edge tests, rebuild docs/EXECUTION_EDGE.md
 python3 -m http.server 8000 --directory docs   # dashboard at http://localhost:8000 (and /backtest.html)
 ```
 
