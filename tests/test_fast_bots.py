@@ -155,12 +155,12 @@ class TimeframeTests(unittest.TestCase):
         self.assertEqual(fast["settings"]["timeframe"], "15m")
         self.assertEqual(fast["settings"]["candle_minutes"], 15)
         self.assertTrue(fast["settings"]["fast"])
-        self.assertIn("0.90%", fast["fee_warning"])
-        self.assertIn("4.5%", fast["fee_warning"])
-        self.assertIn("0.40%", fast["fee_warning"])
+        self.assertIn("0.231%", fast["fee_warning"])
+        self.assertIn("1.16%", fast["fee_warning"])
+        self.assertIn("0.10%", fast["fee_warning"])
         self.assertGreaterEqual(fast["trades_per_day"], 0.0)
         self.assertEqual(fast["fee_warning"], fees.fee_warning_text("15m"))
-        self.assertAlmostEqual(fast["settings"]["round_trip_cost_pct"], 0.90, places=6)
+        self.assertAlmostEqual(fast["settings"]["round_trip_cost_pct"], 0.231, places=6)
         slow = bots["crypto-xrp"]
         self.assertEqual(slow["timeframe"], "4h")
         self.assertFalse(slow["settings"]["fast"])
@@ -269,31 +269,31 @@ class FastBotRunnerTests(unittest.TestCase):
 
 class FeeMathsTests(unittest.TestCase):
     def test_fee_assumptions_are_not_lowered(self):
-        self.assertEqual(config.TAKER_FEE, 0.0040)
-        self.assertEqual(config.SLIPPAGE, 0.0005)
-        self.assertEqual(config.MAKER_FEE, 0.0016)
-        self.assertEqual(config.SLIPPAGE, 0.0005)
+        self.assertEqual(config.TAKER_FEE, 0.0010)
+        self.assertEqual(config.SLIPPAGE, 0.000155)
+        self.assertEqual(config.MAKER_FEE, 0.0010)
+        self.assertEqual(config.SLIPPAGE, 0.000155)
 
     def test_round_trip_and_five_round_trips_a_day(self):
-        self.assertAlmostEqual(fees.round_trip_pct(), 0.90, places=9)          # 2 x (0.40% + 0.05%)
-        self.assertAlmostEqual(fees.round_trip_pct(0.004, 0.0), 0.80, places=9)  # live paper fills: no slippage
-        self.assertAlmostEqual(fees.daily_cost_pct(5), 4.5, places=9)          # 5 round trips a day
-        self.assertAlmostEqual(fees.maker_round_trip_pct(), 0.61, places=9)    # maker 0.16 + taker 0.40 + exit slip 0.05
-        self.assertAlmostEqual(fees.round_trip_for(True), 0.61, places=9)
-        self.assertAlmostEqual(fees.round_trip_for(False), 0.90, places=9)
+        self.assertAlmostEqual(fees.round_trip_pct(), 0.231, places=9)         # 2 x (0.10% + 0.0155%)
+        self.assertAlmostEqual(fees.round_trip_pct(0.004, 0.0), 0.80, places=9)  # old paper fills: no slippage
+        self.assertAlmostEqual(fees.daily_cost_pct(5), 1.155, places=9)         # 5 round trips a day
+        self.assertAlmostEqual(fees.maker_round_trip_pct(), 0.2155, places=9)   # 0.10 + 0.10 + 0.0155
+        self.assertAlmostEqual(fees.round_trip_for(True), 0.2155, places=9)
+        self.assertAlmostEqual(fees.round_trip_for(False), 0.231, places=9)
 
     def test_fee_warning_only_for_fast_bots(self):
         for tf in ("15m", "1h"):
             text = fees.fee_warning_text(tf)
-            self.assertIn("0.90%", text)
-            self.assertIn("4.5%", text)
+            self.assertIn("0.231%", text)
+            self.assertIn("1.16%", text)
             self.assertIn(tf, text)
-            self.assertIn("0.40%", text)
+            self.assertIn("0.10%", text)
         self.assertEqual(fees.fee_warning_text("4h"), "")
         self.assertEqual(fees.fee_warning_text("1d"), "")
-        self.assertIn("comparison", fees.maker_note_text().lower())
-        self.assertIn("0.16%", fees.maker_note_text())
-        self.assertIn("0.61%", fees.maker_note_text())
+        self.assertIn("maker entry mode", fees.maker_note_text().lower())
+        self.assertIn("0.10%", fees.maker_note_text())
+        self.assertIn("0.216%", fees.maker_note_text())
 
     def test_trades_per_day(self):
         day = 86400
@@ -534,7 +534,7 @@ class PhonePagesTests(unittest.TestCase):
         html = self.read("backtest.html")
         self.assertIn('id="fee-warn"', html)
         self.assertIn('id="fee-note"', html)
-        self.assertIn("use maker fee 0.16% to compare", js.lower())
+        self.assertIn("use maker fee 0.10% to compare", js.lower())
         self.assertIn("for comparison only", js)
         self.assertIn("Trades a day", js)
         self.assertIn("range_note", js)

@@ -34,10 +34,10 @@ import news as news_module
 import registry as registry_module
 import rules
 from ai import GeminiAI
-from config import (AI_MAX_HEADLINES_PER_CALL, BOTS_DIR, DASHBOARD_PATH, FUNDING_RATE_ANNUAL,
+from config import (AI_MAX_HEADLINES_PER_CALL, BOTS_DIR, DASHBOARD_PATH, FEE_SOURCE, FUNDING_RATE_ANNUAL,
                     LEGACY_BOT_ID, LEGACY_LOG, LEGACY_STATE, LEVERAGE_CAP_DEFAULT, LEVERAGE_MAX, LEVERAGE_WARN,
-                    LIQ_GAP, RISK_USD_DEFAULT, TAKER_FEE,
-                    MAKER_FEE, MAKER_FILL_CANDLES,
+                    LIQ_GAP, RISK_USD_DEFAULT, SLIPPAGE, SLIPPAGE_BY_SYMBOL_BPS, SLIPPAGE_SOURCE,
+                    TAKER_FEE, MAKER_FEE, MAKER_FILL_CANDLES,
                     MAX_TOTAL_DRAWDOWN_PCT, MIN_TICK_INTERVAL_SECONDS,
                     NEWS_MAX_ITEMS_STORED, NEWS_MIN_MINUTES_BETWEEN_FETCHES, PAUSED_FILE,
                     REGISTRY_PATH, RULES_NAME, RULES_VERSION, STARTING_BALANCE,
@@ -287,6 +287,94 @@ def _risk_text(pos, bot, profile):
             f"${pos['equity_at_entry']:,.2f} (setting: {value * 100:g}% per trade)")
 
 
+def fee_pct_text(rate):
+    return f"{float(rate) * 100:.2f}%"
+
+
+def _run_days_text(days):
+    return f"{float(days):g}"
+
+
+def _cap_text(cap):
+    cap = float(cap)
+    return f"${cap:,.0f}" if cap.is_integer() else f"${cap:,.2f}"
+
+
+def _run_money_text(bot):
+    bits = []
+    if bot.get("duration_days") is not None:
+        bits.append(f"run for {_run_days_text(bot['duration_days'])} day(s)")
+    else:
+        bits.append("no time limit")
+    if bot.get("loss_cap_usd") is not None:
+        bits.append(f"loss cap {_cap_text(bot['loss_cap_usd'])}")
+    else:
+        bits.append("no loss cap")
+    return ", ".join(bits)
+
+
+def _set_stopped(state, bot, now_iso, ts, kind, reason, rec):
+    state["stopped"] = True
+    state["stop_kind"] = kind
+    state["stop_reason"] = reason
+    state["stopped_at"] = now_iso
+    state["last_check"] = {"time": now_iso, "ts": ts, "ok": True, "errors": []}
+    rec.add("ALL", "system", "STOP",
+            f"{reason}. No new trades: the bot stays stopped until it is restarted from the dashboard "
+            f"(a restart starts a fresh loss cap and duration).")
+
+
+def _init_run(state, bot, now_iso, ts, rec):
+    """Start or restart this bot's timed run. Returns True when restarted."""
+    token = str(bot.get("restart_token") or "")
+    old_token = str(state.get("last_restart_token") or "")
+    equity_now = ledger.current_equity(state, {})
+    had_run = bool(state.get("run_started_ts"))
+    if token and token != old_token:
+        state["stopped"] = False
+        state["stop_kind"] = ""
+        state["stop_reason"] = ""
+        state["stopped_at"] = ""
+        state["run_started_at"] = now_iso
+        state["run_started_ts"] = int(ts)
+        state["run_start_equity"] = round(equity_now, 6)
+        state["last_restart_token"] = token
+        if had_run:
+            rec.add("ALL", "system", "RESTART",
+                    f"Bot restarted: fresh loss cap and duration from {now_iso}. Starting equity for the "
+                    f"loss cap is ${equity_now:,.2f}. The bot's record and open positions are kept.")
+        return True
+    if not had_run:
+        state["stopped"] = False
+        state["run_started_at"] = now_iso
+        state["run_started_ts"] = int(ts)
+        state["run_start_equity"] = round(equity_now, 6)
+        if token:
+            state["last_restart_token"] = token
+    return False
+
+
+def _latest_prices(bot, source, state):
+    """Best current paper prices for the loss cap check. Never raises."""
+    prices = {}
+    for symbol in bot["symbols"]:
+        if source is not None:
+            try:
+                if hasattr(source, "price"):
+                    prices[symbol] = float(source.price(symbol))
+                elif hasattr(source, "daily"):
+                    bars = source.daily(bot["market"], symbol)
+                    if bars:
+                        prices[symbol] = float(bars[-1]["c"])
+            except Exception:  # noqa: BLE001 - use the last saved price below
+                pass
+        if symbol not in prices:
+            info = (state.get("market") or {}).get(symbol) or {}
+            if info.get("price"):
+                prices[symbol] = float(info["price"])
+    return prices
+
+
 def _entry_fee_rate(bot):
     return MAKER_FEE if bot.get("maker_entry") else None
 
@@ -311,7 +399,7 @@ def _place_limit(state, bot, profile, symbol, side, limit, stop, candle_ts, reas
     }
     word = "BUY" if side == "long" else "SELL SHORT"
     rec.add(symbol, "check", "LIMIT",
-            f"Maker entry: placed a {word} limit order at {rules.fmt_price(limit)} (maker fee 0.16%, no entry slippage). "
+            f"Maker entry: placed a {word} limit order at {rules.fmt_price(limit)} (maker fee {fee_pct_text(MAKER_FEE)}, no entry slippage). "
             f"It fills only if a later {profile['candle_minutes']}m candle trades through it within "
             f"{MAKER_FILL_CANDLES} candles; otherwise it is cancelled. {reason}",
             limit=round(float(limit), 6), stop=round(float(stop), 6))
@@ -358,7 +446,7 @@ def _check_pending(state, bot, symbol, candles, rec, now_iso, prices, profile, t
     word = "LONG" if side == "long" else "SHORT"
     rec.add(symbol, "trade", "BUY" if side == "long" else "SHORT",
             f"MAKER LIMIT FILLED: opened {word} {pos['qty']} {symbol} at {rules.fmt_price(limit)} "
-            f"(maker fee 0.16%, no entry slippage). Hard stop {rules.fmt_price(pos['stop_price'])}. "
+            f"(maker fee {fee_pct_text(MAKER_FEE)}, no entry slippage). Hard stop {rules.fmt_price(pos['stop_price'])}. "
             f"{_risk_text(pos, bot, profile)}. Leverage {pos['leverage']:g}x, position ${pos['notional']:,.2f}, margin "
             f"${pos['margin']:,.2f}{', liquidation ' + rules.fmt_price(pos['liquidation_price']) if pos.get('liquidation_price') else ''}. "
             f"{pending['reason']}",
@@ -832,6 +920,7 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
         # entry_keys guard still stops the same pair and candle trading twice.
         state["last_processed_candle"] = {}
     state["timeframe"] = tf
+    _init_run(state, bot, now_iso, ts, rec)
 
     risk_mode, risk_value = _risk_args(bot, profile)
     _planned, risk_note = ledger.risk_amount_for(ledger.current_equity(state, {}), risk_mode, risk_value)
@@ -843,8 +932,10 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
             f"Leverage: {_leverage(bot):g}x (paper, bot ceiling {_leverage_max(bot):g}x, hard max {LEVERAGE_MAX:g}x). "
             f"Risk per trade: {('$' + format(risk_value, ',.2f')) if risk_mode == 'usd' else (format(risk_value * 100, 'g') + '% of equity')} "
             f"({risk_note}). Liquidation gap rule: stop at most 60% of the distance to liquidation ({LIQ_GAP:g}x gap). "
-            f"Entry mode: {'maker limit order, 0.16% fee' if bot.get('maker_entry') else 'taker market order, 0.40% fee'}. "
+            f"Entry mode: {'maker limit order, ' + fee_pct_text(MAKER_FEE) + ' fee' if bot.get('maker_entry') else 'taker market order, ' + fee_pct_text(TAKER_FEE) + ' fee'}. "
             f"Day entry rule: {bot.get('day_entry', 'current')}. Day exit rule: {bot.get('day_exit', 'filter_flip')}. "
+            f"Run: {_run_money_text(bot)}. Fee model: {fee_pct_text(MAKER_FEE)} maker / {fee_pct_text(TAKER_FEE)} taker "
+            f"({FEE_SOURCE}). Slippage: {SLIPPAGE * 10000:.2f} bps ({SLIPPAGE_SOURCE}). "
             f"Profile: {profile['label']}. The stop distance comes from each trade's own range "
             f"(1.5 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); "
             f"size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap.")
@@ -861,6 +952,25 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
                 f"Rules changed from version {reset['from']} to {reset['to']}. The old account (equity ${reset['old_equity']:,.2f}, "
                 f"positions: {', '.join(reset['old_positions']) or 'none'}) was archived to {reset['archive']}. A fresh account starts now.")
         save_state(paths.bot_state(bid), state)
+
+    # --- Stops that need no market data: already stopped, or time is up ------
+    if state.get("stopped"):
+        reason = state.get("stop_reason") or "Stopped"
+        rec.add("ALL", "system", "STOPPED",
+                f"{reason}. This bot stays stopped; restart it from the dashboard to start a fresh loss cap and duration.")
+        save_state(paths.bot_state(bid), state)
+        rec.append_to(paths.bot_log(bid))
+        return rec.records
+    duration_days = bot.get("duration_days")
+    if duration_days is not None:
+        run_started_ts = int(state.get("run_started_ts") or ts)
+        end_ts = run_started_ts + int(round(float(duration_days) * 86400))
+        if ts >= end_ts:
+            reason = f"Stopped: {_run_days_text(duration_days)} day run ended"
+            _set_stopped(state, bot, now_iso, ts, "duration", reason, rec)
+            save_state(paths.bot_state(bid), state)
+            rec.append_to(paths.bot_log(bid))
+            return rec.records
 
     if global_paused:
         state["paused"] = True
@@ -880,6 +990,32 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
     state["paused"] = False
     state["paused_reason"] = ""
 
+    source = sources.get(bot["data_source"])
+
+    # --- Loss cap stop (mark to market, checked every tick before any trade) --
+    loss_cap = bot.get("loss_cap_usd")
+    if loss_cap is not None:
+        if source is not None:
+            cap_prices = _latest_prices(bot, source, state)
+        else:
+            cap_prices = {s: info.get("price") for s, info in (state.get("market") or {}).items()
+                          if info.get("price")}
+        equity_now = ledger.current_equity(state, cap_prices)
+        baseline = float(state.get("run_start_equity", state.get("starting_balance", bot["wallet"])))
+        loss_now = max(0.0, baseline - equity_now)
+        if loss_now >= float(loss_cap) - 1e-9:
+            ledger.mark(state, now_iso, ts, cap_prices)
+            equity_now = ledger.current_equity(state, cap_prices)
+            loss_now = max(0.0, baseline - equity_now)
+            reason = f"Stopped: loss cap {_cap_text(loss_cap)} reached"
+            rec.add("ALL", "system", "STOP_CHECK",
+                    f"Loss cap check before any trade: equity ${equity_now:,.2f} against run start equity "
+                    f"${baseline:,.2f} = loss ${loss_now:,.2f}, at or over the cap {_cap_text(loss_cap)}.")
+            _set_stopped(state, bot, now_iso, ts, "loss_cap", reason, rec)
+            save_state(paths.bot_state(bid), state)
+            rec.append_to(paths.bot_log(bid))
+            return rec.records
+
     # A gap: the bot slept through one or more scheduled checks. Record it so the
     # state, the log and the page say so plainly. Entries still use only the
     # newest closed candle below; missed candles are never replayed.
@@ -897,15 +1033,14 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
                 gap_start=gap["start"], gap_end=gap["end"], gap_minutes=gap["minutes"])
 
     prices = {}
-    source = sources.get(bot["data_source"])
     if source is None:
         rec.add("ALL", "error", "ERROR", f"Unknown data source {bot['data_source']!r}. No market checks for this bot.")
     else:
         for symbol in bot["symbols"]:
             try:
-                if bot["market"] == "crypto" and profile.get("strategy") == "daytrade":
+                if profile.get("strategy") == "daytrade":
                     _tick_symbol_day(state, bot, profile, symbol, source, rec, now_iso, prices, ts)
-                elif bot["market"] == "crypto":
+                elif bot["market"] == "crypto" or bot["data_source"] == "histdata":
                     _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, prices, ts)
                 else:
                     _tick_symbol_daily(state, bot, profile, symbol, source, rec, now_iso, prices, ts)
@@ -973,7 +1108,28 @@ def bot_snapshot(bot, paths, now):
     start = state.get("starting_balance", bot["wallet"])
     today = iso(now)[:10]
     baseline = _today_baseline(state, today)
-    paused = _bot_paused(bot, paths) or bool(state.get("paused"))
+    stopped = bool(state.get("stopped"))
+    paused = (not stopped) and (_bot_paused(bot, paths) or bool(state.get("paused")))
+    duration_days = bot.get("duration_days")
+    loss_cap_usd = bot.get("loss_cap_usd")
+    now_ts = int(now.timestamp())
+    run_started_ts = state.get("run_started_ts")
+    run_started_at = state.get("run_started_at")
+    if run_started_ts is None:
+        # The bot starts when it is created or switched on (first tick); before
+        # that tick, show the full duration left.
+        run_started_ts = now_ts
+        run_started_at = iso(now)
+    run_started_ts = int(run_started_ts)
+    run_start_equity = state.get("run_start_equity")
+    if run_start_equity is None:
+        run_start_equity = start
+    run_start_equity = float(run_start_equity)
+    run_end_ts = run_started_ts + int(round(float(duration_days) * 86400)) if duration_days is not None else None
+    time_left_seconds = max(0, run_end_ts - now_ts) if run_end_ts is not None else None
+    loss_cap_used = max(0.0, run_start_equity - equity)
+    loss_cap_remaining = (max(0.0, float(loss_cap_usd) - loss_cap_used)
+                          if loss_cap_usd is not None else None)
 
     positions = []
     for pair, pos in state["positions"].items():
@@ -1120,8 +1276,21 @@ def bot_snapshot(bot, paths, now):
         "liq_gap": LIQ_GAP,
         "leverage": lev, "leverage_max": lev_max_bot, "leverage_warning": lev_warning,
         "maker_entry": maker, "entry_mode": "maker" if maker else "taker",
-        "entry_mode_label": "maker entry (limit at the signal price, 0.16% fee, cancelled if not filled)" if maker
-                            else "taker entry (market at the signal, 0.40% fee)",
+        "entry_mode_label": (f"maker entry (limit at the signal price, {fee_pct_text(MAKER_FEE)} fee, cancelled if not filled)" if maker
+                             else f"taker entry (market at the signal, {fee_pct_text(TAKER_FEE)} fee)"),
+        "fee_model": f"{fee_pct_text(MAKER_FEE)} maker / {fee_pct_text(TAKER_FEE)} taker",
+        "fee_source": FEE_SOURCE,
+        "slippage_model": f"{SLIPPAGE * 10000:.2f} bps per fill",
+        "slippage_source": SLIPPAGE_SOURCE,
+        "duration_days": duration_days, "loss_cap_usd": loss_cap_usd,
+        "stopped": stopped, "stop_reason": state.get("stop_reason") or "",
+        "stop_kind": state.get("stop_kind") or "", "stopped_at": state.get("stopped_at") or "",
+        "run_started_at": run_started_at, "run_started_ts": run_started_ts,
+        "run_start_equity": round(run_start_equity, 2),
+        "run_ends_at": iso_from_ts(run_end_ts) if run_end_ts is not None else None,
+        "run_ends_ts": run_end_ts, "time_left_seconds": time_left_seconds,
+        "loss_cap_used_usd": round(loss_cap_used, 2),
+        "loss_cap_remaining_usd": round(loss_cap_remaining, 2) if loss_cap_remaining is not None else None,
         "pending_orders": pending_orders,
         "funding_paid": round(state.get("funding_paid", 0.0), 2),
         "funding_rate_annual_pct": FUNDING_RATE_ANNUAL * 100.0,
@@ -1138,7 +1307,7 @@ def bot_snapshot(bot, paths, now):
         "rules_version": state.get("rules_version"), "last_check": state.get("last_check"),
         "last_gap": state.get("last_gap"),
         "timeframe": profile["timeframe"], "trades_per_day": trades_per_day,
-        "fee_warning": fees_module.fee_warning_text(profile["timeframe"]),
+        "fee_warning": "" if strategy == "orb" else fees_module.fee_warning_text(profile["timeframe"]),
         "open_positions": positions, "recent_trades": recent_trades, "market_checks": market_checks, "curve": curve,
         "stats": {"closed_trades": len(trades), "wins": wins, "losses": len(trades) - wins,
                   "win_rate_pct": (wins / len(trades) * 100.0) if trades else None},
@@ -1148,7 +1317,7 @@ def bot_snapshot(bot, paths, now):
                "headlines": ai_doc.get("headlines", 0), "model": ai_doc.get("model", ""),
                "enabled": ai_module.ai_enabled()},
         "recent_log": tail_jsonl(paths.bot_log(bid), LOG_TAIL),
-        "settings": {"ma_period": profile["ma_period"], "breakout": profile["breakout"], "exit_ma": profile["exit_ma"],
+        "settings": {"ma_period": profile.get("ma_period"), "breakout": profile.get("breakout"), "exit_ma": profile.get("exit_ma"),
                      "stop": stop_description(profile), "risk_pct": profile["risk_pct"] * 100.0,
                      "candle_minutes": profile["candle_minutes"], "daily_only": profile["daily_only"],
                      "timeframe": profile["timeframe"],
@@ -1158,9 +1327,14 @@ def bot_snapshot(bot, paths, now):
                      "liq_gap": LIQ_GAP,
                      "day_entry": bot.get("day_entry", "current"), "day_exit": bot.get("day_exit", "filter_flip"),
                      "maker_entry": maker, "entry_mode": "maker" if maker else "taker",
-                     "round_trip_cost_pct": round(fees_module.round_trip_for(maker), 2),
-                     "taker_round_trip_cost_pct": round(fees_module.round_trip_pct(), 2),
-                     "maker_round_trip_cost_pct": round(fees_module.maker_round_trip_pct(), 2),
+                     "maker_fee_pct": round(MAKER_FEE * 100.0, 4), "taker_fee_pct": round(TAKER_FEE * 100.0, 4),
+                     "slippage_pct": round(SLIPPAGE * 100.0, 5),
+                     "slippage_bps": SLIPPAGE * 10000.0,
+                     "slippage_by_symbol_bps": SLIPPAGE_BY_SYMBOL_BPS,
+                     "fee_source": FEE_SOURCE, "slippage_source": SLIPPAGE_SOURCE,
+                     "round_trip_cost_pct": round(fees_module.round_trip_for(maker), 3),
+                     "taker_round_trip_cost_pct": round(fees_module.round_trip_pct(), 3),
+                     "maker_round_trip_cost_pct": round(fees_module.maker_round_trip_pct(), 3),
                      "fast": profile["timeframe"] in fees_module.FAST_TIMEFRAMES},
     }
 
@@ -1220,7 +1394,7 @@ def build_dashboard(bots_reg, paths, now, heartbeat_ts=None):
             "pnl_pct": ((equity - starting) / starting * 100.0) if starting else 0.0,
             "today_pnl": round(today, 2),
             "today_pnl_pct": (today / (equity - today) * 100.0) if (equity - today) else 0.0,
-            "bots": len(bots), "bots_on": sum(1 for b in bots if b["enabled"] and not b["paused"]),
+            "bots": len(bots), "bots_on": sum(1 for b in bots if b["enabled"] and not b["paused"] and not b.get("stopped")),
             "open_positions": sum(len(b["open_positions"]) for b in bots),
             "trades": sum(b["stats"]["closed_trades"] for b in bots),
             "fees_paid": round(sum(b["fees_paid"] for b in bots), 2),

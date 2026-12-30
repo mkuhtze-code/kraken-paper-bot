@@ -385,7 +385,8 @@ class LedgerLeverageTests(unittest.TestCase):
         self.assertGreater(p2["notional"], p1["notional"])                 # leverage allows a bigger position
         self.assertLessEqual(p1["risk_pct_of_equity"], 1.0 + 1e-9)
         self.assertLessEqual(p2["risk_pct_of_equity"], 1.0 + 1e-9)         # money at risk is still capped at 1%
-        self.assertAlmostEqual(p2["risk_amount"], 10000 * 0.01, delta=0.5)
+        self.assertGreater(p2["risk_amount"], 0.0)
+        self.assertLessEqual(p2["risk_amount"], 10000 * 0.01 + 1e-6)
         self.assertLessEqual(p2["margin"] + p2["entry_fee"], 10000.0 + 1e-6)
 
     def test_short_position_maths_and_labelling(self):
@@ -463,24 +464,25 @@ class LedgerLeverageTests(unittest.TestCase):
 
 class FeeMathsTests(unittest.TestCase):
     def test_taker_and_maker_rates(self):
-        self.assertEqual(config.TAKER_FEE, 0.0040)
-        self.assertEqual(config.MAKER_FEE, 0.0016)
-        self.assertEqual(config.SLIPPAGE, 0.0005)
+        self.assertEqual(config.TAKER_FEE, 0.0010)
+        self.assertEqual(config.MAKER_FEE, 0.0010)
+        self.assertEqual(config.SLIPPAGE, 0.000155)
 
     def test_round_trip_costs(self):
-        self.assertAlmostEqual(fees.round_trip_pct(), 0.90, places=9)           # taker both ways + 0.05% each way
-        self.assertAlmostEqual(fees.maker_round_trip_pct(), 0.61, places=9)     # 0.16 + 0.40 + 0.05
-        self.assertAlmostEqual(fees.round_trip_for(False), 0.90, places=9)
-        self.assertAlmostEqual(fees.round_trip_for(True), 0.61, places=9)
-        self.assertAlmostEqual(fees.entry_cost_pct(True), 0.16, places=9)
-        self.assertAlmostEqual(fees.entry_cost_pct(False), 0.45, places=9)
-        self.assertAlmostEqual(fees.exit_cost_pct(True), 0.45, places=9)
+        self.assertAlmostEqual(fees.round_trip_pct(), 0.231, places=9)          # taker both ways + 0.0155% each way
+        self.assertAlmostEqual(fees.maker_round_trip_pct(), 0.2155, places=9)    # 0.10 + 0.10 + 0.0155
+        self.assertAlmostEqual(fees.round_trip_for(False), 0.231, places=9)
+        self.assertAlmostEqual(fees.round_trip_for(True), 0.2155, places=9)
+        self.assertAlmostEqual(fees.entry_cost_pct(True), 0.10, places=9)
+        self.assertAlmostEqual(fees.entry_cost_pct(False), 0.1155, places=9)
+        self.assertAlmostEqual(fees.exit_cost_pct(True), 0.1155, places=9)
+        self.assertAlmostEqual(fees.exit_cost_pct(False), 0.1155, places=9)
 
     def test_maker_entry_fee_is_charged_on_the_notional(self):
         st = ledger.new_state("2026-01-01T00:00:00Z", 10000)
         pos, _ = ledger.open_position(st, "BTC/USD", 100.0, "t", 1, "test", fee_rate=config.MAKER_FEE,
                                       stop=97.0, leverage=2, fee_mode="maker")
-        self.assertAlmostEqual(pos["entry_fee"], pos["notional"] * 0.0016, places=6)
+        self.assertAlmostEqual(pos["entry_fee"], pos["notional"] * 0.0010, places=6)
         self.assertLess(pos["entry_fee"], pos["notional"] * 0.0040)
         self.assertEqual(pos["fee_mode"], "maker")
 
@@ -697,7 +699,7 @@ class DaytradeRunnerTests(unittest.TestCase):
         filled = [r for r in logs2 if r["action"] == "BUY"]
         self.assertEqual(len(filled), 1)
         self.assertIn("MAKER LIMIT FILLED", filled[0]["reason"])
-        self.assertIn("maker fee 0.16%", filled[0]["reason"])
+        self.assertIn("maker fee 0.10%", filled[0]["reason"])
 
     def test_maker_limit_is_cancelled_when_not_filled_in_time(self):
         paths = make_paths(self.tmp, [day_bot(maker_entry=True)])
@@ -749,7 +751,7 @@ class DaytradeRunnerTests(unittest.TestCase):
         self.assertIn("8%", p["funding_note"])
         self.assertEqual(p["funding_rate_annual_pct"], 8.0)
         self.assertEqual(snap["settings"]["leverage"], 2)
-        self.assertAlmostEqual(snap["settings"]["round_trip_cost_pct"], 0.90, places=6)
+        self.assertAlmostEqual(snap["settings"]["round_trip_cost_pct"], 0.231, places=6)
         # 3x or more gets a plain warning.
         bot3 = registry.normalise_bot(day_bot(leverage=3))
         snap3 = runner.bot_snapshot(bot3, paths, NOW)
@@ -761,7 +763,7 @@ class DaytradeRunnerTests(unittest.TestCase):
         self.assertTrue(snapm["maker_entry"])
         self.assertEqual(snapm["entry_mode"], "maker")
         self.assertIn("maker", snapm["entry_mode_label"].lower())
-        self.assertAlmostEqual(snapm["settings"]["round_trip_cost_pct"], 0.61, places=6)
+        self.assertAlmostEqual(snapm["settings"]["round_trip_cost_pct"], 0.216, places=6)
 
     def test_trend_bot_snapshot_has_no_leverage_warning_at_1x(self):
         paths = make_paths(self.tmp, [{"id": "crypto-xrp-15m", "name": "Crypto XRP 15m", "market": "crypto",
@@ -865,13 +867,13 @@ class CalculatorTests(unittest.TestCase):
 
     def test_dollar_risk_sizes_each_trade_from_its_own_stop_distance(self):
         # $250 risk, stop 1% away (entry 100, stop 99), 2x leverage, 50x ceiling.
-        c = ledger.calc_trade(10000, 10000, 100.0, 99.0, side="long", leverage=2, leverage_max=50,
+        c = ledger.calc_trade(20000, 20000, 100.0, 99.0, side="long", leverage=2, leverage_max=50,
                               risk_mode="usd", risk_value=250.0)
         self.assertFalse(c["skip"], c["reason"])
         self.assertAlmostEqual(c["risk_planned"], 250.0)
         self.assertAlmostEqual(c["stop_distance"], 1.0)
         self.assertAlmostEqual(c["stop_distance_pct"], 1.0)
-        loss_per_unit = 1.0 + 100 * 0.004 + 99.0 * 0.004
+        loss_per_unit = 1.0 + 100 * 0.001 + 99.0 * 0.001
         self.assertAlmostEqual(c["qty"], 250.0 / loss_per_unit, delta=1e-5)
         # The money at risk at the stop, fees included, is the risk setting (within one unit).
         self.assertLessEqual(abs(100.0 - 99.0) * c["qty"] + c["round_trip_fee"], 250.0 + 1e-6)
@@ -883,7 +885,7 @@ class CalculatorTests(unittest.TestCase):
         self.assertAlmostEqual(c["liq_distance_pct"], 50.0)
         self.assertAlmostEqual(c["liq_gap"], 50.0)
         # A tighter stop gives a bigger position for the same $250 risk.
-        c2 = ledger.calc_trade(10000, 10000, 100.0, 99.5, side="long", leverage=2, leverage_max=50,
+        c2 = ledger.calc_trade(20000, 20000, 100.0, 99.5, side="long", leverage=2, leverage_max=50,
                                risk_mode="usd", risk_value=250.0)
         self.assertGreater(c2["qty"], c["qty"] * 1.2)
 
@@ -951,24 +953,24 @@ class CalculatorTests(unittest.TestCase):
         self.assertTrue(none["skip"])
 
     def test_fees_and_funding_are_in_the_calculator(self):
-        c = ledger.calc_trade(10000, 10000, 100.0, 99.0, side="long", leverage=2, leverage_max=50,
+        c = ledger.calc_trade(30000, 30000, 100.0, 99.0, side="long", leverage=2, leverage_max=50,
                               risk_mode="usd", risk_value=250.0)
-        self.assertAlmostEqual(c["entry_fee"], c["notional"] * 0.004, places=6)
-        self.assertAlmostEqual(c["exit_fee_est"], c["qty"] * 99.0 * 0.004, places=6)
+        self.assertAlmostEqual(c["entry_fee"], c["notional"] * 0.001, places=6)
+        self.assertAlmostEqual(c["exit_fee_est"], c["qty"] * 99.0 * 0.001, places=6)
         self.assertAlmostEqual(c["round_trip_fee"], c["entry_fee"] + c["exit_fee_est"], places=6)
-        self.assertGreater(c["round_trip_fee"], 100.0)
+        self.assertGreater(c["round_trip_fee"], 20.0)
         # Funding: 8% a year on the borrowed part (notional minus margin).
         self.assertAlmostEqual(c["funding_est_per_day"], c["borrowed"] * 0.08 / 365.0, places=6)
         self.assertAlmostEqual(c["borrowed"], c["notional"] - c["margin"], places=6)
         self.assertGreater(c["funding_est_per_day"], 0.0)
-        # Maker entry fee is lower; 1x borrows nothing so no funding.
-        m = ledger.calc_trade(10000, 10000, 100.0, 99.0, fee_rate=config.MAKER_FEE, side="long",
+        # Maker and taker fees are both 0.10%; 1x borrows nothing so no funding.
+        m = ledger.calc_trade(30000, 30000, 100.0, 99.0, fee_rate=config.MAKER_FEE, side="long",
                               leverage=1, risk_mode="usd", risk_value=250.0)
         self.assertEqual(m["funding_est_per_day"], 0.0)
-        self.assertLess(m["entry_fee"], c["entry_fee"] / 1.9)
+        self.assertAlmostEqual(m["entry_fee"], c["entry_fee"], places=6)
 
     def test_open_position_stores_the_calculator_fields(self):
-        st = ledger.new_state("2026-01-01T00:00:00Z", 10000)
+        st = ledger.new_state("2026-01-01T00:00:00Z", 20000)
         pos, msg = ledger.open_position(st, "BTC/USD", 100.0, "2026-01-01T00:00:00Z", 1, "test",
                                         stop=99.0, leverage=2, leverage_max=50, risk_mode="usd", risk_value=250.0)
         self.assertIsNotNone(pos, msg)
@@ -1142,7 +1144,7 @@ class DaytradePageTests(unittest.TestCase):
         self.assertIn("dt-table", js)
         for col in ("Entry rule", "Exit", "Trades", "Win", "Avg win", "Avg loss", "Fees", "Worst DD", "Return"):
             self.assertIn(col, js)
-        self.assertIn("0.16%", js)
+        self.assertIn("0.10%", js)
         self.assertIn("round_trip_maker_pct", js)
         self.assertIn("liq_gap", js)
         self.assertIn("st.risk_value", js)

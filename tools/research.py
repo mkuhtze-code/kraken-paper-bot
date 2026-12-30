@@ -2,8 +2,8 @@
 
 Loads Coinbase 4h and daily candles built by tools/fetch_history.py and tests a
 small set of rule variants with the same costs as the live paper bot:
-  * taker fee 0.40% on every fill (entry and exit)
-  * slippage 0.05% on every fill, always against us
+  * taker fee 0.10% on every fill (entry and exit)
+  * slippage 0.0155% (1.55 bps) on every fill, always against us
   * risk 1% of equity at the stop (fees and stop slippage included), no leverage
   * one position per pair, max two positions, long only
   * shared cash across both pairs, starting balance $10,000
@@ -35,8 +35,8 @@ PAIRS = ["BTCUSD", "ETHUSD"]
 START = 1464739200          # 2016-06-01 00:00 UTC
 HOLDOUT_START = 1751328000  # 2025-07-01 00:00 UTC
 END = 1798502400            # 2026-12-29 00:00 UTC (inclusive open end for entries)
-FEE = 0.0040
-SLIP = 0.0005
+FEE = 0.0010
+SLIP = 0.000155
 RISK = 0.01
 START_BALANCE = 10000.0
 BARS_4H = 4 * 3600

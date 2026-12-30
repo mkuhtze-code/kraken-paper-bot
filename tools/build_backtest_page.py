@@ -393,7 +393,7 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
                 range_notes.append(rn)
         fast = tf in fees.FAST_TIMEFRAMES and not is_orb
         orb_note = ("FX ORB cost = fixed spread estimate per pair (EUR/USD 0.8, GBP/USD 1.2, USD/JPY 1.0 pips; "
-                    "ask = bid + spread) + 0.05% slippage per fill; no 0.40% taker fee. The FX ask is modelled "
+                    "ask = bid + spread) + 0.05% slippage per fill; no taker fee. The FX ask is modelled "
                     "from the fixed spread estimate, not real quote history. One trade per pair per day; each "
                     "pair has its own $10,000 wallet.") if is_orb else ""
         instruments.append({

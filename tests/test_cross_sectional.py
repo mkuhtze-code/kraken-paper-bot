@@ -126,11 +126,11 @@ class XsecEngineTests(unittest.TestCase):
         self.assertEqual(first["day"], ds["days"][2])
         self.assertEqual(first["side"], "buy")
         open_a = 111.0
-        expected_fill = open_a * (1.0 + 0.0005)
+        expected_fill = open_a * (1.0 + 0.000155)
         self.assertAlmostEqual(first["fill"], expected_fill, places=9)
         expected_qty = int((10000.0 / open_a) * 1e8) / 1e8
         self.assertAlmostEqual(first["qty"], expected_qty, places=8)
-        self.assertAlmostEqual(first["fee"], first["qty"] * first["fill"] * 0.004, places=9)
+        self.assertAlmostEqual(first["fee"], first["qty"] * first["fill"] * 0.001, places=9)
         self.assertEqual(r["funding_paid"], 0.0)
 
         # Changing closes after day 2 must not change the day-2 decision or fill.
@@ -217,7 +217,7 @@ class XsecEngineTests(unittest.TestCase):
         self.assertEqual(out["lev"], 2.0)
         self.assertEqual(out["levmax"], 2.0)
         self.assertEqual(out["funding"], 0.0)
-        self.assertEqual((out["taker"], out["maker"], out["slip"]), (0.004, 0.0016, 0.0005))
+        self.assertEqual((out["taker"], out["maker"], out["slip"]), (0.001, 0.001, 0.000155))
         self.assertEqual(out["fund_rate"], 0.08)
 
     def test_visible_xsec_has_no_sealed_bars(self):

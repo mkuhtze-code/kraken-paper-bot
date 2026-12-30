@@ -108,9 +108,9 @@ class DerivativeEngineTests(unittest.TestCase):
         self.assertEqual(perp["leverage_max"], 1.0)
         # Taker fee + slippage on entry and exit: the flat-price spot result is negative.
         self.assertLess(spot["return_pct"], 0.0)
-        self.assertAlmostEqual(core_constants()["TAKER_FEE"], 0.004)
-        self.assertEqual(core_constants()["MAKER_FEE"], 0.0016)
-        self.assertEqual(core_constants()["SLIPPAGE"], 0.0005)
+        self.assertAlmostEqual(core_constants()["TAKER_FEE"], 0.001)
+        self.assertEqual(core_constants()["MAKER_FEE"], 0.001)
+        self.assertEqual(core_constants()["SLIPPAGE"], 0.000155)
 
     def test_carry_negative_funding_goes_long_and_until_flip_exits_on_zero(self):
         out = node_js("""

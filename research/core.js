@@ -5,8 +5,8 @@
  *   * the loss calculator (calcTrade) is a line-by-line copy of
  *     ledger.calc_trade: size = risk amount / stop distance (fees included),
  *     cut to the leverage ceiling, the cash and the 1.6x liquidation gap;
- *   * fees: taker 0.40% / maker 0.16% entry, exit always taker 0.40% + 0.05%
- *     slippage; maker entry is a limit at the signal close and fills only if
+ *   * fees: taker 0.10% / maker 0.10% entry, exit always taker 0.10% + measured
+ *     slippage (1.55 bps default); maker entry is a limit at the signal close and fills only if
  *     a later candle trades through it within 3 candles;
  *   * funding: 8% a year on the borrowed part (notional - margin).
  * The constants below are checked against config.py by tests/test_research_loop.py.
@@ -31,9 +31,9 @@ const DATA_DIR = path.join(ROOT, 'data', 'backtest');
 const PAGE_DIR = path.join(ROOT, 'docs', 'data', 'backtest');
 
 // Same numbers as config.py / fees.py (checked by tests).
-const TAKER_FEE = 0.0040;
-const MAKER_FEE = 0.0016;
-const SLIPPAGE = 0.0005;
+const TAKER_FEE = 0.0010;
+const MAKER_FEE = 0.0010;
+const SLIPPAGE = 0.000155;
 const FUNDING_RATE_ANNUAL = 0.08;
 const LIQ_GAP = 1.6;
 const LIQ_STOP_FRACTION = 0.6;

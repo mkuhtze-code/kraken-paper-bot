@@ -38,6 +38,32 @@
 
     <a class="btn back" href="backtest.html">Backtest page (read only, tests the rules on past prices) &rarr;</a>
 
+    <section class="card" id="create-card">
+      <h2>Create a bot</h2>
+      <p class="small muted">Paper only. Pick the market, asset and timeframe. The bot picks the rule that fits the timeframe. A pair with no data is blocked.</p>
+      <div class="formgrid">
+        <label>Name<input id="new-name" type="text" maxlength="60" placeholder="Crypto XRP 15m"></label>
+        <label>Market<select id="new-market"><option value="crypto">Crypto</option><option value="forex">Forex</option><option value="stock">Stocks</option></select></label>
+        <label>Asset<select id="new-symbol"></select></label>
+        <label>Timeframe<select id="new-timeframe"></select></label>
+        <label>Starting money ($)<input id="new-wallet" type="number" inputmode="decimal" min="1" step="100" value="10000"></label>
+        <label>Run for (days)<input id="new-duration" type="number" inputmode="decimal" min="0.25" step="0.25" placeholder="No limit"></label>
+        <label>Total loss cap ($)<input id="new-cap" type="number" inputmode="decimal" min="1" step="50" placeholder="No cap"></label>
+      </div>
+      <p class="small muted" id="new-asset-note"></p>
+      <button id="create-bot-btn" class="btn" type="button">Create bot</button>
+      <div id="create-result" class="refresh-result small" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="card" id="token-card">
+      <h2>Dashboard control</h2>
+      <p class="small muted">Creating, editing and restarting bots writes <code>data/bots.json</code> through the GitHub API. Paste a fine-grained GitHub token with Contents read and write for this repo. It stays in this browser only and is never saved in the repo.</p>
+      <label>GitHub token<input id="gh-token" type="password" autocomplete="off" placeholder="github_pat_..."></label>
+      <button id="save-token" class="btn" type="button">Save token</button>
+      <button id="clear-token" class="btn" type="button">Clear token</button>
+      <div id="token-result" class="refresh-result small" role="status" aria-live="polite"></div>
+    </section>
+
     <section class="card hero">
       <div class="label">Total equity, all bots (virtual money)</div>
       <div id="total-equity" class="big">&mdash;</div>
@@ -83,6 +109,7 @@
     </section>
 
     <div id="bot-paused" class="banner hidden" role="status"></div>
+    <div id="bot-stopped" class="banner hidden" role="status"></div>
     <div id="bot-stale" class="banner warn hidden" role="status"></div>
     <div id="bot-fee-warn" class="banner warn hidden" role="status"></div>
     <div id="bot-lev-warn" class="banner warn hidden" role="status"></div>
@@ -111,9 +138,28 @@
         <div><span class="label">Maker entry</span><b id="bot-mode">&mdash;</b></div>
         <div><span class="label">Funding paid</span><b id="bot-funding">&mdash;</b></div>
       </div>
+      <div class="grid3">
+        <div><span class="label">Money left</span><b id="bot-money-left">&mdash;</b></div>
+        <div><span class="label">Loss cap used of total</span><b id="bot-loss-cap">&mdash;</b></div>
+        <div><span class="label">Time left</span><b id="bot-time-left">&mdash;</b></div>
+      </div>
+      <p class="reason" id="bot-stopped-reason"></p>
+      <p class="reason" id="bot-fee-model"></p>
       <p class="reason" id="bot-funding-note"></p>
       <p class="reason" id="bot-rules"></p>
       <p class="reason" id="bot-note"></p>
+    </section>
+
+    <section class="card" id="bot-edit-card">
+      <h2>Edit run settings</h2>
+      <p class="small muted">Change the run length or the total loss cap while the bot runs. Leave a field empty for no limit or no cap.</p>
+      <div class="formgrid">
+        <label>Run for (days)<input id="bot-edit-duration" type="number" inputmode="decimal" min="0.25" step="0.25" placeholder="No limit"></label>
+        <label>Total loss cap ($)<input id="bot-edit-cap" type="number" inputmode="decimal" min="1" step="50" placeholder="No cap"></label>
+      </div>
+      <button id="bot-save-settings" class="btn" type="button">Save run settings</button>
+      <button id="bot-restart" class="btn" type="button">Restart (fresh cap and duration)</button>
+      <div id="bot-edit-result" class="refresh-result small" role="status" aria-live="polite"></div>
     </section>
 
     <section class="card">
@@ -165,6 +211,6 @@
     <br><a href="backtest.html" style="color:var(--accent)">Backtest page</a>
   </footer>
 </main>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

@@ -413,9 +413,9 @@ test('robustness: sealed week split buckets P&L and flags a handful of good week
 });
 
 test('robustness: cost overrides raise costs and keep the default constants', function () {
-  assert.strictEqual(core.TAKER_FEE, 0.0040);
-  assert.strictEqual(core.MAKER_FEE, 0.0016);
-  assert.strictEqual(core.SLIPPAGE, 0.0005);
+  assert.strictEqual(core.TAKER_FEE, 0.0010);
+  assert.strictEqual(core.MAKER_FEE, 0.0010);
+  assert.strictEqual(core.SLIPPAGE, 0.000155);
   const closes = [];
   for (let i = 0; i < 60; i++) { closes.push(100 + i); }
   for (let i = 1; i <= 10; i++) { closes.push(160 - 3 * i); }
