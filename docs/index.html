@@ -29,9 +29,11 @@
           <div id="status-line" class="status-line">Loading&hellip;</div>
           <div id="status-sub" class="muted small">Read-only status</div>
           <div id="status-state" class="status-state">Bot state: &mdash;</div>
+          <div id="status-gap" class="status-gap hidden"></div>
         </div>
       </div>
       <button id="refresh" class="btn" type="button">Refresh now</button>
+      <div id="refresh-result" class="refresh-result small" role="status" aria-live="polite"></div>
     </section>
 
     <a class="btn back" href="backtest.html">Backtest page (read only, tests the rules on past prices) &rarr;</a>
@@ -73,9 +75,11 @@
           <div id="bot-status-line" class="status-line">Loading&hellip;</div>
           <div id="bot-status-sub" class="muted small">Read-only status</div>
           <div id="bot-status-state" class="status-state">Bot state: &mdash;</div>
+          <div id="bot-status-gap" class="status-gap hidden"></div>
         </div>
       </div>
       <button id="bot-refresh" class="btn" type="button">Refresh now</button>
+      <div id="bot-refresh-result" class="refresh-result small" role="status" aria-live="polite"></div>
     </section>
 
     <div id="bot-paused" class="banner hidden" role="status"></div>
@@ -161,6 +165,6 @@
     <br><a href="backtest.html" style="color:var(--accent)">Backtest page</a>
   </footer>
 </main>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

@@ -6,9 +6,12 @@ name: paper-bot
 # bot check, so a late burst of scheduled runs does no harm. A tick therefore
 # lands about every 10 to 15 minutes. Ticks never trade a candle twice: each
 # bot records the last closed candle it processed (last_processed_candle).
-# GitHub's schedule is best effort and can be late or skip ticks. A second,
-# free, optional trigger (external cron, see README.md "If ticks are late")
-# can call this workflow through the dispatch API.
+# The primary ticker is outside GitHub: a free Cloudflare Worker cron
+# (tools/external_tick/) calls this workflow through the dispatch API every 5
+# minutes. This in-repo cron stays as a backup, because GitHub's schedule is
+# best effort and can be late or skip ticks. A doubled tick (for example the
+# Worker and this cron both firing) is safe: it hits the same 10-minute guard
+# below, exits cleanly and touches nothing.
 # To pause everything: run this workflow manually with mode = pause
 # (or disable the workflow in the Actions tab). To start again: mode = resume.
 # To pause ONE bot: mode = pause and bot = <bot id> from data/bots.json.
@@ -46,7 +49,8 @@ permissions:
   contents: write
 
 # Only one run at a time. A new run waits instead of overlapping, so two runs
-# can never trade the same candle at the same time.
+# can never trade the same candle at the same time. A queued duplicate then
+# meets the guard, sees the fresh last tick and returns cleanly.
 concurrency:
   group: paper-bot
   cancel-in-progress: false

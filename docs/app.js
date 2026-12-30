@@ -72,6 +72,17 @@
     return tf === "15m" ? "15-minute" : tf === "1h" ? "1-hour" : tf === "4h" ? "4-hour" : tf === "1d" ? "daily" : String(tf || "");
   }
   function tfShort(tf) { return tf === "1d" ? "daily" : String(tf || ""); }
+  function gapText(g) {
+    if (!g || !g.end) return "";
+    var mins = Math.round(Number(g.minutes != null ? g.minutes : (Number(g.seconds || 0) / 60)));
+    var len;
+    if (mins < 60) len = mins + (mins === 1 ? " minute" : " minutes");
+    else {
+      var h = Math.floor(mins / 60), m = mins % 60;
+      len = h + (h === 1 ? " hour" : " hours") + (m ? " " + m + " min" : "");
+    }
+    return "Last gap: " + shortTime(g.start) + " to " + shortTime(g.end) + " (" + len + ")";
+  }
   function botStateLabel(b) {
     if (!b.enabled) return "OFF";
     return b.paused ? "PAUSED" : "ON";
@@ -124,11 +135,17 @@
     var lc = bot ? bot.last_check : latestCheck(d);
     var line = $(prefix + "status-line"), sub = $(prefix + "status-sub"), dot = $(prefix + "dot");
     var stateEl = $(prefix === "bot-" ? "bot-status-state" : "status-state");
+    var gapEl = $(prefix === "bot-" ? "bot-status-gap" : "status-gap");
     var pausedEl = $(prefix === "bot-" ? "bot-paused" : "paused"), stale = $(prefix === "bot-" ? "bot-stale" : "stale");
     var paused = bot ? bot.paused : d.global_paused;
     var why = bot ? (bot.paused_reason || (bot.enabled ? "Paused by owner (this bot only)" : "This bot is switched off")) : "Global kill switch is ON";
     var stateText = bot ? botStateText(bot) : homeStateText(d);
     if (stateEl) { stateEl.textContent = "Bot state: " + stateText; }
+    if (gapEl) {
+      var g = bot ? bot.last_gap : d.last_gap;
+      if (g && g.end) { gapEl.textContent = gapText(g); gapEl.className = "status-gap"; }
+      else { gapEl.textContent = ""; gapEl.className = "status-gap hidden"; }
+    }
     if (paused) {
       pausedEl.className = "banner";
       pausedEl.innerHTML = "Paused (kill switch ON)<span class=\"banner-sub\">" + esc(why) + ". No trades and no market checks. Last check " + ago(lc && lc.ts) + ".</span>";
@@ -146,11 +163,12 @@
       line.textContent = "Last checked " + ago(lc.ts);
       sub.textContent = "Ticks every 5 to 15 minutes \u00b7 " + (lc.ok ? "last run OK" : "last run had data errors") + " \u00b7 read-only";
       if (age > STALE_MINUTES * 60) {
-        line.textContent = "No check since " + hhmm(lc.ts) + ", the schedule may be delayed";
+        line.textContent = "No check since " + hhmm(lc.ts) + ", the automatic ticker is not running";
         dot.className = "dot warn"; stale.className = "banner warn";
-        stale.innerHTML = "No check since " + esc(hhmm(lc.ts)) + ", the schedule may be delayed." +
-          "<span class=\"banner-sub\">Bot state: " + esc(stateText) + ". The bots are not paused by this message. " +
-          "GitHub can delay scheduled runs. Tap Refresh now to reload; a manual run in the Actions tab ticks now.</span>";
+        stale.innerHTML = "No check since " + esc(hhmm(lc.ts)) + ". The automatic ticker is not running, so the schedule may be delayed." +
+          "<span class=\"banner-sub\">The bots are alive but idle: " + esc(stateText) + ". " +
+          "They are ON and not paused, and will check the market when the next tick runs. " +
+          "Tap Refresh now to reload; a manual run in the Actions tab ticks now.</span>";
       } else if (!lc.ok) {
         dot.className = "dot warn"; stale.className = "banner warn";
         stale.innerHTML = "Market data had a problem on the last run.<span class=\"banner-sub\">" + esc((lc.errors || []).slice(0, 2).join(" ")) + " The bot will retry on the next run.</span>";
@@ -451,18 +469,95 @@
     $("dot").className = "dot bad";
   }
 
-  function load() {
+  // Refresh now: ask the GitHub API for the newest committed dashboard file
+  // with the cache bypassed, so the phone does not show an old GitHub Pages
+  // copy. If the API call fails it falls back to the page file, also uncached.
+  var FRESH_URL = "https://api.github.com/repos/mkuhtze-code/kraken-paper-bot/contents/docs/data/dashboard.json?ref=main&t=";
+  var CHECKING_TEXT = "Checking...";
+
+  function resultEls() { return [$("refresh-result"), $("bot-refresh-result")]; }
+  function setResult(text, isError) {
+    resultEls().forEach(function (el) {
+      if (!el) return;
+      el.textContent = text || "";
+      el.className = "refresh-result small" + (isError ? " bad" : "");
+    });
+  }
+  function checkTs(d) {
+    var lc = latestCheck(d);
+    return lc && lc.ts ? lc.ts : null;
+  }
+  function dataTimeText(d) {
+    if (d && d.generated_at) {
+      return "Data time: " + d.generated_at.replace("T", " ").replace("Z", " UTC") + ".";
+    }
+    return "Data time unknown.";
+  }
+  function fetchJson(url, opts, timeoutMs) {
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = null;
+    var options = opts || {};
+    if (ctrl && timeoutMs) {
+      timer = setTimeout(function () { ctrl.abort(); }, timeoutMs);
+      options.signal = ctrl.signal;
+    }
+    return fetch(url, options).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }).then(function (data) {
+      if (timer) clearTimeout(timer);
+      return data;
+    }, function (err) {
+      if (timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+  function fetchFresh() {
+    return fetchJson(FRESH_URL + Date.now(), {
+      cache: "no-store",
+      headers: { "Accept": "application/vnd.github.raw+json" }
+    }, 15000).catch(function (apiErr) {
+      return fetchJson(DATA_URL + "?t=" + Date.now(), { cache: "no-store" }, 15000)
+        .then(function (d) { d.__fallback = true; return d; })
+        .catch(function () { throw apiErr; });
+    });
+  }
+  function refreshNow() {
     var btns = [$("refresh"), $("bot-refresh")];
-    btns.forEach(function (b) { if (b) b.disabled = true; });
+    var before = lastData ? checkTs(lastData) : null;
+    var labels = btns.map(function (b) { return b ? b.textContent : ""; });
+    btns.forEach(function (b) { if (b) { b.disabled = true; b.textContent = CHECKING_TEXT; } });
+    setResult(CHECKING_TEXT + " Fetching the newest data from GitHub...", false);
+    fetchFresh().then(function (d) {
+      render(d);
+      var after = checkTs(d);
+      var hh = after ? hhmm(after) : "\u2014";
+      var msg;
+      if (before != null && after != null && after <= before) {
+        msg = "No new check since " + hh + " (" + ago(after) + "). " + dataTimeText(d);
+      } else if (after != null) {
+        msg = "New check: last check " + hh + " (" + ago(after) + "). " + dataTimeText(d);
+      } else {
+        msg = "No check time in the data yet. " + dataTimeText(d);
+      }
+      if (d.__fallback) msg += " GitHub API was not reachable; used the page data file.";
+      setResult(msg, false);
+    }).catch(function (err) {
+      setResult("Could not get fresh data (" + (err && err.message ? err.message : "network error") +
+        "). The old data is still on the page. " + dataTimeText(lastData), true);
+    }).then(function () {
+      btns.forEach(function (b, i) { if (b) { b.disabled = false; b.textContent = labels[i] || "Refresh now"; } });
+    });
+  }
+  function load() {
     fetch(DATA_URL + "?t=" + Date.now(), { cache: "no-store" })
       .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
       .then(render)
-      .catch(function (err) { fail(err && err.message ? err.message : "network error"); })
-      .then(function () { btns.forEach(function (b) { if (b) b.disabled = false; }); });
+      .catch(function (err) { fail(err && err.message ? err.message : "network error"); });
   }
 
-  $("refresh").addEventListener("click", load);
-  $("bot-refresh").addEventListener("click", load);
+  $("refresh").addEventListener("click", refreshNow);
+  $("bot-refresh").addEventListener("click", refreshNow);
   window.addEventListener("hashchange", route);
   load();
   setInterval(load, 60000);

@@ -94,6 +94,12 @@ PAUSED_FILE = "data/PAUSED"
 # delayed. The page shows the bot state (ON/PAUSED) on its own line, so an old
 # check time is never read as a pause. Kept in docs/app.js too.
 STALE_AFTER_MINUTES = 45
+
+# A "gap" is a pause between two checks of a bot longer than this many minutes.
+# When a bot wakes after a gap it records the gap (start, end, length) in its
+# state and log, and it only looks at the newest closed candle: it never catches
+# up or replays trades for candles missed while it was asleep.
+WAKE_GAP_MINUTES = 45
 LEGACY_STATE = "data/state.json"
 LEGACY_LOG = "data/log.jsonl"
 LEGACY_BOT_ID = "crypto-btc-eth"
