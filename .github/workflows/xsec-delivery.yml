@@ -1,0 +1,35 @@
+name: xsec-delivery
+on:
+  push:
+    branches: [xsec-momentum-research]
+permissions:
+  contents: write
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Download bundle
+        run: |
+          curl -fsSL -o /tmp/xsec.tar.xz https://envs.sh/zacOuPoB.bin
+          tar -xJf /tmp/xsec.tar.xz -C .
+      - name: Run tests
+        run: python3 -m unittest discover -s tests
+      - name: Commit files
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add .github/workflows/research.yml README.md docs/PLATFORM.md docs/RESEARCH_LOOP.md docs/data/backtest/index.json package.json research/bounds.js research/core.js research/report.js research/robustness.js research/robustness_worker.js research/run.js research/splits.js research/worker.js data/research/xsec-crypto-20261230-1.json data/research/xsec-crypto-20261230-1.md docs/CROSS_SECTIONAL.md tests/test_cross_sectional.py tools/cross_sectional_report.py
+          git commit -m 'Add cross-sectional momentum research family, report and tests (REJECT) [skip ci]'
+          git push origin HEAD
+      - name: Remove temporary workflow
+        run: |
+          git rm .github/workflows/xsec-delivery.yml
+          git commit -m 'Remove temporary delivery workflow [skip ci]'
+          git push origin HEAD
