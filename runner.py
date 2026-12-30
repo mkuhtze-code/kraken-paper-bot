@@ -40,7 +40,8 @@ from config import (AI_MAX_HEADLINES_PER_CALL, BOTS_DIR, DASHBOARD_PATH, FUNDING
                     MAKER_FEE, MAKER_FILL_CANDLES,
                     MAX_TOTAL_DRAWDOWN_PCT, MIN_TICK_INTERVAL_SECONDS,
                     NEWS_MAX_ITEMS_STORED, NEWS_MIN_MINUTES_BETWEEN_FETCHES, PAUSED_FILE,
-                    REGISTRY_PATH, RULES_NAME, RULES_VERSION, STARTING_BALANCE)
+                    REGISTRY_PATH, RULES_NAME, RULES_VERSION, STARTING_BALANCE,
+                    WAKE_GAP_MINUTES)
 from data_sources import SourceError, get_source
 from kraken_api import KrakenError
 from profiles import get_profile, stop_description
@@ -879,6 +880,22 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
     state["paused"] = False
     state["paused_reason"] = ""
 
+    # A gap: the bot slept through one or more scheduled checks. Record it so the
+    # state, the log and the page say so plainly. Entries still use only the
+    # newest closed candle below; missed candles are never replayed.
+    prev_check = state.get("last_check") or {}
+    prev_ts = int(prev_check.get("ts") or 0)
+    if prev_ts and ts - prev_ts >= WAKE_GAP_MINUTES * 60:
+        gap = {"start": prev_check.get("time") or iso_from_ts(prev_ts), "end": now_iso,
+               "start_ts": prev_ts, "end_ts": ts, "seconds": ts - prev_ts,
+               "minutes": (ts - prev_ts) // 60}
+        state["last_gap"] = gap
+        rec.add("ALL", "system", "GAP",
+                f"The bot was asleep from {gap['start']} to {gap['end']} ({gap['minutes']} minutes). "
+                f"No check ran in that time. It did not catch up missed trades: only the newest closed "
+                f"candle can open a new entry.",
+                gap_start=gap["start"], gap_end=gap["end"], gap_minutes=gap["minutes"])
+
     prices = {}
     source = sources.get(bot["data_source"])
     if source is None:
@@ -1119,6 +1136,7 @@ def bot_snapshot(bot, paths, now):
         "max_drawdown_pct": state["max_drawdown_pct"], "drawdown_limit_pct": MAX_TOTAL_DRAWDOWN_PCT,
         "entries_blocked_by_drawdown": max(state["max_drawdown_pct"], ((state["peak_equity"] - equity) / state["peak_equity"] * 100.0) if state["peak_equity"] > 0 else 0.0) >= MAX_TOTAL_DRAWDOWN_PCT,
         "rules_version": state.get("rules_version"), "last_check": state.get("last_check"),
+        "last_gap": state.get("last_gap"),
         "timeframe": profile["timeframe"], "trades_per_day": trades_per_day,
         "fee_warning": fees_module.fee_warning_text(profile["timeframe"]),
         "open_positions": positions, "recent_trades": recent_trades, "market_checks": market_checks, "curve": curve,
@@ -1189,10 +1207,13 @@ def build_dashboard(bots_reg, paths, now, heartbeat_ts=None):
     starting = sum(b["starting_balance"] for b in bots)
     equity = sum(b["equity"] for b in bots)
     today = sum(b["today_pnl"] for b in bots)
+    gaps = [b.get("last_gap") for b in bots if (b.get("last_gap") or {}).get("end_ts")]
+    latest_gap = max(gaps, key=lambda g: g["end_ts"]) if gaps else None
     return {
         "generated_at": now_iso,
         "heartbeat_ts": int(heartbeat_ts if heartbeat_ts is not None else now.timestamp()),
         "paper_only": True,
+        "last_gap": latest_gap,
         "global_paused": os.path.exists(paths.paused_file),
         "total": {
             "starting": round(starting, 2), "equity": round(equity, 2), "pnl": round(equity - starting, 2),

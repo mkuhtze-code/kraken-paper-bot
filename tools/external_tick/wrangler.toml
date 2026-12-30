@@ -1,11 +1,13 @@
-# Optional free second trigger for the paper-bot tick. See worker.js and
-# README.md "If ticks are late". Cloudflare Workers free plan is enough.
-# Deploy from this folder:
-#   npx wrangler secret put GITHUB_TOKEN
+# Primary free ticker for the paper-bot: the Cloudflare Worker cron asks GitHub
+# to start the paper-bot workflow (bot.yml) every 5 minutes. GitHub's own cron
+# in bot.yml stays as a backup. See worker.js and docs/PLATFORM.md.
+# Cloudflare Workers free plan is enough. Deploy from this folder:
+#   npx wrangler secret put GITHUB_TOKEN    # paste the fine-grained token
 #   npx wrangler deploy
+# The token is a Worker secret, never a file in this repo.
 name = "paper-bot-tick"
 main = "worker.js"
 compatibility_date = "2026-01-01"
 
 [triggers]
-crons = ["*/15 * * * *"]
+crons = ["*/5 * * * *"]

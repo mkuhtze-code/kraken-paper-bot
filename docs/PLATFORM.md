@@ -10,7 +10,7 @@ paper wallet, its own rules profile, its own state and log, its own news feed
 and its own page on the dashboard.
 
 - Bot list: `data/bots.json`
-- One check: `runner.py` (GitHub Actions: the workflow wakes every 5 minutes, a guard skips the run when the last tick finished less than 10 minutes ago, so a check lands about every 10 to 15 minutes)
+- One check: `runner.py` (GitHub Actions: the primary ticker is a free Cloudflare Worker cron that asks GitHub to start the workflow every 5 minutes; GitHub's own 5-minute cron stays as a backup; a guard skips the run when the last tick finished less than 10 minutes ago, so a check lands about every 10 to 15 minutes)
 - Dashboard: `docs/index.html` (GitHub Pages, phone first)
 - Old single-bot guide: `README.md`
 
@@ -80,6 +80,60 @@ the global switch, or `data/bots/<id>/PAUSED` for one bot.
 Pausing never closes an open position. It freezes that account. Exits resume
 when the bot is resumed.
 
+### External ticker: the owner's setup steps (plain words)
+
+The bots need one thing from the owner: a ticker outside GitHub. Do these steps
+once. (The full external ticker is the primary source of ticks; GitHub's own
+cron stays as a backup.)
+
+1. **Make the token (GitHub).** GitHub -> your picture -> **Settings ->
+   Developer settings -> Personal access tokens -> Fine-grained tokens ->
+   Generate new token**.
+   - **Repository access:** Only select repositories -> `kraken-paper-bot`.
+   - **Repository permissions -> Actions: Read and write.** That is the
+     "Actions: write" permission for this repo only.
+   - Pick a short expiry (for example 90 days) and generate it. Copy the token.
+   - **Never put the token in this repo, in a file, or in `data/bots.json`.**
+     It goes only in the Worker secret below, or in the cron-job.org header.
+2. **Pick one ticker.**
+
+   **Option A (primary): Cloudflare Worker cron (free).** The code is in
+   `tools/external_tick/worker.js` and `tools/external_tick/wrangler.toml`. It
+   asks GitHub to start the `paper-bot` workflow every 5 minutes. From the
+   repo folder:
+
+   ```bash
+   cd tools/external_tick
+   npx wrangler login                     # one-time browser login on your computer
+   npx wrangler secret put GITHUB_TOKEN   # paste the token when asked
+   npx wrangler deploy                    # cron */5 * * * * is in wrangler.toml
+   ```
+
+   Open the Worker URL in a browser to see "paper-bot tick worker is running".
+   That page does not call GitHub; only the 5-minute cron does.
+
+   **Option B (free second option): cron-job.org.**
+   1. Make a free account at https://cron-job.org and choose **Create cronjob**.
+   2. **Title:** `paper-bot tick`. **Schedule:** every 5 minutes
+      (`*/5 * * * *`).
+   3. **URL:** `https://api.github.com/repos/mkuhtze-code/kraken-paper-bot/actions/workflows/bot.yml/dispatches`
+      **Method:** `POST`.
+   4. **Headers:** `Authorization: Bearer <your token>`,
+      `Accept: application/vnd.github+json`, `Content-Type: application/json`.
+   5. **Body:** `{"ref":"main"}`.
+   6. Save it.
+3. **Test it once.** For cron-job.org press **Test run**. For the Cloudflare
+   Worker, wait for the next 5-minute cron, or open Cloudflare -> Workers &
+   Pages -> `paper-bot-tick` -> **Triggers** -> test. Then open the GitHub
+   **Actions** tab: a new **paper-bot** run should appear with event
+   `workflow_dispatch`. A good answer from the API is HTTP 204 (no content).
+   The workflow guard skips a dispatch that arrives less than 10 minutes after
+   the last tick, so some runs print "Tick not due" and stop cleanly. That is
+   correct and safe.
+4. **Done.** The external ticker is the main tick now. GitHub's own `*/5` cron
+   in `.github/workflows/bot.yml` stays as a backup. To stop a ticker, disable
+   or delete the cron job, or run `npx wrangler delete`.
+
 ### How bots work alone and together
 
 - Every enabled bot gets one check per run. Each has its own wallet cash,
@@ -95,16 +149,29 @@ when the bot is resumed.
   traded twice. The workflow also runs one job at a time. When a bot's
   `timeframe` changes, the last-candle guard is reset and the change is logged
   (`TIMEFRAME`); the entry keys are kept.
-- **Ticks:** the workflow cron is `*/5 * * * *`, but the run starts with
+- **Ticks (primary: external ticker):** GitHub's own schedule is best effort.
+  On 2026-12-29 the `*/15` cron fired only once in about 8 hours, so the bots
+  sat idle for more than 12 hours. A free external ticker now does the main
+  ticking: a Cloudflare Worker cron (`tools/external_tick/worker.js`) calls the
+  GitHub workflow_dispatch API for `bot.yml` every 5 minutes. The in-repo
+  `*/5 * * * *` cron in `.github/workflows/bot.yml` stays as a backup only.
+  Exact setup steps are in the next section.
+- **The guard on every tick:** the run starts with
   `python3 runner.py --due-check 600`. If the last tick finished less than 10
   minutes ago (from `docs/data/dashboard.json` `heartbeat_ts`), the run stops
-  before any bot check and commits nothing. A late burst of runs therefore does
-  no harm; a check lands about every 10 to 15 minutes. Pause/resume runs and
-  manual runs with `force = true` skip the guard. GitHub's schedule is best
-effort: on 2026-12-29 the old `*/15` cron fired only once in about 8 hours.
-  The README has an optional, free second trigger (cron-job.org or a Cloudflare
-  Worker cron) that calls the workflow dispatch API every 15 minutes. It is not
-  needed for the bots to run.
+  cleanly before any bot check and commits nothing. So the external ticker
+  fires every 5 minutes, the guard skips each second dispatch, and a tick lands
+  about every 10 to 15 minutes. Pause/resume runs and manual runs with
+  `force = true` skip the guard. A doubled tick (two dispatches near each
+  other, or the Worker plus GitHub's cron) is safe: only one run works at a
+  time (workflow concurrency group `paper-bot`), and the queued one exits
+  cleanly through the guard.
+- **Gaps are reported honestly:** when a bot wakes after a gap (more than 45
+  minutes since its last check), it records the gap in its own state under
+  `last_gap` (start, end, seconds, minutes) and logs a `GAP` line. The dashboard
+  shows "Last gap: <start> to <end> (<length>)" on the home page and the bot
+  page. It does not catch up missed trades: it only looks at the newest closed
+  candle for a new entry, and each candle can trade at most once.
 - The 25% drawdown rule is per bot. After a 25% fall from that bot's own equity
   peak it takes no new entries. Exits still run.
 
@@ -439,10 +506,20 @@ no sideways scroll, all buttons at least 44 px tall). The page only reads
   PAUSED / OFF badge, and "last checked X ago". Tap a card to open the bot.
 - A status card ("Last checked X ago", green/amber/red dot) with the **bot
   state on its own line** (for example "Bot state: 5 of 5 ON, not paused"), a
-  "Refresh now" button, and a warning when a pause is on. When the last check is
-  older than 45 minutes the page says "No check since HH:MM, the schedule may be
-  delayed"; the bot state stays visible separately so an old check time is not
-  read as a pause. Refresh now reloads the dashboard data.
+  "Refresh now" button, a refresh result line, and a warning when a pause is on.
+  When the last check is older than 45 minutes the page says "No check since
+  HH:MM, the automatic ticker is not running" and the banner says plainly that
+  the bots are alive but idle (on and not paused) and will check the market
+  when the next tick runs. The bot state stays visible separately so an old
+  check time is not read as a pause. The page also shows the last gap (start,
+  end, length) after a bot wakes from a long quiet period.
+- **Refresh now:** the button shows "Checking..." and fetches the newest
+  `docs/data/dashboard.json` straight from the GitHub API with the cache
+  bypassed (fallback: the page data file uncached, so an old browser or Pages
+  cache is not reused). It then shows a clear result with the check time and
+  the data time. If nothing has changed it says so plainly, for example "No new
+  check since 10:49 (6 hours ago). Data time: ...". If the fetch fails it says
+  so and keeps the old data on screen.
 
 **Bot page**
 
@@ -715,11 +792,13 @@ rate, drawdown, buy and hold).
   context. It is not advice and not a signal.
 - **GitHub Actions schedule** is best effort and can be late or skip ticks;
   on 2026-12-29 the `*/15` cron fired once in about 8 hours. The workflow now
-  runs on a `*/5` cron with a 10-minute guard, so a tick lands about every 10 to
-  15 minutes when GitHub is on time. After 45 minutes without a check the
-  dashboard says "No check since HH:MM, the schedule may be delayed" and shows
-  the bot state separately. A free, optional second trigger (cron-job.org or a
-  Cloudflare Worker cron) is documented in the README.
+  runs on a   `*/5` cron with a 10-minute guard, so a tick lands about every 10 to
+  15 minutes when GitHub is on time. Because GitHub's schedule skipped almost
+  all runs on 2026-12-29, the primary ticker is now a free Cloudflare Worker
+  cron every 5 minutes (steps in section 1); the in-repo cron is a backup and
+  cron-job.org is a free second option. After 45 minutes without a check the
+  dashboard says "No check since HH:MM, the automatic ticker is not running"
+  and shows the bot state and the last gap separately.
 - **Fast bots are not high-frequency trading.** The runner ticks every 5 to 15
   minutes, so 15m candles are the fastest supported. A 15m or 1h bot trades the
   same rules more often, and fees of 0.90% of the stake per round trip (0.80%

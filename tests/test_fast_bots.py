@@ -353,6 +353,138 @@ class ScheduleGuardTests(unittest.TestCase):
         self.assertIn('"$MODE" = "pause"', text)
         self.assertIn('"$FORCE" = "true"', text)
 
+    def test_doubled_tick_returns_cleanly_without_touching_state(self):
+        paths = make_paths(self.tmp, [fast_bot()])
+        k = FakeKraken()
+        bars = uptrend_15m()
+        k.candles_by = {"XRP/USD": bars}
+        k.prices = {"XRP/USD": bars[-1]["c"]}
+        runner.run_once(sources={"kraken": k}, paths=paths, now=NOW, news_opener=OfflineNews())
+        state_path = paths.bot_state("crypto-xrp-15m")
+        with open(state_path, encoding="utf-8") as fh:
+            before = fh.read()
+        # A second (doubled) dispatch 2 minutes later meets the 10-minute guard.
+        later = NOW + dt.timedelta(minutes=2)
+        due, age = runner.due_for_schedule(paths, later, 600)
+        self.assertFalse(due)
+        self.assertEqual(age, 120)
+        with mock.patch.object(runner, "Paths", return_value=paths):
+            with mock.patch.object(runner, "utcnow", return_value=later):
+                self.assertEqual(runner.main(["--due-check", "600"]), runner.DUE_SKIP_EXIT)
+        with open(state_path, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), before)  # no state touched, no second trade
+        # The job queues doubled runs instead of cancelling, and the queued one stops at the guard.
+        path = os.path.join(ROOT, ".github", "workflows", "bot.yml")
+        with open(path, encoding="utf-8") as fh:
+            wf = fh.read()
+        self.assertIn("group: paper-bot", wf)
+        self.assertIn("cancel-in-progress: false", wf)
+        self.assertIn("Guard check failed", wf)
+
+
+class GapTests(unittest.TestCase):
+    """When a bot wakes after a long gap it records the gap and does not catch up trades."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="paperbot-gap-")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        env = mock.patch.dict(os.environ, {}, clear=False)
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("AI_API_KEY", None)
+
+    def run_once(self, paths, k, now=NOW):
+        return runner.run_once(sources={"kraken": k}, paths=paths, now=now, news_opener=OfflineNews())
+
+    def test_gap_is_recorded_in_state_log_and_dashboard_and_no_missed_trades_are_caught_up(self):
+        paths = make_paths(self.tmp, [fast_bot()])
+        k = FakeKraken()
+        flat = [100.0] * 130
+        k.candles_by = {"XRP/USD": bars_15m(flat)}
+        k.prices = {"XRP/USD": 100.0}
+        self.run_once(paths, k)
+        s = json.load(open(paths.bot_state("crypto-xrp-15m")))
+        self.assertEqual(s["trades"], [])
+        self.assertNotIn("last_gap", s)
+        self.assertEqual(s["last_processed_candle"]["XRP/USD"], bars_15m(flat)[-1]["t"])
+        # Three hours pass with no check (12 closed 15m candles missed).
+        after = bars_15m(flat + [100.5 * i for i in range(1, 13)])
+        k.candles_by = {"XRP/USD": after}
+        k.prices = {"XRP/USD": after[-1]["c"]}
+        later = NOW + dt.timedelta(hours=3)
+        self.run_once(paths, k, now=later)
+        s = json.load(open(paths.bot_state("crypto-xrp-15m")))
+        gap = s["last_gap"]
+        self.assertEqual(gap["start"], runner.iso(NOW))
+        self.assertEqual(gap["end"], runner.iso(later))
+        self.assertEqual(gap["seconds"], 3 * 3600)
+        self.assertEqual(gap["minutes"], 180)
+        logs = read_jsonl(paths.bot_log("crypto-xrp-15m"))
+        gap_logs = [r for r in logs if r["action"] == "GAP"]
+        self.assertEqual(len(gap_logs), 1)
+        self.assertIn("asleep from", gap_logs[0]["reason"])
+        self.assertIn("180 minutes", gap_logs[0]["reason"])
+        self.assertIn("did not catch up missed trades", gap_logs[0]["reason"])
+        # Only one entry, on the newest closed candle. The 12 missed candles were never replayed.
+        buys = [r for r in logs if r["action"] == "BUY"]
+        self.assertEqual(len(buys), 1)
+        self.assertEqual(buys[0].get("candle_time"), runner.iso_from_ts(after[-1]["t"]))
+        self.assertEqual(s["last_processed_candle"]["XRP/USD"], after[-1]["t"])
+        self.assertEqual(s["positions"]["XRP/USD"]["entry_candle"], after[-1]["t"])
+        # The dashboard carries the gap for the home page and the bot page.
+        doc = json.load(open(paths.dashboard))
+        self.assertEqual(doc["last_gap"]["minutes"], 180)
+        bot_snap = [b for b in doc["bots"] if b["id"] == "crypto-xrp-15m"][0]
+        self.assertEqual(bot_snap["last_gap"]["start"], gap["start"])
+        self.assertEqual(bot_snap["last_gap"]["end"], gap["end"])
+
+    def test_a_short_delay_is_not_a_gap(self):
+        paths = make_paths(self.tmp, [fast_bot()])
+        k = FakeKraken()
+        bars = bars_15m([100.0] * 130)
+        k.candles_by = {"XRP/USD": bars}
+        k.prices = {"XRP/USD": 100.0}
+        self.run_once(paths, k)
+        self.run_once(paths, k, now=NOW + dt.timedelta(minutes=10))
+        s = json.load(open(paths.bot_state("crypto-xrp-15m")))
+        self.assertNotIn("last_gap", s)
+        logs = read_jsonl(paths.bot_log("crypto-xrp-15m"))
+        self.assertFalse(any(r["action"] == "GAP" for r in logs))
+
+
+class ExternalTickTests(unittest.TestCase):
+    """The external ticker is the primary tick; the in-repo cron is a backup."""
+
+    def read(self, *parts):
+        with open(os.path.join(ROOT, *parts), encoding="utf-8") as fh:
+            return fh.read()
+
+    def test_worker_calls_dispatch_every_5_minutes_with_a_worker_secret(self):
+        worker = self.read("tools", "external_tick", "worker.js")
+        wrangler = self.read("tools", "external_tick", "wrangler.toml")
+        self.assertIn("https://api.github.com/repos/mkuhtze-code/kraken-paper-bot/actions/workflows/bot.yml/dispatches", worker)
+        self.assertIn('method: "POST"', worker)
+        self.assertIn('JSON.stringify({ ref: "main" })', worker)
+        self.assertIn("env.GITHUB_TOKEN", worker)
+        self.assertNotIn("ghp_", worker)
+        self.assertNotIn("github_pat_", worker)
+        self.assertIn('crons = ["*/5 * * * *"]', wrangler)
+        self.assertIn('name = "paper-bot-tick"', wrangler)
+        self.assertIn("wrangler secret put GITHUB_TOKEN", wrangler)
+
+    def test_platform_docs_give_the_owner_plain_steps_for_both_tickers(self):
+        doc = self.read("docs", "PLATFORM.md")
+        url = "https://api.github.com/repos/mkuhtze-code/kraken-paper-bot/actions/workflows/bot.yml/dispatches"
+        for text in (url, '{"ref":"main"}', "Actions: Read and write", "Actions: write", "Fine-grained tokens",
+                     "kraken-paper-bot", "wrangler secret put GITHUB_TOKEN", "npx wrangler deploy",
+                     "cron-job.org", "Test run", "paper-bot tick", "Never put the token in this repo",
+                     "primary", "backup", "HTTP 204", "every 5 minutes"):
+            self.assertIn(text, doc)
+        # The in-repo cron stays as the backup.
+        wf = self.read(".github", "workflows", "bot.yml")
+        self.assertIn('cron: "*/5 * * * *"', wf)
+        self.assertIn("backup", wf)
+
 
 class PhonePagesTests(unittest.TestCase):
     """The dashboard and backtest page at 360 px: honest wording, touch sizes, no overflow."""
@@ -372,6 +504,30 @@ class PhonePagesTests(unittest.TestCase):
         self.assertIn("Refresh now", self.read("index.html"))
         # Refresh still fetches the dashboard data with cache busting.
         self.assertIn('fetch(DATA_URL + "?t=" + Date.now()', js)
+
+    def test_refresh_now_bypasses_cache_shows_checking_and_a_plain_result(self):
+        js = self.read("app.js")
+        html = self.read("index.html")
+        self.assertIn("https://api.github.com/repos/mkuhtze-code/kraken-paper-bot/contents/docs/data/dashboard.json", js)
+        self.assertIn('"Accept": "application/vnd.github.raw+json"', js)
+        self.assertIn('cache: "no-store"', js)
+        self.assertIn("Checking...", js)
+        self.assertIn("No new check since ", js)
+        self.assertIn("New check: last check ", js)
+        self.assertIn("Data time: ", js)
+        self.assertIn("refreshNow", js)
+        self.assertIn("Could not get fresh data", js)
+        self.assertIn('id="refresh-result"', html)
+        self.assertIn('id="bot-refresh-result"', html)
+        self.assertIn('id="status-gap"', html)
+        self.assertIn('id="bot-status-gap"', html)
+
+    def test_warning_says_the_ticker_is_not_running_and_bots_are_alive_but_idle(self):
+        js = self.read("app.js")
+        self.assertIn("The automatic ticker is not running", js)
+        self.assertIn("The bots are alive but idle", js)
+        self.assertIn("the schedule may be delayed", js)
+        self.assertIn("Last gap: ", js)
 
     def test_backtest_page_shows_fast_bot_fee_warning_and_maker_comparison(self):
         js = self.read("backtest.js")
