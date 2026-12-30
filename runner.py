@@ -33,6 +33,7 @@ import ledger
 import news as news_module
 import registry as registry_module
 import rules
+import scorecard
 from ai import GeminiAI
 from config import (AI_MAX_HEADLINES_PER_CALL, BOTS_DIR, DASHBOARD_PATH, FEE_SOURCE, FUNDING_RATE_ANNUAL,
                     LEGACY_BOT_ID, LEGACY_LOG, LEGACY_STATE, LEVERAGE_CAP_DEFAULT, LEVERAGE_MAX, LEVERAGE_WARN,
@@ -61,6 +62,7 @@ class Paths:
         self.bots_dir = os.path.join(root, BOTS_DIR)
         self.paused_file = os.path.join(root, PAUSED_FILE)
         self.dashboard = os.path.join(root, DASHBOARD_PATH)
+        self.auto_pause_log = os.path.join(root, "data", "auto_pause_log.jsonl")
         self.legacy_state = os.path.join(root, LEGACY_STATE)
         self.legacy_log = os.path.join(root, LEGACY_LOG)
 
@@ -192,6 +194,32 @@ class Recorder:
         with open(path, "a", encoding="utf-8") as fh:
             for rec in self.records:
                 fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+
+def append_auto_pause(path, record):
+    """Add one record to the small auto-pause log (time, bot, rule, numbers)."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
+def read_auto_pauses(path, limit=20):
+    """Recent records from the auto-pause log, newest last (never raises)."""
+    if not os.path.exists(path):
+        return []
+    out = []
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            for line in fh.readlines()[-int(limit):]:
+                try:
+                    rec = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(rec, dict):
+                    out.append(rec)
+    except OSError:
+        return []
+    return out
 
 
 def migrate_legacy_account(paths, bot_id):
@@ -355,6 +383,33 @@ def _init_run(state, bot, now_iso, ts, rec):
         if token:
             state["last_restart_token"] = token
     return False
+
+
+def _try_auto_pause(bot, state, now, ts, prices, rec, paths):
+    """Stop this bot if a fixed scorecard auto-pause rule fires. True if stopped.
+
+    Exempt bots (running pre-registered tests) keep their scorecard but do not
+    stop here. Any automatic stop is written to data/auto_pause_log.jsonl.
+    """
+    if state.get("stopped"):
+        return False
+    now_iso = iso(now)
+    equity_now = ledger.current_equity(state, prices)
+    score = scorecard.build_scorecard(bot, state, equity_now, now, enabled=bool(bot.get("enabled", True)))
+    ap = score.get("auto_pause") or {}
+    if not ap.get("would_pause") or ap.get("exempt") or not ap.get("eligible"):
+        return False
+    rule = ap.get("rule") or "scorecard"
+    reason = ap.get("reason") or "Auto-paused by the scorecard rules"
+    numbers = ap.get("numbers") or {}
+    if prices:
+        ledger.mark(state, now_iso, ts, prices)
+    _set_stopped(state, bot, now_iso, ts, "auto_pause", reason, rec)
+    rec.add("ALL", "system", "AUTO_PAUSE", reason, rule=rule, numbers=numbers)
+    append_auto_pause(paths.auto_pause_log, {
+        "time": now_iso, "bot": bot["id"], "rule": rule, "reason": reason, "numbers": numbers,
+    })
+    return True
 
 
 def _latest_prices(bot, source, state):
@@ -1056,6 +1111,17 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
             rec.append_to(paths.bot_log(bid))
             return rec.records
 
+    # --- Scorecard auto-pause (before any trade; exempt tests skip the stop) --
+    if source is not None:
+        pause_prices = _latest_prices(bot, source, state)
+    else:
+        pause_prices = {s: info.get("price") for s, info in (state.get("market") or {}).items()
+                        if info.get("price")}
+    if _try_auto_pause(bot, state, now, ts, pause_prices, rec, paths):
+        save_state(paths.bot_state(bid), state)
+        rec.append_to(paths.bot_log(bid))
+        return rec.records
+
     # A gap: the bot slept through one or more scheduled checks. Record it so the
     # state, the log and the page say so plainly. Entries still use only the
     # newest closed candle below; missed candles are never replayed.
@@ -1091,6 +1157,9 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
         equity = ledger.mark(state, now_iso, ts, prices)
         errors = [r for r in rec.records if r["kind"] == "error"]
         state["last_check"] = {"time": now_iso, "ts": ts, "ok": not errors, "errors": [r["reason"] for r in errors]}
+        # Check the scorecard rules again after marks and any trade this tick.
+        if _try_auto_pause(bot, state, now, ts, prices, rec, paths):
+            return rec.records
         rec.add("ALL", "system", "DONE",
                 f"Check finished. Equity ${equity:,.2f} (cash ${state['cash']:,.2f}, positions ${ledger.position_value(state, prices):,.2f}). "
                 f"Open positions: {len(state['positions'])}. API errors: {len(errors)}.")
@@ -1308,6 +1377,9 @@ def bot_snapshot(bot, paths, now):
                     "funding_rate_annual_pct": FUNDING_RATE_ANNUAL * 100.0,
                 }
             break
+    score = scorecard.build_scorecard(bot, state, equity, now, enabled=bool(bot.get("enabled", True)))
+    score["id"] = bid
+    score["name"] = bot["name"]
     return {
         "id": bid, "name": bot["name"], "market": bot["market"], "symbols": bot["symbols"],
         "strategy": strategy, "short_allowed": strategy == "daytrade",
@@ -1340,6 +1412,7 @@ def bot_snapshot(bot, paths, now):
         "funding_rate_annual_pct": FUNDING_RATE_ANNUAL * 100.0,
         "funding_note": "Paper estimate: 8% a year on the borrowed part (notional minus margin). Not a real charge.",
         "data_source": bot["data_source"], "enabled": bool(bot.get("enabled", True)), "paused": paused,
+        "scorecard_exempt": bool(bot.get("scorecard_exempt")), "scorecard": score,
         "profile": profile["name"], "profile_label": profile["label"],
         "starting_balance": start, "equity": round(equity, 2), "cash": round(state["cash"], 2),
         "pnl": round(equity - start, 2), "pnl_pct": ((equity - start) / start * 100.0) if start else 0.0,
@@ -1428,12 +1501,23 @@ def build_dashboard(bots_reg, paths, now, heartbeat_ts=None):
     today = sum(b["today_pnl"] for b in bots)
     gaps = [b.get("last_gap") for b in bots if (b.get("last_gap") or {}).get("end_ts")]
     latest_gap = max(gaps, key=lambda g: g["end_ts"]) if gaps else None
+    scorecards = []
+    for b in bots:
+        sc = dict(b.get("scorecard") or {})
+        sc.update({"id": b["id"], "name": b["name"], "enabled": b.get("enabled", True),
+                   "paused": b.get("paused", False), "stopped": b.get("stopped", False),
+                   "stop_reason": b.get("stop_reason", "")})
+        scorecards.append(sc)
+    scorecards.sort(key=scorecard.sort_key)
     return {
         "generated_at": now_iso,
         "heartbeat_ts": int(heartbeat_ts if heartbeat_ts is not None else now.timestamp()),
         "paper_only": True,
         "last_gap": latest_gap,
         "global_paused": os.path.exists(paths.paused_file),
+        "scorecard_rules": scorecard.SCORECARD_RULES,
+        "scorecards": scorecards,
+        "auto_pauses": read_auto_pauses(paths.auto_pause_log, 20),
         "total": {
             "starting": round(starting, 2), "equity": round(equity, 2), "pnl": round(equity - starting, 2),
             "pnl_pct": ((equity - starting) / starting * 100.0) if starting else 0.0,

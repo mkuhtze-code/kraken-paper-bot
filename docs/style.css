@@ -303,3 +303,22 @@ h2 {
 
 .foot { margin-top: 22px; padding: 0 2px; line-height: 1.5; }
 .rules-line { display: block; margin-bottom: 8px; color: #c7d2dd; }
+
+/* Scorecard */
+.sc-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.grade { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.4px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); }
+.grade-strong { background: rgba(63, 185, 80, 0.16); color: #8fe39a; border-color: rgba(63, 185, 80, 0.45); }
+.grade-ok { background: rgba(139, 152, 165, 0.18); color: #c7d2dd; }
+.grade-weak { background: rgba(227, 179, 65, 0.18); color: #f0d48a; border-color: rgba(227, 179, 65, 0.45); }
+.grade-failing { background: rgba(255, 107, 97, 0.18); color: #ffb4ae; border-color: rgba(255, 107, 97, 0.5); }
+.scorecard-brief { margin-top: 10px; padding: 9px 10px; border-radius: 10px; background: var(--card2); border: 1px solid var(--line); }
+.sc-reason { line-height: 1.4; overflow-wrap: anywhere; }
+.sc-title, .sc-log-title { font-size: 15px; margin: 14px 0 6px; }
+.sc-rules p { margin: 6px 0; line-height: 1.45; }
+.sc-nums { margin-top: 10px; }
+.table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.sc-table { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+.sc-table th, .sc-table td { text-align: left; padding: 6px 7px; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; word-break: break-word; }
+.sc-table thead th { border-top: 0; color: var(--muted); font-weight: 600; }
+.sc-table td a { color: var(--accent); text-decoration: none; }
+.sc-table .sc-reason { white-space: normal; }

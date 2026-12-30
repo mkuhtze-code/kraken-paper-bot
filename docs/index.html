@@ -86,6 +86,18 @@
       <div class="chart-axis muted small"><span id="total-chart-start">&mdash;</span><span id="total-chart-end">&mdash;</span></div>
     </section>
 
+    <section class="card" id="scorecard-card">
+      <h2>Scorecard summary</h2>
+      <p class="small muted">Every bot gets a grade from its own record since its run start: strong, ok, weak or failing, worst first. The grade uses the whole curve, not the best trade.</p>
+      <div id="scorecard-summary"></div>
+      <details class="small">
+        <summary>Fixed rules (same for every bot)</summary>
+        <div id="scorecard-rules" class="sc-rules"></div>
+      </details>
+      <h3 class="sc-log-title">Auto-pause log</h3>
+      <div id="auto-pause-log"></div>
+    </section>
+
     <section>
       <h2>Bots</h2>
       <div id="bots"></div>
@@ -150,6 +162,12 @@
       <p class="reason" id="bot-note"></p>
     </section>
 
+    <section class="card" id="bot-scorecard-card">
+      <h2>Scorecard</h2>
+      <div id="bot-scorecard-body"></div>
+      <p class="small muted">Auto-pause rules: drawdown 25% (existing kill level), loss cap 90% used, negative return after 10 closed trades, or no closed trade for 14 days while enabled. A running pre-registered test gets the scorecard but is not auto-paused during the test.</p>
+    </section>
+
     <section class="card" id="bot-edit-card">
       <h2>Edit run settings</h2>
       <p class="small muted">Change the run length or the total loss cap while the bot runs. Leave a field empty for no limit or no cap.</p>
@@ -211,6 +229,6 @@
     <br><a href="backtest.html" style="color:var(--accent)">Backtest page</a>
   </footer>
 </main>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>

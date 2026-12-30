@@ -50,6 +50,49 @@ const REGISTRY = {
 const DASHBOARD = {
   generated_at: "2026-12-30T00:00:00Z",
   global_paused: false,
+  scorecard_rules: {
+    pause: { drawdown_pct: 25, loss_cap_used_pct: 90, min_trades_for_negative_return: 10, days_without_closed_trade: 14 },
+    grades: { strong: { min_trades: 10, min_profit_factor: 1.5, max_drawdown_pct: 10, min_return_pct: 0 }, weak: { profit_factor_below: 1.25, max_drawdown_pct: 12, days_without_closed_trade: 7 } },
+  },
+  scorecards: [
+    {
+      id: "crypto-btc-day",
+      name: "Crypto BTC Day",
+      grade: "weak",
+      grade_label: "WEAK",
+      reason: "Weak: return -1.00% over 1 closed trade(s); a negative return auto-pauses at 10 trades.",
+      return_pct: -1.0,
+      profit_factor_display: "inf",
+      win_rate_pct: null,
+      trades: 1,
+      trades_per_week: 0.5,
+      max_drawdown_pct: 1.0,
+      fees_pct_of_start: 0.02,
+      slippage_pct_of_start: 0.0,
+      days_without_trade: 0.5,
+      auto_pause: { exempt: false, eligible: true, would_pause: false, rule: null, reason: "", numbers: {} },
+    },
+    {
+      id: "crypto-xrp",
+      name: "Crypto XRP",
+      grade: "ok",
+      grade_label: "OK",
+      reason: "OK: +5.00% over 2 closed trade(s), profit factor 1.50, 0.5% max drawdown; 10 trades needed for strong or failing.",
+      return_pct: 5.0,
+      profit_factor_display: "1.50",
+      win_rate_pct: 50.0,
+      trades: 2,
+      trades_per_week: 1.0,
+      max_drawdown_pct: 0.5,
+      fees_pct_of_start: 0.02,
+      slippage_pct_of_start: 0.0,
+      days_without_trade: 0.2,
+      auto_pause: { exempt: false, eligible: true, would_pause: false, rule: null, reason: "", numbers: {} },
+    },
+  ],
+  auto_pauses: [
+    { time: "2026-12-30T00:00:00Z", bot: "old-bot", rule: "drawdown", reason: "Auto-paused: drawdown 26.00% reached the 25% kill level.", numbers: { drawdown_pct: 26.0, limit_pct: 25 } },
+  ],
   bots: [
     {
       id: "crypto-xrp",
@@ -400,6 +443,7 @@ test("tools/list: schemas, descriptions, read-only hints and no old SDK imports"
       "paper_bot_get_bot",
       "paper_bot_get_latest_research",
       "paper_bot_get_news",
+      "paper_bot_get_scorecard",
       "paper_bot_list_bots",
       "paper_bot_list_trades",
       "paper_bot_pause_bot",
@@ -410,6 +454,7 @@ test("tools/list: schemas, descriptions, read-only hints and no old SDK imports"
     const readNames = new Set([
       "paper_bot_list_bots",
       "paper_bot_get_bot",
+      "paper_bot_get_scorecard",
       "paper_bot_list_trades",
       "paper_bot_get_news",
       "paper_bot_get_latest_research",
@@ -470,6 +515,24 @@ test("read tools: list bots, get bot, trades paging, news", async () => {
     assert.equal(unknown.isError, true);
     assert.match(textOf(unknown), /Unknown bot id 'nope'/);
     assert.match(textOf(unknown), /crypto-xrp/);
+
+    const cards = await client.callTool({ name: "paper_bot_get_scorecard", arguments: { response_format: "json" } });
+    assert.ok(!cards.isError, textOf(cards));
+    assert.equal(cards.structuredContent.count, 2);
+    assert.equal(cards.structuredContent.scorecards[0].id, "crypto-btc-day");
+    assert.equal(cards.structuredContent.scorecards[0].grade, "weak");
+    assert.equal(cards.structuredContent.scorecards[1].grade, "ok");
+    assert.equal(cards.structuredContent.thresholds.pause.drawdown_pct, 25);
+    assert.equal(cards.structuredContent.auto_pauses[0].bot, "old-bot");
+    const oneCard = await client.callTool({ name: "paper_bot_get_scorecard", arguments: { bot_id: "crypto-xrp", response_format: "json" } });
+    assert.equal(oneCard.structuredContent.count, 1);
+    assert.equal(oneCard.structuredContent.scorecards[0].id, "crypto-xrp");
+    const cardMd = await client.callTool({ name: "paper_bot_get_scorecard", arguments: {} });
+    assert.match(textOf(cardMd), /Bot scorecards \(2\)/);
+    assert.match(textOf(cardMd), /Auto-pause log/);
+    const badCard = await client.callTool({ name: "paper_bot_get_scorecard", arguments: { bot_id: "nope" } });
+    assert.equal(badCard.isError, true);
+    assert.match(textOf(badCard), /Unknown bot id 'nope'/);
 
     const trades1 = await client.callTool({
       name: "paper_bot_list_trades",
