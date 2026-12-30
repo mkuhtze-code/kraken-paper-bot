@@ -100,6 +100,29 @@
       "note": "Day trading demo (paper only): $250 risk per trade, confirm2 entry. Weak edge: 2 of 3 coins in the backtest.",
       "enabled": true,
       "wallet": 10000
+    },
+    {
+      "id": "crypto-day-median",
+      "name": "Crypto Day Median (Binance)",
+      "market": "crypto",
+      "symbol": ["BTC/USD", "ETH/USD", "XRP/USD"],
+      "data_source": "binance",
+      "timeframe": "15m",
+      "strategy": "daytrade",
+      "profile": "crypto-daytrade-median",
+      "day_entry": "confirm2",
+      "day_exit": "filter_flip",
+      "leverage": 1,
+      "leverage_max": 1,
+      "risk_mode": "usd",
+      "risk_value": 250,
+      "maker_entry": false,
+      "slippage_mode": "measured",
+      "duration_days": 28,
+      "loss_cap_usd": null,
+      "enabled": true,
+      "wallet": 10000,
+      "note": "Pre-registered 4-week paper test of the median day rule (variant V0022) on Binance spot, 0.10%/0.10% fees, measured slippage, no leverage. See docs/PAPER_TEST_MEDIAN_DAY.md. Do not change rules, settings or fees during the 28 days."
     }
   ]
 }

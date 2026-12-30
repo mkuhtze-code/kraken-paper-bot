@@ -122,12 +122,17 @@ jobs:
             python runner.py
           fi
 
+      - name: Update paper test report (read-only on bot state)
+        if: steps.guard.outputs.due == 'true'
+        run: python3 tools/paper_test_report.py || true
+
       - name: Commit bot state, logs and dashboard
         if: steps.guard.outputs.due == 'true'
         run: |
           git config user.name "paper-bot"
           git config user.email "paper-bot@users.noreply.github.com"
           git add docs/data/dashboard.json
+          if [ -f docs/PAPER_TEST_MEDIAN_DAY.md ]; then git add docs/PAPER_TEST_MEDIAN_DAY.md; fi
           if [ -d data/bots ]; then git add data/bots; fi
           if [ -f data/PAUSED ]; then git add data/PAUSED; elif git ls-files --error-unmatch data/PAUSED >/dev/null 2>&1; then git rm --cached --ignore-unmatch data/PAUSED; fi
           if [ -d data/archive ]; then git add data/archive; fi

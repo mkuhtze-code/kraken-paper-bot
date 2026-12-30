@@ -5,7 +5,8 @@ Each bot entry has:
   name          display name
   market        "crypto", "stock" or "forex"
   symbol        one symbol as a string, or a list (bot 1 has BTC/USD and ETH/USD)
-  data_source   "kraken" (crypto) or "yahoo" (stock and forex daily candles)
+  data_source   "kraken" or "binance" (crypto spot), "yahoo" (stock and forex
+                daily candles) or "histdata" (forex intraday bid data)
   source_symbol optional: the Yahoo ticker when it differs (NVDA, EURUSD=X)
   timeframe     candles the bot looks at: "15m", "1h", "4h" or "1d" (optional)
                 Crypto bots: all four. Stock and forex: "1d" only (free daily
@@ -36,6 +37,10 @@ Each bot entry has:
   day_exit      day trading only, optional: "filter_flip" (default),
                 "target_1.5", "target_2", "target_3", "trail_4h", "time_8",
                 "time_16" or "time_32".
+  slippage_mode optional "none" (default, existing bots) or "measured".
+                "measured" applies the measured $10k p90 slippage per fill from
+                docs/EXECUTION_EDGE.md by symbol (BTC 0.30, ETH 0.75, XRP 1.55,
+                SOL 1.32 bps; 1.55 bps when no line exists) and logs it.
   maker_entry   optional true/false, default false (taker). true = entry as a
                 limit order at the signal price (maker fee 0.10%), filled only
                 if a later candle trades through it, otherwise cancelled.
@@ -107,10 +112,10 @@ def _data_source(bid, market, timeframe, strategy, source):
             src = "yahoo"
         else:
             src = "histdata" if timeframe in ("15m", "1h", "4h") else "yahoo"
-    if src not in ("kraken", "yahoo", "histdata"):
-        raise RegistryError(f"bot {bid}: data_source must be 'kraken', 'yahoo' or 'histdata'")
-    if market == "crypto" and src != "kraken":
-        raise RegistryError(f"bot {bid}: crypto bots use data_source 'kraken'")
+    if src not in ("kraken", "binance", "yahoo", "histdata"):
+        raise RegistryError(f"bot {bid}: data_source must be 'kraken', 'binance', 'yahoo' or 'histdata'")
+    if market == "crypto" and src not in ("kraken", "binance"):
+        raise RegistryError(f"bot {bid}: crypto bots use data_source 'kraken' or 'binance' (spot)")
     if market == "stock" and src != "yahoo":
         raise RegistryError(f"bot {bid}: stock bots use data_source 'yahoo' (free daily candles)")
     if market == "forex":
@@ -237,6 +242,9 @@ def normalise_bot(raw, index=0):
     maker_entry = raw.get("maker_entry", False)
     if not isinstance(maker_entry, bool):
         raise RegistryError(f"bot {bid}: maker_entry must be true or false")
+    slippage_mode = str(raw.get("slippage_mode") or "none").strip().lower()
+    if slippage_mode not in ("none", "measured"):
+        raise RegistryError(f"bot {bid}: slippage_mode must be 'none' or 'measured'")
     # Optional run limits. None means no limit / no cap (the old bots keep None).
     duration_days = raw.get("duration_days")
     if duration_days in (None, ""):
@@ -282,7 +290,7 @@ def normalise_bot(raw, index=0):
         "profile": profile["name"], "strategy": strategy, "leverage": lev,
         "leverage_max": lev_max, "risk_mode": risk_mode, "risk_value": risk_value,
         "day_entry": day_entry, "day_exit": day_exit,
-        "maker_entry": bool(maker_entry),
+        "maker_entry": bool(maker_entry), "slippage_mode": slippage_mode,
         "duration_days": duration_days, "loss_cap_usd": loss_cap_usd,
         "note": str(raw.get("note") or "").strip(),
     }
@@ -327,6 +335,8 @@ def save_registry(doc, path=REGISTRY_PATH):
                  "risk_mode": bot.get("risk_mode", RISK_MODE_DEFAULT),
                  "risk_value": bot.get("risk_value", RISK_PCT_DEFAULT if bot.get("risk_mode", "pct") == "pct" else RISK_USD_DEFAULT),
                  "maker_entry": bool(bot.get("maker_entry", False))}
+        if bot.get("slippage_mode") and bot["slippage_mode"] != "none":
+            entry["slippage_mode"] = bot["slippage_mode"]
         if bot.get("duration_days") is not None:
             entry["duration_days"] = bot["duration_days"]
         if bot.get("loss_cap_usd") is not None:

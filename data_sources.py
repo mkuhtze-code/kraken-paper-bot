@@ -261,12 +261,97 @@ class HistDataSource:
         return float(bars[-1]["c"])
 
 
+BINANCE_BASE = "https://data-api.binance.vision"
+BINANCE_INTERVALS = {15: "15m", 60: "1h", 240: "4h", 1440: "1d"}
+
+
+def binance_spot_symbol(symbol):
+    """Binance spot symbol for a paper symbol like 'BTC/USD' -> 'BTCUSDT'.
+
+    USDT is used as a USD proxy, the same convention as the committed Binance
+    spot 15m files in data/backtest/.
+    """
+    raw = str(symbol).strip().upper().replace("/", "").replace("-", "")
+    if raw.endswith("USD") and not raw.endswith("USDT"):
+        raw = raw[:-3] + "USDT"
+    if not raw.endswith("USDT") or len(raw) < 6:
+        raise SourceError(f"no Binance spot USDT pair for symbol {symbol!r}")
+    return raw
+
+
+def parse_binance_klines(payload, now_ts, interval_minutes=15):
+    """Turn Binance klines into closed candles (oldest first).
+
+    A kline is closed only when its close time is in the past. The unfinished
+    current candle is dropped, never used.
+    """
+    if not isinstance(payload, list):
+        raise SourceError(f"unexpected Binance klines JSON: {type(payload).__name__}")
+    now_ms = int(now_ts) * 1000
+    out = []
+    for row in payload:
+        try:
+            t_open = int(row[0]) // 1000
+            close_ms = int(row[6])
+            o, h, l, c = float(row[1]), float(row[2]), float(row[3]), float(row[4])
+            v = float(row[5])
+        except (TypeError, ValueError, IndexError):
+            continue
+        if close_ms >= now_ms:
+            continue  # candle still open
+        if min(o, h, l, c) <= 0 or h < l:
+            continue
+        out.append({"t": t_open, "o": o, "h": h, "l": l, "c": c, "v": v})
+    out.sort(key=lambda b: b["t"])
+    if not out:
+        raise SourceError("Binance returned no closed candles")
+    return out
+
+
+class BinanceSource:
+    """Crypto spot: closed candles and the last price from Binance public data.
+
+    Uses the official public market-data host data-api.binance.vision. No API
+    keys, no account, no orders. The pair is the USDT spot pair (USDT as a USD
+    proxy), the same as the committed Binance spot 15m data in data/backtest/.
+    """
+
+    name = "binance"
+
+    def __init__(self, opener=urllib.request.urlopen, now=None, sleep=time.sleep, base=BINANCE_BASE):
+        self.opener = opener
+        self.now = now or time.time
+        self.sleep = sleep
+        self.base = base
+
+    def candles(self, symbol, interval_minutes=15):
+        interval = BINANCE_INTERVALS.get(int(interval_minutes or 15))
+        if not interval:
+            raise SourceError(f"Binance does not offer {interval_minutes}-minute candles")
+        qs = urllib.parse.urlencode({"symbol": binance_spot_symbol(symbol),
+                                     "interval": interval, "limit": 1000})
+        url = self.base + "/api/v3/klines?" + qs
+        payload = _get_json(url, opener=self.opener, sleep=self.sleep)
+        return parse_binance_klines(payload, int(self.now()), int(interval_minutes or 15))
+
+    def price(self, symbol):
+        qs = urllib.parse.urlencode({"symbol": binance_spot_symbol(symbol)})
+        url = self.base + "/api/v3/ticker/price?" + qs
+        payload = _get_json(url, opener=self.opener, sleep=self.sleep)
+        try:
+            return float(payload["price"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise SourceError(f"bad Binance ticker JSON for {symbol}: {exc}") from exc
+
+
 def get_source(name):
     """Return the source object for a bot's data_source field."""
     if name == "kraken":
         return KrakenSource()
+    if name == "binance":
+        return BinanceSource()
     if name == "yahoo":
         return YahooSource()
     if name == "histdata":
         return HistDataSource()
-    raise SourceError(f"unknown data source {name!r} (use 'kraken', 'yahoo' or 'histdata')")
+    raise SourceError(f"unknown data source {name!r} (use 'kraken', 'binance', 'yahoo' or 'histdata')")

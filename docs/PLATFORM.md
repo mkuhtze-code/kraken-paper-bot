@@ -46,11 +46,11 @@ tools.
 | `market` | `crypto`, `stock` (alias `stocks` accepted by the MCP tools) or `forex`. |
 | `symbol` | One supported symbol, or a list for one bot (bot 1 uses `["BTC/USD", "ETH/USD"]`). Crypto: `BTC/USD`, `ETH/USD`, `XRP/USD`, `SOL/USD`, `ADA/USD`, `DOGE/USD`, `AVAX/USD`, `LINK/USD`, `DOT/USD`, `LTC/USD`, `BCH/USD`. Stock: `NVDA`, `AAPL`, `MSFT`, `AMZN`, `GOOGL`, `META`, `SPY`. Forex: `EUR/USD`, `GBP/USD`, `USD/JPY`. A symbol with no data in that market is refused with a clear reason. |
 | `source_symbol` | Optional, stock or forex only. The ticker used by the data source. By default it is worked out from `symbol`: `NVDA` stays `NVDA`, and `EUR/USD` becomes `EURUSD=X` (`GBP/USD` -> `GBPUSD=X`, `USD/JPY` -> `USDJPY=X`). Add it only if you need a different ticker. |
-| `data_source` | Optional at add/edit time: auto-chosen when left out. `kraken` for crypto, `yahoo` for stock and forex `1d`, `histdata` for forex intraday (`15m`, `1h`, `4h`): 15m bid data from `data/backtest` resampled up to the bot's timeframe. The runner refuses a wrong pairing. |
+| `data_source` | Optional at add/edit time: auto-chosen when left out. `kraken` for crypto (default), `binance` for crypto spot (public market data, no keys), `yahoo` for stock and forex `1d`, `histdata` for forex intraday (`15m`, `1h`, `4h`): 15m bid data from `data/backtest` resampled up to the bot's timeframe. The runner refuses a wrong pairing. |
 | `timeframe` | Optional. Size of the **closed candles** the bot looks at: `15m`, `1h`, `4h` or `1d`. Crypto can use all four. Stock is `1d` only. Forex can use all four (intraday uses `histdata` 15m bid data, resampled to `1h`, `4h` or `1d`). Default when left out: `4h` for crypto, `1d` for stock and forex, so the first four bots keep working as before. The rule follows the timeframe: the bot picks the trend rule that fits the chosen timeframe, with the same rule numbers. `15m` is the fastest the 5 to 15 minute tick can support; this is not high-frequency trading. |
 | `enabled` | `true` runs the bot. `false` keeps it on the dashboard as OFF and never ticks it. |
 | `wallet` | Paper wallet balance in virtual dollars at the start. |
-| `profile` | Rules profile name: `crypto`, `stock`, `forex`, `crypto-btceth-v2` for bot 1, or `crypto-daytrade` for day trading bots. When left out it is chosen from the market. |
+| `profile` | Rules profile name: `crypto`, `stock`, `forex`, `crypto-btceth-v2` for bot 1, `crypto-daytrade` for day trading bots, or `crypto-daytrade-median` for the pre-registered median day-rule paper test (`docs/PAPER_TEST_MEDIAN_DAY.md`). When left out it is chosen from the market. |
 | `duration_days` | Optional number of days greater than 0, or `null`/left out for no limit. The run starts on the first tick after the bot is created, enabled or restarted. When the time is up the bot stops by itself with the reason `Stopped: 2 day run ended`. |
 | `loss_cap_usd` | Optional dollar amount greater than 0, or `null`/left out for no cap. Checked on **every tick before any trade** at the current mark-to-market equity against the run-start equity. At or over the cap the bot stops with the reason `Stopped: loss cap $500 reached`. |
 | `restart_token` | Optional internal marker (set by the dashboard Restart button and the MCP edit tool). A new value makes the next tick start a fresh loss cap and duration from that tick's equity, keep the bot's record and open positions, and clear the stopped state. |
@@ -63,6 +63,7 @@ tools.
 | `day_exit` | Day trading only, optional: `filter_flip` (default, the only live exit). The other tested exits (`target_1.5`, `target_2`, `target_3`, `trail_4h`, `time_8`, `time_16`, `time_32`) are backtest-only and rejected in `data/bots.json`. |
 | `note` | Optional short label shown under the bot name (plain words), for example "demonstration only, loses to fees". |
 | `maker_entry` | Optional `true` or `false`, default `false` (taker entry 0.10%). `true` places the entry as a limit order at the signal price (maker fee 0.10%), filled only if a later candle trades through it within 3 candles, otherwise cancelled. |
+| `slippage_mode` | Optional `none` (default, existing bots unchanged) or `measured`. `measured` applies the measured $10k p90 slippage per fill from `docs/EXECUTION_EDGE.md` by symbol (BTC 0.30 bps, ETH 0.75 bps, XRP 1.55 bps, SOL 1.32 bps; 1.55 bps where no line exists), logs it on every trade and stores `slippage_usd` and `slippage_bps` on the trade. |
 
 3. Commit. The next scheduled run starts the new bot with its own
    `data/bots/<id>/` folder (state, log, news). It shows up on the dashboard
@@ -285,6 +286,7 @@ when the trend breaks.
 | `stock` | stock | closed daily (1d only) | close above 50-day average, fresh 20-day high, average rising vs 5 days ago | 3 x ATR(14) below entry | daily open or low at the stop, or a daily close below the 50-day average | 1% | on a new trading day only |
 | `forex` | forex | closed candles of the bot's timeframe (`15m`, `1h`, `4h` from resampled HistData 15m bid data, or `1d`) | close above 50-bar average, fresh 20-bar high, average rising vs 5 bars ago | 2.5 x ATR(14) below entry | at or below stop, or a close below the 50-bar average | 1% | every new closed candle |
 | `crypto-daytrade` | crypto day trading (`strategy: daytrade`) | 4h trend filter + 15m trigger | 4h close above 100-bar average and the average rising over 5 bars = long only; below and falling = short only. Then on 15m: 3-candle pullback and a close above the 20-bar high (long), or 3-candle bounce and a close below the 20-bar low (short) | 1.5 x ATR(14) of the 15m candles, above entry for a short and below for a long | hard stop, the liquidation price, or the 4h filter no longer allows the direction | 1% | any hour, once per closed 15m candle |
+| `crypto-daytrade-median` | crypto day trading, median day-rule variant V0022 from the fee sensitivity run (`strategy: daytrade`) | 4h trend filter + 15m trigger | 4h close above 70-bar average and the average rising over 8 bars = long only; below and falling = short only. Then on 15m: 3-candle pullback and a close above the 15-bar high (long), or 3-candle bounce and a close below the 15-bar low (short); 3 confirmation closes | 1.5 x ATR(16) of the 15m candles, above entry for a short and below for a long | hard stop, the liquidation price, or the 4h filter no longer allows the direction | 1% | any hour, once per closed 15m candle |
 
 Details:
 
@@ -338,8 +340,13 @@ Details:
 ### Day trading bots (PART A)
 
 A bot with `"strategy": "daytrade"`, `"timeframe": "15m"` and profile
-`crypto-daytrade` runs the rules in `daytrade.py`. Only five rule numbers (plus
-ATR 14):
+`crypto-daytrade` (or `crypto-daytrade-median`) runs the rules in `daytrade.py`.
+The default day profile uses five rule numbers (plus ATR 14, 2 confirms); the
+`crypto-daytrade-median` profile uses the median day-rule setting from the fee
+sensitivity run (70-bar filter, 8-bar slope, 15-bar breakout, 3-candle pullback,
+1.5 x ATR(16) stop, 3 confirms, `filter_flip` exit). Existing day bots keep the
+default numbers unchanged. The pre-registered 4-week paper test of the median
+profile on Binance spot is in `docs/PAPER_TEST_MEDIAN_DAY.md`:
 
 1. **4h trend filter** on closed 4h candles (last 100 closed 4h candles):
    - long allowed only when the 4h close is **above** its 100-bar average and
@@ -500,6 +507,7 @@ added, and 50x only gives a 2% room to liquidation before fees.
 | Market | Source | What | Key needed |
 | --- | --- | --- | --- |
 | crypto | Kraken public API | live Ticker price and closed OHLC candles at the bot's timeframe (15m, 1h, 4h or 1d) | no |
+| crypto spot (`binance`) | Binance public market data (`data-api.binance.vision/api/v3/klines` and `/ticker/price`) | USDT spot pair as a USD proxy; closed klines at the bot's timeframe (15m, 1h, 4h or 1d), unfinished candle dropped; live last price | no |
 | stock | Yahoo Finance chart JSON (`query1.finance.yahoo.com/v8/finance/chart/<TICKER>?range=2y&interval=1d`) | 2 years of daily candles; today's unfinished bar is dropped | no |
 | forex (1d) | Yahoo Finance chart JSON (`EURUSD=X`, `GBPUSD=X`, ...) | 2 years of daily candles; today's unfinished bar is dropped | no |
 | forex (15m/1h/4h) | `histdata` (`data/backtest/EURUSD_15.csv`, `GBPUSD_15.csv`, `USDJPY_15.csv`) | committed 15m bid candles, resampled in code to `1h`, `4h` or `1d`; last close is the paper price | no |
@@ -514,6 +522,11 @@ added, and 50x only gives a 2% room to liquidation before fees.
 - The source is recorded per bot: `data_source` in `data/bots.json`, printed in
   every `START` log line and shown on the bot page.
 - A source problem is logged as an error for that bot and never stops the run.
+- **Binance spot (`binance`)**: used by the pre-registered median day-rule paper
+test (`docs/PAPER_TEST_MEDIAN_DAY.md`). It reads only public market data from
+`data-api.binance.vision`; no API keys, no account and no orders. Pair mapping
+is `BTC/USD` -> `BTCUSDT` (USDT as a USD proxy), the same convention as the
+committed Binance spot 15m files in `data/backtest/`.
 - **Limits:** free data is daily candles for stock. Stock therefore signals at
   most once a day, after the market has closed. Forex intraday uses committed
   15m bid data resampled in code, so new candles stop at the file end

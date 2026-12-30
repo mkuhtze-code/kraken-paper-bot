@@ -1,18 +1,18 @@
 {
- "generated_at": "2026-12-30T18:39:02Z",
- "heartbeat_ts": 1798655942,
+ "generated_at": "2026-12-30T18:58:24Z",
+ "heartbeat_ts": 1798657104,
  "paper_only": true,
  "last_gap": null,
  "global_paused": false,
  "total": {
-  "starting": 70000.0,
-  "equity": 70000.0,
+  "starting": 80000.0,
+  "equity": 80000.0,
   "pnl": 0.0,
   "pnl_pct": 0.0,
   "today_pnl": 0.0,
   "today_pnl_pct": 0.0,
-  "bots": 7,
-  "bots_on": 6,
+  "bots": 8,
+  "bots_on": 7,
   "open_positions": 0,
   "trades": 0,
   "fees_paid": 0.0
@@ -21,52 +21,52 @@
   {
    "ts": 1798530989,
    "t": "2026-12-29T07:56:29Z",
-   "e": 70000.0
+   "e": 80000.0
   },
   {
    "ts": 1798531100,
    "t": "2026-12-29T07:58:20Z",
-   "e": 70000.0
+   "e": 80000.0
   },
   {
    "ts": 1798535398,
    "t": "2026-12-29T09:09:58Z",
-   "e": 70000.0
+   "e": 80000.0
   },
   {
    "ts": 1798537400,
    "t": "2026-12-29T09:43:20Z",
-   "e": 70000.0
+   "e": 80000.0
   },
   {
    "ts": 1798560440,
    "t": "2026-12-29T16:07:20Z",
-   "e": 70000.0
+   "e": 80000.0
   },
   {
    "ts": 1798570617,
    "t": "2026-12-29T18:56:57Z",
-   "e": 70000.0
+   "e": 80000.0
   },
   {
    "ts": 1798575899,
    "t": "2026-12-29T20:24:59Z",
-   "e": 70000.0
+   "e": 80000.0
   },
   {
    "ts": 1798578497,
    "t": "2026-12-29T21:08:17Z",
-   "e": 70000.0
+   "e": 80000.0
   },
   {
    "ts": 1798580985,
    "t": "2026-12-29T21:49:45Z",
-   "e": 70000.0
+   "e": 80000.0
   },
   {
-   "ts": 1798655942,
-   "t": "2026-12-30T18:39:02Z",
-   "e": 70000.0
+   "ts": 1798657104,
+   "t": "2026-12-30T18:58:24Z",
+   "e": 80000.0
   }
  ],
  "bots": [
@@ -97,6 +97,7 @@
    "fee_model": "0.10% maker / 0.10% taker",
    "fee_source": "Binance / Bybit spot Regular User 0.10% maker / 0.10% taker (docs/DAILY_PROFIT_FEASIBILITY.md, read 2026-12-30)",
    "slippage_model": "1.55 bps per fill",
+   "slippage_mode": "none",
    "slippage_source": "Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists",
    "duration_days": null,
    "loss_cap_usd": null,
@@ -104,8 +105,8 @@
    "stop_reason": "",
    "stop_kind": "",
    "stopped_at": "",
-   "run_started_at": "2026-12-30T18:39:02Z",
-   "run_started_ts": 1798655942,
+   "run_started_at": "2026-12-30T18:58:24Z",
+   "run_started_ts": 1798657104,
    "run_start_equity": 10000.0,
    "run_ends_at": null,
    "run_ends_ts": null,
@@ -223,8 +224,8 @@
      "e": 10000.0
     },
     {
-     "t": "2026-12-30T18:39:02Z",
-     "ts": 1798655942,
+     "t": "2026-12-30T18:58:24Z",
+     "ts": 1798657104,
      "e": 10000.0
     }
    ],
@@ -464,6 +465,7 @@
     "entry_mode": "taker",
     "maker_fee_pct": 0.1,
     "taker_fee_pct": 0.1,
+    "slippage_mode": "none",
     "slippage_pct": 0.0155,
     "slippage_bps": 1.55,
     "slippage_by_symbol_bps": {
@@ -506,6 +508,7 @@
    "fee_model": "0.10% maker / 0.10% taker",
    "fee_source": "Binance / Bybit spot Regular User 0.10% maker / 0.10% taker (docs/DAILY_PROFIT_FEASIBILITY.md, read 2026-12-30)",
    "slippage_model": "1.55 bps per fill",
+   "slippage_mode": "none",
    "slippage_source": "Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists",
    "duration_days": null,
    "loss_cap_usd": null,
@@ -513,8 +516,8 @@
    "stop_reason": "",
    "stop_kind": "",
    "stopped_at": "",
-   "run_started_at": "2026-12-30T18:39:02Z",
-   "run_started_ts": 1798655942,
+   "run_started_at": "2026-12-30T18:58:24Z",
+   "run_started_ts": 1798657104,
    "run_start_equity": 10000.0,
    "run_ends_at": null,
    "run_ends_ts": null,
@@ -603,8 +606,8 @@
      "e": 10000.0
     },
     {
-     "t": "2026-12-30T18:39:02Z",
-     "ts": 1798655942,
+     "t": "2026-12-30T18:58:24Z",
+     "ts": 1798657104,
      "e": 10000.0
     }
    ],
@@ -839,6 +842,7 @@
     "entry_mode": "taker",
     "maker_fee_pct": 0.1,
     "taker_fee_pct": 0.1,
+    "slippage_mode": "none",
     "slippage_pct": 0.0155,
     "slippage_bps": 1.55,
     "slippage_by_symbol_bps": {
@@ -881,6 +885,7 @@
    "fee_model": "0.10% maker / 0.10% taker",
    "fee_source": "Binance / Bybit spot Regular User 0.10% maker / 0.10% taker (docs/DAILY_PROFIT_FEASIBILITY.md, read 2026-12-30)",
    "slippage_model": "1.55 bps per fill",
+   "slippage_mode": "none",
    "slippage_source": "Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists",
    "duration_days": null,
    "loss_cap_usd": null,
@@ -888,8 +893,8 @@
    "stop_reason": "",
    "stop_kind": "",
    "stopped_at": "",
-   "run_started_at": "2026-12-30T18:39:02Z",
-   "run_started_ts": 1798655942,
+   "run_started_at": "2026-12-30T18:58:24Z",
+   "run_started_ts": 1798657104,
    "run_start_equity": 10000.0,
    "run_ends_at": null,
    "run_ends_ts": null,
@@ -977,8 +982,8 @@
      "e": 10000.0
     },
     {
-     "t": "2026-12-30T18:39:02Z",
-     "ts": 1798655942,
+     "t": "2026-12-30T18:58:24Z",
+     "ts": 1798657104,
      "e": 10000.0
     }
    ],
@@ -1210,6 +1215,7 @@
     "entry_mode": "taker",
     "maker_fee_pct": 0.1,
     "taker_fee_pct": 0.1,
+    "slippage_mode": "none",
     "slippage_pct": 0.0155,
     "slippage_bps": 1.55,
     "slippage_by_symbol_bps": {
@@ -1252,6 +1258,7 @@
    "fee_model": "0.10% maker / 0.10% taker",
    "fee_source": "Binance / Bybit spot Regular User 0.10% maker / 0.10% taker (docs/DAILY_PROFIT_FEASIBILITY.md, read 2026-12-30)",
    "slippage_model": "1.55 bps per fill",
+   "slippage_mode": "none",
    "slippage_source": "Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists",
    "duration_days": null,
    "loss_cap_usd": null,
@@ -1259,8 +1266,8 @@
    "stop_reason": "",
    "stop_kind": "",
    "stopped_at": "",
-   "run_started_at": "2026-12-30T18:39:02Z",
-   "run_started_ts": 1798655942,
+   "run_started_at": "2026-12-30T18:58:24Z",
+   "run_started_ts": 1798657104,
    "run_start_equity": 10000.0,
    "run_ends_at": null,
    "run_ends_ts": null,
@@ -1348,8 +1355,8 @@
      "e": 10000.0
     },
     {
-     "t": "2026-12-30T18:39:02Z",
-     "ts": 1798655942,
+     "t": "2026-12-30T18:58:24Z",
+     "ts": 1798657104,
      "e": 10000.0
     }
    ],
@@ -1585,6 +1592,7 @@
     "entry_mode": "taker",
     "maker_fee_pct": 0.1,
     "taker_fee_pct": 0.1,
+    "slippage_mode": "none",
     "slippage_pct": 0.0155,
     "slippage_bps": 1.55,
     "slippage_by_symbol_bps": {
@@ -1627,6 +1635,7 @@
    "fee_model": "0.10% maker / 0.10% taker",
    "fee_source": "Binance / Bybit spot Regular User 0.10% maker / 0.10% taker (docs/DAILY_PROFIT_FEASIBILITY.md, read 2026-12-30)",
    "slippage_model": "1.55 bps per fill",
+   "slippage_mode": "none",
    "slippage_source": "Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists",
    "duration_days": 2.0,
    "loss_cap_usd": 500.0,
@@ -1634,11 +1643,11 @@
    "stop_reason": "",
    "stop_kind": "",
    "stopped_at": "",
-   "run_started_at": "2026-12-30T18:39:02Z",
-   "run_started_ts": 1798655942,
+   "run_started_at": "2026-12-30T18:58:24Z",
+   "run_started_ts": 1798657104,
    "run_start_equity": 10000.0,
-   "run_ends_at": "2027-01-01T18:39:02Z",
-   "run_ends_ts": 1798828742,
+   "run_ends_at": "2027-01-01T18:58:24Z",
+   "run_ends_ts": 1798829904,
    "time_left_seconds": 172800,
    "loss_cap_used_usd": 0.0,
    "loss_cap_remaining_usd": 500.0,
@@ -1709,8 +1718,8 @@
      "e": 10000.0
     },
     {
-     "t": "2026-12-30T18:39:02Z",
-     "ts": 1798655942,
+     "t": "2026-12-30T18:58:24Z",
+     "ts": 1798657104,
      "e": 10000.0
     }
    ],
@@ -1949,6 +1958,7 @@
     "entry_mode": "taker",
     "maker_fee_pct": 0.1,
     "taker_fee_pct": 0.1,
+    "slippage_mode": "none",
     "slippage_pct": 0.0155,
     "slippage_bps": 1.55,
     "slippage_by_symbol_bps": {
@@ -1993,6 +2003,7 @@
    "fee_model": "0.10% maker / 0.10% taker",
    "fee_source": "Binance / Bybit spot Regular User 0.10% maker / 0.10% taker (docs/DAILY_PROFIT_FEASIBILITY.md, read 2026-12-30)",
    "slippage_model": "1.55 bps per fill",
+   "slippage_mode": "none",
    "slippage_source": "Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists",
    "duration_days": null,
    "loss_cap_usd": null,
@@ -2000,8 +2011,8 @@
    "stop_reason": "",
    "stop_kind": "",
    "stopped_at": "",
-   "run_started_at": "2026-12-30T18:39:02Z",
-   "run_started_ts": 1798655942,
+   "run_started_at": "2026-12-30T18:58:24Z",
+   "run_started_ts": 1798657104,
    "run_start_equity": 10000.0,
    "run_ends_at": null,
    "run_ends_ts": null,
@@ -2040,8 +2051,8 @@
    "market_checks": [],
    "curve": [
     {
-     "t": "2026-12-30T18:39:02Z",
-     "ts": 1798655942,
+     "t": "2026-12-30T18:58:24Z",
+     "ts": 1798657104,
      "e": 10000.0
     }
    ],
@@ -2083,6 +2094,7 @@
     "entry_mode": "taker",
     "maker_fee_pct": 0.1,
     "taker_fee_pct": 0.1,
+    "slippage_mode": "none",
     "slippage_pct": 0.0155,
     "slippage_bps": 1.55,
     "slippage_by_symbol_bps": {
@@ -2152,6 +2164,7 @@
    "fee_model": "0.10% maker / 0.10% taker",
    "fee_source": "Binance / Bybit spot Regular User 0.10% maker / 0.10% taker (docs/DAILY_PROFIT_FEASIBILITY.md, read 2026-12-30)",
    "slippage_model": "1.55 bps per fill",
+   "slippage_mode": "none",
    "slippage_source": "Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists",
    "duration_days": null,
    "loss_cap_usd": null,
@@ -2159,8 +2172,8 @@
    "stop_reason": "",
    "stop_kind": "",
    "stopped_at": "",
-   "run_started_at": "2026-12-30T18:39:02Z",
-   "run_started_ts": 1798655942,
+   "run_started_at": "2026-12-30T18:58:24Z",
+   "run_started_ts": 1798657104,
    "run_start_equity": 10000.0,
    "run_ends_at": null,
    "run_ends_ts": null,
@@ -2236,8 +2249,8 @@
      "e": 10000.0
     },
     {
-     "t": "2026-12-30T18:39:02Z",
-     "ts": 1798655942,
+     "t": "2026-12-30T18:58:24Z",
+     "ts": 1798657104,
      "e": 10000.0
     }
    ],
@@ -2478,6 +2491,143 @@
     "entry_mode": "taker",
     "maker_fee_pct": 0.1,
     "taker_fee_pct": 0.1,
+    "slippage_mode": "none",
+    "slippage_pct": 0.0155,
+    "slippage_bps": 1.55,
+    "slippage_by_symbol_bps": {
+     "BTC/USD": 0.3,
+     "ETH/USD": 0.75,
+     "XRP/USD": 1.55,
+     "SOL/USD": 1.32
+    },
+    "fee_source": "Binance / Bybit spot Regular User 0.10% maker / 0.10% taker (docs/DAILY_PROFIT_FEASIBILITY.md, read 2026-12-30)",
+    "slippage_source": "Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists",
+    "round_trip_cost_pct": 0.231,
+    "taker_round_trip_cost_pct": 0.231,
+    "maker_round_trip_cost_pct": 0.216,
+    "fast": true
+   }
+  },
+  {
+   "id": "crypto-day-median",
+   "name": "Crypto Day Median (Binance)",
+   "market": "crypto",
+   "symbols": [
+    "BTC/USD",
+    "ETH/USD",
+    "XRP/USD"
+   ],
+   "strategy": "daytrade",
+   "short_allowed": true,
+   "note": "Pre-registered 4-week paper test of the median day rule (variant V0022) on Binance spot, 0.10%/0.10% fees, measured slippage, no leverage. See docs/PAPER_TEST_MEDIAN_DAY.md. Do not change rules, settings or fees during the 28 days.",
+   "calculator": null,
+   "risk_mode": "usd",
+   "risk_value": 250.0,
+   "risk_note": "$250.00 per trade (dollar risk)",
+   "day_entry": "confirm2",
+   "day_exit": "filter_flip",
+   "liq_gap": 1.6,
+   "leverage": 1.0,
+   "leverage_max": 1.0,
+   "leverage_warning": "",
+   "maker_entry": false,
+   "entry_mode": "taker",
+   "entry_mode_label": "taker entry (market at the signal, 0.10% fee)",
+   "fee_model": "0.10% maker / 0.10% taker",
+   "fee_source": "Binance / Bybit spot Regular User 0.10% maker / 0.10% taker (docs/DAILY_PROFIT_FEASIBILITY.md, read 2026-12-30)",
+   "slippage_model": "measured per-symbol $10k p90 slippage per fill (BTC/USD 0.3 bps, ETH/USD 0.75 bps, XRP/USD 1.55 bps, SOL/USD 1.32 bps)",
+   "slippage_mode": "measured",
+   "slippage_source": "Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists",
+   "duration_days": 28.0,
+   "loss_cap_usd": null,
+   "stopped": false,
+   "stop_reason": "",
+   "stop_kind": "",
+   "stopped_at": "",
+   "run_started_at": "2026-12-30T18:58:24Z",
+   "run_started_ts": 1798657104,
+   "run_start_equity": 10000.0,
+   "run_ends_at": "2027-01-27T18:58:24Z",
+   "run_ends_ts": 1801076304,
+   "time_left_seconds": 2419200,
+   "loss_cap_used_usd": 0.0,
+   "loss_cap_remaining_usd": null,
+   "pending_orders": [],
+   "funding_paid": 0.0,
+   "funding_rate_annual_pct": 8.0,
+   "funding_note": "Paper estimate: 8% a year on the borrowed part (notional minus margin). Not a real charge.",
+   "data_source": "binance",
+   "enabled": true,
+   "paused": false,
+   "profile": "crypto-daytrade-median",
+   "profile_label": "crypto day median (fee sensitivity): 15m entries, 4h filter 70-bar average rising/falling over 8 bars, 3-candle pullback then fresh 15-bar high/low, 1.5 x ATR(16) stop, 3-candle confirmation, exit when the 4h filter flips",
+   "starting_balance": 10000.0,
+   "equity": 10000.0,
+   "cash": 10000.0,
+   "pnl": 0.0,
+   "pnl_pct": 0.0,
+   "today_pnl": 0.0,
+   "today_pnl_pct": 0.0,
+   "fees_paid": 0.0,
+   "peak_equity": 10000.0,
+   "max_drawdown_pct": 0.0,
+   "drawdown_limit_pct": 25.0,
+   "entries_blocked_by_drawdown": false,
+   "rules_version": 2,
+   "last_check": null,
+   "last_gap": null,
+   "timeframe": "15m",
+   "trades_per_day": 0.0,
+   "fee_warning": "Fast bot (15m candles): 0.10% taker fee per fill plus 1.55 bps (0.0155%) measured slippage per fill = about 0.231% of the stake per round trip (buy and sell). 5 round trips a day costs about 1.16% of the stake a day. Fee source: Binance / Bybit spot Regular User 0.10% maker / 0.10% taker (docs/DAILY_PROFIT_FEASIBILITY.md, read 2026-12-30). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists. A maker entry (limit order) cuts the round trip to about 0.216% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "open_positions": [],
+   "recent_trades": [],
+   "market_checks": [],
+   "curve": [
+    {
+     "t": "2026-12-30T18:58:24Z",
+     "ts": 1798657104,
+     "e": 10000.0
+    }
+   ],
+   "stats": {
+    "closed_trades": 0,
+    "wins": 0,
+    "losses": 0,
+    "win_rate_pct": null
+   },
+   "news": [],
+   "news_updated_at": null,
+   "ai": {
+    "note": "",
+    "at": "",
+    "tokens": 0,
+    "headlines": 0,
+    "model": "",
+    "enabled": false
+   },
+   "recent_log": [],
+   "settings": {
+    "ma_period": 70,
+    "breakout": 15,
+    "exit_ma": 70,
+    "stop": "1.5 x ATR(16) below entry",
+    "risk_pct": 1.0,
+    "candle_minutes": 15,
+    "daily_only": false,
+    "timeframe": "15m",
+    "strategy": "daytrade",
+    "leverage": 1.0,
+    "leverage_max": 1.0,
+    "risk_mode": "usd",
+    "risk_value": 250.0,
+    "liq_gap": 1.6,
+    "day_entry": "confirm2",
+    "day_exit": "filter_flip",
+    "maker_entry": false,
+    "entry_mode": "taker",
+    "maker_fee_pct": 0.1,
+    "taker_fee_pct": 0.1,
+    "slippage_mode": "measured",
     "slippage_pct": 0.0155,
     "slippage_bps": 1.55,
     "slippage_by_symbol_bps": {

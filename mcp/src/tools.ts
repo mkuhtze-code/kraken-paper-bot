@@ -48,7 +48,7 @@ const BotInputSchema = z
       .union([z.string(), z.array(z.string())])
       .optional()
       .describe("One supported symbol: crypto BTC/USD, ETH/USD, XRP/USD, SOL/USD, ADA/USD, DOGE/USD, AVAX/USD, LINK/USD, DOT/USD, LTC/USD, BCH/USD; forex EUR/USD, GBP/USD, USD/JPY; stock NVDA, AAPL, MSFT, AMZN, GOOGL, META, SPY"),
-    data_source: z.string().optional().describe("Optional: kraken for crypto, yahoo for stock and forex 1d, histdata for forex intraday and ORB (auto-chosen from market and timeframe when left out)"),
+    data_source: z.string().optional().describe("Optional: kraken or binance (spot) for crypto, yahoo for stock and forex 1d, histdata for forex intraday and ORB (auto-chosen from market and timeframe when left out)"),
     source_symbol: z.string().optional().describe("Optional data-source ticker when it differs from symbol"),
     timeframe: z.string().optional().describe("Closed-candle size: 15m, 1h, 4h or 1d. Crypto and forex allow all four; stock is 1d only"),
     enabled: z.boolean().optional().describe("true runs the bot; false keeps it on the dashboard as OFF"),
@@ -1009,7 +1009,7 @@ function registerActTools(server: McpServer, github: GitHubClient, repo: string)
             "This edit changes the bot's leverage ceiling (leverage_max). Send confirm_leverage_ceiling_change=true to allow it. No change was made.",
           );
         }
-        const strategyKeys = ["strategy", "profile", "timeframe", "day_entry", "day_exit", "maker_entry", "symbol", "market", "data_source"];
+        const strategyKeys = ["strategy", "profile", "timeframe", "day_entry", "day_exit", "maker_entry", "slippage_mode", "symbol", "market", "data_source"];
         if (strategyKeys.some((k) => changed(k)) && !confirm_strategy_change) {
           throw new ValidationError(
             `This edit changes the live strategy (${strategyKeys.filter((k) => changed(k)).join(", ")}). Send confirm_strategy_change=true to allow it. No change was made.`,
