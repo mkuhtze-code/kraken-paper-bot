@@ -23,6 +23,8 @@ if (cfg.rule === 'day') {
   data = core.loadDayDataset();
 } else if (cfg.rule === 'orb') {
   data = core.loadOrbDataset();
+} else if (cfg.rule === 'xsec') {
+  data = core.loadXsecDataset();
 } else {
   data = core.loadTrendDataset(cfg.market, cfg.timeframe || null);
 }
@@ -56,6 +58,7 @@ function seriesBars(s) {
     }
     return list;
   }
+  if (cfg.rule === 'xsec') { return data.coins; }
   return data;
 }
 
@@ -124,6 +127,17 @@ function runBlock(settings, block, cache, cost, track) {
       if (track && res.trade_log) {
         for (const t of res.trade_log) { extras.trade_log.push(Object.assign({ pair: s.key }, t)); }
       }
+    }
+  } else if (cfg.rule === 'xsec') {
+    const opts = Object.assign({
+      startingBalance: rule.startingBalance, leverage: fixed.leverage, leverageMax: fixed.leverage_max,
+      feeMode: fixed.fee_mode, cache: cache
+    }, c, trackOpt);
+    const res = core.simulateXsec(settings, data, block.start, block.end, opts);
+    coins.push(res);
+    if (track && res.equity_curve) { extras.equity_curves.push(res.equity_curve); }
+    if (track && res.trade_log) {
+      for (const t of res.trade_log) { extras.trade_log.push(t); }
     }
   } else {
     const opts = Object.assign({

@@ -512,7 +512,7 @@ async function testCost(run, winner, originalBlocks, neighboursTest, evaluate, l
   }
   const n = 1 + nbsTaker.length;
   const base = {
-    id: 'base', label: 'Maker entry (original run cost model)',
+    id: 'base', label: hasFeeMode(rule) ? 'Maker entry (original run cost model)' : 'Original run cost model',
     cost: null, settings: winner,
     winner: neighboursTest.winner,
     neighbours: neighboursTest.all,

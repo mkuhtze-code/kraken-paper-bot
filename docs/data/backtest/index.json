@@ -1,7 +1,7 @@
 {
  "format": "btpage-1",
  "engine_version": 1,
- "generated_at": "2026-12-30T03:37:14Z",
+ "generated_at": "2026-12-30T04:05:09Z",
  "paper_only": true,
  "how": "The page runs the rules in your browser on the candle file you pick (same code as bt_engine.py). Candles are loaded on demand, one symbol at a time. The trade list is exact for the chosen dates and settings. The chart draws only the candles in view.",
  "splits": {
@@ -6829,6 +6829,43 @@
    },
    "report": "data/research/regime-stock-20261229-1.md",
    "proposal_file": "data/proposals/regime-stock-20261229-1.json"
+  },
+  {
+   "run_id": "xsec-crypto-20261230-1",
+   "created_at": "2026-12-30T04:01:27Z",
+   "rule": "xsec",
+   "rule_label": "Cross-sectional momentum across coins (rank by lookback return, hold strongest few, equal weight)",
+   "market": "crypto",
+   "timeframe": "1d",
+   "symbols": [
+    "ADA/USD",
+    "AVAX/USD",
+    "BCH/USD",
+    "DOGE/USD",
+    "DOT/USD",
+    "LINK/USD",
+    "LTC/USD",
+    "SOL/USD",
+    "BTC/USD",
+    "XRP/USD"
+   ],
+   "variants_tried": 144,
+   "population": 144,
+   "generations_run": 1,
+   "stop_reason": "fixed number of generations reached",
+   "median_fitness_pct": -72.2725,
+   "median_tune_pct": -69.3117,
+   "median_prove_pct": -55.5793,
+   "share_beat_fees": 0,
+   "hold_tune_pct": 10.2906,
+   "hold_prove_pct": -40.534,
+   "share_beat_hold": 0,
+   "chosen": null,
+   "spike": false,
+   "spike_reason": "No setting made money after fees on both the tune and the prove block. No proposal is written.",
+   "sealed": null,
+   "report": "data/research/xsec-crypto-20261230-1.md",
+   "proposal_file": null
   }
  ]
 }

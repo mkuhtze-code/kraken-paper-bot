@@ -695,6 +695,15 @@ in `docs/FOREX_ORB.md`; the verdict is **REJECT** (all 24 tested settings lose
 money after cost; no proposal; sealed slice also negative). No live bot, fee,
 risk or leverage setting was changed.
 
+**Cross-sectional momentum result:** the cross-sectional family is in the research loop
+(`--rule xsec --market crypto --timeframe 1d`, 144-setting bounded space) and uses the 8
+new 15m coin files plus BTC/XRP 15m aggregated to UTC daily bars, with SPY and BTC daily
+closes as 200-day filters. It is a spot-style test at 1x with no funding charged, taker
+0.40% + 0.05% slippage per fill. The full test and its tables are in
+`docs/CROSS_SECTIONAL.md`; the verdict is **REJECT** (0 of 144 settings positive on both
+tune and prove, median fitness -72.27%, best -38.25%, sealed slice not opened). No live
+bot, fee, risk or leverage setting was changed.
+
 Gap policy: no bar is invented or interpolated. Missing bars stay missing and
 are counted per file in `data/backtest/manifest.json` (`gaps`, `missing_bars`,
 `gap_examples`). The gap check reports gaps only; `tools/research_data.py

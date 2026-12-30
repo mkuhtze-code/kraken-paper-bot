@@ -1,0 +1,7303 @@
+{
+ "format": "research-1",
+ "run_id": "xsec-crypto-20261230-1",
+ "created_at": "2026-12-30T04:01:27Z",
+ "paper_only": true,
+ "tool": "research/run.js",
+ "rule": "xsec",
+ "rule_label": "Cross-sectional momentum across coins (rank by lookback return, hold strongest few, equal weight)",
+ "market": "crypto",
+ "timeframe": "1d",
+ "symbols": [
+  "ADA/USD",
+  "AVAX/USD",
+  "BCH/USD",
+  "DOGE/USD",
+  "DOT/USD",
+  "LINK/USD",
+  "LTC/USD",
+  "SOL/USD",
+  "BTC/USD",
+  "XRP/USD"
+ ],
+ "seed": 1,
+ "population_per_generation": 144,
+ "max_generations": 1,
+ "generations_run": 1,
+ "stop_reason": "fixed number of generations reached",
+ "best_per_generation": [
+  -38.2532
+ ],
+ "elapsed_seconds": 2,
+ "variants_tried": 144,
+ "selected_on": "tune + prove only (sealed block not read)",
+ "data": {
+  "source": "data/backtest/{ADA,AVAX,BCH,DOGE,DOT,LINK,LTC,SOL}USD_15.csv (Binance Vision spot 15m, 2023-12-01 to 2026-12-29) plus BTCUSD_15.csv and XRPUSD_15.csv (15m, 2025-12-29 to 2026-12-29), all aggregated inside the engine to complete UTC daily bars (96 x 15m bars per day); market filter SPY_1440.csv and BTCUSD_1440.csv daily closes; no new data added",
+  "note": "cached candles; the loop reads only the tune and prove blocks"
+ },
+ "blocks": {
+  "tune": {
+   "start": 1701388800,
+   "end": 1749988800,
+   "start_utc": "2023-12-01T00:00:00Z",
+   "end_utc": "2025-06-15T12:00:00Z"
+  },
+  "prove": {
+   "start": 1749988800,
+   "end": 1774288800,
+   "start_utc": "2025-06-15T12:00:00Z",
+   "end_utc": "2026-03-23T18:00:00Z"
+  },
+  "sealed": {
+   "start": 1774288800,
+   "end": 1798588800,
+   "start_utc": "2026-03-23T18:00:00Z",
+   "end_utc": "2026-12-30T00:00:00Z"
+  }
+ },
+ "cost_model": {
+  "taker_fee": 0.004,
+  "maker_fee": 0.0016,
+  "slippage": 0.0005,
+  "funding_rate_annual": 0,
+  "liq_gap": 1.6,
+  "liq_stop_fraction": 0.6,
+  "maker_fill_candles": 3,
+  "starting_balance": 10000,
+  "risk": {
+   "leverage": 1,
+   "leverage_max": 2,
+   "fee_mode": "taker",
+   "funding": 0,
+   "execution": "UTC day open after previous UTC day close",
+   "filter_days": 200
+  },
+  "fixed_text": "equal weight across the held coins, gross exposure 1x (leverage capped at 2x), long-only spot-style legs or synthetic short legs when bear_mode=short; no funding charged (spot-style test; funding files cover only BTC/ETH/XRP); taker fee 0.40% + 0.05% slippage per fill (maker rate 0.16% stays fixed in config and is not assumed); $10,000 start, no stop",
+  "funding_model": "spot-style test: no funding charged; funding files cover only BTC/ETH/XRP, not the 10-coin basket",
+  "leverage": 1,
+  "leverage_max": 2,
+  "execution": "rebalance at UTC day open (first 15m open aggregated to daily), signals from closes through previous UTC day",
+  "fee_model": "taker 0.40% + 0.05% slippage per fill; maker 0.16% is in config but is not assumed for rebalances"
+ },
+ "bounds": {
+  "space_size": 144,
+  "settings": [
+   {
+    "name": "lookback_days",
+    "type": "choice",
+    "values": [
+     3,
+     5,
+     10,
+     20
+    ],
+    "default": 10
+   },
+   {
+    "name": "hold_count",
+    "type": "choice",
+    "values": [
+     1,
+     2,
+     3
+    ],
+    "default": 2
+   },
+   {
+    "name": "rebalance",
+    "type": "choice",
+    "values": [
+     "daily",
+     "weekly"
+    ],
+    "default": "weekly"
+   },
+   {
+    "name": "bear_mode",
+    "type": "choice",
+    "values": [
+     "flat",
+     "short"
+    ],
+    "default": "flat"
+   },
+   {
+    "name": "market_filter",
+    "type": "choice",
+    "values": [
+     "off",
+     "spy_200",
+     "btc_200"
+    ],
+    "default": "spy_200"
+   }
+  ]
+ },
+ "summary": {
+  "tune": {
+   "n": 144,
+   "median": -69.3117,
+   "p10": -92.3401,
+   "p90": -38.8584,
+   "spread": 53.4817,
+   "best": -8.9588,
+   "worst": -98.3049,
+   "beat_fees": 0,
+   "beat_fees_share": 0,
+   "beat_hold": 0,
+   "beat_hold_share": 0,
+   "median_variant_dd": 84.3823,
+   "worst_drawdown": 99.3508,
+   "hold_score": 10.2906
+  },
+  "prove": {
+   "n": 144,
+   "median": -55.5793,
+   "p10": -83.361,
+   "p90": 9.1759,
+   "spread": 92.5369,
+   "best": 122.2957,
+   "worst": -86.5742,
+   "beat_fees": 16,
+   "beat_fees_share": 0.1111,
+   "beat_hold": 45,
+   "beat_hold_share": 0.3125,
+   "median_variant_dd": 60.6032,
+   "worst_drawdown": 91.6826,
+   "hold_score": -40.534
+  },
+  "fitness": {
+   "n": 144,
+   "median": -72.2725,
+   "p10": -92.3401,
+   "p90": -50.4533,
+   "spread": 41.8868,
+   "best": -38.2532,
+   "worst": -98.3049,
+   "beat_fees": 0,
+   "beat_fees_share": 0,
+   "beat_hold": 0,
+   "beat_hold_share": 0,
+   "median_variant_dd": 85.0222,
+   "worst_drawdown": 99.3508,
+   "hold_score": 10.2906,
+   "hold_tune": 10.2906,
+   "hold_prove": -40.534
+  }
+ },
+ "by_fee_mode": null,
+ "holds": {
+  "tune": {
+   "ADA/USD": 64.77627471383973,
+   "AVAX/USD": -12.665752171925003,
+   "BCH/USD": 104.53131941359395,
+   "DOGE/USD": 109.3381037567084,
+   "DOT/USD": -30.159020288795467,
+   "LINK/USD": -11.26234320789965,
+   "LTC/USD": 20.581249126729073,
+   "SOL/USD": 156.01673640167363,
+   "BTC/USD": 0,
+   "XRP/USD": 0
+  },
+  "prove": {
+   "ADA/USD": -60.24115500555291,
+   "AVAX/USD": -52.62329485834207,
+   "BCH/USD": 0.7979296959240934,
+   "DOGE/USD": -47.8056970819824,
+   "DOT/USD": -63.2700805822719,
+   "LINK/USD": -35.98820058997051,
+   "LTC/USD": -38.260066920503064,
+   "SOL/USD": -42.80785562632696,
+   "BTC/USD": -23.25015978958681,
+   "XRP/USD": -26.179685417222064
+  }
+ },
+ "baselines": {
+  "tune": {
+   "btc": 172.84132149152248,
+   "btc_symbol": "BTC/USD (BTCUSD_1440.csv)",
+   "basket": 50.144570967990575,
+   "basket_symbols": [
+    "ADA/USD",
+    "AVAX/USD",
+    "BCH/USD",
+    "DOGE/USD",
+    "DOT/USD",
+    "LINK/USD",
+    "LTC/USD",
+    "SOL/USD"
+   ],
+   "basket_first_day_utc": "2023-12-01T00:00:00Z",
+   "coins": [
+    {
+     "key": "ADA/USD",
+     "first_t": 1701388800,
+     "first_close": 0.3844,
+     "last_close": 0.6334,
+     "return_pct": 64.77627471383973
+    },
+    {
+     "key": "AVAX/USD",
+     "first_t": 1701388800,
+     "first_close": 21.87,
+     "last_close": 19.1,
+     "return_pct": -12.665752171925003
+    },
+    {
+     "key": "BCH/USD",
+     "first_t": 1701388800,
+     "first_close": 225.1,
+     "last_close": 460.4,
+     "return_pct": 104.53131941359395
+    },
+    {
+     "key": "DOGE/USD",
+     "first_t": 1701388800,
+     "first_close": 0.08385,
+     "last_close": 0.17553,
+     "return_pct": 109.3381037567084
+    },
+    {
+     "key": "DOT/USD",
+     "first_t": 1701388800,
+     "first_close": 5.471,
+     "last_close": 3.821,
+     "return_pct": -30.159020288795467
+    },
+    {
+     "key": "LINK/USD",
+     "first_t": 1701388800,
+     "first_close": 14.988,
+     "last_close": 13.3,
+     "return_pct": -11.26234320789965
+    },
+    {
+     "key": "LTC/USD",
+     "first_t": 1701388800,
+     "first_close": 71.57,
+     "last_close": 86.3,
+     "return_pct": 20.581249126729073
+    },
+    {
+     "key": "SOL/USD",
+     "first_t": 1701388800,
+     "first_close": 59.75,
+     "last_close": 152.97,
+     "return_pct": 156.01673640167363
+    }
+   ]
+  },
+  "prove": {
+   "btc": -33.671513245533276,
+   "btc_symbol": "BTC/USD (BTCUSD_1440.csv)",
+   "basket": -42.52480262112821,
+   "basket_symbols": [
+    "ADA/USD",
+    "AVAX/USD",
+    "BCH/USD",
+    "DOGE/USD",
+    "DOT/USD",
+    "LINK/USD",
+    "LTC/USD",
+    "SOL/USD"
+   ],
+   "basket_first_day_utc": "2025-06-16T00:00:00Z",
+   "coins": [
+    {
+     "key": "ADA/USD",
+     "first_t": 1750032000,
+     "first_close": 0.6303,
+     "last_close": 0.2506,
+     "return_pct": -60.24115500555291
+    },
+    {
+     "key": "AVAX/USD",
+     "first_t": 1750032000,
+     "first_close": 19.06,
+     "last_close": 9.03,
+     "return_pct": -52.62329485834207
+    },
+    {
+     "key": "BCH/USD",
+     "first_t": 1750032000,
+     "first_close": 463.7,
+     "last_close": 467.4,
+     "return_pct": 0.7979296959240934
+    },
+    {
+     "key": "DOGE/USD",
+     "first_t": 1750032000,
+     "first_close": 0.17272,
+     "last_close": 0.09015,
+     "return_pct": -47.8056970819824
+    },
+    {
+     "key": "DOT/USD",
+     "first_t": 1750032000,
+     "first_close": 3.847,
+     "last_close": 1.413,
+     "return_pct": -63.2700805822719
+    },
+    {
+     "key": "LINK/USD",
+     "first_t": 1750032000,
+     "first_close": 13.56,
+     "last_close": 8.68,
+     "return_pct": -35.98820058997051
+    },
+    {
+     "key": "LTC/USD",
+     "first_t": 1750032000,
+     "first_close": 86.67,
+     "last_close": 53.51,
+     "return_pct": -38.260066920503064
+    },
+    {
+     "key": "SOL/USD",
+     "first_t": 1750032000,
+     "first_close": 150.72,
+     "last_close": 86.2,
+     "return_pct": -42.80785562632696
+    },
+    {
+     "key": "BTC/USD",
+     "first_t": 1767052800,
+     "first_close": 88397.5,
+     "last_close": 67844.94,
+     "return_pct": -23.25015978958681
+    },
+    {
+     "key": "XRP/USD",
+     "first_t": 1767052800,
+     "first_close": 1.8755,
+     "last_close": 1.3845,
+     "return_pct": -26.179685417222064
+    }
+   ]
+  }
+ },
+ "variants": [
+  {
+   "id": "V0001",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=10|hold_count=2|rebalance=weekly|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "seed: live demo settings (default for this rule)"
+   ],
+   "tune": {
+    "score": -44.71450348186213,
+    "dd": 68.5059755528134,
+    "trades": 219,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -44.7145,
+      "max_drawdown_pct": 68.506,
+      "trades": 219,
+      "fees_paid": 2692.27,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -50.60217131721713,
+    "dd": 66.78582130180261,
+    "trades": 127,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -50.6022,
+      "max_drawdown_pct": 66.7858,
+      "trades": 127,
+      "fees_paid": 1785.25,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -50.60217131721713
+  },
+  {
+   "id": "V0002",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=10|hold_count=1|rebalance=weekly|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -90.53500072546579,
+    "dd": 94.97075734181813,
+    "trades": 140,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -90.535,
+      "max_drawdown_pct": 94.9708,
+      "trades": 140,
+      "fees_paid": 2517.81,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -5.803595676683216,
+    "dd": 47.57690401379399,
+    "trades": 71,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -5.8036,
+      "max_drawdown_pct": 47.5769,
+      "trades": 71,
+      "fees_paid": 2490.29,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -90.53500072546579
+  },
+  {
+   "id": "V0003",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=5|hold_count=2|rebalance=weekly|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -42.103759637822854,
+    "dd": 78.90925914806284,
+    "trades": 218,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -42.1038,
+      "max_drawdown_pct": 78.9093,
+      "trades": 218,
+      "fees_paid": 4242.5,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 18.559061344621597,
+    "dd": 40.25080740048117,
+    "trades": 70,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": 18.5591,
+      "max_drawdown_pct": 40.2508,
+      "trades": 70,
+      "fees_paid": 1435.92,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -42.103759637822854
+  },
+  {
+   "id": "V0004",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=5|hold_count=2|rebalance=daily|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -76.15376405116017,
+    "dd": 91.39937166298502,
+    "trades": 1493,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -76.1538,
+      "max_drawdown_pct": 91.3994,
+      "trades": 1493,
+      "fees_paid": 13988.34,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -75.54252682524124,
+    "dd": 81.60720261050025,
+    "trades": 760,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -75.5425,
+      "max_drawdown_pct": 81.6072,
+      "trades": 760,
+      "fees_paid": 5818.11,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -76.15376405116017
+  },
+  {
+   "id": "V0005",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=3|hold_count=2|rebalance=daily|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -85.86526400120087,
+    "dd": 93.5434790894728,
+    "trades": 1293,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -85.8653,
+      "max_drawdown_pct": 93.5435,
+      "trades": 1293,
+      "fees_paid": 11676.12,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -53.01164195856123,
+    "dd": 62.09017510104143,
+    "trades": 403,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -53.0116,
+      "max_drawdown_pct": 62.0902,
+      "trades": 403,
+      "fees_paid": 4835.53,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -85.86526400120087
+  },
+  {
+   "id": "V0006",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=5|hold_count=1|rebalance=daily|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -90.96374672885253,
+    "dd": 96.48542311635146,
+    "trades": 665,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -90.9637,
+      "max_drawdown_pct": 96.4854,
+      "trades": 665,
+      "fees_paid": 13183.12,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -84.36362344167706,
+    "dd": 91.39466430094608,
+    "trades": 365,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -84.3636,
+      "max_drawdown_pct": 91.3947,
+      "trades": 365,
+      "fees_paid": 7057.43,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -90.96374672885253
+  },
+  {
+   "id": "V0007",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=20|hold_count=1|rebalance=daily|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -84.95090505318943,
+    "dd": 90.09251652079868,
+    "trades": 449,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -84.9509,
+      "max_drawdown_pct": 90.0925,
+      "trades": 449,
+      "fees_paid": 4680.31,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -75.33108054159459,
+    "dd": 82.8433338905781,
+    "trades": 210,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -75.3311,
+      "max_drawdown_pct": 82.8433,
+      "trades": 210,
+      "fees_paid": 3400.12,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -84.95090505318943
+  },
+  {
+   "id": "V0008",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=20|hold_count=1|rebalance=weekly|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -67.27012150761217,
+    "dd": 79.98487740671115,
+    "trades": 92,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -67.2701,
+      "max_drawdown_pct": 79.9849,
+      "trades": 92,
+      "fees_paid": 1535.99,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -19.25551543344344,
+    "dd": 50.755330303450286,
+    "trades": 35,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -19.2555,
+      "max_drawdown_pct": 50.7553,
+      "trades": 35,
+      "fees_paid": 1109.83,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -67.27012150761217
+  },
+  {
+   "id": "V0009",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=20|hold_count=1|rebalance=weekly|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -66.00222407770251,
+    "dd": 77.35240752464003,
+    "trades": 116,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -66.0022,
+      "max_drawdown_pct": 77.3524,
+      "trades": 116,
+      "fees_paid": 1872.25,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -69.28608250541343,
+    "dd": 75.69351419319568,
+    "trades": 62,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -69.2861,
+      "max_drawdown_pct": 75.6935,
+      "trades": 62,
+      "fees_paid": 1424.01,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -69.28608250541343
+  },
+  {
+   "id": "V0010",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=5|hold_count=1|rebalance=daily|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -95.63950646059683,
+    "dd": 98.30402166329097,
+    "trades": 757,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -95.6395,
+      "max_drawdown_pct": 98.304,
+      "trades": 757,
+      "fees_paid": 13382.48,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -84.08969740371688,
+    "dd": 91.49177591840909,
+    "trades": 371,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -84.0897,
+      "max_drawdown_pct": 91.4918,
+      "trades": 371,
+      "fees_paid": 7094.73,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -95.63950646059683
+  },
+  {
+   "id": "V0011",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=3|hold_count=1|rebalance=daily|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -98.3048684107753,
+    "dd": 99.350828107868,
+    "trades": 861,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -98.3049,
+      "max_drawdown_pct": 99.3508,
+      "trades": 861,
+      "fees_paid": 12869.44,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -65.13004636169914,
+    "dd": 79.6688361599557,
+    "trades": 430,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -65.13,
+      "max_drawdown_pct": 79.6688,
+      "trades": 430,
+      "fees_paid": 8684.56,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -98.3048684107753
+  },
+  {
+   "id": "V0012",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=3|hold_count=3|rebalance=weekly|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -49.381591259605294,
+    "dd": 73.40024075807102,
+    "trades": 381,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -49.3816,
+      "max_drawdown_pct": 73.4002,
+      "trades": 381,
+      "fees_paid": 3409.36,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -50.389489293228316,
+    "dd": 64.93997112658285,
+    "trades": 198,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -50.3895,
+      "max_drawdown_pct": 64.94,
+      "trades": 198,
+      "fees_paid": 1851.93,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -50.389489293228316
+  },
+  {
+   "id": "V0013",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=10|hold_count=3|rebalance=weekly|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -84.00679824858265,
+    "dd": 89.30416505168365,
+    "trades": 364,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -84.0068,
+      "max_drawdown_pct": 89.3042,
+      "trades": 364,
+      "fees_paid": 2064.59,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 85.46993875575448,
+    "dd": 39.25346032939308,
+    "trades": 180,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": 85.4699,
+      "max_drawdown_pct": 39.2535,
+      "trades": 180,
+      "fees_paid": 2434.77,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -84.00679824858265
+  },
+  {
+   "id": "V0014",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=20|hold_count=3|rebalance=daily|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -53.60426982695068,
+    "dd": 68.58904528986518,
+    "trades": 1530,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -53.6043,
+      "max_drawdown_pct": 68.589,
+      "trades": 1530,
+      "fees_paid": 4919.13,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -20.52807599473655,
+    "dd": 45.01407032495439,
+    "trades": 471,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -20.5281,
+      "max_drawdown_pct": 45.0141,
+      "trades": 471,
+      "fees_paid": 1792.41,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -53.60426982695068
+  },
+  {
+   "id": "V0015",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=5|hold_count=3|rebalance=weekly|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -84.06495795209536,
+    "dd": 91.74855757546698,
+    "trades": 387,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -84.065,
+      "max_drawdown_pct": 91.7486,
+      "trades": 387,
+      "fees_paid": 2785.72,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 77.74569788918022,
+    "dd": 42.75348479240767,
+    "trades": 198,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": 77.7457,
+      "max_drawdown_pct": 42.7535,
+      "trades": 198,
+      "fees_paid": 2920.16,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -84.06495795209536
+  },
+  {
+   "id": "V0016",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=3|hold_count=3|rebalance=weekly|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -68.64106433870694,
+    "dd": 81.33073727909229,
+    "trades": 308,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -68.6411,
+      "max_drawdown_pct": 81.3307,
+      "trades": 308,
+      "fees_paid": 2544.56,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -5.680905762964539,
+    "dd": 43.12576245561632,
+    "trades": 106,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -5.6809,
+      "max_drawdown_pct": 43.1258,
+      "trades": 106,
+      "fees_paid": 1264.64,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -68.64106433870694
+  },
+  {
+   "id": "V0017",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=3|hold_count=2|rebalance=daily|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -88.17455628595204,
+    "dd": 94.59832680094613,
+    "trades": 1598,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -88.1746,
+      "max_drawdown_pct": 94.5983,
+      "trades": 1598,
+      "fees_paid": 12657.6,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -84.78688895135838,
+    "dd": 87.67072864351421,
+    "trades": 818,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -84.7869,
+      "max_drawdown_pct": 87.6707,
+      "trades": 818,
+      "fees_paid": 6492.48,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -88.17455628595204
+  },
+  {
+   "id": "V0018",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=10|hold_count=2|rebalance=weekly|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -56.88827765550675,
+    "dd": 74.74869419703107,
+    "trades": 199,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -56.8883,
+      "max_drawdown_pct": 74.7487,
+      "trades": 199,
+      "fees_paid": 2318.51,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 10.046291598644963,
+    "dd": 36.7591742289197,
+    "trades": 65,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": 10.0463,
+      "max_drawdown_pct": 36.7592,
+      "trades": 65,
+      "fees_paid": 1107.43,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -56.88827765550675
+  },
+  {
+   "id": "V0019",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=20|hold_count=1|rebalance=daily|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -73.77246392667776,
+    "dd": 82.73325530926718,
+    "trades": 319,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -73.7725,
+      "max_drawdown_pct": 82.7333,
+      "trades": 319,
+      "fees_paid": 3928.26,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -40.21539207334829,
+    "dd": 56.72986061910837,
+    "trades": 110,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -40.2154,
+      "max_drawdown_pct": 56.7299,
+      "trades": 110,
+      "fees_paid": 2513.39,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -73.77246392667776
+  },
+  {
+   "id": "V0020",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=5|hold_count=1|rebalance=weekly|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -53.38145797819226,
+    "dd": 83.43510019064084,
+    "trades": 144,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -53.3815,
+      "max_drawdown_pct": 83.4351,
+      "trades": 144,
+      "fees_paid": 4067.96,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -61.89533512598293,
+    "dd": 77.13199077184494,
+    "trades": 68,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -61.8953,
+      "max_drawdown_pct": 77.132,
+      "trades": 68,
+      "fees_paid": 2276.05,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -61.89533512598293
+  },
+  {
+   "id": "V0021",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=3|hold_count=1|rebalance=daily|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -92.78771439995053,
+    "dd": 97.23796482097262,
+    "trades": 687,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -92.7877,
+      "max_drawdown_pct": 97.238,
+      "trades": 687,
+      "fees_paid": 13835.07,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -42.259954493675124,
+    "dd": 63.758577713243604,
+    "trades": 192,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -42.26,
+      "max_drawdown_pct": 63.7586,
+      "trades": 192,
+      "fees_paid": 5304.11,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -92.78771439995053
+  },
+  {
+   "id": "V0022",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=10|hold_count=1|rebalance=weekly|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -57.784883703289815,
+    "dd": 81.58100976487655,
+    "trades": 135,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -57.7849,
+      "max_drawdown_pct": 81.581,
+      "trades": 135,
+      "fees_paid": 3320.95,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -59.53751187978171,
+    "dd": 68.6652794482149,
+    "trades": 66,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -59.5375,
+      "max_drawdown_pct": 68.6653,
+      "trades": 66,
+      "fees_paid": 1777.84,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -59.53751187978171
+  },
+  {
+   "id": "V0023",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=20|hold_count=1|rebalance=weekly|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -89.88102787827597,
+    "dd": 93.00700153859877,
+    "trades": 120,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -89.881,
+      "max_drawdown_pct": 93.007,
+      "trades": 120,
+      "fees_paid": 1418.34,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 30.245769181899895,
+    "dd": 50.755330303450286,
+    "trades": 64,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": 30.2458,
+      "max_drawdown_pct": 50.7553,
+      "trades": 64,
+      "fees_paid": 2011.06,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -89.88102787827597
+  },
+  {
+   "id": "V0024",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=3|hold_count=1|rebalance=daily|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -94.39006809088173,
+    "dd": 97.8516062543482,
+    "trades": 850,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -94.3901,
+      "max_drawdown_pct": 97.8516,
+      "trades": 850,
+      "fees_paid": 14740.43,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -86.34902729221243,
+    "dd": 91.54056586283885,
+    "trades": 408,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -86.349,
+      "max_drawdown_pct": 91.5406,
+      "trades": 408,
+      "fees_paid": 7170.62,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -94.39006809088173
+  },
+  {
+   "id": "V0025",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=10|hold_count=3|rebalance=daily|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -69.22742586814533,
+    "dd": 82.71065314113122,
+    "trades": 1651,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -69.2274,
+      "max_drawdown_pct": 82.7107,
+      "trades": 1651,
+      "fees_paid": 6983.42,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -24.35253023778622,
+    "dd": 47.54708667858253,
+    "trades": 498,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -24.3525,
+      "max_drawdown_pct": 47.5471,
+      "trades": 498,
+      "fees_paid": 2604.09,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -69.22742586814533
+  },
+  {
+   "id": "V0026",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=20|hold_count=3|rebalance=daily|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -36.8133579256829,
+    "dd": 64.48267129051996,
+    "trades": 1878,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -36.8134,
+      "max_drawdown_pct": 64.4827,
+      "trades": 1878,
+      "fees_paid": 5852.57,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -57.9308657357593,
+    "dd": 70.76081688670219,
+    "trades": 955,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -57.9309,
+      "max_drawdown_pct": 70.7608,
+      "trades": 955,
+      "fees_paid": 2733.97,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -57.9308657357593
+  },
+  {
+   "id": "V0027",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=5|hold_count=2|rebalance=daily|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -76.15376405116017,
+    "dd": 91.39937166298502,
+    "trades": 1493,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -76.1538,
+      "max_drawdown_pct": 91.3994,
+      "trades": 1493,
+      "fees_paid": 13988.34,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -75.54252682524124,
+    "dd": 81.60720261050025,
+    "trades": 760,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -75.5425,
+      "max_drawdown_pct": 81.6072,
+      "trades": 760,
+      "fees_paid": 5818.11,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -76.15376405116017
+  },
+  {
+   "id": "V0028",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=20|hold_count=3|rebalance=weekly|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -10.03816707374976,
+    "dd": 63.164791200195594,
+    "trades": 319,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -10.0382,
+      "max_drawdown_pct": 63.1648,
+      "trades": 319,
+      "fees_paid": 2500.21,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -56.04897595213738,
+    "dd": 68.54141288047424,
+    "trades": 165,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -56.049,
+      "max_drawdown_pct": 68.5414,
+      "trades": 165,
+      "fees_paid": 1067.17,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -56.04897595213738
+  },
+  {
+   "id": "V0029",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=5|hold_count=1|rebalance=daily|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -92.45932504244655,
+    "dd": 97.06711608266076,
+    "trades": 620,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -92.4593,
+      "max_drawdown_pct": 97.0671,
+      "trades": 620,
+      "fees_paid": 12479.65,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -17.211285638871708,
+    "dd": 54.43799421731212,
+    "trades": 166,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -17.2113,
+      "max_drawdown_pct": 54.438,
+      "trades": 166,
+      "fees_paid": 4665.83,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -92.45932504244655
+  },
+  {
+   "id": "V0030",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=20|hold_count=1|rebalance=daily|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -71.01917726390727,
+    "dd": 80.92064516737447,
+    "trades": 420,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -71.0192,
+      "max_drawdown_pct": 80.9206,
+      "trades": 420,
+      "fees_paid": 4614.24,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -77.53342907872927,
+    "dd": 83.66528103221364,
+    "trades": 210,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -77.5334,
+      "max_drawdown_pct": 83.6653,
+      "trades": 210,
+      "fees_paid": 3399.05,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -77.53342907872927
+  },
+  {
+   "id": "V0031",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=20|hold_count=2|rebalance=daily|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -68.40106789547606,
+    "dd": 75.94187125530614,
+    "trades": 1039,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -68.4011,
+      "max_drawdown_pct": 75.9419,
+      "trades": 1039,
+      "fees_paid": 4467.75,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -32.34426651352985,
+    "dd": 47.78213602496499,
+    "trades": 326,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -32.3443,
+      "max_drawdown_pct": 47.7821,
+      "trades": 326,
+      "fees_paid": 2164.32,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -68.40106789547606
+  },
+  {
+   "id": "V0032",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=5|hold_count=3|rebalance=weekly|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -50.25360224405829,
+    "dd": 74.24044846255113,
+    "trades": 314,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -50.2536,
+      "max_drawdown_pct": 74.2404,
+      "trades": 314,
+      "fees_paid": 3127.45,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 8.195835532287909,
+    "dd": 42.75348479240767,
+    "trades": 104,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": 8.1958,
+      "max_drawdown_pct": 42.7535,
+      "trades": 104,
+      "fees_paid": 1351.45,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -50.25360224405829
+  },
+  {
+   "id": "V0033",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=5|hold_count=1|rebalance=weekly|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -81.26005518988791,
+    "dd": 91.95439213560532,
+    "trades": 142,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -81.2601,
+      "max_drawdown_pct": 91.9544,
+      "trades": 142,
+      "fees_paid": 3394.88,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 45.28163681038002,
+    "dd": 49.31210575938022,
+    "trades": 75,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": 45.2816,
+      "max_drawdown_pct": 49.3121,
+      "trades": 75,
+      "fees_paid": 3721.08,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -81.26005518988791
+  },
+  {
+   "id": "V0034",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=3|hold_count=1|rebalance=weekly|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -65.30717075088144,
+    "dd": 81.58532051718241,
+    "trades": 149,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -65.3072,
+      "max_drawdown_pct": 81.5853,
+      "trades": 149,
+      "fees_paid": 3849.86,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -9.124641627864172,
+    "dd": 60.874725486043104,
+    "trades": 71,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -9.1246,
+      "max_drawdown_pct": 60.8747,
+      "trades": 71,
+      "fees_paid": 2962.65,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -65.30717075088144
+  },
+  {
+   "id": "V0035",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=5|hold_count=2|rebalance=weekly|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -60.404644860564225,
+    "dd": 84.89203580082905,
+    "trades": 270,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -60.4046,
+      "max_drawdown_pct": 84.892,
+      "trades": 270,
+      "fees_paid": 5160.71,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -38.2532495792159,
+    "dd": 62.91016210134591,
+    "trades": 132,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -38.2532,
+      "max_drawdown_pct": 62.9102,
+      "trades": 132,
+      "fees_paid": 2278.43,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -60.404644860564225
+  },
+  {
+   "id": "V0036",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=5|hold_count=2|rebalance=daily|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -89.52592624055302,
+    "dd": 96.22231299825759,
+    "trades": 1506,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -89.5259,
+      "max_drawdown_pct": 96.2223,
+      "trades": 1506,
+      "fees_paid": 13877.41,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -73.54428143655363,
+    "dd": 81.02526360213976,
+    "trades": 762,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -73.5443,
+      "max_drawdown_pct": 81.0253,
+      "trades": 762,
+      "fees_paid": 5839.56,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -89.52592624055302
+  },
+  {
+   "id": "V0037",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=10|hold_count=2|rebalance=daily|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -64.03002184311838,
+    "dd": 80.64645281784311,
+    "trades": 1116,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -64.03,
+      "max_drawdown_pct": 80.6465,
+      "trades": 1116,
+      "fees_paid": 7643.74,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -17.70177455458073,
+    "dd": 50.797304071764835,
+    "trades": 339,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -17.7018,
+      "max_drawdown_pct": 50.7973,
+      "trades": 339,
+      "fees_paid": 3141.17,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -64.03002184311838
+  },
+  {
+   "id": "V0038",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=3|hold_count=3|rebalance=daily|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -74.60439525165609,
+    "dd": 86.3159739379981,
+    "trades": 2269,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -74.6044,
+      "max_drawdown_pct": 86.316,
+      "trades": 2269,
+      "fees_paid": 12456.52,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -83.98422883822253,
+    "dd": 85.7373577875999,
+    "trades": 1176,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -83.9842,
+      "max_drawdown_pct": 85.7374,
+      "trades": 1176,
+      "fees_paid": 5254.93,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -83.98422883822253
+  },
+  {
+   "id": "V0039",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=10|hold_count=3|rebalance=daily|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -65.04131894145935,
+    "dd": 80.58451946293876,
+    "trades": 2014,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -65.0413,
+      "max_drawdown_pct": 80.5845,
+      "trades": 2014,
+      "fees_paid": 7611.89,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -63.44194907244179,
+    "dd": 74.53626483716232,
+    "trades": 1022,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -63.4419,
+      "max_drawdown_pct": 74.5363,
+      "trades": 1022,
+      "fees_paid": 4069.45,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -65.04131894145935
+  },
+  {
+   "id": "V0040",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=10|hold_count=1|rebalance=weekly|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -68.39108064520624,
+    "dd": 83.20446367775502,
+    "trades": 109,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -68.3911,
+      "max_drawdown_pct": 83.2045,
+      "trades": 109,
+      "fees_paid": 2758.47,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -27.922370557273346,
+    "dd": 47.57690401379399,
+    "trades": 37,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -27.9224,
+      "max_drawdown_pct": 47.5769,
+      "trades": 37,
+      "fees_paid": 1329.07,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -68.39108064520624
+  },
+  {
+   "id": "V0041",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=5|hold_count=3|rebalance=daily|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -69.34744731924343,
+    "dd": 83.37698067201082,
+    "trades": 1743,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -69.3474,
+      "max_drawdown_pct": 83.377,
+      "trades": 1743,
+      "fees_paid": 9359.5,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -31.52739978752461,
+    "dd": 50.14490168026556,
+    "trades": 533,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -31.5274,
+      "max_drawdown_pct": 50.1449,
+      "trades": 533,
+      "fees_paid": 3456.09,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -69.34744731924343
+  },
+  {
+   "id": "V0042",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=10|hold_count=2|rebalance=daily|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -65.1404701839709,
+    "dd": 81.24392647206776,
+    "trades": 1220,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -65.1405,
+      "max_drawdown_pct": 81.2439,
+      "trades": 1220,
+      "fees_paid": 7604.65,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -62.52533515840586,
+    "dd": 77.6234497197745,
+    "trades": 690,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -62.5253,
+      "max_drawdown_pct": 77.6234,
+      "trades": 690,
+      "fees_paid": 4810.73,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -65.1404701839709
+  },
+  {
+   "id": "V0043",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=3|hold_count=1|rebalance=daily|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -97.11592717227266,
+    "dd": 98.89550815733908,
+    "trades": 853,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -97.1159,
+      "max_drawdown_pct": 98.8955,
+      "trades": 853,
+      "fees_paid": 14669.49,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -86.12439883464046,
+    "dd": 91.6825897787715,
+    "trades": 410,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -86.1244,
+      "max_drawdown_pct": 91.6826,
+      "trades": 410,
+      "fees_paid": 7191.59,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -97.11592717227266
+  },
+  {
+   "id": "V0044",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=20|hold_count=2|rebalance=weekly|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -45.173436503351596,
+    "dd": 66.81323914002886,
+    "trades": 227,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -45.1734,
+      "max_drawdown_pct": 66.8132,
+      "trades": 227,
+      "fees_paid": 2256.45,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -68.50990245128627,
+    "dd": 76.11031943869773,
+    "trades": 117,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -68.5099,
+      "max_drawdown_pct": 76.1103,
+      "trades": 117,
+      "fees_paid": 1113.98,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -68.50990245128627
+  },
+  {
+   "id": "V0045",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=20|hold_count=3|rebalance=daily|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -67.43118381779163,
+    "dd": 77.78334674121233,
+    "trades": 1890,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -67.4312,
+      "max_drawdown_pct": 77.7833,
+      "trades": 1890,
+      "fees_paid": 5823.35,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -55.21565503545752,
+    "dd": 70.38355637513554,
+    "trades": 958,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -55.2157,
+      "max_drawdown_pct": 70.3836,
+      "trades": 958,
+      "fees_paid": 2770.15,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -67.43118381779163
+  },
+  {
+   "id": "V0046",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=20|hold_count=2|rebalance=weekly|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -44.924540604836075,
+    "dd": 66.35105122869285,
+    "trades": 201,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -44.9245,
+      "max_drawdown_pct": 66.3511,
+      "trades": 201,
+      "fees_paid": 2056.2,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -68.50990245128627,
+    "dd": 76.11031943869773,
+    "trades": 117,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -68.5099,
+      "max_drawdown_pct": 76.1103,
+      "trades": 117,
+      "fees_paid": 1113.98,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -68.50990245128627
+  },
+  {
+   "id": "V0047",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=3|hold_count=3|rebalance=daily|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -92.15220989625801,
+    "dd": 95.77134053762248,
+    "trades": 2314,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -92.1522,
+      "max_drawdown_pct": 95.7713,
+      "trades": 2314,
+      "fees_paid": 10548.92,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -69.00395487134378,
+    "dd": 74.56957721901092,
+    "trades": 1181,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -69.004,
+      "max_drawdown_pct": 74.5696,
+      "trades": 1181,
+      "fees_paid": 5858.9,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -92.15220989625801
+  },
+  {
+   "id": "V0048",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=5|hold_count=3|rebalance=weekly|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -53.21696996681512,
+    "dd": 75.77493199785705,
+    "trades": 386,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -53.217,
+      "max_drawdown_pct": 75.7749,
+      "trades": 386,
+      "fees_paid": 4122.4,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -42.08600206743706,
+    "dd": 62.69438527304671,
+    "trades": 194,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -42.086,
+      "max_drawdown_pct": 62.6944,
+      "trades": 194,
+      "fees_paid": 2040.01,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -53.21696996681512
+  },
+  {
+   "id": "V0049",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=3|hold_count=3|rebalance=daily|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -71.43743932399195,
+    "dd": 84.60950906405186,
+    "trades": 2018,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -71.4374,
+      "max_drawdown_pct": 84.6095,
+      "trades": 2018,
+      "fees_paid": 11863.51,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -83.51127803372151,
+    "dd": 85.38242684036047,
+    "trades": 1163,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -83.5113,
+      "max_drawdown_pct": 85.3824,
+      "trades": 1163,
+      "fees_paid": 5237.4,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -83.51127803372151
+  },
+  {
+   "id": "V0050",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=5|hold_count=3|rebalance=weekly|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -22.88251707893031,
+    "dd": 66.9900190959618,
+    "trades": 389,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -22.8825,
+      "max_drawdown_pct": 66.99,
+      "trades": 389,
+      "fees_paid": 4189.27,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -42.08600206743706,
+    "dd": 62.69438527304671,
+    "trades": 194,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -42.086,
+      "max_drawdown_pct": 62.6944,
+      "trades": 194,
+      "fees_paid": 2040.01,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -42.08600206743706
+  },
+  {
+   "id": "V0051",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=10|hold_count=3|rebalance=weekly|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -59.011931398650475,
+    "dd": 77.55920763857517,
+    "trades": 360,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -59.0119,
+      "max_drawdown_pct": 77.5592,
+      "trades": 360,
+      "fees_paid": 3059.07,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -43.216703470132,
+    "dd": 65.48904899039535,
+    "trades": 180,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -43.2167,
+      "max_drawdown_pct": 65.489,
+      "trades": 180,
+      "fees_paid": 1701.4,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -59.011931398650475
+  },
+  {
+   "id": "V0052",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=10|hold_count=2|rebalance=weekly|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -71.63639009183235,
+    "dd": 83.78399648660856,
+    "trades": 252,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -71.6364,
+      "max_drawdown_pct": 83.784,
+      "trades": 252,
+      "fees_paid": 2985.78,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -50.60217131721713,
+    "dd": 66.78582130180261,
+    "trades": 127,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -50.6022,
+      "max_drawdown_pct": 66.7858,
+      "trades": 127,
+      "fees_paid": 1785.25,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -71.63639009183235
+  },
+  {
+   "id": "V0053",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=3|hold_count=3|rebalance=weekly|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -49.381591259605294,
+    "dd": 73.40024075807102,
+    "trades": 381,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -49.3816,
+      "max_drawdown_pct": 73.4002,
+      "trades": 381,
+      "fees_paid": 3409.36,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -50.389489293228316,
+    "dd": 64.93997112658285,
+    "trades": 198,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -50.3895,
+      "max_drawdown_pct": 64.94,
+      "trades": 198,
+      "fees_paid": 1851.93,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -50.389489293228316
+  },
+  {
+   "id": "V0054",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=10|hold_count=1|rebalance=daily|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -82.47096245830473,
+    "dd": 90.3835313950933,
+    "trades": 602,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -82.471,
+      "max_drawdown_pct": 90.3835,
+      "trades": 602,
+      "fees_paid": 8227.63,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -67.56727862671836,
+    "dd": 78.6490454426494,
+    "trades": 280,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -67.5673,
+      "max_drawdown_pct": 78.649,
+      "trades": 280,
+      "fees_paid": 5146.73,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -82.47096245830473
+  },
+  {
+   "id": "V0055",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=20|hold_count=1|rebalance=daily|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -71.01917726390727,
+    "dd": 80.92064516737447,
+    "trades": 420,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -71.0192,
+      "max_drawdown_pct": 80.9206,
+      "trades": 420,
+      "fees_paid": 4614.24,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -77.53342907872927,
+    "dd": 83.66528103221364,
+    "trades": 210,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -77.5334,
+      "max_drawdown_pct": 83.6653,
+      "trades": 210,
+      "fees_paid": 3399.05,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -77.53342907872927
+  },
+  {
+   "id": "V0056",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=10|hold_count=3|rebalance=weekly|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -28.406133152431668,
+    "dd": 66.67460810018316,
+    "trades": 359,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -28.4061,
+      "max_drawdown_pct": 66.6746,
+      "trades": 359,
+      "fees_paid": 3068.03,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -43.216703470132,
+    "dd": 65.48904899039535,
+    "trades": 180,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -43.2167,
+      "max_drawdown_pct": 65.489,
+      "trades": 180,
+      "fees_paid": 1701.4,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -43.216703470132
+  },
+  {
+   "id": "V0057",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=5|hold_count=3|rebalance=daily|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -88.99025413437805,
+    "dd": 94.02936452882393,
+    "trades": 2190,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -88.9903,
+      "max_drawdown_pct": 94.0294,
+      "trades": 2190,
+      "fees_paid": 8935.13,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -51.27232446356382,
+    "dd": 66.94955380934292,
+    "trades": 1106,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -51.2723,
+      "max_drawdown_pct": 66.9496,
+      "trades": 1106,
+      "fees_paid": 5865.32,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -88.99025413437805
+  },
+  {
+   "id": "V0058",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=10|hold_count=1|rebalance=weekly|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -79.67592607725356,
+    "dd": 88.71266406238355,
+    "trades": 137,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -79.6759,
+      "max_drawdown_pct": 88.7127,
+      "trades": 137,
+      "fees_paid": 3337.49,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -59.53751187978171,
+    "dd": 68.6652794482149,
+    "trades": 66,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -59.5375,
+      "max_drawdown_pct": 68.6653,
+      "trades": 66,
+      "fees_paid": 1777.84,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -79.67592607725356
+  },
+  {
+   "id": "V0059",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=3|hold_count=1|rebalance=weekly|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -72.16378809656241,
+    "dd": 86.23652811443395,
+    "trades": 119,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -72.1638,
+      "max_drawdown_pct": 86.2365,
+      "trades": 119,
+      "fees_paid": 3023.68,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 46.294975955788466,
+    "dd": 40.38840393760896,
+    "trades": 39,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": 46.295,
+      "max_drawdown_pct": 40.3884,
+      "trades": 39,
+      "fees_paid": 1918.91,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -72.16378809656241
+  },
+  {
+   "id": "V0060",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=10|hold_count=2|rebalance=daily|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -84.49762925553163,
+    "dd": 91.65899233151156,
+    "trades": 1389,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -84.4976,
+      "max_drawdown_pct": 91.659,
+      "trades": 1389,
+      "fees_paid": 8126.38,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -60.86216764858131,
+    "dd": 77.6234497197745,
+    "trades": 701,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -60.8622,
+      "max_drawdown_pct": 77.6234,
+      "trades": 701,
+      "fees_paid": 4886.11,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -84.49762925553163
+  },
+  {
+   "id": "V0061",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=10|hold_count=2|rebalance=daily|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -64.57795495596955,
+    "dd": 82.00202308649183,
+    "trades": 1372,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -64.578,
+      "max_drawdown_pct": 82.002,
+      "trades": 1372,
+      "fees_paid": 8103.1,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -64.40071603628112,
+    "dd": 78.62005726448285,
+    "trades": 700,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -64.4007,
+      "max_drawdown_pct": 78.6201,
+      "trades": 700,
+      "fees_paid": 4869.61,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -64.57795495596955
+  },
+  {
+   "id": "V0062",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=10|hold_count=1|rebalance=weekly|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -62.779737591080334,
+    "dd": 79.32906513566603,
+    "trades": 120,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -62.7797,
+      "max_drawdown_pct": 79.3291,
+      "trades": 120,
+      "fees_paid": 3146.27,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -59.53751187978171,
+    "dd": 68.6652794482149,
+    "trades": 66,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -59.5375,
+      "max_drawdown_pct": 68.6653,
+      "trades": 66,
+      "fees_paid": 1777.84,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -62.779737591080334
+  },
+  {
+   "id": "V0063",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=3|hold_count=1|rebalance=daily|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -94.39006809088173,
+    "dd": 97.8516062543482,
+    "trades": 850,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -94.3901,
+      "max_drawdown_pct": 97.8516,
+      "trades": 850,
+      "fees_paid": 14740.43,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -86.34902729221243,
+    "dd": 91.54056586283885,
+    "trades": 408,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -86.349,
+      "max_drawdown_pct": 91.5406,
+      "trades": 408,
+      "fees_paid": 7170.62,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -94.39006809088173
+  },
+  {
+   "id": "V0064",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=20|hold_count=2|rebalance=daily|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -58.2108672907828,
+    "dd": 73.34217173536844,
+    "trades": 1278,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -58.2109,
+      "max_drawdown_pct": 73.3422,
+      "trades": 1278,
+      "fees_paid": 5259.79,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -70.10236468864255,
+    "dd": 76.82022370123556,
+    "trades": 659,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -70.1024,
+      "max_drawdown_pct": 76.8202,
+      "trades": 659,
+      "fees_paid": 3168.35,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -70.10236468864255
+  },
+  {
+   "id": "V0065",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=3|hold_count=2|rebalance=weekly|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -79.99613271407576,
+    "dd": 82.63968521015164,
+    "trades": 277,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -79.9961,
+      "max_drawdown_pct": 82.6397,
+      "trades": 277,
+      "fees_paid": 2933.78,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -47.558336308746206,
+    "dd": 66.65316035376411,
+    "trades": 140,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -47.5583,
+      "max_drawdown_pct": 66.6532,
+      "trades": 140,
+      "fees_paid": 2295.49,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -79.99613271407576
+  },
+  {
+   "id": "V0066",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=10|hold_count=2|rebalance=weekly|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -42.59169721394165,
+    "dd": 70.23533094120107,
+    "trades": 249,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -42.5917,
+      "max_drawdown_pct": 70.2353,
+      "trades": 249,
+      "fees_paid": 2990.73,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -50.60217131721713,
+    "dd": 66.78582130180261,
+    "trades": 127,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -50.6022,
+      "max_drawdown_pct": 66.7858,
+      "trades": 127,
+      "fees_paid": 1785.25,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -50.60217131721713
+  },
+  {
+   "id": "V0067",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=20|hold_count=3|rebalance=weekly|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -10.03816707374976,
+    "dd": 63.164791200195594,
+    "trades": 319,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -10.0382,
+      "max_drawdown_pct": 63.1648,
+      "trades": 319,
+      "fees_paid": 2500.21,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -56.04897595213738,
+    "dd": 68.54141288047424,
+    "trades": 165,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -56.049,
+      "max_drawdown_pct": 68.5414,
+      "trades": 165,
+      "fees_paid": 1067.17,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -56.04897595213738
+  },
+  {
+   "id": "V0068",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=3|hold_count=2|rebalance=daily|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -94.01146200949144,
+    "dd": 97.2645318056807,
+    "trades": 1609,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -94.0115,
+      "max_drawdown_pct": 97.2645,
+      "trades": 1609,
+      "fees_paid": 12576.33,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -84.06896770540646,
+    "dd": 87.69839779476195,
+    "trades": 820,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -84.069,
+      "max_drawdown_pct": 87.6984,
+      "trades": 820,
+      "fees_paid": 6504.91,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -94.01146200949144
+  },
+  {
+   "id": "V0069",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=5|hold_count=2|rebalance=weekly|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -26.918557684635104,
+    "dd": 77.10663023475898,
+    "trades": 273,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -26.9186,
+      "max_drawdown_pct": 77.1066,
+      "trades": 273,
+      "fees_paid": 5239.79,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -38.2532495792159,
+    "dd": 62.91016210134591,
+    "trades": 132,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -38.2532,
+      "max_drawdown_pct": 62.9102,
+      "trades": 132,
+      "fees_paid": 2278.43,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -38.2532495792159
+  },
+  {
+   "id": "V0070",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=20|hold_count=2|rebalance=daily|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -79.05264804174352,
+    "dd": 86.26685414359292,
+    "trades": 1297,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -79.0526,
+      "max_drawdown_pct": 86.2669,
+      "trades": 1297,
+      "fees_paid": 5404.49,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -66.83231115923248,
+    "dd": 75.76271577865715,
+    "trades": 659,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -66.8323,
+      "max_drawdown_pct": 75.7627,
+      "trades": 659,
+      "fees_paid": 3169.57,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -79.05264804174352
+  },
+  {
+   "id": "V0071",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=5|hold_count=2|rebalance=weekly|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -80.91035936547001,
+    "dd": 92.71617576534493,
+    "trades": 270,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -80.9104,
+      "max_drawdown_pct": 92.7162,
+      "trades": 270,
+      "fees_paid": 3737.25,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 84.79457345563178,
+    "dd": 40.25080740048117,
+    "trades": 136,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": 84.7946,
+      "max_drawdown_pct": 40.2508,
+      "trades": 136,
+      "fees_paid": 3277.99,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -80.91035936547001
+  },
+  {
+   "id": "V0072",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=5|hold_count=1|rebalance=weekly|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -58.15718908603497,
+    "dd": 83.06563734151253,
+    "trades": 127,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -58.1572,
+      "max_drawdown_pct": 83.0656,
+      "trades": 127,
+      "fees_paid": 3826.87,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -61.89533512598293,
+    "dd": 77.13199077184494,
+    "trades": 68,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -61.8953,
+      "max_drawdown_pct": 77.132,
+      "trades": 68,
+      "fees_paid": 2276.05,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -61.89533512598293
+  },
+  {
+   "id": "V0073",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=5|hold_count=1|rebalance=weekly|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -53.38145797819226,
+    "dd": 83.43510019064084,
+    "trades": 144,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -53.3815,
+      "max_drawdown_pct": 83.4351,
+      "trades": 144,
+      "fees_paid": 4067.96,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -61.89533512598293,
+    "dd": 77.13199077184494,
+    "trades": 68,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -61.8953,
+      "max_drawdown_pct": 77.132,
+      "trades": 68,
+      "fees_paid": 2276.05,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -61.89533512598293
+  },
+  {
+   "id": "V0074",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=5|hold_count=2|rebalance=weekly|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -34.66092438914937,
+    "dd": 77.10663023475898,
+    "trades": 241,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -34.6609,
+      "max_drawdown_pct": 77.1066,
+      "trades": 241,
+      "fees_paid": 4810.31,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -38.2532495792159,
+    "dd": 62.91016210134591,
+    "trades": 132,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -38.2532,
+      "max_drawdown_pct": 62.9102,
+      "trades": 132,
+      "fees_paid": 2278.43,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -38.2532495792159
+  },
+  {
+   "id": "V0075",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=5|hold_count=1|rebalance=weekly|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -75.73563719296303,
+    "dd": 88.27636980231387,
+    "trades": 144,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -75.7356,
+      "max_drawdown_pct": 88.2764,
+      "trades": 144,
+      "fees_paid": 4071.77,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -61.89533512598293,
+    "dd": 77.13199077184494,
+    "trades": 68,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -61.8953,
+      "max_drawdown_pct": 77.132,
+      "trades": 68,
+      "fees_paid": 2276.05,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -75.73563719296303
+  },
+  {
+   "id": "V0076",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=20|hold_count=3|rebalance=weekly|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -80.552490854988,
+    "dd": 88.41233816563525,
+    "trades": 337,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -80.5525,
+      "max_drawdown_pct": 88.4123,
+      "trades": 337,
+      "fees_paid": 1786.03,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 36.08477547212387,
+    "dd": 38.611988625826136,
+    "trades": 166,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": 36.0848,
+      "max_drawdown_pct": 38.612,
+      "trades": 166,
+      "fees_paid": 1575.12,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -80.552490854988
+  },
+  {
+   "id": "V0077",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=5|hold_count=2|rebalance=daily|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -91.02975377950166,
+    "dd": 96.76469888155314,
+    "trades": 1511,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -91.0298,
+      "max_drawdown_pct": 96.7647,
+      "trades": 1511,
+      "fees_paid": 12222.53,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -64.01316723094179,
+    "dd": 74.96118658183858,
+    "trades": 786,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -64.0132,
+      "max_drawdown_pct": 74.9612,
+      "trades": 786,
+      "fees_paid": 6569.16,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -91.02975377950166
+  },
+  {
+   "id": "V0078",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=3|hold_count=1|rebalance=weekly|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -91.93633723828825,
+    "dd": 94.29957603196789,
+    "trades": 145,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -91.9363,
+      "max_drawdown_pct": 94.2996,
+      "trades": 145,
+      "fees_paid": 2577.59,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 122.2956674122587,
+    "dd": 40.38840393760896,
+    "trades": 76,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": 122.2957,
+      "max_drawdown_pct": 40.3884,
+      "trades": 76,
+      "fees_paid": 4981.82,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -91.93633723828825
+  },
+  {
+   "id": "V0079",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=3|hold_count=2|rebalance=weekly|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -68.02027869894431,
+    "dd": 77.38038167569202,
+    "trades": 280,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -68.0203,
+      "max_drawdown_pct": 77.3804,
+      "trades": 280,
+      "fees_paid": 3003.76,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -47.558336308746206,
+    "dd": 66.65316035376411,
+    "trades": 140,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -47.5583,
+      "max_drawdown_pct": 66.6532,
+      "trades": 140,
+      "fees_paid": 2295.49,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -68.02027869894431
+  },
+  {
+   "id": "V0080",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=20|hold_count=1|rebalance=weekly|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -78.81586806929636,
+    "dd": 85.360113843651,
+    "trades": 121,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -78.8159,
+      "max_drawdown_pct": 85.3601,
+      "trades": 121,
+      "fees_paid": 2010.4,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -69.28608250541343,
+    "dd": 75.69351419319568,
+    "trades": 62,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -69.2861,
+      "max_drawdown_pct": 75.6935,
+      "trades": 62,
+      "fees_paid": 1424.01,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -78.81586806929636
+  },
+  {
+   "id": "V0081",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=5|hold_count=1|rebalance=weekly|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -48.372118116699205,
+    "dd": 81.3389596516867,
+    "trades": 113,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -48.3721,
+      "max_drawdown_pct": 81.339,
+      "trades": 113,
+      "fees_paid": 3648.13,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 9.595867634650324,
+    "dd": 49.31210575938022,
+    "trades": 38,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": 9.5959,
+      "max_drawdown_pct": 49.3121,
+      "trades": 38,
+      "fees_paid": 1677.18,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -48.372118116699205
+  },
+  {
+   "id": "V0082",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=20|hold_count=1|rebalance=daily|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -92.45083591345681,
+    "dd": 95.03005205636386,
+    "trades": 472,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -92.4508,
+      "max_drawdown_pct": 95.0301,
+      "trades": 472,
+      "fees_paid": 3801.82,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -50.39058848038553,
+    "dd": 67.10665201023636,
+    "trades": 279,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -50.3906,
+      "max_drawdown_pct": 67.1067,
+      "trades": 279,
+      "fees_paid": 3890.02,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -92.45083591345681
+  },
+  {
+   "id": "V0083",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=3|hold_count=3|rebalance=daily|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -87.52479731681574,
+    "dd": 93.27793134479867,
+    "trades": 2282,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -87.5248,
+      "max_drawdown_pct": 93.2779,
+      "trades": 2282,
+      "fees_paid": 12283.32,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -83.0103916421707,
+    "dd": 85.56060492892283,
+    "trades": 1178,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -83.0104,
+      "max_drawdown_pct": 85.5606,
+      "trades": 1178,
+      "fees_paid": 5263.89,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -87.52479731681574
+  },
+  {
+   "id": "V0084",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=3|hold_count=1|rebalance=daily|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -91.40555931486301,
+    "dd": 96.7086512052169,
+    "trades": 752,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -91.4056,
+      "max_drawdown_pct": 96.7087,
+      "trades": 752,
+      "fees_paid": 14523.24,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -86.57418133583272,
+    "dd": 91.57307966270649,
+    "trades": 404,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -86.5742,
+      "max_drawdown_pct": 91.5731,
+      "trades": 404,
+      "fees_paid": 7159.69,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -91.40555931486301
+  },
+  {
+   "id": "V0085",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=3|hold_count=2|rebalance=daily|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -95.62252805631326,
+    "dd": 98.00044095959176,
+    "trades": 1617,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -95.6225,
+      "max_drawdown_pct": 98.0004,
+      "trades": 1617,
+      "fees_paid": 11396.22,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -66.76146528227144,
+    "dd": 75.00485730214325,
+    "trades": 819,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -66.7615,
+      "max_drawdown_pct": 75.0049,
+      "trades": 819,
+      "fees_paid": 7111.33,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -95.62252805631326
+  },
+  {
+   "id": "V0086",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=20|hold_count=1|rebalance=weekly|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -66.00222407770251,
+    "dd": 77.35240752464003,
+    "trades": 116,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -66.0022,
+      "max_drawdown_pct": 77.3524,
+      "trades": 116,
+      "fees_paid": 1872.25,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -69.28608250541343,
+    "dd": 75.69351419319568,
+    "trades": 62,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -69.2861,
+      "max_drawdown_pct": 75.6935,
+      "trades": 62,
+      "fees_paid": 1424.01,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -69.28608250541343
+  },
+  {
+   "id": "V0087",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=20|hold_count=1|rebalance=daily|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -63.43796094496004,
+    "dd": 80.74447801151041,
+    "trades": 365,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -63.438,
+      "max_drawdown_pct": 80.7445,
+      "trades": 365,
+      "fees_paid": 4175.23,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -76.40232869596659,
+    "dd": 82.92077908008154,
+    "trades": 205,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -76.4023,
+      "max_drawdown_pct": 82.9208,
+      "trades": 205,
+      "fees_paid": 3361.87,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -76.40232869596659
+  },
+  {
+   "id": "V0088",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=20|hold_count=2|rebalance=daily|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -57.77761975864978,
+    "dd": 72.31888272166577,
+    "trades": 1137,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -57.7776,
+      "max_drawdown_pct": 72.3189,
+      "trades": 1137,
+      "fees_paid": 4897.12,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -68.73686172047356,
+    "dd": 75.87056975090678,
+    "trades": 651,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -68.7369,
+      "max_drawdown_pct": 75.8706,
+      "trades": 651,
+      "fees_paid": 3143.67,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -68.73686172047356
+  },
+  {
+   "id": "V0089",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=10|hold_count=1|rebalance=daily|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -77.96319733474671,
+    "dd": 87.91056151813802,
+    "trades": 527,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -77.9632,
+      "max_drawdown_pct": 87.9106,
+      "trades": 527,
+      "fees_paid": 7906.72,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -65.12213920914928,
+    "dd": 77.46029556526966,
+    "trades": 274,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -65.1221,
+      "max_drawdown_pct": 77.4603,
+      "trades": 274,
+      "fees_paid": 5064.82,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -77.96319733474671
+  },
+  {
+   "id": "V0090",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=20|hold_count=3|rebalance=daily|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -83.70807408098482,
+    "dd": 88.8865451204265,
+    "trades": 1953,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -83.7081,
+      "max_drawdown_pct": 88.8865,
+      "trades": 1953,
+      "fees_paid": 4742.9,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -33.165862610346096,
+    "dd": 58.42740527985582,
+    "trades": 975,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -33.1659,
+      "max_drawdown_pct": 58.4274,
+      "trades": 975,
+      "fees_paid": 3486.3,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -83.70807408098482
+  },
+  {
+   "id": "V0091",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=20|hold_count=1|rebalance=weekly|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -64.2813568678595,
+    "dd": 76.5820820040386,
+    "trades": 103,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -64.2814,
+      "max_drawdown_pct": 76.5821,
+      "trades": 103,
+      "fees_paid": 1773.85,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -69.28608250541343,
+    "dd": 75.69351419319568,
+    "trades": 62,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -69.2861,
+      "max_drawdown_pct": 75.6935,
+      "trades": 62,
+      "fees_paid": 1424.01,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -69.28608250541343
+  },
+  {
+   "id": "V0092",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=3|hold_count=2|rebalance=daily|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -88.17455628595204,
+    "dd": 94.59832680094613,
+    "trades": 1598,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -88.1746,
+      "max_drawdown_pct": 94.5983,
+      "trades": 1598,
+      "fees_paid": 12657.6,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -84.78688895135838,
+    "dd": 87.67072864351421,
+    "trades": 818,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -84.7869,
+      "max_drawdown_pct": 87.6707,
+      "trades": 818,
+      "fees_paid": 6492.48,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -88.17455628595204
+  },
+  {
+   "id": "V0093",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=3|hold_count=2|rebalance=daily|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -84.78263152691416,
+    "dd": 93.04894992369273,
+    "trades": 1418,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -84.7826,
+      "max_drawdown_pct": 93.0489,
+      "trades": 1418,
+      "fees_paid": 12315.98,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -84.56506748871327,
+    "dd": 87.54722205202202,
+    "trades": 810,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -84.5651,
+      "max_drawdown_pct": 87.5472,
+      "trades": 810,
+      "fees_paid": 6480.07,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -84.78263152691416
+  },
+  {
+   "id": "V0094",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=10|hold_count=1|rebalance=daily|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -95.67506918808458,
+    "dd": 97.62733342989685,
+    "trades": 645,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -95.6751,
+      "max_drawdown_pct": 97.6273,
+      "trades": 645,
+      "fees_paid": 7152.78,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -29.939398002799113,
+    "dd": 59.646133429753675,
+    "trades": 330,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -29.9394,
+      "max_drawdown_pct": 59.6461,
+      "trades": 330,
+      "fees_paid": 6666.4,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -95.67506918808458
+  },
+  {
+   "id": "V0095",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=20|hold_count=3|rebalance=weekly|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -46.910716437457864,
+    "dd": 73.13782836482183,
+    "trades": 265,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -46.9107,
+      "max_drawdown_pct": 73.1378,
+      "trades": 265,
+      "fees_paid": 1895.41,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -2.688722793675624,
+    "dd": 38.611988625826136,
+    "trades": 84,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -2.6887,
+      "max_drawdown_pct": 38.612,
+      "trades": 84,
+      "fees_paid": 659.65,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -46.910716437457864
+  },
+  {
+   "id": "V0096",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=20|hold_count=2|rebalance=daily|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -89.40908085797759,
+    "dd": 91.27051732976422,
+    "trades": 1329,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -89.4091,
+      "max_drawdown_pct": 91.2705,
+      "trades": 1329,
+      "fees_paid": 4099.84,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -49.196847005600574,
+    "dd": 65.28254588139816,
+    "trades": 679,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -49.1968,
+      "max_drawdown_pct": 65.2825,
+      "trades": 679,
+      "fees_paid": 3973.86,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -89.40908085797759
+  },
+  {
+   "id": "V0097",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=5|hold_count=3|rebalance=weekly|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -22.88251707893031,
+    "dd": 66.9900190959618,
+    "trades": 389,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -22.8825,
+      "max_drawdown_pct": 66.99,
+      "trades": 389,
+      "fees_paid": 4189.27,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -42.08600206743706,
+    "dd": 62.69438527304671,
+    "trades": 194,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -42.086,
+      "max_drawdown_pct": 62.6944,
+      "trades": 194,
+      "fees_paid": 2040.01,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -42.08600206743706
+  },
+  {
+   "id": "V0098",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=10|hold_count=1|rebalance=weekly|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -57.784883703289815,
+    "dd": 81.58100976487655,
+    "trades": 135,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -57.7849,
+      "max_drawdown_pct": 81.581,
+      "trades": 135,
+      "fees_paid": 3320.95,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -59.53751187978171,
+    "dd": 68.6652794482149,
+    "trades": 66,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -59.5375,
+      "max_drawdown_pct": 68.6653,
+      "trades": 66,
+      "fees_paid": 1777.84,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -59.53751187978171
+  },
+  {
+   "id": "V0099",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=5|hold_count=1|rebalance=daily|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -93.52511264765077,
+    "dd": 97.48164546332545,
+    "trades": 760,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -93.5251,
+      "max_drawdown_pct": 97.4816,
+      "trades": 760,
+      "fees_paid": 13456.45,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -84.90526007655448,
+    "dd": 91.66248175797386,
+    "trades": 369,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -84.9053,
+      "max_drawdown_pct": 91.6625,
+      "trades": 369,
+      "fees_paid": 7069.38,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -93.52511264765077
+  },
+  {
+   "id": "V0100",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=10|hold_count=1|rebalance=daily|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -80.37320825031792,
+    "dd": 89.23269881896272,
+    "trades": 492,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -80.3732,
+      "max_drawdown_pct": 89.2327,
+      "trades": 492,
+      "fees_paid": 7865.1,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -26.254250306128423,
+    "dd": 51.6724459054684,
+    "trades": 131,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -26.2543,
+      "max_drawdown_pct": 51.6724,
+      "trades": 131,
+      "fees_paid": 3138.59,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -80.37320825031792
+  },
+  {
+   "id": "V0101",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=10|hold_count=3|rebalance=daily|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -67.36536880180259,
+    "dd": 81.66446992737464,
+    "trades": 1793,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -67.3654,
+      "max_drawdown_pct": 81.6645,
+      "trades": 1793,
+      "fees_paid": 7155.59,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -61.79106251406038,
+    "dd": 74.14727278104874,
+    "trades": 1009,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -61.7911,
+      "max_drawdown_pct": 74.1473,
+      "trades": 1009,
+      "fees_paid": 4029.31,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -67.36536880180259
+  },
+  {
+   "id": "V0102",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=3|hold_count=1|rebalance=weekly|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -65.30717075088144,
+    "dd": 81.58532051718241,
+    "trades": 149,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -65.3072,
+      "max_drawdown_pct": 81.5853,
+      "trades": 149,
+      "fees_paid": 3849.86,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -9.124641627864172,
+    "dd": 60.874725486043104,
+    "trades": 71,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -9.1246,
+      "max_drawdown_pct": 60.8747,
+      "trades": 71,
+      "fees_paid": 2962.65,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -65.30717075088144
+  },
+  {
+   "id": "V0103",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=20|hold_count=3|rebalance=daily|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -36.8133579256829,
+    "dd": 64.48267129051996,
+    "trades": 1878,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -36.8134,
+      "max_drawdown_pct": 64.4827,
+      "trades": 1878,
+      "fees_paid": 5852.57,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -57.9308657357593,
+    "dd": 70.76081688670219,
+    "trades": 955,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -57.9309,
+      "max_drawdown_pct": 70.7608,
+      "trades": 955,
+      "fees_paid": 2733.97,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -57.9308657357593
+  },
+  {
+   "id": "V0104",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=5|hold_count=3|rebalance=daily|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -69.27594573413428,
+    "dd": 84.38227913819148,
+    "trades": 2146,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -69.2759,
+      "max_drawdown_pct": 84.3823,
+      "trades": 2146,
+      "fees_paid": 10293.81,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -72.91753975523733,
+    "dd": 80.19181194475016,
+    "trades": 1095,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -72.9175,
+      "max_drawdown_pct": 80.1918,
+      "trades": 1095,
+      "fees_paid": 5189.56,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -72.91753975523733
+  },
+  {
+   "id": "V0105",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=20|hold_count=2|rebalance=weekly|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -87.12165970051335,
+    "dd": 89.16982917684456,
+    "trades": 238,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -87.1217,
+      "max_drawdown_pct": 89.1698,
+      "trades": 238,
+      "fees_paid": 1501.85,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -2.590878941284469,
+    "dd": 54.11997359087355,
+    "trades": 120,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -2.5909,
+      "max_drawdown_pct": 54.12,
+      "trades": 120,
+      "fees_paid": 1567.43,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -87.12165970051335
+  },
+  {
+   "id": "V0106",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=10|hold_count=2|rebalance=weekly|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -42.59169721394165,
+    "dd": 70.23533094120107,
+    "trades": 249,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -42.5917,
+      "max_drawdown_pct": 70.2353,
+      "trades": 249,
+      "fees_paid": 2990.73,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -50.60217131721713,
+    "dd": 66.78582130180261,
+    "trades": 127,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -50.6022,
+      "max_drawdown_pct": 66.7858,
+      "trades": 127,
+      "fees_paid": 1785.25,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -50.60217131721713
+  },
+  {
+   "id": "V0107",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=20|hold_count=2|rebalance=weekly|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -68.23204526688342,
+    "dd": 75.49927522273533,
+    "trades": 187,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -68.232,
+      "max_drawdown_pct": 75.4993,
+      "trades": 187,
+      "fees_paid": 1613.01,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -29.24115831392301,
+    "dd": 54.11997359087355,
+    "trades": 62,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -29.2412,
+      "max_drawdown_pct": 54.12,
+      "trades": 62,
+      "fees_paid": 801.34,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -68.23204526688342
+  },
+  {
+   "id": "V0108",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=3|hold_count=3|rebalance=daily|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -74.60439525165609,
+    "dd": 86.3159739379981,
+    "trades": 2269,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -74.6044,
+      "max_drawdown_pct": 86.316,
+      "trades": 2269,
+      "fees_paid": 12456.52,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -83.98422883822253,
+    "dd": 85.7373577875999,
+    "trades": 1176,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -83.9842,
+      "max_drawdown_pct": 85.7374,
+      "trades": 1176,
+      "fees_paid": 5254.93,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -83.98422883822253
+  },
+  {
+   "id": "V0109",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=5|hold_count=3|rebalance=daily|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -72.38111888331832,
+    "dd": 85.02215461743516,
+    "trades": 1916,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -72.3811,
+      "max_drawdown_pct": 85.0222,
+      "trades": 1916,
+      "fees_paid": 9800.25,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -71.51592770200777,
+    "dd": 79.26066454967055,
+    "trades": 1083,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -71.5159,
+      "max_drawdown_pct": 79.2607,
+      "trades": 1083,
+      "fees_paid": 5167.4,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -72.38111888331832
+  },
+  {
+   "id": "V0110",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=20|hold_count=2|rebalance=weekly|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -45.173436503351596,
+    "dd": 66.81323914002886,
+    "trades": 227,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -45.1734,
+      "max_drawdown_pct": 66.8132,
+      "trades": 227,
+      "fees_paid": 2256.45,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -68.50990245128627,
+    "dd": 76.11031943869773,
+    "trades": 117,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -68.5099,
+      "max_drawdown_pct": 76.1103,
+      "trades": 117,
+      "fees_paid": 1113.98,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -68.50990245128627
+  },
+  {
+   "id": "V0111",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=3|hold_count=2|rebalance=weekly|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -68.02027869894431,
+    "dd": 77.38038167569202,
+    "trades": 280,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -68.0203,
+      "max_drawdown_pct": 77.3804,
+      "trades": 280,
+      "fees_paid": 3003.76,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -47.558336308746206,
+    "dd": 66.65316035376411,
+    "trades": 140,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -47.5583,
+      "max_drawdown_pct": 66.6532,
+      "trades": 140,
+      "fees_paid": 2295.49,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -68.02027869894431
+  },
+  {
+   "id": "V0112",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=20|hold_count=3|rebalance=weekly|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -40.17284790434249,
+    "dd": 69.08229258487185,
+    "trades": 320,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -40.1728,
+      "max_drawdown_pct": 69.0823,
+      "trades": 320,
+      "fees_paid": 2531.6,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -56.04897595213738,
+    "dd": 68.54141288047424,
+    "trades": 165,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -56.049,
+      "max_drawdown_pct": 68.5414,
+      "trades": 165,
+      "fees_paid": 1067.17,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -56.04897595213738
+  },
+  {
+   "id": "V0113",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=5|hold_count=1|rebalance=daily|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -93.52511264765077,
+    "dd": 97.48164546332545,
+    "trades": 760,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -93.5251,
+      "max_drawdown_pct": 97.4816,
+      "trades": 760,
+      "fees_paid": 13456.45,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -84.90526007655448,
+    "dd": 91.66248175797386,
+    "trades": 369,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -84.9053,
+      "max_drawdown_pct": 91.6625,
+      "trades": 369,
+      "fees_paid": 7069.38,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -93.52511264765077
+  },
+  {
+   "id": "V0114",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=20|hold_count=2|rebalance=daily|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -58.2108672907828,
+    "dd": 73.34217173536844,
+    "trades": 1278,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -58.2109,
+      "max_drawdown_pct": 73.3422,
+      "trades": 1278,
+      "fees_paid": 5259.79,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -70.10236468864255,
+    "dd": 76.82022370123556,
+    "trades": 659,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -70.1024,
+      "max_drawdown_pct": 76.8202,
+      "trades": 659,
+      "fees_paid": 3168.35,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -70.10236468864255
+  },
+  {
+   "id": "V0115",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=3|hold_count=2|rebalance=weekly|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -77.97901757056562,
+    "dd": 82.34271717924854,
+    "trades": 225,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -77.979,
+      "max_drawdown_pct": 82.3427,
+      "trades": 225,
+      "fees_paid": 2379.68,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -1.3937213611267762,
+    "dd": 44.09667177813979,
+    "trades": 78,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -1.3937,
+      "max_drawdown_pct": 44.0967,
+      "trades": 78,
+      "fees_paid": 1660.54,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -77.97901757056562
+  },
+  {
+   "id": "V0116",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=3|hold_count=1|rebalance=weekly|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -79.25660832088077,
+    "dd": 84.85089331450897,
+    "trades": 150,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -79.2566,
+      "max_drawdown_pct": 84.8509,
+      "trades": 150,
+      "fees_paid": 3833.16,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -9.124641627864172,
+    "dd": 60.874725486043104,
+    "trades": 71,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -9.1246,
+      "max_drawdown_pct": 60.8747,
+      "trades": 71,
+      "fees_paid": 2962.65,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -79.25660832088077
+  },
+  {
+   "id": "V0117",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=10|hold_count=3|rebalance=weekly|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -29.02993883838535,
+    "dd": 66.67460810018316,
+    "trades": 315,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -29.0299,
+      "max_drawdown_pct": 66.6746,
+      "trades": 315,
+      "fees_paid": 2700.86,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -43.216703470132,
+    "dd": 65.48904899039535,
+    "trades": 180,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -43.2167,
+      "max_drawdown_pct": 65.489,
+      "trades": 180,
+      "fees_paid": 1701.4,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -43.216703470132
+  },
+  {
+   "id": "V0118",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=10|hold_count=1|rebalance=daily|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -82.47096245830473,
+    "dd": 90.3835313950933,
+    "trades": 602,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -82.471,
+      "max_drawdown_pct": 90.3835,
+      "trades": 602,
+      "fees_paid": 8227.63,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -67.56727862671836,
+    "dd": 78.6490454426494,
+    "trades": 280,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -67.5673,
+      "max_drawdown_pct": 78.649,
+      "trades": 280,
+      "fees_paid": 5146.73,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -82.47096245830473
+  },
+  {
+   "id": "V0119",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=5|hold_count=1|rebalance=daily|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -97.85104987568074,
+    "dd": 99.16418340588835,
+    "trades": 789,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -97.851,
+      "max_drawdown_pct": 99.1642,
+      "trades": 789,
+      "fees_paid": 12008.92,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -55.59850620988156,
+    "dd": 76.74859927774219,
+    "trades": 387,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -55.5985,
+      "max_drawdown_pct": 76.7486,
+      "trades": 387,
+      "fees_paid": 8662,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -97.85104987568074
+  },
+  {
+   "id": "V0120",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=10|hold_count=2|rebalance=weekly|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -86.79659479830102,
+    "dd": 90.64620900175781,
+    "trades": 253,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -86.7966,
+      "max_drawdown_pct": 90.6462,
+      "trades": 253,
+      "fees_paid": 2083.89,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 79.47605298134033,
+    "dd": 36.7591742289197,
+    "trades": 126,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": 79.4761,
+      "max_drawdown_pct": 36.7592,
+      "trades": 126,
+      "fees_paid": 2587.39,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -86.79659479830102
+  },
+  {
+   "id": "V0121",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 1,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=10|hold_count=1|rebalance=daily|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -90.96501178921028,
+    "dd": 95.04338556598982,
+    "trades": 612,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -90.965,
+      "max_drawdown_pct": 95.0434,
+      "trades": 612,
+      "fees_paid": 8202.32,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -63.77227412790758,
+    "dd": 77.46029556526966,
+    "trades": 280,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -63.7723,
+      "max_drawdown_pct": 77.4603,
+      "trades": 280,
+      "fees_paid": 5148.93,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -90.96501178921028
+  },
+  {
+   "id": "V0122",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=10|hold_count=3|rebalance=daily|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -89.85089198871502,
+    "dd": 94.2977975127345,
+    "trades": 2069,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -89.8509,
+      "max_drawdown_pct": 94.2978,
+      "trades": 2069,
+      "fees_paid": 6418.45,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -30.26600648532637,
+    "dd": 57.48981909389933,
+    "trades": 1039,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -30.266,
+      "max_drawdown_pct": 57.4898,
+      "trades": 1039,
+      "fees_paid": 4999.55,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -89.85089198871502
+  },
+  {
+   "id": "V0123",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=5|hold_count=2|rebalance=daily|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -77.12888522012852,
+    "dd": 91.75106887745956,
+    "trades": 1329,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -77.1289,
+      "max_drawdown_pct": 91.7511,
+      "trades": 1329,
+      "fees_paid": 13456.24,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -74.34269373257956,
+    "dd": 80.79207608139268,
+    "trades": 752,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -74.3427,
+      "max_drawdown_pct": 80.7921,
+      "trades": 752,
+      "fees_paid": 5798.2,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -77.12888522012852
+  },
+  {
+   "id": "V0124",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=5|hold_count=3|rebalance=daily|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -85.60903975265805,
+    "dd": 92.19571652448464,
+    "trades": 2165,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -85.609,
+      "max_drawdown_pct": 92.1957,
+      "trades": 2165,
+      "fees_paid": 10210.07,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -71.0189791704258,
+    "dd": 79.74777069675419,
+    "trades": 1097,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -71.019,
+      "max_drawdown_pct": 79.7478,
+      "trades": 1097,
+      "fees_paid": 5205.92,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -85.60903975265805
+  },
+  {
+   "id": "V0125",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=10|hold_count=2|rebalance=daily|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -64.57795495596955,
+    "dd": 82.00202308649183,
+    "trades": 1372,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -64.578,
+      "max_drawdown_pct": 82.002,
+      "trades": 1372,
+      "fees_paid": 8103.1,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -64.40071603628112,
+    "dd": 78.62005726448285,
+    "trades": 700,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -64.4007,
+      "max_drawdown_pct": 78.6201,
+      "trades": 700,
+      "fees_paid": 4869.61,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -64.57795495596955
+  },
+  {
+   "id": "V0126",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=20|hold_count=2|rebalance=weekly|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -61.50397341649572,
+    "dd": 76.4804355170882,
+    "trades": 231,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -61.504,
+      "max_drawdown_pct": 76.4804,
+      "trades": 231,
+      "fees_paid": 2345.87,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -68.50990245128627,
+    "dd": 76.11031943869773,
+    "trades": 117,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -68.5099,
+      "max_drawdown_pct": 76.1103,
+      "trades": 117,
+      "fees_paid": 1113.98,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -68.50990245128627
+  },
+  {
+   "id": "V0127",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=3|hold_count=3|rebalance=weekly|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -67.87706740417703,
+    "dd": 80.87589851661757,
+    "trades": 380,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -67.8771,
+      "max_drawdown_pct": 80.8759,
+      "trades": 380,
+      "fees_paid": 3388.69,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -50.389489293228316,
+    "dd": 64.93997112658285,
+    "trades": 198,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -50.3895,
+      "max_drawdown_pct": 64.94,
+      "trades": 198,
+      "fees_paid": 1851.93,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -67.87706740417703
+  },
+  {
+   "id": "V0128",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=3|hold_count=3|rebalance=weekly|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -88.41573774601916,
+    "dd": 93.10341276300426,
+    "trades": 376,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -88.4157,
+      "max_drawdown_pct": 93.1034,
+      "trades": 376,
+      "fees_paid": 2318.18,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 62.444725302973424,
+    "dd": 43.12576245561632,
+    "trades": 198,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": 62.4447,
+      "max_drawdown_pct": 43.1258,
+      "trades": 198,
+      "fees_paid": 2607.62,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -88.41573774601916
+  },
+  {
+   "id": "V0129",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=20|hold_count=3|rebalance=daily|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -38.295133777172175,
+    "dd": 64.48267129051996,
+    "trades": 1663,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -38.2951,
+      "max_drawdown_pct": 64.4827,
+      "trades": 1663,
+      "fees_paid": 5217.07,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -56.698320475009226,
+    "dd": 70.17288645902262,
+    "trades": 945,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -56.6983,
+      "max_drawdown_pct": 70.1729,
+      "trades": 945,
+      "fees_paid": 2722.92,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -56.698320475009226
+  },
+  {
+   "id": "V0130",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=10|hold_count=2|rebalance=daily|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -90.77861093184126,
+    "dd": 95.03845713561705,
+    "trades": 1416,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -90.7786,
+      "max_drawdown_pct": 95.0385,
+      "trades": 1416,
+      "fees_paid": 6668.79,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -28.01615552313933,
+    "dd": 61.80411745619001,
+    "trades": 711,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -28.0162,
+      "max_drawdown_pct": 61.8041,
+      "trades": 711,
+      "fees_paid": 5987.18,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -90.77861093184126
+  },
+  {
+   "id": "V0131",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 1,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=3|hold_count=1|rebalance=weekly|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -64.76170837167601,
+    "dd": 81.58532051718241,
+    "trades": 132,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -64.7617,
+      "max_drawdown_pct": 81.5853,
+      "trades": 132,
+      "fees_paid": 3584.98,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -9.124641627864172,
+    "dd": 60.874725486043104,
+    "trades": 71,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -9.1246,
+      "max_drawdown_pct": 60.8747,
+      "trades": 71,
+      "fees_paid": 2962.65,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -64.76170837167601
+  },
+  {
+   "id": "V0132",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=5|hold_count=2|rebalance=weekly|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -26.918557684635104,
+    "dd": 77.10663023475898,
+    "trades": 273,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -26.9186,
+      "max_drawdown_pct": 77.1066,
+      "trades": 273,
+      "fees_paid": 5239.79,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -38.2532495792159,
+    "dd": 62.91016210134591,
+    "trades": 132,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -38.2532,
+      "max_drawdown_pct": 62.9102,
+      "trades": 132,
+      "fees_paid": 2278.43,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -38.2532495792159
+  },
+  {
+   "id": "V0133",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 2,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=5|hold_count=2|rebalance=daily|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -73.41993272857417,
+    "dd": 90.41335998429543,
+    "trades": 1203,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -73.4199,
+      "max_drawdown_pct": 90.4134,
+      "trades": 1203,
+      "fees_paid": 12891.31,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -38.24503061675835,
+    "dd": 53.76814926922224,
+    "trades": 377,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -38.245,
+      "max_drawdown_pct": 53.7681,
+      "trades": 377,
+      "fees_paid": 4129.16,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -73.41993272857417
+  },
+  {
+   "id": "V0134",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=5|hold_count=3|rebalance=daily|bear_mode=flat|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -69.27594573413428,
+    "dd": 84.38227913819148,
+    "trades": 2146,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -69.2759,
+      "max_drawdown_pct": 84.3823,
+      "trades": 2146,
+      "fees_paid": 10293.81,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -72.91753975523733,
+    "dd": 80.19181194475016,
+    "trades": 1095,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -72.9175,
+      "max_drawdown_pct": 80.1918,
+      "trades": 1095,
+      "fees_paid": 5189.56,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -72.91753975523733
+  },
+  {
+   "id": "V0135",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=10|hold_count=3|rebalance=daily|bear_mode=short|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -83.4669862240862,
+    "dd": 90.71104651178864,
+    "trades": 2023,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -83.467,
+      "max_drawdown_pct": 90.711,
+      "trades": 2023,
+      "fees_paid": 7501.89,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -60.37881153458544,
+    "dd": 74.14727278104874,
+    "trades": 1025,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -60.3788,
+      "max_drawdown_pct": 74.1473,
+      "trades": 1025,
+      "fees_paid": 4100.82,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -83.4669862240862
+  },
+  {
+   "id": "V0136",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=3|hold_count=2|rebalance=weekly|bear_mode=short|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -92.42066533037948,
+    "dd": 93.42229010615294,
+    "trades": 274,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -92.4207,
+      "max_drawdown_pct": 93.4223,
+      "trades": 274,
+      "fees_paid": 2119.78,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 54.66316018861763,
+    "dd": 44.09667177813979,
+    "trades": 145,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": 54.6632,
+      "max_drawdown_pct": 44.0967,
+      "trades": 145,
+      "fees_paid": 3298.1,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -92.42066533037948
+  },
+  {
+   "id": "V0137",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=3|hold_count=2|rebalance=weekly|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -69.0213687737485,
+    "dd": 77.38038167569202,
+    "trades": 246,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -69.0214,
+      "max_drawdown_pct": 77.3804,
+      "trades": 246,
+      "fees_paid": 2766.88,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -47.558336308746206,
+    "dd": 66.65316035376411,
+    "trades": 140,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -47.5583,
+      "max_drawdown_pct": 66.6532,
+      "trades": 140,
+      "fees_paid": 2295.49,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -69.0213687737485
+  },
+  {
+   "id": "V0138",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=3|hold_count=3|rebalance=daily|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -75.555428810001,
+    "dd": 86.82842355839287,
+    "trades": 1854,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -75.5554,
+      "max_drawdown_pct": 86.8284,
+      "trades": 1854,
+      "fees_paid": 11038.58,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -55.560183493537174,
+    "dd": 60.603237151266434,
+    "trades": 575,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -55.5602,
+      "max_drawdown_pct": 60.6032,
+      "trades": 575,
+      "fees_paid": 3887.2,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -75.555428810001
+  },
+  {
+   "id": "V0139",
+   "generation": 0,
+   "params": {
+    "lookback_days": 20,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=20|hold_count=3|rebalance=weekly|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -8.958764633445737,
+    "dd": 63.164791200195594,
+    "trades": 281,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -8.9588,
+      "max_drawdown_pct": 63.1648,
+      "trades": 281,
+      "fees_paid": 2209.2,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -56.04897595213738,
+    "dd": 68.54141288047424,
+    "trades": 165,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -56.049,
+      "max_drawdown_pct": 68.5414,
+      "trades": 165,
+      "fees_paid": 1067.17,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -56.04897595213738
+  },
+  {
+   "id": "V0140",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 3,
+    "rebalance": "daily",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=10|hold_count=3|rebalance=daily|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -65.04131894145935,
+    "dd": 80.58451946293876,
+    "trades": 2014,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -65.0413,
+      "max_drawdown_pct": 80.5845,
+      "trades": 2014,
+      "fees_paid": 7611.89,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -63.44194907244179,
+    "dd": 74.53626483716232,
+    "trades": 1022,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -63.4419,
+      "max_drawdown_pct": 74.5363,
+      "trades": 1022,
+      "fees_paid": 4069.45,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -65.04131894145935
+  },
+  {
+   "id": "V0141",
+   "generation": 0,
+   "params": {
+    "lookback_days": 3,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=3|hold_count=3|rebalance=weekly|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -51.65977250340943,
+    "dd": 71.22107660573685,
+    "trades": 337,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -51.6598,
+      "max_drawdown_pct": 71.2211,
+      "trades": 337,
+      "fees_paid": 3152.17,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -50.389489293228316,
+    "dd": 64.93997112658285,
+    "trades": 198,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -50.3895,
+      "max_drawdown_pct": 64.94,
+      "trades": 198,
+      "fees_paid": 1851.93,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -51.65977250340943
+  },
+  {
+   "id": "V0142",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "off"
+   },
+   "key": "lookback_days=10|hold_count=3|rebalance=weekly|bear_mode=short|market_filter=off",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -28.406133152431668,
+    "dd": 66.67460810018316,
+    "trades": 359,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -28.4061,
+      "max_drawdown_pct": 66.6746,
+      "trades": 359,
+      "fees_paid": 3068.03,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -43.216703470132,
+    "dd": 65.48904899039535,
+    "trades": 180,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -43.2167,
+      "max_drawdown_pct": 65.489,
+      "trades": 180,
+      "fees_paid": 1701.4,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -43.216703470132
+  },
+  {
+   "id": "V0143",
+   "generation": 0,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   },
+   "key": "lookback_days=5|hold_count=3|rebalance=weekly|bear_mode=flat|market_filter=spy_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -28.399738020933896,
+    "dd": 66.9900190959618,
+    "trades": 343,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -28.3997,
+      "max_drawdown_pct": 66.99,
+      "trades": 343,
+      "fees_paid": 3762.74,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -42.08600206743706,
+    "dd": 62.69438527304671,
+    "trades": 194,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -42.086,
+      "max_drawdown_pct": 62.6944,
+      "trades": 194,
+      "fees_paid": 2040.01,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -42.08600206743706
+  },
+  {
+   "id": "V0144",
+   "generation": 0,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   },
+   "key": "lookback_days=10|hold_count=3|rebalance=weekly|bear_mode=flat|market_filter=btc_200",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -51.99727756868213,
+    "dd": 74.90790366885226,
+    "trades": 291,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": -51.9973,
+      "max_drawdown_pct": 74.9079,
+      "trades": 291,
+      "fees_paid": 2279.61,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 13.265759673081256,
+    "dd": 39.25346032939308,
+    "trades": 94,
+    "coins": [
+     {
+      "pair": "XSEC basket",
+      "return_pct": 13.2658,
+      "max_drawdown_pct": 39.2535,
+      "trades": 94,
+      "fees_paid": 1085.92,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -51.99727756868213
+  }
+ ],
+ "top": [
+  {
+   "id": "V0132",
+   "generation": 0,
+   "fitness": -38.2532,
+   "tune": -26.9186,
+   "prove": -38.2532,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   }
+  },
+  {
+   "id": "V0074",
+   "generation": 0,
+   "fitness": -38.2532,
+   "tune": -34.6609,
+   "prove": -38.2532,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   }
+  },
+  {
+   "id": "V0069",
+   "generation": 0,
+   "fitness": -38.2532,
+   "tune": -26.9186,
+   "prove": -38.2532,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "off"
+   }
+  },
+  {
+   "id": "V0050",
+   "generation": 0,
+   "fitness": -42.086,
+   "tune": -22.8825,
+   "prove": -42.086,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   }
+  },
+  {
+   "id": "V0143",
+   "generation": 0,
+   "fitness": -42.086,
+   "tune": -28.3997,
+   "prove": -42.086,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   }
+  },
+  {
+   "id": "V0097",
+   "generation": 0,
+   "fitness": -42.086,
+   "tune": -22.8825,
+   "prove": -42.086,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "off"
+   }
+  },
+  {
+   "id": "V0003",
+   "generation": 0,
+   "fitness": -42.1038,
+   "tune": -42.1038,
+   "prove": 18.5591,
+   "params": {
+    "lookback_days": 5,
+    "hold_count": 2,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "btc_200"
+   }
+  },
+  {
+   "id": "V0056",
+   "generation": 0,
+   "fitness": -43.2167,
+   "tune": -28.4061,
+   "prove": -43.2167,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "off"
+   }
+  },
+  {
+   "id": "V0117",
+   "generation": 0,
+   "fitness": -43.2167,
+   "tune": -29.0299,
+   "prove": -43.2167,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "flat",
+    "market_filter": "spy_200"
+   }
+  },
+  {
+   "id": "V0142",
+   "generation": 0,
+   "fitness": -43.2167,
+   "tune": -28.4061,
+   "prove": -43.2167,
+   "params": {
+    "lookback_days": 10,
+    "hold_count": 3,
+    "rebalance": "weekly",
+    "bear_mode": "short",
+    "market_filter": "off"
+   }
+  }
+ ],
+ "plateau": {
+  "candidates_checked": [],
+  "spike": false,
+  "reason": "No setting made money after fees on both the tune and the prove block. No proposal is written.",
+  "chosen_id": null,
+  "chosen_params": null
+ },
+ "spike": false,
+ "spike_reason": "No setting made money after fees on both the tune and the prove block. No proposal is written.",
+ "proposal": null,
+ "proposal_file": null,
+ "sealed": null
+}
