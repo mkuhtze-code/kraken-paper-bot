@@ -136,6 +136,7 @@ jobs:
           if [ -d data/bots ]; then git add data/bots; fi
           if [ -f data/PAUSED ]; then git add data/PAUSED; elif git ls-files --error-unmatch data/PAUSED >/dev/null 2>&1; then git rm --cached --ignore-unmatch data/PAUSED; fi
           if [ -d data/archive ]; then git add data/archive; fi
+          if [ -f data/auto_pause_log.jsonl ]; then git add data/auto_pause_log.jsonl; fi
           if git diff --cached --quiet; then
             echo "No changes to commit."
             exit 0
