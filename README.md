@@ -54,6 +54,7 @@ it: see **How to make a bot trade more or less often** below.
 | Strategy research (what works by market) | [`docs/STRATEGY_RESEARCH.md`](docs/STRATEGY_RESEARCH.md) |
 | Strategy playbook (how to test and promote) | [`docs/STRATEGY_PLAYBOOK.md`](docs/STRATEGY_PLAYBOOK.md) |
 | Forex opening range breakout test and verdict (REJECT) | [`docs/FOREX_ORB.md`](docs/FOREX_ORB.md) |
+| Cross-sectional momentum test and verdict (REJECT) | [`docs/CROSS_SECTIONAL.md`](docs/CROSS_SECTIONAL.md) |
 | Bot list | [`data/bots.json`](data/bots.json) |
 | Bot 1 decision log (starts with the old single-bot log) | [`data/bots/crypto-btc-eth/log.jsonl`](data/bots/crypto-btc-eth/log.jsonl) |
 | Bot 1 saved account state | [`data/bots/crypto-btc-eth/state.json`](data/bots/crypto-btc-eth/state.json) |

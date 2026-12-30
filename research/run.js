@@ -84,11 +84,17 @@ function resolveTimeframe(rule, market, raw) {
 function symbolsOf(rule, market, timeframe) {
   if (rule === 'day') { return core.DAY_PAIRS.map(function (p) { return p.pair; }); }
   if (rule === 'orb') { return core.ORB_SERIES.map(function (p) { return p.pair; }); }
+  if (rule === 'xsec') { return core.XSEC_COINS.map(function (c) { return c.key; }); }
   const specs = core.TREND_SERIES[market][timeframe];
   return specs.map(function (s) { return s.pair; });
 }
 
 function dataSourceText(rule, market, timeframe) {
+  if (rule === 'xsec') {
+    return 'data/backtest/{ADA,AVAX,BCH,DOGE,DOT,LINK,LTC,SOL}USD_15.csv (Binance Vision spot 15m, 2023-12-01 to 2026-12-29) ' +
+      'plus BTCUSD_15.csv and XRPUSD_15.csv (15m, 2025-12-29 to 2026-12-29), all aggregated inside the engine to complete UTC ' +
+      'daily bars (96 x 15m bars per day); market filter SPY_1440.csv and BTCUSD_1440.csv daily closes; no new data added';
+  }
   if (rule === 'orb') {
     return 'data/backtest/EURUSD_15.csv, GBPUSD_15.csv, USDJPY_15.csv (15m UTC bid quotes, HistData.com, ' +
       '2021-01-03 to 2026-11-13; fixed spread estimate per pair in spread_pips; holes are skipped, never filled)';
@@ -113,6 +119,11 @@ function fixedText(rule) {
       'cost = fixed spread estimate per pair (EUR/USD 0.8, GBP/USD 1.2, USD/JPY 1.0 pips; ask = bid + spread, ' +
       'not real quote history) + 0.05% slippage per fill, no taker fee';
   }
+  if (rule === 'xsec') {
+    return 'equal weight across the held coins, gross exposure 1x (leverage capped at 2x), long-only spot-style legs or ' +
+      'synthetic short legs when bear_mode=short; no funding charged (spot-style test; funding files cover only BTC/ETH/XRP); ' +
+      'taker fee 0.40% + 0.05% slippage per fill (maker rate 0.16% stays fixed in config and is not assumed); $10,000 start, no stop';
+  }
   if (rule === 'regime') {
     return 'all cash in one position (100% of equity), leverage 1x (no borrowed money, so no funding), no stop (exit on the ' +
       'daily close below the average), taker entry 0.40% + 0.05% slippage or maker limit at the signal close 0.16% with a ' +
@@ -136,6 +147,14 @@ function costModel(rule) {
     out.spread_model = 'fixed spread estimate per pair from data/backtest/*.csv spread_pips (ask = bid + spread), not real quote history';
     out.day_start_utc = '22:00 UTC (17:00 New York standard; about 11:00 NZ in summer, 10:00 NZ in winter)';
   }
+  if (rule === 'xsec') {
+    out.funding_rate_annual = 0.0;
+    out.funding_model = 'spot-style test: no funding charged; funding files cover only BTC/ETH/XRP, not the 10-coin basket'; // spot-style test
+    out.leverage = 1.0;
+    out.leverage_max = 2.0;
+    out.execution = 'rebalance at UTC day open (first 15m open aggregated to daily), signals from closes through previous UTC day';
+    out.fee_model = 'taker 0.40% + 0.05% slippage per fill; maker 0.16% is in config but is not assumed for rebalances';
+  }
   return out;
 }
 
@@ -152,6 +171,7 @@ function boundsDoc(rule) {
 }
 
 function axisFor(rule, market, timeframe) {
+  if (rule === 'xsec') { return splits.xsecAxis(core.loadXsecDataset()); }
   if (rule === 'orb') { return splits.orbAxis(core.loadOrbDataset()); }
   if (rule === 'day') {
     const ds = core.loadDayDataset();
@@ -240,6 +260,15 @@ async function cmdSearch(opts) {
     median: { tune: res.summary.tune.median, prove: res.summary.prove.median, fitness: res.summary.fitness.median }
   } : null;
 
+  let baselines = null;
+  if (rule === 'xsec') {
+    const visible = splits.visibleXsec(core.loadXsecDataset(), cutoff);
+    baselines = {
+      tune: core.xsecBaselines(visible, blocks.tune.start, blocks.tune.end),
+      prove: core.xsecBaselines(visible, blocks.prove.start, blocks.prove.end)
+    };
+  }
+
   const run = {
     format: 'research-1', run_id: runId, created_at: splits.iso(Math.floor(Date.now() / 1000)),
     paper_only: true, tool: 'research/run.js', rule: rule, rule_label: ruleDef.label, market: market,
@@ -251,6 +280,7 @@ async function cmdSearch(opts) {
     data: { source: dataSourceText(rule, market, timeframe), note: 'cached candles; the loop reads only the tune and prove blocks' },
     blocks: blocksDoc(sp), cost_model: costModel(rule), bounds: boundsDoc(rule),
     summary: res.summary, by_fee_mode: res.by_fee_mode || null, holds: res.holds,
+    baselines: baselines,
     variants: res.variants,
     top: res.top.map(function (t) {
       const v = res.variants.filter(function (x) { return x.id === t.id; })[0];
@@ -313,7 +343,12 @@ async function cmdSealed(opts) {
   }
   const r = results[0].sealed;
   const holdMap = evaluator.holds.sealed || {};
-  const holdMedian = scoring.median(Object.keys(holdMap).map(function (k) { return holdMap[k]; }));
+  let holdMedian = scoring.median(Object.keys(holdMap).map(function (k) { return holdMap[k]; }));
+  let xsecBase = null;
+  if (run.rule === 'xsec') {
+    xsecBase = core.xsecBaselines(core.loadXsecDataset(), block.start, block.end);
+    holdMedian = xsecBase.basket;
+  }
   const beatsFees = r.score > 0;
   const beatsHold = r.score > holdMedian;
   let verdict;
@@ -331,6 +366,7 @@ async function cmdSealed(opts) {
     settings: settings, settings_text: bounds.settingsText(run.rule, settings),
     score: scoring.round(r.score), dd: scoring.round(r.dd), trades: r.trades,
     coins: r.coins, hold_median: scoring.round(holdMedian), hold_by_symbol: holdMap,
+    baselines: xsecBase,
     beats_fees: beatsFees, beats_hold: beatsHold, verdict: verdict,
     note: 'The sealed block was opened once, after the setting was chosen. It never changes the choice.'
   };
@@ -410,7 +446,7 @@ async function main() {
   if (cmd === 'sealed') { await cmdSealed(opts); return 0; }
   if (cmd === 'robustness') { await cmdRobustness(opts); return 0; }
   console.log('Usage:');
-  console.log('  node research/run.js search --rule orb|day|trend|regime --market crypto|stock|forex [--timeframe 15m|4h|1d] --population N --generations 1..8 [--seed 1] [--workers N] [--run-id id]');
+  console.log('  node research/run.js search --rule orb|day|trend|regime|xsec --market crypto|stock|forex [--timeframe 15m|4h|1d] --population N --generations 1..8 [--seed 1] [--workers N] [--run-id id]');
   console.log('  node research/run.js sealed --run-id <run-id> [--workers N]');
   console.log('  node research/run.js robustness --run-id <run-id> [--run-id ...] [--out docs/ROBUSTNESS.md] [--workers N]');
   return cmd === undefined || cmd === 'help' || cmd === '--help' ? 0 : 2;

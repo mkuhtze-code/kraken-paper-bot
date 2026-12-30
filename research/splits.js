@@ -66,6 +66,33 @@ function visibleOrb(seriesList, cutoff) {
   });
 }
 
+/* Cross-sectional momentum time axis: UTC daily bars aggregated from 15m
+ * (day start t, close t + 86400). */
+function xsecAxis(dataset) {
+  let t0 = Infinity, t1 = -Infinity;
+  for (const c of dataset.coins) {
+    for (const b of c.bars) {
+      if (b.t < t0) { t0 = b.t; }
+      if (b.t + 86400 > t1) { t1 = b.t + 86400; }
+    }
+  }
+  if (!isFinite(t0)) { throw new Error('no candles'); }
+  return { t0: t0, t1: t1 };
+}
+
+/* Visible copy for the xsec search: keep only daily coins whose UTC day has
+ * closed by `cutoff`; keep filter bars stamped strictly before `cutoff`. */
+function visibleXsec(dataset, cutoff) {
+  return {
+    coins: dataset.coins.map(function (c) {
+      return { key: c.key, label: c.label,
+        bars: c.bars.filter(function (b) { return b.t + 86400 <= cutoff; }) };
+    }),
+    spy: dataset.spy.filter(function (b) { return b.t < cutoff; }),
+    btc: dataset.btc.filter(function (b) { return b.t < cutoff; })
+  };
+}
+
 /* Trend rule time axis: the bar timestamps the trend engine uses (bar close). */
 function trendAxis(series) {
   let t0 = Infinity, t1 = -Infinity;
@@ -112,6 +139,12 @@ function maxVisibleTime(rule, dataset) {
     for (const s of dataset) {
       for (const b of s.bars) { hi = Math.max(hi, b.t + DAY_MS); }
     }
+  } else if (rule === 'xsec') {
+    for (const c of dataset.coins) {
+      for (const b of c.bars) { hi = Math.max(hi, b.t + 86400); }
+    }
+    for (const b of dataset.spy) { hi = Math.max(hi, b.t); }
+    for (const b of dataset.btc) { hi = Math.max(hi, b.t); }
   } else {
     for (const s of dataset) {
       for (const b of s.bars) { hi = Math.max(hi, b.t); }
@@ -129,6 +162,6 @@ function blockLabels(splits) {
 }
 
 module.exports = {
-  DAY_MS, H4_MS, DAY_WARMUP, iso, makeSplits, dayAxis, orbAxis, trendAxis, visibleDay, visibleOrb, visibleTrend,
+  DAY_MS, H4_MS, DAY_WARMUP, iso, makeSplits, dayAxis, orbAxis, trendAxis, xsecAxis, visibleDay, visibleOrb, visibleTrend, visibleXsec,
   maxVisibleTime, blockLabels
 };

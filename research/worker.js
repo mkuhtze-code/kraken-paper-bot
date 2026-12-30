@@ -24,6 +24,9 @@ if (cfg.rule === 'day') {
 } else if (cfg.rule === 'orb') {
   data = core.loadOrbDataset();
   if (cfg.cutoff !== null && cfg.cutoff !== undefined) { data = splits.visibleOrb(data, cfg.cutoff); }
+} else if (cfg.rule === 'xsec') {
+  data = core.loadXsecDataset();
+  if (cfg.cutoff !== null && cfg.cutoff !== undefined) { data = splits.visibleXsec(data, cfg.cutoff); }
 } else {
   data = core.loadTrendDataset(cfg.market, cfg.timeframe || null);
   if (cfg.cutoff !== null && cfg.cutoff !== undefined) { data = splits.visibleTrend(data, cfg.cutoff); }
@@ -53,6 +56,12 @@ function runBlock(settings, block, cache) {
       const res = core.simulateRegime(settings, s.bars, block.start, block.end, { pair: s.key });
       coins.push(res);
     }
+  } else if (cfg.rule === 'xsec') {
+    const res = core.simulateXsec(settings, data, block.start, block.end, {
+      startingBalance: rule.startingBalance, leverage: fixed.leverage, leverageMax: fixed.leverage_max,
+      feeMode: fixed.fee_mode, cache: cache
+    });
+    coins.push(res);
   } else {
     const res = core.simulateTrend(settings, data, block.start, block.end, {
       startingBalance: rule.startingBalance, leverage: fixed.leverage, leverageMax: fixed.leverage_max,

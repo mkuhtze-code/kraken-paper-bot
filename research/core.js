@@ -58,6 +58,22 @@ const ORB_SERIES = [
   { pair: 'GBP/USD', key: 'GBPUSD', spread_pips: 1.2 },
   { pair: 'USD/JPY', key: 'USDJPY', spread_pips: 1.0 }
 ];
+const XSEC_COINS = [
+  { key: 'ADA/USD', file: 'ADAUSD_15.csv' },
+  { key: 'AVAX/USD', file: 'AVAXUSD_15.csv' },
+  { key: 'BCH/USD', file: 'BCHUSD_15.csv' },
+  { key: 'DOGE/USD', file: 'DOGEUSD_15.csv' },
+  { key: 'DOT/USD', file: 'DOTUSD_15.csv' },
+  { key: 'LINK/USD', file: 'LINKUSD_15.csv' },
+  { key: 'LTC/USD', file: 'LTCUSD_15.csv' },
+  { key: 'SOL/USD', file: 'SOLUSD_15.csv' },
+  { key: 'BTC/USD', file: 'BTCUSD_15.csv' },
+  { key: 'XRP/USD', file: 'XRPUSD_15.csv' }
+];
+const XSEC_DAY_SEC = 86400;
+const XSEC_REQUIRED_BARS = 96; // complete 24h UTC day of 15m bars
+const XSEC_FILTER_DAYS = 200;
+
 const TREND_SERIES = {
   crypto: {
     '4h': [
@@ -1060,6 +1076,302 @@ function simulateOrb(params, series, startTs, endTs, opts) {
 }
 
 /* ------------------------------------------------------------------------- */
+/* Cross-sectional momentum across coins (spot, 1x, equal weight)             */
+/* ------------------------------------------------------------------------- */
+
+/* Aggregate 15m bars into complete UTC daily bars. A day is kept only when all
+ * 96 15m bars are present; partial first/last days and holes are dropped, never
+ * filled. Timestamp t is the UTC day start (00:00), and the bar closes at
+ * t + 86400. */
+function aggregateXsecDaily(bars15) {
+  const byDay = new Map();
+  for (const b of bars15) {
+    if (!isFinite(b.t) || !isFinite(b.o) || !isFinite(b.h) || !isFinite(b.l) || !isFinite(b.c)) { continue; }
+    const day = Math.floor(b.t / XSEC_DAY_SEC) * XSEC_DAY_SEC;
+    let d = byDay.get(day);
+    if (!d) {
+      d = { t: day, o: b.o, h: b.h, l: b.l, c: b.c, v: Number(b.v || 0), n: 0 };
+      byDay.set(day, d);
+    }
+    if (b.h > d.h) { d.h = b.h; }
+    if (b.l < d.l) { d.l = b.l; }
+    d.c = b.c;
+    d.v += Number(b.v || 0);
+    d.n++;
+  }
+  const out = [];
+  for (const d of Array.from(byDay.values())) {
+    if (d.n === XSEC_REQUIRED_BARS) { delete d.n; out.push(d); }
+  }
+  out.sort(function (a, b) { return a.t - b.t; });
+  return out;
+}
+
+function loadXsecDataset() {
+  const coins = XSEC_COINS.map(function (spec) {
+    return { key: spec.key, label: spec.key, bars: aggregateXsecDaily(loadCsv(spec.file)) };
+  });
+  // Market filters: SPY daily from SPY_1440.csv and BTC daily from the existing
+  // BTCUSD_1440.csv (full history; the BTC 15m file has only 12 months).
+  const spy = loadCsv('SPY_1440.csv');
+  const btc = loadCsv('BTCUSD_1440.csv');
+  return { coins: coins, spy: spy, btc: btc };
+}
+
+/* True when the daily filter close is above its 200-day average, using only
+ * filter bars timestamped strictly before the UTC day start of the decision. */
+function xsecFilterPass(series, dayStart, period) {
+  const need = period || XSEC_FILTER_DAYS;
+  if (!series || series.length < need) { return false; }
+  let lo = 0, hi = series.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (series[mid].t < dayStart) { lo = mid + 1; } else { hi = mid; }
+  }
+  const idx = lo - 1;
+  if (idx + 1 < need) { return false; }
+  let sum = 0.0;
+  for (let k = idx - need + 1; k <= idx; k++) { sum += series[k].c; }
+  return series[idx].c > sum / need;
+}
+
+/* Cross-sectional momentum portfolio. Spot-style longs; short variants are a
+ * synthetic short overlay at 1x. No funding is charged (the funding files only
+ * cover BTC/ETH/XRP, not this 10-coin basket). Equal weight across the held
+ * coins, gross exposure capped at 1x (leverage_max 2x is never exceeded).
+ *
+ * Signal at UTC day D open uses only daily closes through D-1 (ranking and
+ * market filter). Execution is at D's 15m-aggregated daily open (the first
+ * 15m open of the UTC day) with the taker fee + 0.05% slippage per fill. */
+function simulateXsec(params, dataset, startTs, endTs, opts) {
+  opts = opts || {};
+  const p = params || {};
+  const lookback = Number(p.lookback_days);
+  const holdCount = Number(p.hold_count);
+  const rebalance = p.rebalance;
+  const bearMode = p.bear_mode;
+  const filter = p.market_filter;
+  const startingBalance = opts.startingBalance === undefined ? STARTING_BALANCE : Number(opts.startingBalance);
+  const leverage = opts.leverage === undefined ? 1.0 : Number(opts.leverage);
+  const leverageMax = opts.leverageMax === undefined ? 2.0 : Number(opts.leverageMax);
+  if (!(leverage >= 1.0 && leverage <= leverageMax && leverageMax <= 2.0)) {
+    throw new Error('cross-sectional leverage must be 1x to 2x (got ' + leverage + ', max ' + leverageMax + ')');
+  }
+  if (['daily', 'weekly'].indexOf(rebalance) < 0) { throw new Error('unknown rebalance ' + JSON.stringify(rebalance)); }
+  if (['flat', 'short'].indexOf(bearMode) < 0) { throw new Error('unknown bear_mode ' + JSON.stringify(bearMode)); }
+  if (['off', 'spy_200', 'btc_200'].indexOf(filter) < 0) { throw new Error('unknown market_filter ' + JSON.stringify(filter)); }
+  const takerFee = opts.takerFee === undefined ? TAKER_FEE : Number(opts.takerFee);
+  const makerFee = opts.makerFee === undefined ? MAKER_FEE : Number(opts.makerFee);
+  const slippage = opts.slippage === undefined ? SLIPPAGE : Number(opts.slippage);
+  const feeRate = opts.feeMode === 'maker' ? makerFee : takerFee;
+
+  const coins = dataset.coins.map(function (c) {
+    const bars = c.bars.slice().sort(function (a, b) { return a.t - b.t; });
+    const index = {};
+    for (let i = 0; i < bars.length; i++) { index[bars[i].t] = i; }
+    return { key: c.key, bars: bars, index: index };
+  });
+  const coinMap = {};
+  for (const c of coins) { coinMap[c.key] = c; }
+  const spy = dataset.spy || [];
+  const btc = dataset.btc || [];
+
+  const daySet = new Set();
+  for (const c of coins) {
+    for (const b of c.bars) {
+      if (b.t >= startTs && b.t < endTs) { daySet.add(b.t); }
+    }
+  }
+  const days = Array.from(daySet).sort(function (a, b) { return a - b; });
+
+  let cash = startingBalance;
+  const positions = new Map(); // key -> {qty (signed), side, entry_t}
+  const trades = [];
+  const curve = [];
+  let peak = startingBalance, maxDd = 0.0;
+  let totalDays = 0, heldDays = 0, longDays = 0, shortDays = 0, flatDays = 0, rebalanceDays = 0;
+
+  function barAt(coin, t) {
+    const i = coin.index[t];
+    return i === undefined ? null : coin.bars[i];
+  }
+  function lastBarBefore(coin, t) {
+    let lo = 0, hi = coin.bars.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (coin.bars[mid].t < t) { lo = mid + 1; } else { hi = mid; }
+    }
+    return lo > 0 ? coin.bars[lo - 1] : null;
+  }
+  function priceForOpen(key, t) {
+    const coin = coinMap[key];
+    const b = barAt(coin, t);
+    if (b) { return b.o; }
+    const prev = lastBarBefore(coin, t);
+    return prev ? prev.c : null;
+  }
+  function priceForClose(key, t) {
+    const coin = coinMap[key];
+    const b = barAt(coin, t);
+    if (b) { return b.c; }
+    const prev = lastBarBefore(coin, t);
+    return prev ? prev.c : null;
+  }
+  function equityAt(t, field) {
+    let eq = cash;
+    for (const [key, pos] of positions.entries()) {
+      const price = field === 'open' ? priceForOpen(key, t) : priceForClose(key, t);
+      if (price !== null) { eq += pos.qty * price; }
+    }
+    return eq;
+  }
+  function mark(price, qty, feeAmount) {
+    // qty is signed: positive buys, negative sells.
+    const fill = qty > 0 ? price * (1.0 + slippage) : price * (1.0 - slippage);
+    const notional = Math.abs(qty) * fill;
+    const fee = notional * feeRate;
+    cash -= qty * fill + fee;
+    return { fill: fill, fee: fee, notional: notional };
+  }
+
+  for (const day of days) {
+    totalDays++;
+    const isRebalanceDay = rebalance === 'daily' || new Date(day * 1000).getUTCDay() === 1;
+    if (isRebalanceDay) {
+      rebalanceDays++;
+      const ranked = [];
+      for (const c of coins) {
+        const today = barAt(c, day);
+        const prev = barAt(c, day - XSEC_DAY_SEC);
+        if (!today || !prev) { continue; }
+        const idx = c.index[day - XSEC_DAY_SEC];
+        if (idx === undefined || idx < lookback) { continue; }
+        const ret = prev.c / c.bars[idx - lookback].c - 1.0;
+        ranked.push({ key: c.key, ret: ret });
+      }
+      ranked.sort(function (a, b) {
+        if (b.ret !== a.ret) { return b.ret - a.ret; }
+        return a.key < b.key ? -1 : 1;
+      });
+      let passed = true;
+      if (filter === 'spy_200') { passed = xsecFilterPass(spy, day, XSEC_FILTER_DAYS); }
+      else if (filter === 'btc_200') { passed = xsecFilterPass(btc, day, XSEC_FILTER_DAYS); }
+      const targets = new Map();
+      if (ranked.length >= holdCount) {
+        if (passed) {
+          for (let i = 0; i < holdCount; i++) { targets.set(ranked[i].key, 1); }
+        } else if (bearMode === 'short') {
+          for (let i = 0; i < holdCount; i++) { targets.set(ranked[ranked.length - 1 - i].key, -1); }
+        }
+      }
+      const eqOpen = equityAt(day, 'open');
+      const keys = new Set();
+      for (const key of positions.keys()) { keys.add(key); }
+      for (const key of targets.keys()) { keys.add(key); }
+      for (const key of keys) {
+        const openBar = barAt(coinMap[key], day);
+        if (!openBar) { continue; }
+        const current = positions.get(key);
+        const curQty = current ? current.qty : 0.0;
+        const sign = targets.has(key) ? targets.get(key) : 0;
+        const targetNotional = sign === 0 ? 0.0 : sign * Math.abs(eqOpen) / holdCount;
+        const rawQty = targetNotional / openBar.o;
+        const desiredQty = rawQty >= 0 ? floorQty(rawQty) : -floorQty(-rawQty);
+        const delta = desiredQty - curQty;
+        if (Math.abs(delta) > 1e-12) {
+          const fillInfo = mark(openBar.o, delta, feeRate);
+          trades.push({
+            pair: key, day: day, side: delta > 0 ? 'buy' : 'sell',
+            fill: fillInfo.fill, qty: Math.abs(delta), notional: fillInfo.notional,
+            fee: fillInfo.fee, reason: 'rebalance', target: sign > 0 ? 'long' : (sign < 0 ? 'short' : 'flat')
+          });
+        }
+        const nextQty = curQty + (Math.abs(delta) > 1e-12 ? delta : 0);
+        if (Math.abs(nextQty) < 1e-12) {
+          positions.delete(key);
+        } else if (positions.has(key) || Math.abs(delta) > 1e-12) {
+          positions.set(key, { qty: nextQty, side: nextQty > 0 ? 'long' : 'short', entry_t: day });
+        }
+      }
+      if (targets.size === 0) { flatDays++; }
+      else if (targets.values().next().value > 0) { longDays++; }
+      else { shortDays++; }
+    }
+    if (positions.size > 0) { heldDays++; }
+    const eq = equityAt(day, 'close');
+    if (eq > peak) { peak = eq; }
+    const dd = peak > 0 ? (peak - eq) / peak * 100.0 : 0.0;
+    if (dd > maxDd) { maxDd = dd; }
+    if (opts.track) { curve.push({ t: day, e: eq }); }
+  }
+
+  // Liquidate all positions at the last close inside this block (no peeking).
+  if (days.length && positions.size) {
+    const lastDay = days[days.length - 1];
+    for (const key of Array.from(positions.keys())) {
+      const pos = positions.get(key);
+      const px = priceForClose(key, lastDay);
+      if (px === null) { continue; }
+      const fillInfo = mark(px, -pos.qty, feeRate);
+      trades.push({
+        pair: key, day: lastDay, side: -pos.qty > 0 ? 'buy' : 'sell',
+        fill: fillInfo.fill, qty: Math.abs(pos.qty), notional: fillInfo.notional,
+        fee: fillInfo.fee, reason: 'end_of_block', target: 'flat'
+      });
+      positions.delete(key);
+    }
+  }
+  if (opts.track && curve.length) { curve.push({ t: days[days.length - 1], e: cash }); }
+
+  let feesTotal = 0;
+  for (const tr of trades) { feesTotal += tr.fee; }
+  return {
+    pair: 'XSEC basket', leverage: leverage, leverage_max: leverageMax,
+    entry_mode: opts.feeMode === 'maker' ? 'maker' : 'taker',
+    trades: trades.length, wins: 0, losses: 0, win_rate_pct: null,
+    avg_win: 0.0, avg_loss: 0.0,
+    return_pct: (cash / startingBalance - 1.0) * 100.0, final_equity: cash,
+    max_drawdown_pct: maxDd, fees_paid: feesTotal, funding_paid: 0.0,
+    profit_factor: null, exposure_pct: totalDays ? heldDays / totalDays * 100.0 : 0.0,
+    long_days: longDays, short_days: shortDays, flat_days: flatDays, rebalance_days: rebalanceDays,
+    days: totalDays, exit_kinds: { rebalance: trades.filter(function (t) { return t.reason === 'rebalance'; }).length },
+    exit_mode: 'rebalance', entry_rule: 'cross_sectional_momentum',
+    risk_mode: 'equal_weight', risk_value: null,
+    trade_log: opts.track ? trades.slice() : undefined,
+    equity_curve: opts.track ? curve : undefined
+  };
+}
+
+/* Buy-and-hold baselines for the cross-sectional report on the same block:
+ * BTC alone (existing BTCUSD_1440.csv daily history) and an equal-weight
+ * basket of the coins that have a bar on the first block day. */
+function xsecBaselines(dataset, startTs, endTs) {
+  const coinRows = [];
+  let firstDay = null;
+  for (const c of dataset.coins) {
+    const bars = c.bars.filter(function (b) { return b.t >= startTs && b.t < endTs; });
+    if (!bars.length) { continue; }
+    if (firstDay === null || bars[0].t < firstDay) { firstDay = bars[0].t; }
+    const last = bars[bars.length - 1];
+    const first = bars[0];
+    coinRows.push({ key: c.key, first_t: first.t, first_close: first.c, last_close: last.c,
+      return_pct: first.c > 0 ? (last.c / first.c - 1.0) * 100.0 : 0.0 });
+  }
+  const basketRows = coinRows.filter(function (r) { return r.first_t === firstDay; });
+  const basket = basketRows.length
+    ? basketRows.reduce(function (s, r) { return s + r.return_pct; }, 0.0) / basketRows.length : 0.0;
+  const btcBars = dataset.btc.filter(function (b) { return b.t >= startTs && b.t < endTs; });
+  const btcReturn = btcBars.length && btcBars[0].c > 0
+    ? (btcBars[btcBars.length - 1].c / btcBars[0].c - 1.0) * 100.0 : 0.0;
+  return {
+    btc: btcReturn, btc_symbol: 'BTC/USD (BTCUSD_1440.csv)',
+    basket: basket, basket_symbols: basketRows.map(function (r) { return r.key; }),
+    basket_first_day_utc: firstDay === null ? null : new Date(firstDay * 1000).toISOString().replace('.000Z', 'Z'),
+    coins: coinRows
+  };
+}
+
+/* ------------------------------------------------------------------------- */
 /* Data loading (cached candles)                                              */
 /* ------------------------------------------------------------------------- */
 
@@ -1118,7 +1430,18 @@ function loadTrendDataset(market, timeframe) {
  * Day: 15m closes in (start, end]. Trend: bars stamped in [start, end]. */
 function holdReturns(rule, data, start, end) {
   const out = {};
-  if (rule === 'day') {
+  if (rule === 'xsec') {
+    for (const c of data.coins) {
+      let first = null, last = null;
+      for (const b of c.bars) {
+        if (b.t >= start && b.t < end) {
+          if (first === null) { first = b.c; }
+          last = b.c;
+        }
+      }
+      out[c.key] = first && last ? (last / first - 1.0) * 100.0 : 0.0;
+    }
+  } else if (rule === 'day') {
     for (const pair of Object.keys(data)) {
       let first = null, last = null;
       for (const b of data[pair].bars15) {
@@ -1147,10 +1470,11 @@ function holdReturns(rule, data, start, end) {
 
 module.exports = {
   TAKER_FEE, MAKER_FEE, SLIPPAGE, FUNDING_RATE_ANNUAL, LIQ_GAP, LIQ_STOP_FRACTION, MAKER_FILL_CANDLES,
-  STARTING_BALANCE, QTY_DECIMALS, DAY_MS, H4_MS, DAY_PAIRS, ORB_SERIES, TREND_SERIES, BT,
+  STARTING_BALANCE, QTY_DECIMALS, DAY_MS, H4_MS, DAY_PAIRS, ORB_SERIES, TREND_SERIES, XSEC_COINS, XSEC_DAY_SEC, XSEC_FILTER_DAYS, BT,
   DAY_CONFIRM_ENTRY_BARS, DAY_FRESH_BREAKOUT_4H, DAY_FRESH_WINDOW_15M,
   floorQty, liquidationPrice, riskAmountFor, calcTrade,
   dayFilterSide, dayAtr, dayTrigger, dayStopFor, dayStopForSignal, dayFreshBreakoutSide, h4Index,
-  simulateDay, simulateTrend, trendArrays, simulateRegime, simulateOrb, loadDayDataset, loadOrbDataset,
-  loadTrendDataset, holdReturns
+  simulateDay, simulateTrend, trendArrays, simulateRegime, simulateOrb, simulateXsec,
+  aggregateXsecDaily, loadXsecDataset, xsecFilterPass, xsecBaselines,
+  loadDayDataset, loadOrbDataset, loadTrendDataset, holdReturns
 };

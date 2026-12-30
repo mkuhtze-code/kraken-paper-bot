@@ -93,12 +93,21 @@ function buildMarkdown(run) {
   L.push('The search workers receive a visible copy of the candles cut at the end of the prove block');
   L.push('(' + run.blocks.prove.end_utc + '). Sealed candles are not loaded during the search.');
   L.push('');
-  L.push('Buy and hold on each block (simple price change, no fees, median over the coins): tune ' +
-    pct(run.summary.tune.hold_score) + ', prove ' + pct(run.summary.prove.hold_score) + '.');
+  if (run.rule === 'xsec' && run.baselines) {
+    L.push('Baselines on each block (simple price change, no fees): buy and hold BTC alone tune ' +
+      pct(run.baselines.tune.btc) + ', prove ' + pct(run.baselines.prove.btc) + '; equal-weight basket tune ' +
+      pct(run.baselines.tune.basket) + ' (' + run.baselines.tune.basket_symbols.length + ' coins), prove ' +
+      pct(run.baselines.prove.basket) + ' (' + run.baselines.prove.basket_symbols.length + ' coins).');
+  } else {
+    L.push('Buy and hold on each block (simple price change, no fees, median over the coins): tune ' +
+      pct(run.summary.tune.hold_score) + ', prove ' + pct(run.summary.prove.hold_score) + '.');
+  }
   L.push('');
   L.push('## Population distribution (the owner\'s rule: do not isolate the winner)');
   L.push('');
-  L.push('A variant\'s return on a block is the median return over the coins in the market. Fitness = min(tune, prove).');
+  L.push(run.rule === 'xsec'
+    ? 'A variant\'s return on a block is the return of one $10,000 cross-sectional portfolio on the basket. Fitness = min(tune, prove).'
+    : 'A variant\'s return on a block is the median return over the coins in the market. Fitness = min(tune, prove).');
   L.push('');
   L.push.apply(L, summaryRows(run.summary));
   L.push('');

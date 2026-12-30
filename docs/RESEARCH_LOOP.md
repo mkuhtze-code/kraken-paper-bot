@@ -34,6 +34,7 @@ npm run research -- --rule day --market crypto --population 300 --generations 3
 npm run research:day            # day rule, crypto, 300 per generation, 3 generations
 npm run research:trend          # plain trend rule, crypto 4h, 300 per generation, 3 generations
 npm run research:regime         # hold-above-average rule, crypto daily, 100 per generation, 2 generations
+npm run research:xsec           # cross-sectional momentum, crypto daily, whole 144-setting space
 npm run research:sealed -- --run-id <run-id>
 npm run research:test           # node unit tests (split, bounds, summary, plateau)
 
@@ -48,10 +49,10 @@ Options for `search`:
 
 | Option | Values | Meaning |
 |---|---|---|
-| `--rule` | `day`, `trend`, `regime` | Rule family (see below) |
-| `--market` | `crypto` (day: crypto only); trend and regime: `crypto`, `stock`, `forex` | Coins or symbols to test: crypto = BTC/USD, ETH/USD, XRP/USD; stock = NVDA; forex = EUR/USD |
-| `--timeframe` | trend crypto: `4h` (default) or `1d`; stock, forex and regime: `1d` only; day: ignored | Candle size. A timeframe the rule does not have for that market is rejected |
-| `--population` | day and trend: 300 to 1000; regime: 40 to 1000 | Variants in each generation. Values outside are rejected. If the bounded space is smaller than the population, the whole space is tried and the loop stops |
+| `--rule` | `day`, `trend`, `regime`, `xsec` (plus `orb` for forex) | Rule family (see below) |
+| `--market` | day and xsec: `crypto` only; trend and regime: `crypto`, `stock`, `forex`; orb: `forex` | Coins or symbols to test: crypto xsec = 8 coins plus BTC/USD and XRP/USD; other crypto rules = BTC/USD, ETH/USD, XRP/USD; stock = NVDA; forex = EUR/USD |
+| `--timeframe` | trend crypto: `4h` (default) or `1d`; stock, forex, regime and xsec: `1d` only; day: ignored; orb: `15m` | Candle size. A timeframe the rule does not have for that market is rejected |
+| `--population` | day and trend: 300 to 1000; regime: 40 to 1000; xsec: 144 to 1000 | Variants in each generation. Values outside are rejected. If the bounded space is smaller than the population, the whole space is tried and the loop stops |
 | `--generations` | 1 to 8 | Maximum generations. Values outside are rejected |
 | `--seed` | whole number | Random seed (a run is repeatable with the same seed) |
 | `--workers` | 1 to 16 | Worker threads (default: CPU count - 1, at most 8) |
@@ -181,6 +182,32 @@ rule profile from `docs/backtest-engine.js`, the same file the backtest page run
 regime rule is full-equity at 1x with no stop, so it charges the same fee and slippage
 constants directly, and the maker limit uses the same 3-candle fill window as the other
 rules.
+
+### 4. Cross-sectional momentum rule (`xsec`, crypto daily, 10 coins)
+
+The shortlisted family from `docs/STRATEGY_RESEARCH.md`: rank a basket of coins by recent
+return, hold the strongest few equal weight, and optionally sit flat or short the weakest
+when the market filter is off. It reads the 8 new Binance 15m files (from 2023-12-01) plus
+BTC/USD and XRP/USD 15m, aggregates them inside the engine to complete UTC daily bars (96
+x 15m bars; partial days are dropped, never filled), and uses existing SPY and BTC daily
+closes for the 200-day market filter. Fixed (not tuned): 1x gross exposure (leverage cap 2x),
+spot-style test with no funding charged (funding files cover only BTC/ETH/XRP), taker 0.40%
++ 0.05% slippage per fill, $10,000 start, no stop.
+
+| Setting | Values | Default | What it moves |
+|---|---|---|---|
+| `lookback_days` | 3, 5, 10, 20 | 10 | daily return lookback for the ranking (closes through D-1 only) |
+| `hold_count` | 1, 2, 3 | 2 | number of strongest (or weakest, when short) coins held |
+| `rebalance` | daily, weekly (Monday UTC) | weekly | how often the book is reset to equal weight |
+| `bear_mode` | flat, short | flat | what happens when the market filter fails |
+| `market_filter` | off, spy_200, btc_200 | spy_200 | whether SPY or BTC must be above its 200-day average |
+
+The bounded space is 144 settings; the search tries the whole space in generation 0 and
+stops. Full report: `docs/CROSS_SECTIONAL.md` (run `xsec-crypto-20261230-1`, verdict
+REJECT: 0 of 144 settings positive on both tune and prove, median fitness -72.27%, sealed
+slice not opened). Re-run with `npm run research:xsec` or the manual-only research-loop
+workflow (`rule = xsec`, `market = crypto`, `timeframe = 1d`, `population = 144`). The
+report is rebuilt with `python3 tools/cross_sectional_report.py`.
 
 ## The three time blocks (no peeking)
 

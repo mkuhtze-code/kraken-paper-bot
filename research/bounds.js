@@ -75,6 +75,26 @@ const RULES = {
       { name: 'exit_mode', type: 'choice', values: ['day_close', 'target_1.5', 'target_2', 'target_3'], default: 'day_close' }
     ]
   },
+  xsec: {
+    id: 'xsec',
+    label: 'Cross-sectional momentum across coins (rank by lookback return, hold strongest few, equal weight)',
+    markets: ['crypto'],
+    timeframes: { crypto: ['1d'] },
+    min_population: 144,
+    default_population: 144,
+    startingBalance: 10000.0,
+    fixed: {
+      leverage: 1.0, leverage_max: 2.0, fee_mode: 'taker', funding: 0.0,
+      execution: 'UTC day open after previous UTC day close', filter_days: 200
+    },
+    settings: [
+      { name: 'lookback_days', type: 'choice', values: [3, 5, 10, 20], default: 10 },
+      { name: 'hold_count', type: 'choice', values: [1, 2, 3], default: 2 },
+      { name: 'rebalance', type: 'choice', values: ['daily', 'weekly'], default: 'weekly' },
+      { name: 'bear_mode', type: 'choice', values: ['flat', 'short'], default: 'flat' },
+      { name: 'market_filter', type: 'choice', values: ['off', 'spy_200', 'btc_200'], default: 'spy_200' }
+    ]
+  },
   regime: {
     id: 'regime',
     label: 'Hold while above the moving average (daily close above the N-day average, exit below)',
@@ -97,7 +117,7 @@ const RULES = {
 function getRule(ruleId) {
   const r = RULES[ruleId];
   if (!r) {
-    throw new SettingsError('unknown rule family "' + ruleId + '" (use orb, day, trend or regime)');
+    throw new SettingsError('unknown rule family "' + ruleId + '" (use orb, day, trend, regime or xsec)');
   }
   return r;
 }
