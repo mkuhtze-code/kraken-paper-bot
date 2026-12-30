@@ -1,0 +1,4127 @@
+{
+ "format": "research-1",
+ "run_id": "oi-crypto-20261230-1",
+ "created_at": "2026-12-30T04:23:52Z",
+ "paper_only": true,
+ "tool": "research/run.js",
+ "rule": "oi",
+ "rule_label": "Open-interest regime (OI change and price direction as a trend gate or standalone signal)",
+ "market": "crypto",
+ "timeframe": "1d",
+ "symbols": [
+  "BTC/USD",
+  "ETH/USD",
+  "XRP/USD"
+ ],
+ "seed": 1,
+ "population_per_generation": 48,
+ "max_generations": 2,
+ "generations_run": 1,
+ "stop_reason": "the whole bounded space was tried",
+ "best_per_generation": [
+  21.5452
+ ],
+ "elapsed_seconds": 0.6,
+ "variants_tried": 48,
+ "selected_on": "tune + prove only (sealed block not read)",
+ "data": {
+  "source": "data/backtest/derivatives/{BTC,ETH,XRP}_open_interest_daily.csv (daily OI; BTC from 2021-01-01, ETH/XRP from 2021-12-01) and {BTC,ETH,XRP}_funding_8h.csv (funding charge in perp mode), plus daily price bars from docs/data/backtest/{btc,eth,xrp}-1d.json; only these three coins have derivative files; no new data added",
+  "note": "cached candles; the loop reads only the tune and prove blocks"
+ },
+ "blocks": {
+  "tune": {
+   "start": 1638403200,
+   "end": 1717243200,
+   "start_utc": "2021-12-02T00:00:00Z",
+   "end_utc": "2024-06-01T12:00:00Z"
+  },
+  "prove": {
+   "start": 1717243200,
+   "end": 1756663200,
+   "start_utc": "2024-06-01T12:00:00Z",
+   "end_utc": "2025-08-31T18:00:00Z"
+  },
+  "sealed": {
+   "start": 1756663200,
+   "end": 1796083200,
+   "start_utc": "2025-08-31T18:00:00Z",
+   "end_utc": "2026-12-01T00:00:00Z"
+  }
+ },
+ "cost_model": {
+  "taker_fee": 0.004,
+  "maker_fee": 0.0016,
+  "slippage": 0.0005,
+  "funding_rate_annual": 0,
+  "liq_gap": 1.6,
+  "liq_stop_fraction": 0.6,
+  "maker_fill_candles": 3,
+  "starting_balance": 10000,
+  "risk": {
+   "leverage": 1,
+   "leverage_max": 1,
+   "fee_mode": "taker",
+   "stop_mode": "none",
+   "start_utc_day": "next daily close",
+   "trend_ma": 100,
+   "trend_breakout": 20
+  },
+  "fixed_text": "full equity in one 1x position per coin ($10,000 start each), no leverage and no stop; gate mode is long-only when a simple trend entry (close above 100-day average and above the prior 20-day high) and the chosen OI quadrant both hold, exit on a close below the 100-day average; standalone mode enters in the quadrant direction (new_longs/short_covering long, new_shorts/long_liquidation short) and exits when the quadrant no longer holds; taker fee 0.40% + 0.05% slippage per fill (maker 0.16% stays fixed and is not assumed); funding_mode=spot charges no funding, funding_mode=perp charges the actual 8h funding series on the full held notional at every event while held (long pays positive funding, short receives it)",
+  "leverage": 1,
+  "leverage_max": 1,
+  "funding_model": "funding_mode=spot: no funding charged (1x spot-style). funding_mode=perp: actual 8h funding rate charged on the full held 1x notional at each funding timestamp while held; cost = side_sign * qty * mark_price * rate (long pays positive, short receives positive; negative reverse). Mark price is the prior daily close. No leverage and no borrowed-part estimate (the old 8% annual formula is zero at 1x).",
+  "fee_model": "taker 0.40% + 0.05% slippage per fill (entry and exit); maker 0.16% remains in config but is not assumed",
+  "execution": "daily close; OI snapshot for day D is known at 23:55 UTC before the D close; OI and price changes use the same D-lookback day; no new entry on the same close as an exit"
+ },
+ "bounds": {
+  "space_size": 48,
+  "settings": [
+   {
+    "name": "oi_lookback",
+    "type": "choice",
+    "values": [
+     1,
+     3,
+     7
+    ],
+    "default": 3
+   },
+   {
+    "name": "quadrant",
+    "type": "choice",
+    "values": [
+     "new_longs",
+     "new_shorts",
+     "short_covering",
+     "long_liquidation"
+    ],
+    "default": "new_longs"
+   },
+   {
+    "name": "mode",
+    "type": "choice",
+    "values": [
+     "gate",
+     "standalone"
+    ],
+    "default": "gate"
+   },
+   {
+    "name": "funding_mode",
+    "type": "choice",
+    "values": [
+     "spot",
+     "perp"
+    ],
+    "default": "spot"
+   }
+  ]
+ },
+ "summary": {
+  "tune": {
+   "n": 48,
+   "median": -21.6002,
+   "p10": -70.7164,
+   "p90": 0,
+   "spread": 70.7164,
+   "best": 46.0743,
+   "worst": -88.9965,
+   "beat_fees": 4,
+   "beat_fees_share": 0.0833,
+   "beat_hold": 22,
+   "beat_hold_share": 0.4583,
+   "median_variant_dd": 56.0503,
+   "worst_drawdown": 94.0279,
+   "hold_score": -16.749
+  },
+  "prove": {
+   "n": 48,
+   "median": -7.6089,
+   "p10": -61.1112,
+   "p90": 93.1488,
+   "spread": 154.26,
+   "best": 102.7044,
+   "worst": -73.785,
+   "beat_fees": 10,
+   "beat_fees_share": 0.2083,
+   "beat_hold": 6,
+   "beat_hold_share": 0.125,
+   "median_variant_dd": 37.6016,
+   "worst_drawdown": 81.5588,
+   "hold_score": 60.7045
+  },
+  "fitness": {
+   "n": 48,
+   "median": -22.9944,
+   "p10": -70.7164,
+   "p90": 0,
+   "spread": 70.7164,
+   "best": 21.5452,
+   "worst": -88.9965,
+   "beat_fees": 2,
+   "beat_fees_share": 0.0417,
+   "beat_hold": 2,
+   "beat_hold_share": 0.0417,
+   "median_variant_dd": 56.0503,
+   "worst_drawdown": 94.0279,
+   "hold_score": -16.749,
+   "hold_tune": -16.749,
+   "hold_prove": 60.7045
+  }
+ },
+ "by_fee_mode": null,
+ "holds": {
+  "tune": {
+   "BTC/USD": 19.374853374275915,
+   "ETH/USD": -16.74902925847087,
+   "XRP/USD": -28.040634567214028
+  },
+  "prove": {
+   "BTC/USD": 60.704475785260016,
+   "ETH/USD": 14.743683901292592,
+   "XRP/USD": 443.7114197530865
+  }
+ },
+ "baselines": null,
+ "variants": [
+  {
+   "id": "V0001",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 3,
+    "quadrant": "new_longs",
+    "mode": "gate",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=3|quadrant=new_longs|mode=gate|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "seed: live demo settings (default for this rule)"
+   ],
+   "tune": {
+    "score": -8.90889334488123,
+    "dd": 53.41530749313647,
+    "trades": 21,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 48.1783,
+      "max_drawdown_pct": 28.885,
+      "trades": 8,
+      "fees_paid": 621.23,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -8.9089,
+      "max_drawdown_pct": 53.4153,
+      "trades": 10,
+      "fees_paid": 547.25,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -17.3362,
+      "max_drawdown_pct": 30.3268,
+      "trades": 3,
+      "fees_paid": 225.07,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 102.70436965418072,
+    "dd": 49.24717495780563,
+    "trades": 15,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 37.3688,
+      "max_drawdown_pct": 17.9184,
+      "trades": 6,
+      "fees_paid": 476.84,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 102.7044,
+      "max_drawdown_pct": 22.4395,
+      "trades": 3,
+      "fees_paid": 280.85,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 164.1952,
+      "max_drawdown_pct": 49.2472,
+      "trades": 6,
+      "fees_paid": 909.17,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -8.90889334488123
+  },
+  {
+   "id": "V0002",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 3,
+    "quadrant": "new_longs",
+    "mode": "standalone",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=3|quadrant=new_longs|mode=standalone|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -52.21481846194613,
+    "dd": 64.98064299550337,
+    "trades": 299,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -47.1171,
+      "max_drawdown_pct": 63.0911,
+      "trades": 126,
+      "fees_paid": 5278.72,
+      "funding_paid": 498.1
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -52.2148,
+      "max_drawdown_pct": 64.0782,
+      "trades": 124,
+      "fees_paid": 6111.56,
+      "funding_paid": 511.25
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -63.2937,
+      "max_drawdown_pct": 64.9806,
+      "trades": 49,
+      "fees_paid": 2665.53,
+      "funding_paid": 440.68
+     }
+    ]
+   },
+   "prove": {
+    "score": -62.35424814777737,
+    "dd": 77.24811797373017,
+    "trades": 202,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -62.3542,
+      "max_drawdown_pct": 63.3992,
+      "trades": 72,
+      "fees_paid": 3804.28,
+      "funding_paid": 257.27
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -62.6344,
+      "max_drawdown_pct": 77.2481,
+      "trades": 70,
+      "fees_paid": 3269.37,
+      "funding_paid": 313.84
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 37.0879,
+      "max_drawdown_pct": 65.5063,
+      "trades": 60,
+      "fees_paid": 8746.7,
+      "funding_paid": 775.89
+     }
+    ]
+   },
+   "fitness": -62.35424814777737
+  },
+  {
+   "id": "V0003",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 7,
+    "quadrant": "new_shorts",
+    "mode": "standalone",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=7|quadrant=new_shorts|mode=standalone|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -24.827703002412672,
+    "dd": 56.19361048184152,
+    "trades": 158,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -20.6027,
+      "max_drawdown_pct": 36.3353,
+      "trades": 69,
+      "fees_paid": 5352.31,
+      "funding_paid": -202.95
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -49.5316,
+      "max_drawdown_pct": 56.1936,
+      "trades": 68,
+      "fees_paid": 3945.41,
+      "funding_paid": -112.63
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -24.8277,
+      "max_drawdown_pct": 24.9503,
+      "trades": 21,
+      "fees_paid": 1467.5,
+      "funding_paid": -151.53
+     }
+    ]
+   },
+   "prove": {
+    "score": -24.002729542112412,
+    "dd": 34.99941433735525,
+    "trades": 76,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -24.0027,
+      "max_drawdown_pct": 28.2793,
+      "trades": 26,
+      "fees_paid": 1803.02,
+      "funding_paid": -46.54
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -26.5244,
+      "max_drawdown_pct": 34.9994,
+      "trades": 27,
+      "fees_paid": 2002.04,
+      "funding_paid": -95.42
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -8.6813,
+      "max_drawdown_pct": 17.282,
+      "trades": 23,
+      "fees_paid": 1752.26,
+      "funding_paid": -65.79
+     }
+    ]
+   },
+   "fitness": -24.827703002412672
+  },
+  {
+   "id": "V0004",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 3,
+    "quadrant": "long_liquidation",
+    "mode": "gate",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=3|quadrant=long_liquidation|mode=gate|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 0
+  },
+  {
+   "id": "V0005",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "new_shorts",
+    "mode": "gate",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=1|quadrant=new_shorts|mode=gate|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 0
+  },
+  {
+   "id": "V0006",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 3,
+    "quadrant": "new_longs",
+    "mode": "gate",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=3|quadrant=new_longs|mode=gate|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -19.64593445059386,
+    "dd": 53.80323194220901,
+    "trades": 21,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 28.2738,
+      "max_drawdown_pct": 29.2392,
+      "trades": 8,
+      "fees_paid": 596.37,
+      "funding_paid": 1682.06
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -19.6459,
+      "max_drawdown_pct": 53.8032,
+      "trades": 10,
+      "fees_paid": 537.23,
+      "funding_paid": 984.84
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -24.1551,
+      "max_drawdown_pct": 35.9443,
+      "trades": 3,
+      "fees_paid": 218.72,
+      "funding_paid": 741.28
+     }
+    ]
+   },
+   "prove": {
+    "score": 93.1487735947252,
+    "dd": 49.96625318900194,
+    "trades": 15,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 29.1277,
+      "max_drawdown_pct": 18.5349,
+      "trades": 6,
+      "fees_paid": 471.71,
+      "funding_paid": 726.19
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 93.1488,
+      "max_drawdown_pct": 23.739,
+      "trades": 3,
+      "fees_paid": 276.89,
+      "funding_paid": 635.34
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 151.6095,
+      "max_drawdown_pct": 49.9663,
+      "trades": 6,
+      "fees_paid": 887.34,
+      "funding_paid": 1245.83
+     }
+    ]
+   },
+   "fitness": -19.64593445059386
+  },
+  {
+   "id": "V0007",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "new_longs",
+    "mode": "gate",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=1|quadrant=new_longs|mode=gate|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -17.33620586750012,
+    "dd": 55.28320480386765,
+    "trades": 21,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 27.2378,
+      "max_drawdown_pct": 33.027,
+      "trades": 8,
+      "fees_paid": 573.21,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -19.2213,
+      "max_drawdown_pct": 55.2832,
+      "trades": 10,
+      "fees_paid": 530.58,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -17.3362,
+      "max_drawdown_pct": 30.3268,
+      "trades": 3,
+      "fees_paid": 225.07,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 102.70436965418072,
+    "dd": 49.24717495780563,
+    "trades": 15,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 37.3688,
+      "max_drawdown_pct": 17.9184,
+      "trades": 6,
+      "fees_paid": 476.84,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 102.7044,
+      "max_drawdown_pct": 22.4395,
+      "trades": 3,
+      "fees_paid": 280.85,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 164.1952,
+      "max_drawdown_pct": 49.2472,
+      "trades": 6,
+      "fees_paid": 909.17,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -17.33620586750012
+  },
+  {
+   "id": "V0008",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 3,
+    "quadrant": "short_covering",
+    "mode": "standalone",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=3|quadrant=short_covering|mode=standalone|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -30.81002827808712,
+    "dd": 60.677918284475766,
+    "trades": 196,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -58.7304,
+      "max_drawdown_pct": 60.6779,
+      "trades": 95,
+      "fees_paid": 4966.23,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -30.81,
+      "max_drawdown_pct": 42.2908,
+      "trades": 76,
+      "fees_paid": 5251.35,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 5.4711,
+      "max_drawdown_pct": 12.7505,
+      "trades": 25,
+      "fees_paid": 2024.27,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -15.217897198445785,
+    "dd": 37.60163718767876,
+    "trades": 106,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 5.0604,
+      "max_drawdown_pct": 12.7874,
+      "trades": 49,
+      "fees_paid": 4114.65,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -32.7371,
+      "max_drawdown_pct": 37.6016,
+      "trades": 27,
+      "fees_paid": 1646.76,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -15.2179,
+      "max_drawdown_pct": 24.5131,
+      "trades": 30,
+      "fees_paid": 2153.1,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -30.81002827808712
+  },
+  {
+   "id": "V0009",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "long_liquidation",
+    "mode": "gate",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=1|quadrant=long_liquidation|mode=gate|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 0
+  },
+  {
+   "id": "V0010",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 3,
+    "quadrant": "long_liquidation",
+    "mode": "gate",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=3|quadrant=long_liquidation|mode=gate|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 0
+  },
+  {
+   "id": "V0011",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 7,
+    "quadrant": "new_shorts",
+    "mode": "gate",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=7|quadrant=new_shorts|mode=gate|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 0
+  },
+  {
+   "id": "V0012",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 7,
+    "quadrant": "long_liquidation",
+    "mode": "standalone",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=7|quadrant=long_liquidation|mode=standalone|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -50.50120686150852,
+    "dd": 82.50830387917823,
+    "trades": 197,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -77.8649,
+      "max_drawdown_pct": 82.5083,
+      "trades": 87,
+      "fees_paid": 4514.9,
+      "funding_paid": -278.58
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -50.5012,
+      "max_drawdown_pct": 75.1909,
+      "trades": 87,
+      "fees_paid": 7593.64,
+      "funding_paid": -323.47
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 3.5976,
+      "max_drawdown_pct": 29.3393,
+      "trades": 23,
+      "fees_paid": 2198.09,
+      "funding_paid": -441.59
+     }
+    ]
+   },
+   "prove": {
+    "score": -54.860525097255895,
+    "dd": 73.65346106462283,
+    "trades": 122,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -54.8605,
+      "max_drawdown_pct": 61.069,
+      "trades": 37,
+      "fees_paid": 2129.03,
+      "funding_paid": -213.06
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -37.0077,
+      "max_drawdown_pct": 45.4309,
+      "trades": 41,
+      "fees_paid": 3028.41,
+      "funding_paid": -236.95
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -71.6017,
+      "max_drawdown_pct": 73.6535,
+      "trades": 44,
+      "fees_paid": 2190.36,
+      "funding_paid": -150.26
+     }
+    ]
+   },
+   "fitness": -54.860525097255895
+  },
+  {
+   "id": "V0013",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 7,
+    "quadrant": "long_liquidation",
+    "mode": "gate",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=7|quadrant=long_liquidation|mode=gate|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 0
+  },
+  {
+   "id": "V0014",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 7,
+    "quadrant": "short_covering",
+    "mode": "gate",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=7|quadrant=short_covering|mode=gate|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -3.550470500914671,
+    "dd": 36.36538695389159,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -3.5505,
+      "max_drawdown_pct": 3.807,
+      "trades": 1,
+      "fees_paid": 78.64,
+      "funding_paid": 7.16
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -21.6258,
+      "max_drawdown_pct": 36.3654,
+      "trades": 2,
+      "fees_paid": 153.6,
+      "funding_paid": 483.66
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 3.634877425360128,
+    "dd": 14.387616824461237,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 3.6349,
+      "max_drawdown_pct": 11.5391,
+      "trades": 1,
+      "fees_paid": 82.33,
+      "funding_paid": 207
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 11.265,
+      "max_drawdown_pct": 14.3876,
+      "trades": 1,
+      "fees_paid": 84.83,
+      "funding_paid": 65.3
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -3.550470500914671
+  },
+  {
+   "id": "V0015",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 7,
+    "quadrant": "new_longs",
+    "mode": "standalone",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=7|quadrant=new_longs|mode=standalone|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -48.497479497834206,
+    "dd": 63.761688755820465,
+    "trades": 208,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -48.4975,
+      "max_drawdown_pct": 60.4138,
+      "trades": 89,
+      "fees_paid": 4065.64,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -53.3507,
+      "max_drawdown_pct": 63.7617,
+      "trades": 88,
+      "fees_paid": 4755.94,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -44.119,
+      "max_drawdown_pct": 53.4709,
+      "trades": 31,
+      "fees_paid": 2147.35,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -28.07050149160264,
+    "dd": 58.766909961771994,
+    "trades": 128,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -28.0705,
+      "max_drawdown_pct": 39.2845,
+      "trades": 44,
+      "fees_paid": 3047.28,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -41.5236,
+      "max_drawdown_pct": 58.7669,
+      "trades": 49,
+      "fees_paid": 2528.62,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 129.9455,
+      "max_drawdown_pct": 53.3643,
+      "trades": 35,
+      "fees_paid": 5285.47,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -48.497479497834206
+  },
+  {
+   "id": "V0016",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 3,
+    "quadrant": "short_covering",
+    "mode": "gate",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=3|quadrant=short_covering|mode=gate|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 26.54960967868467,
+    "dd": 26.92843064883777,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 57.3398,
+      "max_drawdown_pct": 20.6951,
+      "trades": 1,
+      "fees_paid": 103.07,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 26.5496,
+      "max_drawdown_pct": 26.9284,
+      "trades": 2,
+      "fees_paid": 169.24,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 0,
+    "dd": 22.092397442833835,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 41.5668,
+      "max_drawdown_pct": 12.8078,
+      "trades": 1,
+      "fees_paid": 96.73,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -16.1525,
+      "max_drawdown_pct": 22.0924,
+      "trades": 1,
+      "fees_paid": 73.55,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 0
+  },
+  {
+   "id": "V0017",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "new_longs",
+    "mode": "gate",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=1|quadrant=new_longs|mode=gate|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -24.155097355377276,
+    "dd": 56.24466881452821,
+    "trades": 21,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 10.2915,
+      "max_drawdown_pct": 36.1054,
+      "trades": 8,
+      "fees_paid": 551.96,
+      "funding_paid": 1456.29
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -28.4806,
+      "max_drawdown_pct": 56.2447,
+      "trades": 10,
+      "fees_paid": 521.97,
+      "funding_paid": 861.52
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -24.1551,
+      "max_drawdown_pct": 35.9443,
+      "trades": 3,
+      "fees_paid": 218.72,
+      "funding_paid": 741.28
+     }
+    ]
+   },
+   "prove": {
+    "score": 93.1487735947252,
+    "dd": 49.96625318900194,
+    "trades": 15,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 29.1277,
+      "max_drawdown_pct": 18.5349,
+      "trades": 6,
+      "fees_paid": 471.71,
+      "funding_paid": 726.19
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 93.1488,
+      "max_drawdown_pct": 23.739,
+      "trades": 3,
+      "fees_paid": 276.89,
+      "funding_paid": 635.34
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 151.6095,
+      "max_drawdown_pct": 49.9663,
+      "trades": 6,
+      "fees_paid": 887.34,
+      "funding_paid": 1245.83
+     }
+    ]
+   },
+   "fitness": -24.155097355377276
+  },
+  {
+   "id": "V0018",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "long_liquidation",
+    "mode": "gate",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=1|quadrant=long_liquidation|mode=gate|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 0
+  },
+  {
+   "id": "V0019",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 7,
+    "quadrant": "new_longs",
+    "mode": "gate",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=7|quadrant=new_longs|mode=gate|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -23.554451692102184,
+    "dd": 56.0502976590492,
+    "trades": 20,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 32.9958,
+      "max_drawdown_pct": 26.6344,
+      "trades": 7,
+      "fees_paid": 548.63,
+      "funding_paid": 1736.42
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -23.5545,
+      "max_drawdown_pct": 56.0503,
+      "trades": 10,
+      "fees_paid": 528.13,
+      "funding_paid": 934.6
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -24.1551,
+      "max_drawdown_pct": 35.9443,
+      "trades": 3,
+      "fees_paid": 218.72,
+      "funding_paid": 741.28
+     }
+    ]
+   },
+   "prove": {
+    "score": 93.1487735947252,
+    "dd": 49.96625318900194,
+    "trades": 15,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 31.6804,
+      "max_drawdown_pct": 16.9449,
+      "trades": 6,
+      "fees_paid": 474.6,
+      "funding_paid": 747.33
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 93.1488,
+      "max_drawdown_pct": 23.739,
+      "trades": 3,
+      "fees_paid": 276.89,
+      "funding_paid": 635.34
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 151.6095,
+      "max_drawdown_pct": 49.9663,
+      "trades": 6,
+      "fees_paid": 887.34,
+      "funding_paid": 1245.83
+     }
+    ]
+   },
+   "fitness": -23.554451692102184
+  },
+  {
+   "id": "V0020",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "new_shorts",
+    "mode": "standalone",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=1|quadrant=new_shorts|mode=standalone|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -71.2975683158289,
+    "dd": 72.4493611580885,
+    "trades": 276,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -71.3291,
+      "max_drawdown_pct": 72.353,
+      "trades": 133,
+      "fees_paid": 6249.48,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -71.2976,
+      "max_drawdown_pct": 72.4494,
+      "trades": 103,
+      "fees_paid": 4851.94,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -32.1343,
+      "max_drawdown_pct": 33.2775,
+      "trades": 40,
+      "fees_paid": 2595.31,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -51.82366625814545,
+    "dd": 64.55309855477368,
+    "trades": 122,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -35.1795,
+      "max_drawdown_pct": 40.6698,
+      "trades": 42,
+      "fees_paid": 2818.16,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -61.8068,
+      "max_drawdown_pct": 64.5531,
+      "trades": 38,
+      "fees_paid": 2331.07,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -51.8237,
+      "max_drawdown_pct": 56.6277,
+      "trades": 42,
+      "fees_paid": 2388.38,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -71.2975683158289
+  },
+  {
+   "id": "V0021",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 7,
+    "quadrant": "new_longs",
+    "mode": "gate",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=7|quadrant=new_longs|mode=gate|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -13.416246256263442,
+    "dd": 55.11168972546896,
+    "trades": 20,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 53.519,
+      "max_drawdown_pct": 26.3218,
+      "trades": 7,
+      "fees_paid": 573.74,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -13.4162,
+      "max_drawdown_pct": 55.1117,
+      "trades": 10,
+      "fees_paid": 537.48,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -17.3362,
+      "max_drawdown_pct": 30.3268,
+      "trades": 3,
+      "fees_paid": 225.07,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 102.70436965418072,
+    "dd": 49.24717495780563,
+    "trades": 15,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 40.1753,
+      "max_drawdown_pct": 16.2412,
+      "trades": 6,
+      "fees_paid": 479.89,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 102.7044,
+      "max_drawdown_pct": 22.4395,
+      "trades": 3,
+      "fees_paid": 280.85,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 164.1952,
+      "max_drawdown_pct": 49.2472,
+      "trades": 6,
+      "fees_paid": 909.17,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -13.416246256263442
+  },
+  {
+   "id": "V0022",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 3,
+    "quadrant": "new_shorts",
+    "mode": "standalone",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=3|quadrant=new_shorts|mode=standalone|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -36.180843044014665,
+    "dd": 57.89508299575707,
+    "trades": 183,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -36.1808,
+      "max_drawdown_pct": 54.0211,
+      "trades": 83,
+      "fees_paid": 6173.24,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -45.745,
+      "max_drawdown_pct": 57.8951,
+      "trades": 73,
+      "fees_paid": 4899.87,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -4.7168,
+      "max_drawdown_pct": 10.9433,
+      "trades": 27,
+      "fees_paid": 2148.91,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -33.94044456673622,
+    "dd": 51.87311898858283,
+    "trades": 99,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -22.0857,
+      "max_drawdown_pct": 23.8795,
+      "trades": 29,
+      "fees_paid": 2117.91,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -48.9992,
+      "max_drawdown_pct": 51.8731,
+      "trades": 38,
+      "fees_paid": 2363.53,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -33.9404,
+      "max_drawdown_pct": 34.6035,
+      "trades": 32,
+      "fees_paid": 2223.57,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -36.180843044014665
+  },
+  {
+   "id": "V0023",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "short_covering",
+    "mode": "standalone",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=1|quadrant=short_covering|mode=standalone|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -55.77130607138204,
+    "dd": 63.01896829104595,
+    "trades": 246,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -57.9698,
+      "max_drawdown_pct": 63.019,
+      "trades": 116,
+      "fees_paid": 5008.07,
+      "funding_paid": 145.27
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -55.7713,
+      "max_drawdown_pct": 58.2446,
+      "trades": 104,
+      "fees_paid": 5956.85,
+      "funding_paid": 184.55
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -27.4524,
+      "max_drawdown_pct": 28.0962,
+      "trades": 26,
+      "fees_paid": 1762.65,
+      "funding_paid": 97.04
+     }
+    ]
+   },
+   "prove": {
+    "score": -36.24379943380636,
+    "dd": 46.29030602345973,
+    "trades": 154,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -46.0396,
+      "max_drawdown_pct": 46.2903,
+      "trades": 55,
+      "fees_paid": 3051.81,
+      "funding_paid": 75.12
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -36.2438,
+      "max_drawdown_pct": 35.9556,
+      "trades": 49,
+      "fees_paid": 3269.33,
+      "funding_paid": 68.8
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -33.7587,
+      "max_drawdown_pct": 40.6401,
+      "trades": 50,
+      "fees_paid": 3544.86,
+      "funding_paid": 81.09
+     }
+    ]
+   },
+   "fitness": -55.77130607138204
+  },
+  {
+   "id": "V0024",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "new_longs",
+    "mode": "standalone",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=1|quadrant=new_longs|mode=standalone|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -88.17849224860088,
+    "dd": 93.04411014989454,
+    "trades": 534,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -88.1785,
+      "max_drawdown_pct": 88.315,
+      "trades": 226,
+      "fees_paid": 7225.34,
+      "funding_paid": 283.02
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -92.9048,
+      "max_drawdown_pct": 93.0441,
+      "trades": 223,
+      "fees_paid": 5100.58,
+      "funding_paid": 140.54
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -71.6391,
+      "max_drawdown_pct": 72.3276,
+      "trades": 85,
+      "fees_paid": 4208.7,
+      "funding_paid": 363.14
+     }
+    ]
+   },
+   "prove": {
+    "score": -54.90772755079132,
+    "dd": 81.5588296956625,
+    "trades": 333,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -54.9077,
+      "max_drawdown_pct": 57.0109,
+      "trades": 109,
+      "fees_paid": 6546.07,
+      "funding_paid": 255.99
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -75.9313,
+      "max_drawdown_pct": 81.5588,
+      "trades": 115,
+      "fees_paid": 4444.91,
+      "funding_paid": 209.41
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 83.0986,
+      "max_drawdown_pct": 46.1178,
+      "trades": 109,
+      "fees_paid": 12530.01,
+      "funding_paid": 580.32
+     }
+    ]
+   },
+   "fitness": -88.17849224860088
+  },
+  {
+   "id": "V0025",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "new_shorts",
+    "mode": "gate",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=1|quadrant=new_shorts|mode=gate|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 0
+  },
+  {
+   "id": "V0026",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 3,
+    "quadrant": "new_shorts",
+    "mode": "gate",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=3|quadrant=new_shorts|mode=gate|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 0
+  },
+  {
+   "id": "V0027",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "long_liquidation",
+    "mode": "standalone",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=1|quadrant=long_liquidation|mode=standalone|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -88.36505181146491,
+    "dd": 93.77663322882509,
+    "trades": 518,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -88.3651,
+      "max_drawdown_pct": 90.4761,
+      "trades": 211,
+      "fees_paid": 9604.18,
+      "funding_paid": -229.3
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -92.2523,
+      "max_drawdown_pct": 93.7766,
+      "trades": 228,
+      "fees_paid": 9565.52,
+      "funding_paid": -119.81
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -62.9623,
+      "max_drawdown_pct": 69.3466,
+      "trades": 79,
+      "fees_paid": 4685.79,
+      "funding_paid": -304.48
+     }
+    ]
+   },
+   "prove": {
+    "score": -72.83759693880418,
+    "dd": 77.51666641638157,
+    "trades": 335,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -75.1435,
+      "max_drawdown_pct": 76.525,
+      "trades": 109,
+      "fees_paid": 4702.29,
+      "funding_paid": -185.37
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -72.8376,
+      "max_drawdown_pct": 77.5167,
+      "trades": 121,
+      "fees_paid": 6137,
+      "funding_paid": -235.01
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -56.9451,
+      "max_drawdown_pct": 58.8521,
+      "trades": 105,
+      "fees_paid": 5516.81,
+      "funding_paid": -161.22
+     }
+    ]
+   },
+   "fitness": -88.36505181146491
+  },
+  {
+   "id": "V0028",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "short_covering",
+    "mode": "gate",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=1|quadrant=short_covering|mode=gate|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 28.13495353064983,
+    "dd": 30.38083228207837,
+    "trades": 8,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 36.4907,
+      "max_drawdown_pct": 23.7597,
+      "trades": 4,
+      "fees_paid": 315.71,
+      "funding_paid": 1546.57
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 28.135,
+      "max_drawdown_pct": 30.3808,
+      "trades": 4,
+      "fees_paid": 299.11,
+      "funding_paid": 1592.33
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 16.838807827948465,
+    "dd": 25.939795918141133,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 18.4379,
+      "max_drawdown_pct": 14.4369,
+      "trades": 3,
+      "fees_paid": 236.97,
+      "funding_paid": 476.43
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 16.8388,
+      "max_drawdown_pct": 25.9398,
+      "trades": 2,
+      "fees_paid": 164.09,
+      "funding_paid": 397.14
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 16.838807827948465
+  },
+  {
+   "id": "V0029",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "short_covering",
+    "mode": "standalone",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=1|quadrant=short_covering|mode=standalone|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -54.495113563607546,
+    "dd": 62.43831135597711,
+    "trades": 246,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -56.756,
+      "max_drawdown_pct": 62.4383,
+      "trades": 116,
+      "fees_paid": 5055.97,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -54.4951,
+      "max_drawdown_pct": 57.0648,
+      "trades": 104,
+      "fees_paid": 6008.69,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -26.6013,
+      "max_drawdown_pct": 27.2743,
+      "trades": 26,
+      "fees_paid": 1771.38,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -35.73155854647753,
+    "dd": 45.80852585985587,
+    "trades": 154,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -45.4714,
+      "max_drawdown_pct": 45.8085,
+      "trades": 55,
+      "fees_paid": 3067.31,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -35.7316,
+      "max_drawdown_pct": 35.441,
+      "trades": 49,
+      "fees_paid": 3282.53,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -33.1735,
+      "max_drawdown_pct": 40.444,
+      "trades": 50,
+      "fees_paid": 3561.64,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -54.495113563607546
+  },
+  {
+   "id": "V0030",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "new_longs",
+    "mode": "standalone",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=1|quadrant=new_longs|mode=standalone|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -87.11371617557919,
+    "dd": 92.52856965597978,
+    "trades": 534,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -87.1137,
+      "max_drawdown_pct": 87.2663,
+      "trades": 226,
+      "fees_paid": 7380.83,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -92.3654,
+      "max_drawdown_pct": 92.5286,
+      "trades": 223,
+      "fees_paid": 5162.29,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -69.7572,
+      "max_drawdown_pct": 70.6469,
+      "trades": 85,
+      "fees_paid": 4289.78,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -53.43352471796704,
+    "dd": 80.94285038434877,
+    "trades": 333,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -53.4335,
+      "max_drawdown_pct": 55.7951,
+      "trades": 109,
+      "fees_paid": 6643.26,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -74.9214,
+      "max_drawdown_pct": 80.9429,
+      "trades": 115,
+      "fees_paid": 4510.15,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 90.8995,
+      "max_drawdown_pct": 45.8584,
+      "trades": 109,
+      "fees_paid": 12854.94,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -87.11371617557919
+  },
+  {
+   "id": "V0031",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "long_liquidation",
+    "mode": "standalone",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=1|quadrant=long_liquidation|mode=standalone|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -88.99650463509123,
+    "dd": 94.02786231346634,
+    "trades": 518,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -88.9965,
+      "max_drawdown_pct": 90.9503,
+      "trades": 211,
+      "fees_paid": 9486.47,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -92.6302,
+      "max_drawdown_pct": 94.0279,
+      "trades": 228,
+      "fees_paid": 9499.3,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -64.7137,
+      "max_drawdown_pct": 70.6869,
+      "trades": 79,
+      "fees_paid": 4619.44,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -73.7850090310817,
+    "dd": 78.16413518503144,
+    "trades": 335,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -75.9272,
+      "max_drawdown_pct": 77.2078,
+      "trades": 109,
+      "fees_paid": 4638.74,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -73.785,
+      "max_drawdown_pct": 78.1641,
+      "trades": 121,
+      "fees_paid": 6038.88,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -57.9804,
+      "max_drawdown_pct": 59.8285,
+      "trades": 105,
+      "fees_paid": 5448.79,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -88.99650463509123
+  },
+  {
+   "id": "V0032",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 3,
+    "quadrant": "long_liquidation",
+    "mode": "standalone",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=3|quadrant=long_liquidation|mode=standalone|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -59.01604716426561,
+    "dd": 81.49538819145333,
+    "trades": 309,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -77.1175,
+      "max_drawdown_pct": 81.4954,
+      "trades": 131,
+      "fees_paid": 6071.58,
+      "funding_paid": -275.22
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -59.016,
+      "max_drawdown_pct": 77.458,
+      "trades": 131,
+      "fees_paid": 9901.05,
+      "funding_paid": -167.11
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -42.8274,
+      "max_drawdown_pct": 57.2932,
+      "trades": 47,
+      "fees_paid": 3286.01,
+      "funding_paid": -346.72
+     }
+    ]
+   },
+   "prove": {
+    "score": -61.92711589974969,
+    "dd": 76.25578837618477,
+    "trades": 191,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -58.6762,
+      "max_drawdown_pct": 61.6729,
+      "trades": 63,
+      "fees_paid": 3384.74,
+      "funding_paid": -211.13
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -61.9271,
+      "max_drawdown_pct": 68.4857,
+      "trades": 58,
+      "fees_paid": 3430.38,
+      "funding_paid": -187.99
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -74.6706,
+      "max_drawdown_pct": 76.2558,
+      "trades": 70,
+      "fees_paid": 3507.75,
+      "funding_paid": -158.13
+     }
+    ]
+   },
+   "fitness": -61.92711589974969
+  },
+  {
+   "id": "V0033",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 7,
+    "quadrant": "new_longs",
+    "mode": "standalone",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=7|quadrant=new_longs|mode=standalone|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -53.81763149373451,
+    "dd": 66.99403352824777,
+    "trades": 208,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -53.8176,
+      "max_drawdown_pct": 62.1797,
+      "trades": 89,
+      "fees_paid": 3928.27,
+      "funding_paid": 602.11
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -57.8619,
+      "max_drawdown_pct": 66.994,
+      "trades": 88,
+      "fees_paid": 4637.76,
+      "funding_paid": 601.04
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -48.229,
+      "max_drawdown_pct": 56.4362,
+      "trades": 31,
+      "fees_paid": 2083.45,
+      "funding_paid": 652.3
+     }
+    ]
+   },
+   "prove": {
+    "score": -31.29546333695562,
+    "dd": 60.41392633770635,
+    "trades": 128,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -31.2955,
+      "max_drawdown_pct": 39.6627,
+      "trades": 44,
+      "fees_paid": 2980.65,
+      "funding_paid": 409.62
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -44.366,
+      "max_drawdown_pct": 60.4139,
+      "trades": 49,
+      "fees_paid": 2475.45,
+      "funding_paid": 337.73
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 120.4255,
+      "max_drawdown_pct": 54.095,
+      "trades": 35,
+      "fees_paid": 5148.94,
+      "funding_paid": 954.59
+     }
+    ]
+   },
+   "fitness": -53.81763149373451
+  },
+  {
+   "id": "V0034",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 7,
+    "quadrant": "long_liquidation",
+    "mode": "gate",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=7|quadrant=long_liquidation|mode=gate|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 0
+  },
+  {
+   "id": "V0035",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 7,
+    "quadrant": "new_shorts",
+    "mode": "gate",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=7|quadrant=new_shorts|mode=gate|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 0
+  },
+  {
+   "id": "V0036",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 3,
+    "quadrant": "short_covering",
+    "mode": "gate",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=3|quadrant=short_covering|mode=gate|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 14.239751663161337,
+    "dd": 30.147533296881768,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 44.1719,
+      "max_drawdown_pct": 23.7597,
+      "trades": 1,
+      "fees_paid": 103.07,
+      "funding_paid": 1316.79
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 14.2398,
+      "max_drawdown_pct": 30.1475,
+      "trades": 2,
+      "fees_paid": 167.75,
+      "funding_paid": 1183.92
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 0,
+    "dd": 23.147632222907134,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 36.3809,
+      "max_drawdown_pct": 13.6637,
+      "trades": 1,
+      "fees_paid": 96.73,
+      "funding_paid": 518.59
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -17.6773,
+      "max_drawdown_pct": 23.1476,
+      "trades": 1,
+      "fees_paid": 73.55,
+      "funding_paid": 152.48
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 0
+  },
+  {
+   "id": "V0037",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 3,
+    "quadrant": "long_liquidation",
+    "mode": "standalone",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=3|quadrant=long_liquidation|mode=standalone|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -60.462576505468576,
+    "dd": 82.40486145446972,
+    "trades": 309,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -78.3711,
+      "max_drawdown_pct": 82.4049,
+      "trades": 131,
+      "fees_paid": 5975.68,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -60.4626,
+      "max_drawdown_pct": 78.3228,
+      "trades": 131,
+      "fees_paid": 9855.58,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -45.2956,
+      "max_drawdown_pct": 58.6872,
+      "trades": 47,
+      "fees_paid": 3239.5,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -62.86184840398698,
+    "dd": 76.70498513555273,
+    "trades": 191,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -59.919,
+      "max_drawdown_pct": 62.5654,
+      "trades": 63,
+      "fees_paid": 3336.8,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -62.8618,
+      "max_drawdown_pct": 69.0545,
+      "trades": 58,
+      "fees_paid": 3390.16,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -75.2727,
+      "max_drawdown_pct": 76.705,
+      "trades": 70,
+      "fees_paid": 3472.08,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -62.86184840398698
+  },
+  {
+   "id": "V0038",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 7,
+    "quadrant": "short_covering",
+    "mode": "gate",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=7|quadrant=short_covering|mode=gate|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -3.4789130709097837,
+    "dd": 33.018032709509406,
+    "trades": 3,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -3.4789,
+      "max_drawdown_pct": 3.7557,
+      "trades": 1,
+      "fees_paid": 78.64,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -17.0746,
+      "max_drawdown_pct": 33.018,
+      "trades": 2,
+      "fees_paid": 154.71,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 5.704878382070455,
+    "dd": 14.223977777457506,
+    "trades": 2,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 5.7049,
+      "max_drawdown_pct": 11.1368,
+      "trades": 1,
+      "fees_paid": 82.33,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 11.9181,
+      "max_drawdown_pct": 14.224,
+      "trades": 1,
+      "fees_paid": 84.83,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -3.4789130709097837
+  },
+  {
+   "id": "V0039",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 3,
+    "quadrant": "new_shorts",
+    "mode": "gate",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=3|quadrant=new_shorts|mode=gate|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 0,
+    "dd": 0,
+    "trades": 0,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 0
+  },
+  {
+   "id": "V0040",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 3,
+    "quadrant": "new_longs",
+    "mode": "standalone",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=3|quadrant=new_longs|mode=standalone|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -47.41996407197263,
+    "dd": 62.509169816252154,
+    "trades": 299,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -41.9076,
+      "max_drawdown_pct": 62.198,
+      "trades": 126,
+      "fees_paid": 5445.26,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -47.42,
+      "max_drawdown_pct": 61.9705,
+      "trades": 124,
+      "fees_paid": 6258.69,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -60.692,
+      "max_drawdown_pct": 62.5092,
+      "trades": 49,
+      "fees_paid": 2722.16,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -60.76157091336307,
+    "dd": 76.51503176483084,
+    "trades": 202,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -60.9159,
+      "max_drawdown_pct": 62.0267,
+      "trades": 72,
+      "fees_paid": 3862.47,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -60.7616,
+      "max_drawdown_pct": 76.515,
+      "trades": 70,
+      "fees_paid": 3331.46,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 42.9198,
+      "max_drawdown_pct": 64.8544,
+      "trades": 60,
+      "fees_paid": 8976.63,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -60.76157091336307
+  },
+  {
+   "id": "V0041",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 7,
+    "quadrant": "new_shorts",
+    "mode": "standalone",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=7|quadrant=new_shorts|mode=standalone|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -26.170334122289074,
+    "dd": 56.73289768679478,
+    "trades": 158,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -22.293,
+      "max_drawdown_pct": 37.1678,
+      "trades": 69,
+      "fees_paid": 5301.04,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -50.4278,
+      "max_drawdown_pct": 56.7329,
+      "trades": 68,
+      "fees_paid": 3925.09,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -26.1703,
+      "max_drawdown_pct": 26.2707,
+      "trades": 21,
+      "fees_paid": 1457.47,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -24.406963968518603,
+    "dd": 35.535685488487104,
+    "trades": 76,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -24.407,
+      "max_drawdown_pct": 28.4362,
+      "trades": 26,
+      "fees_paid": 1797.78,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -27.2828,
+      "max_drawdown_pct": 35.5357,
+      "trades": 27,
+      "fees_paid": 1992.2,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -9.2996,
+      "max_drawdown_pct": 17.3419,
+      "trades": 23,
+      "fees_paid": 1743.98,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -26.170334122289074
+  },
+  {
+   "id": "V0042",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 7,
+    "quadrant": "long_liquidation",
+    "mode": "standalone",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=7|quadrant=long_liquidation|mode=standalone|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -52.41555579840933,
+    "dd": 83.2178425362562,
+    "trades": 197,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -78.9911,
+      "max_drawdown_pct": 83.2178,
+      "trades": 87,
+      "fees_paid": 4448.63,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -52.4156,
+      "max_drawdown_pct": 75.9594,
+      "trades": 87,
+      "fees_paid": 7519.2,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -0.0787,
+      "max_drawdown_pct": 31.2224,
+      "trades": 23,
+      "fees_paid": 2157.52,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -56.0509514150487,
+    "dd": 74.08210888915869,
+    "trades": 122,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -56.051,
+      "max_drawdown_pct": 61.8464,
+      "trades": 37,
+      "fees_paid": 2098.07,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -38.6193,
+      "max_drawdown_pct": 46.3632,
+      "trades": 41,
+      "fees_paid": 2983.27,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -72.2318,
+      "max_drawdown_pct": 74.0821,
+      "trades": 44,
+      "fees_paid": 2168.25,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -56.0509514150487
+  },
+  {
+   "id": "V0043",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 3,
+    "quadrant": "new_shorts",
+    "mode": "standalone",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=3|quadrant=new_shorts|mode=standalone|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -34.80877805656202,
+    "dd": 57.186674225807245,
+    "trades": 183,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -34.8088,
+      "max_drawdown_pct": 53.3692,
+      "trades": 83,
+      "fees_paid": 6221.88,
+      "funding_paid": -184.16
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -44.7078,
+      "max_drawdown_pct": 57.1867,
+      "trades": 73,
+      "fees_paid": 4929.77,
+      "funding_paid": -142.98
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -3.3631,
+      "max_drawdown_pct": 10.2084,
+      "trades": 27,
+      "fees_paid": 2160.78,
+      "funding_paid": -140.55
+     }
+    ]
+   },
+   "prove": {
+    "score": -33.47550914518306,
+    "dd": 51.44597584552872,
+    "trades": 99,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -21.635,
+      "max_drawdown_pct": 23.5358,
+      "trades": 29,
+      "fees_paid": 2124.18,
+      "funding_paid": -52.54
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -48.4355,
+      "max_drawdown_pct": 51.446,
+      "trades": 38,
+      "fees_paid": 2375.39,
+      "funding_paid": -87.08
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -33.4755,
+      "max_drawdown_pct": 34.3056,
+      "trades": 32,
+      "fees_paid": 2233.08,
+      "funding_paid": -64.8
+     }
+    ]
+   },
+   "fitness": -34.80877805656202
+  },
+  {
+   "id": "V0044",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 3,
+    "quadrant": "short_covering",
+    "mode": "standalone",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=3|quadrant=short_covering|mode=standalone|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -32.40714189745648,
+    "dd": 61.73181933456572,
+    "trades": 196,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -59.8503,
+      "max_drawdown_pct": 61.7318,
+      "trades": 95,
+      "fees_paid": 4922.81,
+      "funding_paid": 161.14
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -32.4071,
+      "max_drawdown_pct": 43.1134,
+      "trades": 76,
+      "fees_paid": 5213.16,
+      "funding_paid": 186.36
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 3.9578,
+      "max_drawdown_pct": 13.3862,
+      "trades": 25,
+      "fees_paid": 2012.64,
+      "funding_paid": 144.9
+     }
+    ]
+   },
+   "prove": {
+    "score": -15.780659150089338,
+    "dd": 37.96010038802265,
+    "trades": 106,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 4.0143,
+      "max_drawdown_pct": 12.9674,
+      "trades": 49,
+      "fees_paid": 4093.33,
+      "funding_paid": 102.55
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -33.2376,
+      "max_drawdown_pct": 37.9601,
+      "trades": 27,
+      "fees_paid": 1640.72,
+      "funding_paid": 57.39
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -15.7807,
+      "max_drawdown_pct": 24.8996,
+      "trades": 30,
+      "fees_paid": 2145.69,
+      "funding_paid": 61.54
+     }
+    ]
+   },
+   "fitness": -32.40714189745648
+  },
+  {
+   "id": "V0045",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 7,
+    "quadrant": "short_covering",
+    "mode": "standalone",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=7|quadrant=short_covering|mode=standalone|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -6.170248833028347,
+    "dd": 40.96439775860724,
+    "trades": 111,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -39.1857,
+      "max_drawdown_pct": 40.9644,
+      "trades": 54,
+      "fees_paid": 3158.31,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -6.1702,
+      "max_drawdown_pct": 37.7597,
+      "trades": 46,
+      "fees_paid": 3004.56,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -0.1931,
+      "max_drawdown_pct": 6.0794,
+      "trades": 11,
+      "fees_paid": 866.87,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": -22.067852196152593,
+    "dd": 27.56922744019434,
+    "trades": 70,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -24.5369,
+      "max_drawdown_pct": 24.6019,
+      "trades": 26,
+      "fees_paid": 1812.51,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 8.8837,
+      "max_drawdown_pct": 10.8219,
+      "trades": 21,
+      "fees_paid": 1788.21,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -22.0679,
+      "max_drawdown_pct": 27.5692,
+      "trades": 23,
+      "fees_paid": 1773.63,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": -22.067852196152593
+  },
+  {
+   "id": "V0046",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "short_covering",
+    "mode": "gate",
+    "funding_mode": "spot"
+   },
+   "key": "oi_lookback=1|quadrant=short_covering|mode=gate|funding_mode=spot",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": 46.07430480945565,
+    "dd": 26.926675934440087,
+    "trades": 8,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 53.9013,
+      "max_drawdown_pct": 20.6951,
+      "trades": 4,
+      "fees_paid": 320.81,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 46.0743,
+      "max_drawdown_pct": 26.9267,
+      "trades": 4,
+      "fees_paid": 303.68,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "prove": {
+    "score": 21.5451691794337,
+    "dd": 24.379731320448876,
+    "trades": 5,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": 23.3099,
+      "max_drawdown_pct": 13.9236,
+      "trades": 3,
+      "fees_paid": 237.22,
+      "funding_paid": 0
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 21.5452,
+      "max_drawdown_pct": 24.3797,
+      "trades": 2,
+      "fees_paid": 166.77,
+      "funding_paid": 0
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "fees_paid": 0,
+      "funding_paid": 0
+     }
+    ]
+   },
+   "fitness": 21.5451691794337
+  },
+  {
+   "id": "V0047",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "new_shorts",
+    "mode": "standalone",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=1|quadrant=new_shorts|mode=standalone|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -70.46725976633107,
+    "dd": 71.86404442065997,
+    "trades": 276,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -70.4673,
+      "max_drawdown_pct": 71.5686,
+      "trades": 133,
+      "fees_paid": 6312.02,
+      "funding_paid": -161.26
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -70.6652,
+      "max_drawdown_pct": 71.864,
+      "trades": 103,
+      "fees_paid": 4875.13,
+      "funding_paid": -100.99
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -31.0238,
+      "max_drawdown_pct": 32.2522,
+      "trades": 40,
+      "fees_paid": 2612.78,
+      "funding_paid": -129.39
+     }
+    ]
+   },
+   "prove": {
+    "score": -51.561937222855846,
+    "dd": 64.39280035748489,
+    "trades": 122,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -34.5971,
+      "max_drawdown_pct": 40.2679,
+      "trades": 42,
+      "fees_paid": 2828.89,
+      "funding_paid": -73.54
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -61.5371,
+      "max_drawdown_pct": 64.3928,
+      "trades": 38,
+      "fees_paid": 2338.44,
+      "funding_paid": -55.71
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -51.5619,
+      "max_drawdown_pct": 56.4469,
+      "trades": 42,
+      "fees_paid": 2395.55,
+      "funding_paid": -43.4
+     }
+    ]
+   },
+   "fitness": -70.46725976633107
+  },
+  {
+   "id": "V0048",
+   "generation": 0,
+   "params": {
+    "oi_lookback": 7,
+    "quadrant": "short_covering",
+    "mode": "standalone",
+    "funding_mode": "perp"
+   },
+   "key": "oi_lookback=7|quadrant=short_covering|mode=standalone|funding_mode=perp",
+   "parent": null,
+   "changes": [
+    "random start"
+   ],
+   "tune": {
+    "score": -7.28861293505817,
+    "dd": 41.710300962442545,
+    "trades": 111,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -40.3143,
+      "max_drawdown_pct": 41.7103,
+      "trades": 54,
+      "fees_paid": 3137.12,
+      "funding_paid": 130.82
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": -7.2886,
+      "max_drawdown_pct": 37.3146,
+      "trades": 46,
+      "fees_paid": 3005.57,
+      "funding_paid": 101.82
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -1.1189,
+      "max_drawdown_pct": 6.535,
+      "trades": 11,
+      "fees_paid": 863.3,
+      "funding_paid": 90.67
+     }
+    ]
+   },
+   "prove": {
+    "score": -22.43432400153722,
+    "dd": 27.86634025772465,
+    "trades": 70,
+    "coins": [
+     {
+      "pair": "BTC/USD",
+      "return_pct": -24.9571,
+      "max_drawdown_pct": 25.0103,
+      "trades": 26,
+      "fees_paid": 1807.56,
+      "funding_paid": 49.53
+     },
+     {
+      "pair": "ETH/USD",
+      "return_pct": 8.3006,
+      "max_drawdown_pct": 10.9442,
+      "trades": 21,
+      "fees_paid": 1783.48,
+      "funding_paid": 57.31
+     },
+     {
+      "pair": "XRP/USD",
+      "return_pct": -22.4343,
+      "max_drawdown_pct": 27.8663,
+      "trades": 23,
+      "fees_paid": 1769.71,
+      "funding_paid": 45.07
+     }
+    ]
+   },
+   "fitness": -22.43432400153722
+  }
+ ],
+ "top": [
+  {
+   "id": "V0046",
+   "generation": 0,
+   "fitness": 21.5452,
+   "tune": 46.0743,
+   "prove": 21.5452,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "short_covering",
+    "mode": "gate",
+    "funding_mode": "spot"
+   }
+  },
+  {
+   "id": "V0028",
+   "generation": 0,
+   "fitness": 16.8388,
+   "tune": 28.135,
+   "prove": 16.8388,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "short_covering",
+    "mode": "gate",
+    "funding_mode": "perp"
+   }
+  },
+  {
+   "id": "V0018",
+   "generation": 0,
+   "fitness": 0,
+   "tune": 0,
+   "prove": 0,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "long_liquidation",
+    "mode": "gate",
+    "funding_mode": "perp"
+   }
+  },
+  {
+   "id": "V0009",
+   "generation": 0,
+   "fitness": 0,
+   "tune": 0,
+   "prove": 0,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "long_liquidation",
+    "mode": "gate",
+    "funding_mode": "spot"
+   }
+  },
+  {
+   "id": "V0025",
+   "generation": 0,
+   "fitness": 0,
+   "tune": 0,
+   "prove": 0,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "new_shorts",
+    "mode": "gate",
+    "funding_mode": "perp"
+   }
+  },
+  {
+   "id": "V0005",
+   "generation": 0,
+   "fitness": 0,
+   "tune": 0,
+   "prove": 0,
+   "params": {
+    "oi_lookback": 1,
+    "quadrant": "new_shorts",
+    "mode": "gate",
+    "funding_mode": "spot"
+   }
+  },
+  {
+   "id": "V0010",
+   "generation": 0,
+   "fitness": 0,
+   "tune": 0,
+   "prove": 0,
+   "params": {
+    "oi_lookback": 3,
+    "quadrant": "long_liquidation",
+    "mode": "gate",
+    "funding_mode": "perp"
+   }
+  },
+  {
+   "id": "V0004",
+   "generation": 0,
+   "fitness": 0,
+   "tune": 0,
+   "prove": 0,
+   "params": {
+    "oi_lookback": 3,
+    "quadrant": "long_liquidation",
+    "mode": "gate",
+    "funding_mode": "spot"
+   }
+  },
+  {
+   "id": "V0026",
+   "generation": 0,
+   "fitness": 0,
+   "tune": 0,
+   "prove": 0,
+   "params": {
+    "oi_lookback": 3,
+    "quadrant": "new_shorts",
+    "mode": "gate",
+    "funding_mode": "perp"
+   }
+  },
+  {
+   "id": "V0039",
+   "generation": 0,
+   "fitness": 0,
+   "tune": 0,
+   "prove": 0,
+   "params": {
+    "oi_lookback": 3,
+    "quadrant": "new_shorts",
+    "mode": "gate",
+    "funding_mode": "spot"
+   }
+  }
+ ],
+ "plateau": {
+  "candidates_checked": [
+   {
+    "id": "V0046",
+    "fitness": 21.5452,
+    "tune": 46.0743,
+    "prove": 21.5452,
+    "neighbours": 7,
+    "good_neighbours": 1,
+    "broad": false,
+    "bad": [
+     "oi_lookback: 1 -> 3 (0.00%)",
+     "oi_lookback: 1 -> 7 (-3.48%)",
+     "quadrant: short_covering -> new_longs (-17.34%)",
+     "quadrant: short_covering -> new_shorts (0.00%)",
+     "quadrant: short_covering -> long_liquidation (0.00%)",
+     "mode: gate -> standalone (-54.50%)"
+    ],
+    "missing": [],
+    "plateau_median": 19.192,
+    "params": {
+     "oi_lookback": 1,
+     "quadrant": "short_covering",
+     "mode": "gate",
+     "funding_mode": "spot"
+    }
+   },
+   {
+    "id": "V0028",
+    "fitness": 16.8388,
+    "tune": 28.135,
+    "prove": 16.8388,
+    "neighbours": 7,
+    "good_neighbours": 1,
+    "broad": false,
+    "bad": [
+     "oi_lookback: 1 -> 3 (0.00%)",
+     "oi_lookback: 1 -> 7 (-3.55%)",
+     "quadrant: short_covering -> new_longs (-24.16%)",
+     "quadrant: short_covering -> new_shorts (0.00%)",
+     "quadrant: short_covering -> long_liquidation (0.00%)",
+     "mode: gate -> standalone (-55.77%)"
+    ],
+    "missing": [],
+    "plateau_median": 19.192,
+    "params": {
+     "oi_lookback": 1,
+     "quadrant": "short_covering",
+     "mode": "gate",
+     "funding_mode": "perp"
+    }
+   }
+  ],
+  "spike": true,
+  "reason": "No broad cluster: the best settings stand alone (a spike). The best candidate has 1 of 7 neighbours good; bad: oi_lookback: 1 -> 3 (0.00%), oi_lookback: 1 -> 7 (-3.48%), quadrant: short_covering -> new_longs (-17.34%). No proposal is written.",
+  "chosen_id": null,
+  "chosen_params": null
+ },
+ "spike": true,
+ "spike_reason": "No broad cluster: the best settings stand alone (a spike). The best candidate has 1 of 7 neighbours good; bad: oi_lookback: 1 -> 3 (0.00%), oi_lookback: 1 -> 7 (-3.48%), quadrant: short_covering -> new_longs (-17.34%). No proposal is written.",
+ "proposal": null,
+ "proposal_file": null,
+ "sealed": null
+}

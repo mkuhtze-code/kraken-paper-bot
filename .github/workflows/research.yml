@@ -17,21 +17,21 @@ on:
         required: true
         default: "trend"
         type: choice
-        options: [day, trend, regime, xsec]
+        options: [day, trend, regime, xsec, carry, oi]
       market:
-        description: "Market (day/xsec: crypto only; trend/regime: crypto, stock, forex)"
+        description: "Market (day/xsec/carry/oi: crypto only; trend/regime: crypto, stock, forex)"
         required: true
         default: "crypto"
         type: choice
         options: [crypto, stock, forex]
       timeframe:
-        description: "Candles (trend crypto: 4h or 1d; stock/forex/regime/xsec: 1d only; day rule: ignored)"
+        description: "Candles (trend crypto: 4h or 1d; stock/forex/regime/xsec/carry/oi: 1d only; day rule: ignored)"
         required: true
         default: "4h"
         type: choice
         options: [4h, 1d]
       population:
-        description: "Variants per generation (300 to 1000; regime 40 to 1000; xsec 144 to 1000)"
+        description: "Variants per generation (300 to 1000; regime 40 to 1000; xsec 144 to 1000; carry 72 to 1000; oi 48 to 1000)"
         required: true
         default: "300"
       generations:

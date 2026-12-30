@@ -85,11 +85,22 @@ function symbolsOf(rule, market, timeframe) {
   if (rule === 'day') { return core.DAY_PAIRS.map(function (p) { return p.pair; }); }
   if (rule === 'orb') { return core.ORB_SERIES.map(function (p) { return p.pair; }); }
   if (rule === 'xsec') { return core.XSEC_COINS.map(function (c) { return c.key; }); }
+  if (rule === 'carry' || rule === 'oi') { return core.DERIV_SERIES.map(function (c) { return c.key; }); }
   const specs = core.TREND_SERIES[market][timeframe];
   return specs.map(function (s) { return s.pair; });
 }
 
 function dataSourceText(rule, market, timeframe) {
+  if (rule === 'carry') {
+    return 'data/backtest/derivatives/{BTC,ETH,XRP}_funding_8h.csv (8h funding rates; BTC/ETH from 2020-01-01, XRP from 2020-01-06; ' +
+      'all end 2026-11-30 16:00 UTC; only these three coins have funding files) plus daily price bars from ' +
+      'docs/data/backtest/{btc,eth,xrp}-1d.json; no new data added';
+  }
+  if (rule === 'oi') {
+    return 'data/backtest/derivatives/{BTC,ETH,XRP}_open_interest_daily.csv (daily OI; BTC from 2021-01-01, ETH/XRP from 2021-12-01) ' +
+      'and {BTC,ETH,XRP}_funding_8h.csv (funding charge in perp mode), plus daily price bars from ' +
+      'docs/data/backtest/{btc,eth,xrp}-1d.json; only these three coins have derivative files; no new data added';
+  }
   if (rule === 'xsec') {
     return 'data/backtest/{ADA,AVAX,BCH,DOGE,DOT,LINK,LTC,SOL}USD_15.csv (Binance Vision spot 15m, 2023-12-01 to 2026-12-29) ' +
       'plus BTCUSD_15.csv and XRPUSD_15.csv (15m, 2025-12-29 to 2026-12-29), all aggregated inside the engine to complete UTC ' +
@@ -124,6 +135,21 @@ function fixedText(rule) {
       'synthetic short legs when bear_mode=short; no funding charged (spot-style test; funding files cover only BTC/ETH/XRP); ' +
       'taker fee 0.40% + 0.05% slippage per fill (maker rate 0.16% stays fixed in config and is not assumed); $10,000 start, no stop';
   }
+  if (rule === 'carry') {
+    return 'full equity in one 1x position per coin ($10,000 start each), long when the average 8h funding over the lookback is ' +
+      'below -threshold, short when it is above +threshold, flat otherwise; hold until funding flips sign or for 1/3/7 days per variant; ' +
+      'no leverage and no stop; taker fee 0.40% + 0.05% slippage per fill (maker 0.16% stays fixed and is not assumed); ' +
+      'funding_mode=spot charges no funding (1x spot-style), funding_mode=perp charges the actual 8h funding series on the full held ' +
+      'notional at every event while held (long pays positive funding, short receives it; negative rates reverse)';
+  }
+  if (rule === 'oi') {
+    return 'full equity in one 1x position per coin ($10,000 start each), no leverage and no stop; gate mode is long-only when a ' +
+      'simple trend entry (close above 100-day average and above the prior 20-day high) and the chosen OI quadrant both hold, exit on ' +
+      'a close below the 100-day average; standalone mode enters in the quadrant direction (new_longs/short_covering long, ' +
+      'new_shorts/long_liquidation short) and exits when the quadrant no longer holds; taker fee 0.40% + 0.05% slippage per fill ' +
+      '(maker 0.16% stays fixed and is not assumed); funding_mode=spot charges no funding, funding_mode=perp charges the actual 8h ' +
+      'funding series on the full held notional at every event while held (long pays positive funding, short receives it)';
+  }
   if (rule === 'regime') {
     return 'all cash in one position (100% of equity), leverage 1x (no borrowed money, so no funding), no stop (exit on the ' +
       'daily close below the average), taker entry 0.40% + 0.05% slippage or maker limit at the signal close 0.16% with a ' +
@@ -155,6 +181,18 @@ function costModel(rule) {
     out.execution = 'rebalance at UTC day open (first 15m open aggregated to daily), signals from closes through previous UTC day';
     out.fee_model = 'taker 0.40% + 0.05% slippage per fill; maker 0.16% is in config but is not assumed for rebalances';
   }
+  if (rule === 'carry' || rule === 'oi') {
+    out.leverage = 1.0;
+    out.leverage_max = 1.0;
+    out.funding_rate_annual = 0.0;
+    out.funding_model = rule === 'carry'
+      ? 'funding_mode=spot: no funding charged (1x spot-style). funding_mode=perp: actual 8h funding rate charged on the full held 1x notional at each funding timestamp while held; cost = side_sign * qty * mark_price * rate (long pays positive, short receives positive; negative reverse). Mark price is the prior daily close so no future price is used. No leverage and no borrowed-part estimate (the old 8% annual formula is zero at 1x).'
+      : 'funding_mode=spot: no funding charged (1x spot-style). funding_mode=perp: actual 8h funding rate charged on the full held 1x notional at each funding timestamp while held; cost = side_sign * qty * mark_price * rate (long pays positive, short receives positive; negative reverse). Mark price is the prior daily close. No leverage and no borrowed-part estimate (the old 8% annual formula is zero at 1x).';
+    out.fee_model = 'taker 0.40% + 0.05% slippage per fill (entry and exit); maker 0.16% remains in config but is not assumed';
+    out.execution = rule === 'carry'
+      ? 'daily close after funding observations through that close; average of the last lookback_days*3 8h rates; no new entry on the same close as an exit'
+      : 'daily close; OI snapshot for day D is known at 23:55 UTC before the D close; OI and price changes use the same D-lookback day; no new entry on the same close as an exit';
+  }
   return out;
 }
 
@@ -171,6 +209,8 @@ function boundsDoc(rule) {
 }
 
 function axisFor(rule, market, timeframe) {
+  if (rule === 'carry') { return splits.carryAxis(core.loadCarryDataset()); }
+  if (rule === 'oi') { return splits.oiAxis(core.loadOiDataset()); }
   if (rule === 'xsec') { return splits.xsecAxis(core.loadXsecDataset()); }
   if (rule === 'orb') { return splits.orbAxis(core.loadOrbDataset()); }
   if (rule === 'day') {
@@ -446,7 +486,7 @@ async function main() {
   if (cmd === 'sealed') { await cmdSealed(opts); return 0; }
   if (cmd === 'robustness') { await cmdRobustness(opts); return 0; }
   console.log('Usage:');
-  console.log('  node research/run.js search --rule orb|day|trend|regime|xsec --market crypto|stock|forex [--timeframe 15m|4h|1d] --population N --generations 1..8 [--seed 1] [--workers N] [--run-id id]');
+  console.log('  node research/run.js search --rule orb|day|trend|regime|xsec|carry|oi --market crypto|stock|forex [--timeframe 15m|4h|1d] --population N --generations 1..8 [--seed 1] [--workers N] [--run-id id]');
   console.log('  node research/run.js sealed --run-id <run-id> [--workers N]');
   console.log('  node research/run.js robustness --run-id <run-id> [--run-id ...] [--out docs/ROBUSTNESS.md] [--workers N]');
   return cmd === undefined || cmd === 'help' || cmd === '--help' ? 0 : 2;

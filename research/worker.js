@@ -27,6 +27,12 @@ if (cfg.rule === 'day') {
 } else if (cfg.rule === 'xsec') {
   data = core.loadXsecDataset();
   if (cfg.cutoff !== null && cfg.cutoff !== undefined) { data = splits.visibleXsec(data, cfg.cutoff); }
+} else if (cfg.rule === 'carry') {
+  data = core.loadCarryDataset();
+  if (cfg.cutoff !== null && cfg.cutoff !== undefined) { data = splits.visibleCarry(data, cfg.cutoff); }
+} else if (cfg.rule === 'oi') {
+  data = core.loadOiDataset();
+  if (cfg.cutoff !== null && cfg.cutoff !== undefined) { data = splits.visibleOi(data, cfg.cutoff); }
 } else {
   data = core.loadTrendDataset(cfg.market, cfg.timeframe || null);
   if (cfg.cutoff !== null && cfg.cutoff !== undefined) { data = splits.visibleTrend(data, cfg.cutoff); }
@@ -62,6 +68,16 @@ function runBlock(settings, block, cache) {
       feeMode: fixed.fee_mode, cache: cache
     });
     coins.push(res);
+  } else if (cfg.rule === 'carry') {
+    for (const s of data) {
+      const res = core.simulateCarry(settings, s, block.start, block.end, { startingBalance: rule.startingBalance, leverage: fixed.leverage });
+      coins.push(res);
+    }
+  } else if (cfg.rule === 'oi') {
+    for (const s of data) {
+      const res = core.simulateOi(settings, s, block.start, block.end, { startingBalance: rule.startingBalance, leverage: fixed.leverage });
+      coins.push(res);
+    }
   } else {
     const res = core.simulateTrend(settings, data, block.start, block.end, {
       startingBalance: rule.startingBalance, leverage: fixed.leverage, leverageMax: fixed.leverage_max,

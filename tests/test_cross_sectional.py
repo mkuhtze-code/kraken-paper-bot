@@ -308,7 +308,7 @@ class XsecDeliveryTests(unittest.TestCase):
         self.assertIn("workflow_dispatch:", wf)
         self.assertNotIn("schedule:", wf)
         self.assertNotIn("cron:", wf)
-        self.assertIn("options: [day, trend, regime, xsec]", wf)
+        self.assertIn("options: [day, trend, regime, xsec, carry, oi]", wf)
         with open(os.path.join(ROOT, "package.json"), encoding="utf-8") as fh:
             pkg = json.load(fh)
         self.assertIn("research:xsec", pkg["scripts"])
