@@ -16,6 +16,7 @@ NPM = shutil.which("npm")
 TOOLS = [
     "paper_bot_list_bots",
     "paper_bot_get_bot",
+    "paper_bot_get_scorecard",
     "paper_bot_list_trades",
     "paper_bot_get_news",
     "paper_bot_get_latest_research",

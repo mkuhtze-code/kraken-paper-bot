@@ -50,6 +50,10 @@ Each bot entry has:
                 Mark-to-market against run-start equity, checked every tick.
   restart_token optional internal marker. A new value makes the next tick
                 restart the run with a fresh duration and loss cap.
+  scorecard_exempt optional true/false, default false. true = this bot is part
+                of a running pre-registered fixed test (for example the 28-day
+                crypto-day-median test). It still gets the scorecard each tick
+                but is NOT auto-paused by the scorecard rules during its test.
   note          optional short label shown on the bot page (plain words).
   paused        optional true/false (same effect as the per-bot PAUSED file)
 
@@ -275,6 +279,9 @@ def normalise_bot(raw, index=0):
         restart_token = str(restart_token).strip()
         if len(restart_token) > 80:
             raise RegistryError(f"bot {bid}: restart_token must be at most 80 characters")
+    scorecard_exempt = raw.get("scorecard_exempt", False)
+    if not isinstance(scorecard_exempt, bool):
+        raise RegistryError(f"bot {bid}: scorecard_exempt must be true or false")
     wallet = raw.get("wallet", STARTING_BALANCE)
     try:
         wallet = float(wallet)
@@ -292,6 +299,7 @@ def normalise_bot(raw, index=0):
         "day_entry": day_entry, "day_exit": day_exit,
         "maker_entry": bool(maker_entry), "slippage_mode": slippage_mode,
         "duration_days": duration_days, "loss_cap_usd": loss_cap_usd,
+        "scorecard_exempt": bool(scorecard_exempt),
         "note": str(raw.get("note") or "").strip(),
     }
     if restart_token:
@@ -341,6 +349,8 @@ def save_registry(doc, path=REGISTRY_PATH):
             entry["duration_days"] = bot["duration_days"]
         if bot.get("loss_cap_usd") is not None:
             entry["loss_cap_usd"] = bot["loss_cap_usd"]
+        if bot.get("scorecard_exempt"):
+            entry["scorecard_exempt"] = True
         if bot.get("restart_token"):
             entry["restart_token"] = bot["restart_token"]
         if bot.get("strategy") == "daytrade":

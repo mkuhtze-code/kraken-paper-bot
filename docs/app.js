@@ -111,7 +111,7 @@
     return "Last gap: " + shortTime(g.start) + " to " + shortTime(g.end) + " (" + len + ")";
   }
   function botStateLabel(b) {
-    if (b.stopped) return "STOPPED";
+    if (b.stopped) return b.stop_kind === "auto_pause" ? "AUTO-PAUSED" : "STOPPED";
     if (!b.enabled) return "OFF";
     return b.paused ? "PAUSED" : "ON";
   }
@@ -133,6 +133,86 @@
     if (!b.enabled) return label + " (switched off)";
     if (b.paused) return label;
     return label + " \u00b7 not paused";
+  }
+
+  function gradeClass(g) {
+    if (g === "strong") return "grade grade-strong";
+    if (g === "weak") return "grade grade-weak";
+    if (g === "failing") return "grade grade-failing";
+    return "grade grade-ok";
+  }
+  function pfValue(v) {
+    if (v === "inf") return "inf";
+    if (v == null || v === "n/a") return "n/a";
+    var n = Number(v);
+    return isFinite(n) ? n.toFixed(2) : "n/a";
+  }
+  function scorecardSummary(d) {
+    var box = $("scorecard-summary");
+    if (box) {
+      var rows = d.scorecards || [];
+      box.innerHTML = rows.length ? '<div class="table-wrap"><table class="sc-table"><thead><tr>' +
+        '<th>Grade</th><th>Bot</th><th>Return</th><th>PF</th><th>Trades</th><th>Max DD</th><th>Days no trade</th><th>Reason</th>' +
+        '</tr></thead><tbody>' + rows.map(function (s) {
+          return '<tr class="sc-row"><td><span class="' + gradeClass(s.grade) + '">' + esc(s.grade_label || s.grade || "\u2014") + '</span></td>' +
+            '<td><a href="#/bot/' + encodeURIComponent(s.id) + '">' + esc(s.name || s.id) + '</a></td>' +
+            '<td class="' + tone(s.return_pct) + '">' + pct(s.return_pct) + '</td>' +
+            '<td>' + esc(pfValue(s.profit_factor_display != null ? s.profit_factor_display : s.profit_factor)) + '</td>' +
+            '<td>' + esc(s.trades == null ? 0 : s.trades) + '</td>' +
+            '<td>-' + Number(s.max_drawdown_pct || 0).toFixed(2) + '%</td>' +
+            '<td>' + Number(s.days_without_trade || 0).toFixed(1) + '</td>' +
+            '<td class="sc-reason">' + esc(s.reason || "") + '</td></tr>';
+        }).join("") + '</tbody></table></div>' : '<div class="empty">No scorecards yet. They fill in on the next tick.</div>';
+    }
+    var rulesBox = $("scorecard-rules");
+    if (rulesBox) {
+      var r = d.scorecard_rules || {};
+      var p = r.pause || {};
+      var g = r.grades || {};
+      var st = g.strong || {}, wk = g.weak || {};
+      rulesBox.innerHTML =
+        '<p><b>Auto-pause:</b> drawdown at or above ' + esc(p.drawdown_pct == null ? 25 : p.drawdown_pct) + '% (the existing kill level); ' +
+        'loss cap at least ' + esc(p.loss_cap_used_pct == null ? 90 : p.loss_cap_used_pct) + '% used; ' +
+        'negative return after at least ' + esc(p.min_trades_for_negative_return == null ? 10 : p.min_trades_for_negative_return) + ' closed trades; or ' +
+        'no closed trade for ' + esc(p.days_without_closed_trade == null ? 14 : p.days_without_closed_trade) + ' days or more while enabled.</p>' +
+        '<p><b>Failing:</b> any auto-pause rule above is met.</p>' +
+        '<p><b>Strong:</b> at least ' + esc(st.min_trades == null ? 10 : st.min_trades) + ' closed trades, return above ' + esc(st.min_return_pct == null ? 0 : st.min_return_pct) + '%, ' +
+        'profit factor at least ' + esc(st.min_profit_factor == null ? 1.5 : st.min_profit_factor) + ', and max drawdown at most ' + esc(st.max_drawdown_pct == null ? 10 : st.max_drawdown_pct) + '%.</p>' +
+        '<p><b>Weak:</b> return at or below 0% with at least one trade, profit factor below ' + esc(wk.profit_factor_below == null ? 1.25 : wk.profit_factor_below) + ' over 10+ trades, ' +
+        'max drawdown at or above ' + esc(wk.max_drawdown_pct == null ? 12 : wk.max_drawdown_pct) + '%, or no closed trade for ' + esc(wk.days_without_closed_trade == null ? 7 : wk.days_without_closed_trade) + ' days or more while enabled.</p>' +
+        '<p><b>OK:</b> everything else (for example too few trades to grade). Pre-registered fixed tests get the scorecard but are not auto-paused during the test.</p>';
+    }
+    var logBox = $("auto-pause-log");
+    if (logBox) {
+      var logs = d.auto_pauses || [];
+      logBox.innerHTML = logs.length ? '<div class="table-wrap"><table class="sc-table"><thead><tr><th>Time</th><th>Bot</th><th>Rule</th><th>Numbers and reason</th></tr></thead><tbody>' +
+        logs.slice().reverse().map(function (p) {
+          return '<tr><td class="muted small">' + esc((p.time || "").replace("T", " ").replace("Z", "")) + '</td><td>' + esc(p.bot || "") + '</td><td>' + esc(p.rule || "") + '</td>' +
+            '<td class="small">' + esc(p.reason || "") + ' <span class="muted">' + esc(JSON.stringify(p.numbers || {})) + '</span></td></tr>';
+        }).join("") + '</tbody></table></div>' : '<div class="muted small">No automatic pauses yet.</div>';
+    }
+  }
+  function renderScorecard(b) {
+    var box = $("bot-scorecard-body");
+    if (!box) return;
+    var s = b.scorecard;
+    if (!s) { box.innerHTML = '<div class="empty">The scorecard fills in on the next tick.</div>'; return; }
+    var ap = s.auto_pause || {};
+    box.innerHTML = '<div class="sc-head"><span class="' + gradeClass(s.grade) + '">' + esc(s.grade_label || s.grade || "\u2014") + '</span>' +
+      '<span class="sc-reason">' + esc(s.reason || "") + '</span></div>' +
+      '<div class="grid3 sc-nums">' +
+      '<div><span class="label">Return after fees and slippage</span><b class="' + tone(s.return_pct) + '">' + pct(s.return_pct) + '</b></div>' +
+      '<div><span class="label">Profit factor</span><b>' + esc(pfValue(s.profit_factor_display != null ? s.profit_factor_display : s.profit_factor)) + '</b></div>' +
+      '<div><span class="label">Win rate</span><b>' + (s.win_rate_pct == null ? "\u2014" : Number(s.win_rate_pct).toFixed(1) + "%") + '</b></div>' +
+      '<div><span class="label">Closed trades</span><b>' + esc(s.trades == null ? 0 : s.trades) + '</b></div>' +
+      '<div><span class="label">Trades per week</span><b>' + Number(s.trades_per_week || 0).toFixed(2) + '</b></div>' +
+      '<div><span class="label">Max drawdown</span><b>-' + Number(s.max_drawdown_pct || 0).toFixed(2) + '%</b></div>' +
+      '<div><span class="label">Fees paid (share of start)</span><b>' + usd(s.fees_usd) + ' (' + Number(s.fees_pct_of_start || 0).toFixed(2) + '%)</b></div>' +
+      '<div><span class="label">Slippage paid (share of start)</span><b>' + usd(s.slippage_usd) + ' (' + Number(s.slippage_pct_of_start || 0).toFixed(2) + '%)</b></div>' +
+      '<div><span class="label">Days without a closed trade</span><b>' + Number(s.days_without_trade || 0).toFixed(1) + '</b></div>' +
+      '</div>' +
+      '<p class="reason small">' + (ap.exempt ? "<b>Exempt from auto-pause:</b> this bot is part of a running pre-registered fixed test. " + esc(ap.note || "") :
+        (ap.would_pause ? "<b>Auto-pause rule met:</b> " + esc(ap.reason || "") : "No auto-pause rule is met now.")) + '</p>';
   }
 
   function chart(box, startLabel, endLabel, curve, base) {
@@ -235,6 +315,7 @@
     $("total-fees").textContent = usd(t.fees_paid);
     $("total-trades").textContent = t.trades == null ? "\u2014" : t.trades;
     chart($("total-chart"), $("total-chart-start"), $("total-chart-end"), d.curve, t.starting);
+    scorecardSummary(d);
 
     var box = $("bots");
     box.innerHTML = (d.bots || []).map(function (b) {
@@ -257,6 +338,16 @@
         '<div><span class="label">Today</span><b class="' + tone(b.today_pnl) + '">' + pct(b.today_pnl_pct) + "</b></div>" +
         '<div><span class="label">Equity</span><b>' + usd(b.equity) + "</b></div>" +
         "</div>" +
+        (function () {
+          var s = b.scorecard || {};
+          if (!s.grade) return "";
+          var ap = s.auto_pause || {};
+          return '<div class="scorecard-brief">' +
+            '<div class="sc-head"><span class="' + gradeClass(s.grade) + '">' + esc(s.grade_label || s.grade) + '</span>' +
+            '<span class="muted small">Return ' + pct(s.return_pct) + ' \u00b7 PF ' + esc(pfValue(s.profit_factor_display != null ? s.profit_factor_display : s.profit_factor)) +
+            ' \u00b7 ' + esc(s.trades == null ? 0 : s.trades) + ' trades \u00b7 DD -' + Number(s.max_drawdown_pct || 0).toFixed(2) + '% \u00b7 ' + Number(s.days_without_trade || 0).toFixed(1) + 'd no trade</span></div>' +
+            '<div class="sc-reason small">' + esc(s.reason || "") + (ap.exempt ? ' <span class="tag info">auto-pause exempt</span>' : "") + '</div></div>';
+        })() +
         (b.stopped && b.stop_reason ? '<div class="botcard-stop">' + esc(b.stop_reason) + "</div>" : "") +
         '<div class="botcard-foot muted small">Last checked ' + ago(lc && lc.ts) + (lc && !lc.ok ? " \u00b7 data error" : "") + " \u203a</div>" +
         "</a>";
@@ -387,6 +478,7 @@
       ". Fee model: " + esc(feeSourceLine(b)) + " Data source: " + esc(b.data_source) + ".";
     var noteEl = $("bot-note");
     if (noteEl) { noteEl.textContent = b.note || ""; }
+    renderScorecard(b);
     renderCalculator(b);
     chart($("bot-chart"), $("bot-chart-start"), $("bot-chart-end"), b.curve, b.starting_balance);
 

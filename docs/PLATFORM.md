@@ -64,6 +64,7 @@ tools.
 | `note` | Optional short label shown under the bot name (plain words), for example "demonstration only, loses to fees". |
 | `maker_entry` | Optional `true` or `false`, default `false` (taker entry 0.10%). `true` places the entry as a limit order at the signal price (maker fee 0.10%), filled only if a later candle trades through it within 3 candles, otherwise cancelled. |
 | `slippage_mode` | Optional `none` (default, existing bots unchanged) or `measured`. `measured` applies the measured $10k p90 slippage per fill from `docs/EXECUTION_EDGE.md` by symbol (BTC 0.30 bps, ETH 0.75 bps, XRP 1.55 bps, SOL 1.32 bps; 1.55 bps where no line exists), logs it on every trade and stores `slippage_usd` and `slippage_bps` on the trade. |
+| `scorecard_exempt` | Optional `true` or `false`, default `false`. `true` marks a bot that is part of a **running pre-registered fixed test** (currently `crypto-day-median`, 28 days). It still gets the full scorecard every tick, but the automatic pause rules do not stop it during its test. See "Scorecard and automatic pause rules" below. |
 
 3. Commit. The next scheduled run starts the new bot with its own
    `data/bots/<id>/` folder (state, log, news). It shows up on the dashboard
@@ -103,6 +104,58 @@ It is skipped by ticks (no new trades) and shows the reason on the dashboard.
 **Restart** on the dashboard (or a new `restart_token` through MCP) starts a
 fresh cap and duration from the current equity. The existing 25% drawdown
 kill switch stays separate and unchanged.
+
+### Scorecard and automatic pause rules
+
+Every bot gets a scorecard from its own record **since its run start**
+(`scorecard.py`). The numbers are: return % after fees and slippage, profit
+factor (sum of winning trades divided by the absolute sum of losing trades),
+win rate, closed trade count and trades per week, max drawdown over the whole
+equity curve since run start, fees paid and slippage paid as a share of
+run-start money, days without a closed trade, and a grade. The grade judges the
+whole curve and all closed trades, never one best trade. The same thresholds
+are shown on the dashboard and returned by the read-only MCP tool
+`paper_bot_get_scorecard`.
+
+**Grades (fixed):**
+
+- **failing:** any auto-pause rule below is met.
+- **weak:** not failing, and any of: return at or below 0% with at least one
+  closed trade; profit factor below 1.25 over 10 or more trades; max drawdown
+  at or above 12%; or no closed trade for 7 days or more while enabled.
+- **strong:** at least 10 closed trades, return above 0%, profit factor at
+  least 1.5, and max drawdown at most 10%.
+- **ok:** everything else, for example too few trades to grade. A new bot with
+  no closed trades yet is **ok**, not failing.
+
+**Auto-pause rules (fixed, checked on every tick before any trade and again
+after the tick's mark):**
+
+1. **Drawdown:** max drawdown since run start at or above the existing **25%**
+   kill level. Reason: `Auto-paused: drawdown 25.40% reached the 25% kill level.`
+2. **Loss cap nearly used:** loss cap used at or above **90%** of the cap
+   (mark to market against run-start equity, only when the bot has a loss cap).
+   Reason: `Auto-paused: loss cap 92.0% used ($460.00 of $500.00) is at or above the 90% near-cap level.`
+3. **Negative return:** return below 0% after at least **10** closed trades.
+   Reason: `Auto-paused: return -3.25% after 12 closed trades (minimum 10 trades for this rule).`
+4. **No closed trades:** no closed trade for **14 days or more** while the bot
+   is enabled. Reason: `Auto-paused: no closed trade for 14.2 days (limit 14 days while enabled).`
+
+When a rule fires, the bot is marked stopped (`stop_kind: auto_pause`) with a
+plain `stop_reason` that begins `Auto-paused:`. It keeps its record and stays
+stopped until the owner restarts it (dashboard Restart button or a new
+`restart_token` through MCP). The stop is written to the small log
+`data/auto_pause_log.jsonl` with `time`, `bot`, `rule`, `reason` and `numbers`,
+and shown in the dashboard auto-pause log. It also appears in the bot's own
+log. Rules, fees, risk and leverage do not change.
+
+**Pre-registered test exemption:** a bot with `"scorecard_exempt": true` is
+part of a running fixed test. Currently this is `crypto-day-median` (the 28-day
+pre-registered median day-rule test, `docs/PAPER_TEST_MEDIAN_DAY.md`). It gets
+the full scorecard every tick and can grade failing, but the auto-pause rules
+do **not** stop it during the test, because an early stop would break the
+test. It still stops on time or on its own loss cap. Disabled bots are not
+auto-paused (they are already off).
 
 ### Paper cost model (owner-approved 2026-12-30)
 
@@ -614,8 +667,14 @@ no sideways scroll, all buttons at least 44 px tall). The page only reads
 - Combined total equity across all bots, total profit or loss since start and
   today's change, open positions, bots on, fees paid, closed trades.
 - One combined equity line across all bots (dashed line = total start).
+- **Scorecard summary** table at the top: every bot by grade, worst first
+  (failing, weak, ok, strong), with return, profit factor, trades, max
+  drawdown, days without a closed trade and the one-line reason. The fixed
+  grade and auto-pause thresholds are shown in a "Fixed rules" block below it,
+  followed by the auto-pause log (time, bot, rule, numbers and reason).
 - A card per bot: equity, profit or loss since start, today's change, ON /
-  PAUSED / OFF badge, and "last checked X ago". Tap a card to open the bot.
+  PAUSED / AUTO-PAUSED / OFF badge, scorecard grade, reason and key numbers,
+  and "last checked X ago". Tap a card to open the bot.
 - A status card ("Last checked X ago", green/amber/red dot) with the **bot
   state on its own line** (for example "Bot state: 5 of 5 ON, not paused"), a
   "Refresh now" button, a refresh result line, and a warning when a pause is on.
@@ -635,6 +694,11 @@ no sideways scroll, all buttons at least 44 px tall). The page only reads
 
 **Bot page**
 
+- **Scorecard** block: grade pill, one-line reason, return after fees and
+  slippage, profit factor, win rate, closed trades, trades per week, max
+  drawdown, fees and slippage paid as a share of run-start money, days without
+  a closed trade, and whether an auto-pause rule is met or the bot is exempt
+  (pre-registered test).
 - Equity chart with the starting balance as a dashed line.
 - Numbers: equity, PnL since start, today's change, cash, fees paid, max
   drawdown, trades, **trades per day**, **timeframe**, **round trip cost**

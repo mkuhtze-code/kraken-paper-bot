@@ -32,6 +32,7 @@ work or write `data/bots.json`; they are marked not read-only.
 | --- | --- | --- |
 | `paper_bot_list_bots` | Lists every bot with equity, open position, last check time and state (`running`, `paused` or `disabled`). Reads `data/bots.json` and `docs/data/dashboard.json`. | none (only `response_format`) |
 | `paper_bot_get_bot` | Gets one bot: full saved state, recent trades, the settings it runs (dashboard settings and `data/bots.json` config), equity and open positions. | `bot_id` (required, 2-32 chars); `trade_limit` (1-100, default 20) |
+| `paper_bot_get_scorecard` | Read-only scorecard for every bot (worst first) or one bot: grade (`strong`, `ok`, `weak`, `failing`), one-line reason, return after fees and slippage, profit factor, win rate, trade count and trades per week, max drawdown, fees and slippage as a share of starting money, days without a closed trade, fixed thresholds and the recent auto-pause log. Reads `docs/data/dashboard.json`. | `bot_id` (optional, 2-32 chars; leave out for every bot) |
 | `paper_bot_list_trades` | Recent closed trades across all bots, newest first, with paging. | `limit` (1-100, default 20); `offset` (0 or more, default 0) |
 | `paper_bot_get_news` | Stored news headlines for one bot, plus its latest AI note (if any). News never changes a trade. | `bot_id` (required); `limit` (1-50, default 20); `offset` (default 0) |
 | `paper_bot_get_latest_research` | Latest strategy research run summary (rule, settings bounds, blocks, median results, proposal, sealed result, verdict) and leaderboard rows sorted by fitness. Rows not promoted are marked rejected, so a reader sees what was tested and rejected. | `run_id` (optional; default latest by `created_at`, then `run_id`); `limit` (1-100, default 20); `offset` (default 0) |
@@ -82,7 +83,7 @@ Allowed bot fields are the fields of `data/bots.json`:
 `id`, `name`, `market`, `symbol`, `data_source`, `source_symbol`, `timeframe`,
 `enabled`, `wallet`, `profile`, `strategy`, `leverage`, `leverage_max`,
 `risk_mode`, `risk_value`, `day_entry`, `day_exit`, `maker_entry`,
-`duration_days`, `loss_cap_usd`, `restart_token`, `note`, `paused`. Field
+`duration_days`, `loss_cap_usd`, `scorecard_exempt`, `restart_token`, `note`, `paused`. Field
 meanings and schema limits are in [`docs/PLATFORM.md`](PLATFORM.md) section 1.
 Unknown fields (for example any fee field) are refused before any GitHub write.
 
@@ -102,6 +103,10 @@ Configurable bot settings:
   timeframe (the bot picks the trend rule that fits it).
 - `data_source` is optional. When omitted it is auto-chosen: `kraken` for
   crypto, `yahoo` for stock and forex `1d`, `histdata` for forex intraday.
+- `scorecard_exempt` is `true` only for a bot in a running pre-registered
+  fixed test (currently `crypto-day-median`). It gets the scorecard but the
+  automatic pause rules do not stop it during its test. See
+  `docs/PLATFORM.md` for the fixed grade and auto-pause thresholds.
 - `duration_days` is a number of days greater than 0, or `null` for no limit.
   `loss_cap_usd` is a dollar amount greater than 0, or `null` for no cap.
   Both can be added or changed through `paper_bot_add_bot` and

@@ -22,6 +22,7 @@ export const ALLOWED_BOT_FIELDS = [
   "slippage_mode",
   "duration_days",
   "loss_cap_usd",
+  "scorecard_exempt",
   "restart_token",
   "note",
   "paused",
@@ -88,6 +89,7 @@ export interface NormalizedBot {
   slippage_mode: string;
   duration_days: number | null;
   loss_cap_usd: number | null;
+  scorecard_exempt: boolean;
   restart_token?: string;
   note: string;
 }
@@ -335,6 +337,7 @@ export function validateBotEntry(raw: unknown, index = 0): NormalizedBot {
   if (wallet <= 0) throw new ValidationError(`bot ${bid}: wallet must be positive`);
   const enabled = raw.enabled === undefined ? true : asBool(raw.enabled, "enabled", bid);
   const paused = raw.paused === undefined ? false : asBool(raw.paused, "paused", bid);
+  const scorecardExempt = raw.scorecard_exempt === undefined ? false : asBool(raw.scorecard_exempt, "scorecard_exempt", bid);
   const note = typeof raw.note === "string" ? raw.note.trim() : "";
   let sourceSymbol: string | undefined;
   if (raw.source_symbol !== undefined && raw.source_symbol !== null && raw.source_symbol !== "") {
@@ -367,6 +370,7 @@ export function validateBotEntry(raw: unknown, index = 0): NormalizedBot {
     slippage_mode: slippageMode,
     duration_days: durationDays,
     loss_cap_usd: lossCapUsd,
+    scorecard_exempt: scorecardExempt,
     ...(restartToken ? { restart_token: restartToken } : {}),
     note,
   };
@@ -394,6 +398,7 @@ export function serializeBot(bot: NormalizedBot): Record<string, unknown> {
   if (bot.slippage_mode && bot.slippage_mode !== "none") entry.slippage_mode = bot.slippage_mode;
   if (bot.duration_days !== null) entry.duration_days = bot.duration_days;
   if (bot.loss_cap_usd !== null) entry.loss_cap_usd = bot.loss_cap_usd;
+  if (bot.scorecard_exempt) entry.scorecard_exempt = true;
   if (bot.restart_token) entry.restart_token = bot.restart_token;
   if (bot.strategy === "daytrade") {
     entry.day_entry = bot.day_entry;

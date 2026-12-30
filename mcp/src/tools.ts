@@ -65,6 +65,7 @@ const BotInputSchema = z
     duration_days: z.number().nullable().optional().describe("Run length in days when created/enabled/restarted; null or omitted = no limit"),
     loss_cap_usd: z.number().nullable().optional().describe("Maximum loss in dollars from run-start equity, mark to market; null or omitted = no cap"),
     restart_token: z.string().optional().describe("Internal restart marker; set a new value to start a fresh loss cap and duration"),
+    scorecard_exempt: z.boolean().optional().describe("true = this bot is part of a running pre-registered fixed test; it gets the scorecard but is not auto-paused during its test"),
     note: z.string().optional().describe("Short plain label shown on the bot page"),
     paused: z.boolean().optional().describe("Optional paused flag (pause/resume uses the workflow file switch)"),
   })
@@ -414,6 +415,67 @@ function registerReadTools(server: McpServer, github: GitHubClient): void {
           "```json",
           JSON.stringify(state, null, 2),
           "```",
+        ].join("\n");
+        return render(data, md, response_format);
+      }),
+  );
+
+  server.registerTool(
+    "paper_bot_get_scorecard",
+    {
+      title: "Get bot scorecards",
+      description:
+        "Read the scorecard for every bot or one bot: grade (strong, ok, weak, failing), return after fees and slippage, profit factor, win rate, trade count and trades per week, max drawdown, fees and slippage as a share of starting money, days without a closed trade, one-line grade reason, fixed thresholds and the recent auto-pause log. Read-only; reads docs/data/dashboard.json.",
+      inputSchema: z.strictObject({
+        bot_id: z.string().min(2).max(32).optional().describe("Optional bot id from data/bots.json; leave out for every bot"),
+        response_format: ResponseFormatSchema,
+      }),
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    async ({ bot_id, response_format }, ctx) =>
+      runTool(async () => {
+        const dashboard = await loadDashboard(github, ctx.mcpReq.signal);
+        if (!dashboard) {
+          throw new GitHubError("docs/data/dashboard.json was not found on main. Run a bot tick first.");
+        }
+        const all = asArray(dashboard.scorecards).filter(isRecord);
+        let rows = all;
+        if (bot_id) {
+          rows = all.filter((item) => item.id === bot_id);
+          if (!rows.length) {
+            const ids = all.map((item) => asString(item.id)).filter(Boolean);
+            throw new ValidationError(
+              `Unknown bot id '${bot_id}'. Available bot ids: ${ids.join(", ") || "(none)"}. Call paper_bot_list_bots to see them.`,
+            );
+          }
+        }
+        const thresholds = isRecord(dashboard.scorecard_rules) ? dashboard.scorecard_rules : {};
+        const autoPauses = asArray(dashboard.auto_pauses).filter(isRecord);
+        const data: JsonObject = {
+          generated_at: dashboard.generated_at ?? null,
+          thresholds,
+          count: rows.length,
+          scorecards: rows,
+          auto_pauses: autoPauses,
+        };
+        const md = [
+          `# Bot scorecards (${rows.length})`,
+          `Worst first: failing, weak, ok, strong. Dashboard built: ${asString(dashboard.generated_at, "unknown")}.`,
+          "",
+          "| Grade | Bot | Return | Profit factor | Win rate | Trades | Trades/week | Max drawdown | Fees | Slippage | Days no trade |",
+          "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+          ...rows.map((s) => {
+            const wins = numOrNull(s.win_rate_pct);
+            const pf = s.profit_factor_display;
+            return `| ${asString(s.grade_label, asString(s.grade, "?"))} | ${asString(s.name, "")} (\`${asString(s.id, "?")}\`) | ${pct(s.return_pct)} | ${pf === "inf" ? "inf" : pf === "n/a" || pf == null ? "n/a" : Number(pf).toFixed(2)} | ${wins === null ? "n/a" : `${wins.toFixed(1)}%`} | ${String(s.trades ?? 0)} | ${String(s.trades_per_week ?? 0)} | ${Number(s.max_drawdown_pct ?? 0).toFixed(2)}% | ${pct(s.fees_pct_of_start)} | ${pct(s.slippage_pct_of_start)} | ${String(s.days_without_trade ?? 0)} |`;
+          }),
+          "",
+          ...rows.map((s) => `- **${asString(s.name, "")}**: ${asString(s.reason, "")}`),
+          "",
+          "## Auto-pause log (recent)",
+          autoPauses.length
+            ? autoPauses.map((p) => `- ${asString(p.time, "?")} | ${asString(p.bot, "?")} | ${asString(p.rule, "?")} | ${asString(p.reason, "")} | ${JSON.stringify(p.numbers ?? {})}`).join("\n")
+            : "No automatic pauses recorded.",
         ].join("\n");
         return render(data, md, response_format);
       }),
