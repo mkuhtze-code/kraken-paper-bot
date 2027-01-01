@@ -1,0 +1,148 @@
+{
+ "version": 1,
+ "rules_version": 2,
+ "mode": "paper",
+ "created_at": "2027-01-01T19:50:46Z",
+ "starting_balance": 10000.0,
+ "cash": 10000.0,
+ "positions": {},
+ "trades": [],
+ "entry_keys": [],
+ "equity_curve": [
+  {
+   "t": "2027-01-01T19:50:46Z",
+   "ts": 1798833046,
+   "e": 10000.0,
+   "c": 10000.0
+  }
+ ],
+ "fees_paid": 0.0,
+ "funding_paid": 0.0,
+ "realized_pnl": 0.0,
+ "peak_equity": 10000.0,
+ "max_drawdown_pct": 0.0,
+ "last_processed_candle": {
+  "BTC/USD": 1798831800,
+  "ETH/USD": 1798831800,
+  "XRP/USD": 1798831800
+ },
+ "market": {
+  "BTC/USD": {
+   "price": 49123.02,
+   "candle_time": "2027-01-01T19:30:00Z",
+   "close": 49136.51,
+   "timeframe": "15m",
+   "ma": 48354.62100000001,
+   "ma_15m": null,
+   "prior_high": 49399.07,
+   "prior_low": 48950.01,
+   "atr": 130.4737500000001,
+   "as_of": "2027-01-01T19:50:46Z",
+   "above_ma": true,
+   "fresh_high": false,
+   "ma_rising": true,
+   "trend_4h": "long",
+   "filter_reason": "4h filter UP: close 49,102.20 is above the 70-bar average 48,354.62, and the average is rising (was 48,020.43 8 bars ago).",
+   "swing_low": 48950.01,
+   "swing_high": 49117.21,
+   "strategy": "daytrade"
+  },
+  "ETH/USD": {
+   "price": 1612.64,
+   "candle_time": "2027-01-01T19:30:00Z",
+   "close": 1614.79,
+   "timeframe": "15m",
+   "ma": 1557.2245714285714,
+   "ma_15m": null,
+   "prior_high": 1629.6,
+   "prior_low": 1610.0,
+   "atr": 5.374375000000001,
+   "as_of": "2027-01-01T19:50:46Z",
+   "above_ma": true,
+   "fresh_high": false,
+   "ma_rising": true,
+   "trend_4h": "long",
+   "filter_reason": "4h filter UP: close 1,617.02 is above the 70-bar average 1,557.22, and the average is rising (was 1,550.40 8 bars ago).",
+   "swing_low": 1610.0,
+   "swing_high": 1618.22,
+   "strategy": "daytrade"
+  },
+  "XRP/USD": {
+   "price": 0.7525,
+   "candle_time": "2027-01-01T19:30:00Z",
+   "close": 0.7531,
+   "timeframe": "15m",
+   "ma": 0.7739714285714285,
+   "ma_15m": null,
+   "prior_high": 0.7559,
+   "prior_low": 0.7463,
+   "atr": 0.0023812499999999945,
+   "as_of": "2027-01-01T19:50:46Z",
+   "above_ma": false,
+   "fresh_high": false,
+   "ma_rising": false,
+   "trend_4h": "short",
+   "filter_reason": "4h filter DOWN: close 0.748000 is below the 70-bar average 0.773971, and the average is falling (was 0.778487 8 bars ago).",
+   "swing_low": 0.75,
+   "swing_high": 0.7531,
+   "strategy": "daytrade"
+  }
+ },
+ "paused": false,
+ "paused_reason": "",
+ "last_check": {
+  "time": "2027-01-01T19:50:46Z",
+  "ts": 1798833046,
+  "ok": true,
+  "errors": []
+ },
+ "profile": "crypto-daytrade-median",
+ "timeframe": "15m",
+ "stopped": false,
+ "run_started_at": "2027-01-01T19:50:46Z",
+ "run_started_ts": 1798833046,
+ "run_start_equity": 10000.0,
+ "config": {
+  "name": "Crypto Day Median (Binance)",
+  "symbols": [
+   "BTC/USD",
+   "ETH/USD",
+   "XRP/USD"
+  ],
+  "timeframe": "15m",
+  "wallet": 10000.0,
+  "duration_days": 28.0,
+  "loss_cap_usd": null,
+  "risk_mode": "usd",
+  "risk_value": 250.0,
+  "leverage": 1,
+  "maker_entry": false,
+  "slippage_mode": "measured",
+  "market": "crypto",
+  "data_source": "binance",
+  "profile": "crypto-daytrade-median"
+ },
+ "price_history": {
+  "BTC/USD": [
+   {
+    "t": "2027-01-01T19:50:46Z",
+    "ts": 1798833046,
+    "p": 49123.02
+   }
+  ],
+  "ETH/USD": [
+   {
+    "t": "2027-01-01T19:50:46Z",
+    "ts": 1798833046,
+    "p": 1612.64
+   }
+  ],
+  "XRP/USD": [
+   {
+    "t": "2027-01-01T19:50:46Z",
+    "ts": 1798833046,
+    "p": 0.7525
+   }
+  ]
+ }
+}

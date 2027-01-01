@@ -859,8 +859,8 @@
   ],
   "timeframe": "15m",
   "wallet": 10000.0,
-  "duration_days": 2.0,
-  "loss_cap_usd": 500.0,
+  "duration_days": null,
+  "loss_cap_usd": 100.0,
   "risk_mode": "pct",
   "risk_value": 0.01,
   "leverage": 1,
@@ -876,6 +876,18 @@
    "field": "slippage_mode",
    "old": "none",
    "new": "measured"
+  },
+  {
+   "time": "2027-01-01T19:50:46Z",
+   "field": "duration_days",
+   "old": 2.0,
+   "new": null
+  },
+  {
+   "time": "2027-01-01T19:50:46Z",
+   "field": "loss_cap_usd",
+   "old": 500.0,
+   "new": 100.0
   }
  ],
  "price_history": {

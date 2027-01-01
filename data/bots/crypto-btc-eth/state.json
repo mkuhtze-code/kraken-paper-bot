@@ -1,0 +1,131 @@
+{
+ "version": 1,
+ "mode": "paper",
+ "created_at": "2026-12-29T07:56:29Z",
+ "starting_balance": 10000.0,
+ "cash": 10000.0,
+ "positions": {},
+ "trades": [],
+ "entry_keys": [],
+ "equity_curve": [
+  {
+   "t": "2026-12-29T07:56:29Z",
+   "ts": 1798530989,
+   "e": 10000.0,
+   "c": 10000.0
+  },
+  {
+   "t": "2026-12-29T07:58:20Z",
+   "ts": 1798531100,
+   "e": 10000.0,
+   "c": 10000.0
+  },
+  {
+   "t": "2026-12-29T09:09:58Z",
+   "ts": 1798535398,
+   "e": 10000.0,
+   "c": 10000.0
+  },
+  {
+   "t": "2027-01-01T19:50:46Z",
+   "ts": 1798833046,
+   "e": 10000.0,
+   "c": 10000.0
+  }
+ ],
+ "fees_paid": 0.0,
+ "realized_pnl": 0.0,
+ "peak_equity": 10000.0,
+ "max_drawdown_pct": 0.0,
+ "last_processed_candle": {
+  "BTC/USD": 1798804800,
+  "ETH/USD": 1798804800
+ },
+ "market": {
+  "BTC/USD": {
+   "price": 49061.8,
+   "candle_time": "2027-01-01T12:00:00Z",
+   "close": 49036.8,
+   "timeframe": "4h",
+   "ma": 47493.297999999995,
+   "prior_high": 51674.0,
+   "atr": 872.4000000000004,
+   "above_ma": true,
+   "fresh_high": false,
+   "ma_rising": true,
+   "as_of": "2027-01-01T19:50:46Z"
+  },
+  "ETH/USD": {
+   "price": 1610.55,
+   "candle_time": "2027-01-01T12:00:00Z",
+   "close": 1615.03,
+   "timeframe": "4h",
+   "ma": 1531.4931,
+   "prior_high": 1657.78,
+   "atr": 30.628571428571426,
+   "above_ma": true,
+   "fresh_high": false,
+   "ma_rising": true,
+   "as_of": "2027-01-01T19:50:46Z"
+  }
+ },
+ "paused": false,
+ "paused_reason": "",
+ "last_check": {
+  "time": "2027-01-01T19:50:46Z",
+  "ts": 1798833046,
+  "ok": true,
+  "errors": []
+ },
+ "rules_version": 2,
+ "funding_paid": 0.0,
+ "profile": "crypto-btceth-v2",
+ "timeframe": "4h",
+ "stopped": false,
+ "run_started_at": "2027-01-01T19:50:46Z",
+ "run_started_ts": 1798833046,
+ "run_start_equity": 10000.0,
+ "config": {
+  "name": "Crypto BTC/ETH",
+  "symbols": [
+   "BTC/USD",
+   "ETH/USD"
+  ],
+  "timeframe": "4h",
+  "wallet": 10000.0,
+  "duration_days": null,
+  "loss_cap_usd": null,
+  "risk_mode": "pct",
+  "risk_value": 0.01,
+  "leverage": 1,
+  "maker_entry": false,
+  "slippage_mode": "measured",
+  "market": "crypto",
+  "data_source": "kraken",
+  "profile": "crypto-btceth-v2"
+ },
+ "last_gap": {
+  "start": "2026-12-29T09:09:58Z",
+  "end": "2027-01-01T19:50:46Z",
+  "start_ts": 1798535398,
+  "end_ts": 1798833046,
+  "seconds": 297648,
+  "minutes": 4960
+ },
+ "price_history": {
+  "BTC/USD": [
+   {
+    "t": "2027-01-01T19:50:46Z",
+    "ts": 1798833046,
+    "p": 49061.8
+   }
+  ],
+  "ETH/USD": [
+   {
+    "t": "2027-01-01T19:50:46Z",
+    "ts": 1798833046,
+    "p": 1610.55
+   }
+  ]
+ }
+}
