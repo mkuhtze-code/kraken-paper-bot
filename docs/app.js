@@ -108,7 +108,7 @@
       var h = Math.floor(mins / 60), m = mins % 60;
       len = h + (h === 1 ? " hour" : " hours") + (m ? " " + m + " min" : "");
     }
-    return "Last gap: " + shortTime(g.start) + " to " + shortTime(g.end) + " (" + len + ")";
+    return "Last gap: " + len + " (to " + shortTime(g.end) + ")";
   }
   function botStateLabel(b) {
     if (b.stopped) return b.stop_kind === "auto_pause" ? "AUTO-PAUSED" : "STOPPED";
@@ -121,18 +121,17 @@
     bots.forEach(function (b) {
       if (b.stopped) { stopped++; } else if (!b.enabled) { off++; } else if (b.paused) { paused++; } else { on++; }
     });
-    var text = on + " of " + bots.length + " ON";
-    if (paused) text += ", " + paused + " paused";
-    if (stopped) text += ", " + stopped + " stopped";
-    if (off) text += ", " + off + " off";
-    return text + (d.global_paused ? " \u00b7 global pause ON" : " \u00b7 not paused");
+    var text = on + "/" + bots.length + " ON";
+    if (paused) text += " \u00b7 " + paused + " paused";
+    if (stopped) text += " \u00b7 " + stopped + " stopped";
+    if (off) text += " \u00b7 " + off + " off";
+    if (d.global_paused) text += " \u00b7 global pause ON";
+    return text;
   }
   function botStateText(b) {
     var label = botStateLabel(b);
     if (b.stopped) return label + (b.stop_reason ? " \u00b7 " + b.stop_reason : "");
-    if (!b.enabled) return label + " (switched off)";
-    if (b.paused) return label;
-    return label + " \u00b7 not paused";
+    return label;
   }
 
   function gradeClass(g) {
@@ -151,18 +150,16 @@
     var box = $("scorecard-summary");
     if (box) {
       var rows = d.scorecards || [];
-      box.innerHTML = rows.length ? '<div class="table-wrap"><table class="sc-table"><thead><tr>' +
-        '<th>Grade</th><th>Bot</th><th>Return</th><th>PF</th><th>Trades</th><th>Max DD</th><th>Days no trade</th><th>Reason</th>' +
-        '</tr></thead><tbody>' + rows.map(function (s) {
-          return '<tr class="sc-row"><td><span class="' + gradeClass(s.grade) + '">' + esc(s.grade_label || s.grade || "\u2014") + '</span></td>' +
-            '<td><a href="#/bot/' + encodeURIComponent(s.id) + '">' + esc(s.name || s.id) + '</a></td>' +
-            '<td class="' + tone(s.return_pct) + '">' + pct(s.return_pct) + '</td>' +
-            '<td>' + esc(pfValue(s.profit_factor_display != null ? s.profit_factor_display : s.profit_factor)) + '</td>' +
-            '<td>' + esc(s.trades == null ? 0 : s.trades) + '</td>' +
-            '<td>-' + Number(s.max_drawdown_pct || 0).toFixed(2) + '%</td>' +
-            '<td>' + Number(s.days_without_trade || 0).toFixed(1) + '</td>' +
-            '<td class="sc-reason">' + esc(s.reason || "") + '</td></tr>';
-        }).join("") + '</tbody></table></div>' : '<div class="empty">No scorecards yet. They fill in on the next tick.</div>';
+      box.innerHTML = rows.length ? '<div class="sc-list">' + rows.map(function (s) {
+        return '<a class="sc-card" href="#/bot/' + encodeURIComponent(s.id) + '">' +
+          '<div class="sc-card-top"><span class="' + gradeClass(s.grade) + '">' + esc(s.grade_label || s.grade || "\u2014") + '</span>' +
+          '<span class="sc-name">' + esc(s.name || s.id) + '</span>' +
+          '<span class="sc-return ' + tone(s.return_pct) + '">' + pct(s.return_pct) + '</span></div>' +
+          '<div class="sc-meta">PF ' + esc(pfValue(s.profit_factor_display != null ? s.profit_factor_display : s.profit_factor)) +
+          ' \u00b7 ' + esc(s.trades == null ? 0 : s.trades) + ' trades \u00b7 DD -' + Number(s.max_drawdown_pct || 0).toFixed(2) + '% \u00b7 ' +
+          Number(s.days_without_trade || 0).toFixed(1) + 'd no trade</div>' +
+          '<div class="sc-reason">' + esc(s.reason || "") + '</div></a>';
+      }).join("") + '</div>' : '<div class="empty">No scorecards yet. They fill in on the next tick.</div>';
     }
     var rulesBox = $("scorecard-rules");
     if (rulesBox) {
@@ -185,11 +182,13 @@
     var logBox = $("auto-pause-log");
     if (logBox) {
       var logs = d.auto_pauses || [];
-      logBox.innerHTML = logs.length ? '<div class="table-wrap"><table class="sc-table"><thead><tr><th>Time</th><th>Bot</th><th>Rule</th><th>Numbers and reason</th></tr></thead><tbody>' +
+      logBox.innerHTML = logs.length ? '<div class="sc-list">' +
         logs.slice().reverse().map(function (p) {
-          return '<tr><td class="muted small">' + esc((p.time || "").replace("T", " ").replace("Z", "")) + '</td><td>' + esc(p.bot || "") + '</td><td>' + esc(p.rule || "") + '</td>' +
-            '<td class="small">' + esc(p.reason || "") + ' <span class="muted">' + esc(JSON.stringify(p.numbers || {})) + '</span></td></tr>';
-        }).join("") + '</tbody></table></div>' : '<div class="muted small">No automatic pauses yet.</div>';
+          return '<div class="sc-card"><div class="sc-card-top"><span class="sc-name">' + esc(p.bot || "") + '</span>' +
+            '<span class="tag pause">' + esc(p.rule || "") + '</span></div>' +
+            '<div class="sc-meta">' + esc((p.time || "").replace("T", " ").replace("Z", "")) + '</div>' +
+            '<div class="sc-reason">' + esc(p.reason || "") + ' <span class="muted">' + esc(JSON.stringify(p.numbers || {})) + '</span></div></div>';
+        }).join("") + '</div>' : '<div class="muted small">No automatic pauses yet.</div>';
     }
   }
   function renderScorecard(b) {
@@ -215,30 +214,122 @@
         (ap.would_pause ? "<b>Auto-pause rule met:</b> " + esc(ap.reason || "") : "No auto-pause rule is met now.")) + '</p>';
   }
 
-  function chart(box, startLabel, endLabel, curve, base) {
-    if (!curve || curve.length < 2) {
-      box.innerHTML = '<div class="empty" style="margin:14px 0 0">The equity chart fills in after the next few checks.</div>';
-      startLabel.textContent = "\u2014"; endLabel.textContent = "\u2014";
+  var MINT = "#2fe3a0", RED = "#ff5c5c";
+  var chartState = {};
+  var chartArgs = {};
+  var RANGE_SECONDS = { "1D": 86400, "1W": 604800, "1M": 2592000 };
+  function axisUsd(v) {
+    var n = Number(v);
+    if (!isFinite(n)) return "";
+    var a = Math.abs(n);
+    if (a >= 1000) return "$" + (n / 1000).toFixed(1).replace(/\.0$/, "") + "k";
+    return "$" + n.toFixed(a >= 100 ? 0 : 2);
+  }
+  function curveTs(p) {
+    if (p.ts != null && isFinite(Number(p.ts))) return Number(p.ts);
+    var t = Date.parse(p.t);
+    return isNaN(t) ? null : t / 1000;
+  }
+  function chartEndLabel(ts, t) {
+    if (ts != null && (Date.now() / 1000 - ts) <= 1200) return "now";
+    return shortTime(t);
+  }
+  function chart(box, startLabel, endLabel, curve, base, key) {
+    if (!box) return;
+    key = key || box.id || "chart";
+    chartArgs[key] = { box: box, startLabel: startLabel, endLabel: endLabel, curve: curve, base: base };
+    var st = chartState[key] || (chartState[key] = { range: "All", fill: true, includeBase: false });
+    var midLabel = document.getElementById(box.id + "-mid");
+    var pts = (curve || []).map(function (p) { return { ts: curveTs(p), t: p.t, e: Number(p.e) }; })
+      .filter(function (p) { return p.ts != null && isFinite(p.e); });
+    pts.sort(function (a, b) { return a.ts - b.ts; });
+    var note = "";
+    if (pts.length >= 2 && RANGE_SECONDS[st.range]) {
+      var anchor = pts[pts.length - 1].ts;
+      var cut = anchor - RANGE_SECONDS[st.range];
+      var vis = pts.filter(function (p) { return p.ts >= cut; });
+      if (vis.length < 2) { pts = []; note = "Not enough history yet for " + st.range + "."; }
+      else { pts = vis; }
+    }
+    if (pts.length < 2) {
+      box.innerHTML = '<div class="chart-empty">' + esc(note || "The equity chart fills in after the next few checks.") + "</div>";
+      if (startLabel) startLabel.textContent = "\u2014";
+      if (endLabel) endLabel.textContent = "\u2014";
+      if (midLabel) midLabel.textContent = "";
       return;
     }
-    var W = 320, H = 130, padL = 4, padR = 4, padT = 10, padB = 10;
-    var values = curve.map(function (p) { return Number(p.e); });
-    var lo = Math.min.apply(null, values.concat([base]));
-    var hi = Math.max.apply(null, values.concat([base]));
-    if (hi === lo) { hi += 1; lo -= 1; }
+    var W = 360, H = 196, padL = 6, padR = 50, padT = 18, padB = 14;
+    var values = pts.map(function (p) { return p.e; });
+    var lo = Math.min.apply(null, values);
+    var hi = Math.max.apply(null, values);
+    var b = Number(base);
+    if (st.includeBase && isFinite(b)) { lo = Math.min(lo, b); hi = Math.max(hi, b); }
+    if (hi === lo) { var pad = Math.abs(hi) * 0.01 || 1; hi += pad; lo -= pad; }
     var span = hi - lo;
-    var x = function (i) { return padL + (W - padL - padR) * (i / (curve.length - 1)); };
-    var y = function (v) { return padT + (H - padT - padB) * (1 - (v - lo) / span); };
-    var pts = curve.map(function (p, i) { return x(i).toFixed(1) + "," + y(Number(p.e)).toFixed(1); });
+    var plotW = W - padL - padR;
+    var plotH = H - padT - padB;
+    var x = function (i) { return padL + plotW * (i / (pts.length - 1)); };
+    var y = function (v) { return padT + plotH * (1 - (v - lo) / span); };
+    var first = values[0];
     var last = values[values.length - 1];
-    var color = last >= base ? "#3fb950" : "#ff6b61";
-    var baseY = y(base).toFixed(1);
-    box.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" role="img" aria-label="Equity curve">' +
-      '<line x1="0" x2="' + W + '" y1="' + baseY + '" y2="' + baseY + '" stroke="#3a4a5c" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>' +
-      '<polyline points="' + pts.join(" ") + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
-      "</svg>";
-    startLabel.textContent = shortTime(curve[0].t) + " \u00b7 " + usd(curve[0].e, 0);
-    endLabel.textContent = shortTime(curve[curve.length - 1].t) + " \u00b7 " + usd(last, 0);
+    var color = last >= first ? MINT : RED;
+    var xy = pts.map(function (p, i) { return [x(i), y(p.e)]; });
+    var line = xy.map(function (c, i) { return (i ? "L" : "M") + c[0].toFixed(1) + " " + c[1].toFixed(1); }).join(" ");
+    var bottom = (padT + plotH).toFixed(1);
+    var area = line + " L" + xy[xy.length - 1][0].toFixed(1) + " " + bottom + " L" + xy[0][0].toFixed(1) + " " + bottom + " Z";
+    var gid = "g" + key.replace(/[^a-zA-Z0-9]/g, "");
+    var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Equity curve">' +
+      "<defs><linearGradient id=\"" + gid + '" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="' + color + '" stop-opacity="0.34"/>' +
+      '<stop offset="62%" stop-color="' + color + '" stop-opacity="0.08"/>' +
+      '<stop offset="100%" stop-color="#000000" stop-opacity="0"/>' +
+      "</linearGradient></defs>";
+    var levels = 4;
+    for (var li = 0; li < levels; li++) {
+      var lv = lo + (span * li) / (levels - 1);
+      var ly = y(lv).toFixed(1);
+      svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + ly + '" y2="' + ly + '" stroke="#23262b" stroke-width="1" stroke-dasharray="1 4" stroke-linecap="round"/>' +
+        '<text x="' + (W - padR + 7) + '" y="' + (Number(ly) + 3).toFixed(1) + '" fill="#636871" font-size="9.5" font-family="system-ui, -apple-system, sans-serif">' + esc(axisUsd(lv)) + "</text>";
+    }
+    if (st.fill) svg += '<path d="' + area + '" fill="url(#' + gid + ')"/>';
+    svg += '<path d="' + line + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+    var lx = xy[xy.length - 1][0], ly2 = xy[xy.length - 1][1];
+    svg += '<circle cx="' + lx.toFixed(1) + '" cy="' + ly2.toFixed(1) + '" r="7" fill="' + color + '" opacity="0.18"/>' +
+      '<circle cx="' + lx.toFixed(1) + '" cy="' + ly2.toFixed(1) + '" r="3.4" fill="' + color + '" stroke="#000" stroke-width="1.5"/>';
+    var lab = usd(last, 2);
+    var labW = lab.length * 5.6 + 10;
+    var labX = Math.max(padL, lx - labW - 8);
+    var labY = Math.min(padT + plotH - 12, Math.max(2, ly2 - 22));
+    svg += '<rect x="' + labX.toFixed(1) + '" y="' + labY.toFixed(1) + '" width="' + labW.toFixed(1) + '" height="15" rx="4" fill="#191c21"/>' +
+      '<text x="' + (labX + labW / 2).toFixed(1) + '" y="' + (labY + 10.5).toFixed(1) + '" fill="#9aa0a8" font-size="9.5" font-weight="600" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif">' + esc(lab) + "</text>";
+    svg += "</svg>";
+    box.innerHTML = svg;
+    if (startLabel) startLabel.textContent = shortTime(pts[0].t);
+    if (endLabel) endLabel.textContent = chartEndLabel(pts[pts.length - 1].ts, pts[pts.length - 1].t);
+    if (midLabel) midLabel.textContent = shortTime(pts[Math.floor((pts.length - 1) / 2)].t);
+  }
+  function bigMoney(el, value) {
+    if (!el) return;
+    var n = Number(value);
+    if (!isFinite(n)) { el.innerHTML = '<span class="big-int">\u2014</span>'; return; }
+    var text = usd(n);
+    var dot = text.lastIndexOf(".");
+    el.innerHTML = '<span class="big-int">' + esc(dot > 0 ? text.slice(0, dot) : text) + '</span><span class="big-frac">' + esc(dot > 0 ? text.slice(dot) : "") + "</span>";
+  }
+  function setPill(el, amount, pctVal) {
+    if (!el) return;
+    var a = Number(amount);
+    var arrow = a > 0 ? "\u2191 " : a < 0 ? "\u2193 " : "";
+    el.className = "change-pill " + tone(a);
+    el.textContent = arrow + signedUsd(amount) + " (" + pct(pctVal) + ")";
+  }
+  function mktGlyph(market) { return market === "stock" ? "\u25b2" : market === "forex" ? "$" : "\u25c6"; }
+  function sizePillText(b) {
+    var mode = b.risk_mode || (b.settings && b.settings.risk_mode) || "pct";
+    var v = b.risk_value != null ? b.risk_value : (b.settings && b.settings.risk_value);
+    if (v == null) return "Risk \u2014";
+    if (mode === "usd") return "Risk " + usd(v, 0);
+    return "Risk " + (Math.round(Number(v) * 10000) / 100) + "%";
   }
 
   function statusBlock(prefix, d, bot) {
@@ -271,7 +362,7 @@
       dot.className = "dot warn"; stale.className = "banner hidden";
     } else {
       line.textContent = "Last checked " + ago(lc.ts);
-      sub.textContent = "Ticks every 5 to 15 minutes \u00b7 " + (lc.ok ? "last run OK" : "last run had data errors") + " \u00b7 read-only";
+      sub.textContent = "Read-only \u00b7 " + (lc.ok ? "run OK" : "data errors");
       if (age > STALE_MINUTES * 60) {
         line.textContent = "No check since " + hhmm(lc.ts) + ", the automatic ticker is not running";
         dot.className = "dot warn"; stale.className = "banner warn";
@@ -302,19 +393,16 @@
     var t = d.total || {};
     document.title = "Paper Bots \u00b7 " + signedUsd(t.pnl);
     statusBlock("", d, null);
-    $("total-equity").textContent = usd(t.equity);
-    var pnlEl = $("total-pnl");
-    pnlEl.className = "pnl " + tone(t.pnl);
-    pnlEl.textContent = signedUsd(t.pnl) + " (" + pct(t.pnl_pct) + ") since start";
-    var todayEl = $("total-today");
-    todayEl.textContent = signedUsd(t.today_pnl) + " (" + pct(t.today_pnl_pct) + ")";
-    todayEl.className = tone(t.today_pnl);
+    bigMoney($("total-equity"), t.equity);
+    setPill($("total-pnl"), t.pnl, t.pnl_pct);
+    setPill($("total-today"), t.today_pnl, t.today_pnl_pct);
     $("total-open").textContent = t.open_positions == null ? "\u2014" : t.open_positions;
     $("total-on").textContent = (t.bots_on == null ? "\u2014" : t.bots_on) + " / " + (t.bots || 0);
     $("total-start").textContent = usd(t.starting, 0);
     $("total-fees").textContent = usd(t.fees_paid);
     $("total-trades").textContent = t.trades == null ? "\u2014" : t.trades;
-    chart($("total-chart"), $("total-chart-start"), $("total-chart-end"), d.curve, t.starting);
+    if ($("total-updated")) $("total-updated").textContent = d.generated_at ? String(d.generated_at).replace("T", " ").replace("Z", "") + " UTC" : "\u2014";
+    chart($("total-chart"), $("total-chart-start"), $("total-chart-end"), d.curve, t.starting, "total");
     scorecardSummary(d);
 
     var box = $("bots");
@@ -322,36 +410,52 @@
       var state = botStateLabel(b);
       var cls = b.stopped ? "stop" : (!b.enabled ? "off" : (b.paused ? "pause" : "on"));
       var lc = b.last_check;
+      var s = b.scorecard || {};
+      var grade = s.grade ? '<span class="' + gradeClass(s.grade) + '">' + esc(s.grade_label || s.grade) + "</span>" : "";
       return '<a class="botcard" href="#/bot/' + encodeURIComponent(b.id) + '">' +
-        '<div class="botcard-head"><span class="botname">' + esc(b.name) + '</span><span class="estate ' + cls + '">' + state + "</span></div>" +
-        '<div class="botmeta muted small">' + esc(marketName(b.market)) + " \u00b7 " + esc((b.symbols || []).join(", ")) + " \u00b7 " + esc(tfShort(b.timeframe)) +
-        " \u00b7 " + esc(Number(b.leverage || 1) + "x") + (b.strategy === "daytrade" ? " \u00b7 day trade (long/short)" : "") +
-        (b.maker_entry ? " \u00b7 maker entry" : "") +
-        (b.leverage_warning ? ' <span class="tag stop">' + esc(Number(b.leverage) + "x leverage") + "</span>" : "") + "</div>" +
+        '<div class="botcard-top">' +
+        '<span class="mkt-icon ' + esc(b.market) + '">' + esc(mktGlyph(b.market)) + "</span>" +
+        '<span class="botcard-title"><span class="botname">' + esc(b.name) + "</span>" +
+        '<span class="botmeta">' + esc(marketName(b.market)) + " \u00b7 " + esc((b.symbols || []).join(", ")) + " \u00b7 " + esc(tfShort(b.timeframe)) +
+        ' <span class="mini-pill">' + esc(Number(b.leverage || 1) + "x") + "</span>" +
+        (b.leverage_warning ? ' <span class="tag stop">' + esc(Number(b.leverage) + "x leverage") + "</span>" : "") + "</span></span>" +
+        '<span class="estate ' + cls + '">' + esc(state) + "</span></div>" +
         '<div class="botcard-nums">' +
-        '<div><span class="label">Money left</span><b>' + usd(b.equity) + "</b></div>" +
-        '<div><span class="label">Loss cap used of total</span><b>' + esc(capText(b)) + "</b></div>" +
-        '<div><span class="label">Time left</span><b>' + esc(timeLeftText(b)) + "</b></div>" +
-        "</div>" +
-        '<div class="botcard-nums" style="margin-top:8px">' +
-        '<div><span class="label">Since start</span><b class="' + tone(b.pnl) + '">' + pct(b.pnl_pct) + "</b></div>" +
-        '<div><span class="label">Today</span><b class="' + tone(b.today_pnl) + '">' + pct(b.today_pnl_pct) + "</b></div>" +
         '<div><span class="label">Equity</span><b>' + usd(b.equity) + "</b></div>" +
+        '<div><span class="label">Return</span><b class="' + tone(b.pnl) + '">' + pct(b.pnl_pct) + "</b></div>" +
+        '<div><span class="label">Today</span><b class="' + tone(b.today_pnl) + '">' + pct(b.today_pnl_pct) + "</b></div>" +
         "</div>" +
-        (function () {
-          var s = b.scorecard || {};
-          if (!s.grade) return "";
-          var ap = s.auto_pause || {};
-          return '<div class="scorecard-brief">' +
-            '<div class="sc-head"><span class="' + gradeClass(s.grade) + '">' + esc(s.grade_label || s.grade) + '</span>' +
-            '<span class="muted small">Return ' + pct(s.return_pct) + ' \u00b7 PF ' + esc(pfValue(s.profit_factor_display != null ? s.profit_factor_display : s.profit_factor)) +
-            ' \u00b7 ' + esc(s.trades == null ? 0 : s.trades) + ' trades \u00b7 DD -' + Number(s.max_drawdown_pct || 0).toFixed(2) + '% \u00b7 ' + Number(s.days_without_trade || 0).toFixed(1) + 'd no trade</span></div>' +
-            '<div class="sc-reason small">' + esc(s.reason || "") + (ap.exempt ? ' <span class="tag info">auto-pause exempt</span>' : "") + '</div></div>';
-        })() +
         (b.stopped && b.stop_reason ? '<div class="botcard-stop">' + esc(b.stop_reason) + "</div>" : "") +
-        '<div class="botcard-foot muted small">Last checked ' + ago(lc && lc.ts) + (lc && !lc.ok ? " \u00b7 data error" : "") + " \u203a</div>" +
+        '<div class="botcard-foot">' + grade + "<span>Last checked " + ago(lc && lc.ts) + (lc && !lc.ok ? " \u00b7 data error" : "") + " \u203a</span></div>" +
         "</a>";
-    }).join("") || '<div class="empty">No bots in data/bots.json yet.</div>';
+    }).join("") || '<div class="empty">No bots yet.</div>';
+  }
+
+  function renderActivity(d) {
+    var box = $("activity-list");
+    if (!box) return;
+    var positions = [], trades = [];
+    (d.bots || []).forEach(function (b) {
+      (b.open_positions || []).forEach(function (p) { positions.push({ b: b, p: p }); });
+      (b.recent_trades || []).forEach(function (t) { trades.push({ b: b, t: t }); });
+    });
+    trades.sort(function (a, c) { return String((c.t && c.t.exit_time) || "").localeCompare(String((a.t && a.t.exit_time) || "")); });
+    var html = '<div class="section-head"><span class="section-title">Open positions</span></div>';
+    html += positions.length ? positions.map(function (x) {
+      var p = x.p;
+      return '<a class="trade ' + (p.unrealized_pnl > 0 ? "win" : p.unrealized_pnl < 0 ? "loss" : "") + '" href="#/bot/' + encodeURIComponent(x.b.id) + '">' +
+        '<div class="trade-head"><span class="trade-pair">' + esc(p.pair) + " <small>" + esc(x.b.name) + "</small></span>" +
+        '<span class="trade-pnl ' + tone(p.unrealized_pnl) + '">' + signedUsd(p.unrealized_pnl) + " (" + pct(p.unrealized_pnl_pct) + ")</span></div></a>";
+    }).join("") : '<div class="empty">No open positions.</div>';
+    html += '<div class="section-head"><span class="section-title">Recent trades</span></div>';
+    html += trades.length ? trades.slice(0, 20).map(function (x) {
+      var t = x.t;
+      return '<a class="trade ' + (t.pnl > 0 ? "win" : t.pnl < 0 ? "loss" : "") + '" href="#/bot/' + encodeURIComponent(x.b.id) + '">' +
+        '<div class="trade-head"><span class="trade-pair">' + esc(t.pair) + " <small>" + esc(x.b.name) + "</small></span>" +
+        '<span class="trade-pnl ' + tone(t.pnl) + '">' + signedUsd(t.pnl) + " (" + pct(t.pnl_pct) + ")</span></div>" +
+        '<div class="trade-line muted">' + shortTime(t.exit_time) + "</div></a>";
+    }).join("") : '<div class="empty">No closed trades yet.</div>';
+    box.innerHTML = html;
   }
 
   function renderCalculator(b) {
@@ -414,14 +518,21 @@
     document.title = b.name + " \u00b7 " + signedUsd(b.pnl);
     statusBlock("bot-", d, b);
     populateEditForm(b);
-    $("bot-name").textContent = b.name + " \u00b7 " + marketName(b.market) + " \u00b7 " + b.symbols.join(", ");
-    $("bot-equity").textContent = usd(b.equity);
-    var pnlEl = $("bot-pnl");
-    pnlEl.className = "pnl " + tone(b.pnl);
-    pnlEl.textContent = signedUsd(b.pnl) + " (" + pct(b.pnl_pct) + ") since start";
-    var todayEl = $("bot-today");
-    todayEl.textContent = signedUsd(b.today_pnl) + " (" + pct(b.today_pnl_pct) + ")";
-    todayEl.className = tone(b.today_pnl);
+    var iconEl = $("bot-icon");
+    if (iconEl) { iconEl.textContent = mktGlyph(b.market); iconEl.className = "mkt-icon " + String(b.market || ""); }
+    $("bot-name").textContent = b.name;
+    $("bot-symbols").textContent = marketName(b.market) + " \u00b7 " + (b.symbols || []).join(", ");
+    if ($("bot-leverage-pill")) $("bot-leverage-pill").textContent = Number(b.leverage || 1) + "x";
+    if ($("bot-size-pill")) $("bot-size-pill").textContent = sizePillText(b);
+    if ($("bot-tf-pill")) $("bot-tf-pill").textContent = tfShort(b.timeframe);
+    var statePill = $("bot-state-pill");
+    if (statePill) {
+      statePill.textContent = botStateLabel(b);
+      statePill.className = "estate " + (b.stopped ? "stop" : (!b.enabled ? "off" : (b.paused ? "pause" : "on")));
+    }
+    bigMoney($("bot-equity"), b.equity);
+    setPill($("bot-pnl"), b.pnl, b.pnl_pct);
+    setPill($("bot-today"), b.today_pnl, b.today_pnl_pct);
     $("bot-cash").textContent = usd(b.cash);
     $("bot-fees").textContent = usd(b.fees_paid);
     $("bot-start").textContent = usd(b.starting_balance, 0);
@@ -433,7 +544,7 @@
     if (stoppedBanner) {
       if (b.stopped) {
         stoppedBanner.className = "banner";
-        stoppedBanner.innerHTML = esc(b.stop_reason || "Stopped") + '<span class="banner-sub">The bot stays stopped and keeps its record. Press Restart below to start a fresh loss cap and duration.</span>';
+        stoppedBanner.innerHTML = esc(b.stop_reason || "Stopped") + '<span class="banner-sub">Keeps its record. Use Restart in Manage for a fresh loss cap and duration.</span>';
       } else { stoppedBanner.className = "banner hidden"; stoppedBanner.textContent = ""; }
     }
     var stoppedReason = $("bot-stopped-reason");
@@ -450,7 +561,7 @@
     $("bot-mode").textContent = b.maker_entry
       ? "Yes: limit at the signal price, " + Number(st.maker_fee_pct == null ? 0.10 : st.maker_fee_pct).toFixed(2) + "% fee"
       : "No: taker " + Number(st.taker_fee_pct == null ? 0.10 : st.taker_fee_pct).toFixed(2) + "% fee";
-    $("bot-funding").textContent = usd(b.funding_paid) + " (paper est.)";
+    $("bot-funding").textContent = usd(b.funding_paid);
     $("bot-funding-note").textContent = b.funding_note || "";
     var levWarn = $("bot-lev-warn");
     if (levWarn) {
@@ -459,7 +570,7 @@
     }
     var feeWarn = $("bot-fee-warn");
     if (feeWarn) {
-      if (b.fee_warning) { feeWarn.className = "banner warn"; feeWarn.textContent = b.fee_warning; }
+      if (b.fee_warning) { feeWarn.className = "banner warn"; feeWarn.innerHTML = '<details><summary>Fee warning</summary><span class="banner-sub">' + esc(b.fee_warning) + "</span></details>"; }
       else { feeWarn.className = "banner warn hidden"; feeWarn.textContent = ""; }
     }
     var dayMode = b.strategy === "daytrade";
@@ -480,7 +591,7 @@
     if (noteEl) { noteEl.textContent = b.note || ""; }
     renderScorecard(b);
     renderCalculator(b);
-    chart($("bot-chart"), $("bot-chart-start"), $("bot-chart-end"), b.curve, b.starting_balance);
+    chart($("bot-chart"), $("bot-chart-start"), $("bot-chart-end"), b.curve, b.starting_balance, "bot");
 
     var pending = (b.pending_orders || []).map(function (o) {
       return '<article class="pos"><div class="pos-head"><span class="pos-pair">' + esc(o.pair) + ' <span class="tag info">LIMIT WAITING</span></span></div>' +
@@ -717,9 +828,7 @@
     if (prevSym && info.symbols.indexOf(prevSym) >= 0) symSel.value = prevSym;
     if (prevTf && info.timeframes.indexOf(prevTf) >= 0) tfSel.value = prevTf; else tfSel.value = info.defaultTf;
     var note = $("new-asset-note");
-    if (note) note.textContent = "Data and rule: " + marketName(marketSel.value) + " on " + symSel.value + " at " + tfName(tfSel.value) +
-      ". Rule: the " + marketName(marketSel.value).toLowerCase() + " trend rule on " + tfShort(tfSel.value) + " closed candles (the bot picks it)." +
-      (marketSel.value === "stock" ? " Stocks have daily data only." : (marketSel.value === "forex" && tfSel.value !== "1d" ? " Forex intraday uses 15m bid data resampled." : ""));
+    if (note) note.textContent = marketName(marketSel.value) + " \u00b7 " + symSel.value + " \u00b7 " + tfShort(tfSel.value) + " \u00b7 trend rule";
   }
   function readRaw(id) { var el = $(id); return el ? String(el.value == null ? "" : el.value).trim() : ""; }
   function readNum(id) { var raw = readRaw(id); return raw === "" ? NaN : Number(raw); }
@@ -847,8 +956,8 @@
       }
       var note = $("bot-edit-symbol-note");
       if (note) note.textContent = (b.symbols || []).length !== 1
-        ? "This bot trades several assets (" + (b.symbols || []).join(", ") + "). Edit data/bots.json to change that list."
-        : (b.strategy === "daytrade" ? "This is a day trade bot: the timeframe stays 15m (4h trend filter)." : "");
+        ? "Several assets: " + (b.symbols || []).join(", ") + ". Edit data/bots.json to change."
+        : (b.strategy === "daytrade" ? "Day trade bot: timeframe stays 15m." : "");
       var vals = editValues(b);
       Object.keys(vals).forEach(function (id) {
         var el = $(id);
@@ -1093,18 +1202,121 @@
     fillCreateOptions(false);
   }
 
+  var previousView = null;
+  var previousBotId = null;
+
+  function openSheet(html) {
+    var s = $("sheet");
+    if (!s) return;
+    if ($("sheet-body")) $("sheet-body").innerHTML = html;
+    s.className = "sheet-backdrop";
+  }
+  function closeSheet() {
+    var s = $("sheet");
+    if (s) s.className = "sheet-backdrop hidden";
+  }
+  function menuHtml() {
+    return '<div class="sheet-title">Menu</div>' +
+      '<a class="sheet-item" href="#/score">Scorecard</a>' +
+      '<a class="sheet-item" href="#/activity">Activity</a>' +
+      '<a class="sheet-item" href="#/create">Create bot</a>' +
+      '<a class="sheet-item" href="#/settings">Settings</a>' +
+      '<a class="sheet-item" href="#/help">Help and rules</a>' +
+      '<a class="sheet-item" href="backtest.html">Backtest page</a>' +
+      '<button class="sheet-item" type="button" data-sheet-refresh="1">Refresh now</button>';
+  }
+  function botSwitchHtml(d, currentId) {
+    var rows = (d.bots || []).map(function (b) {
+      return '<a class="sheet-item' + (b.id === currentId ? " active" : "") + '" href="#/bot/' + encodeURIComponent(b.id) + '">' +
+        "<span>" + esc(b.name) + "</span><small>" + esc((b.symbols || []).join(", ")) + ' \u00b7 <span class="' + tone(b.pnl) + '">' + pct(b.pnl_pct) + "</span></small></a>";
+    }).join("");
+    return '<div class="sheet-title">Bots</div>' + rows + '<a class="sheet-item" href="#/create">+ Create bot</a>';
+  }
+  function setBotTab(name) {
+    document.querySelectorAll(".subtab").forEach(function (btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-btab") === name);
+    });
+    document.querySelectorAll(".btab").forEach(function (p) {
+      p.classList.toggle("hidden", p.getAttribute("data-bpanel") !== name);
+    });
+  }
+  function redrawChart(key) {
+    var a = chartArgs[key];
+    if (!a) return;
+    chart(a.box, a.startLabel, a.endLabel, a.curve, a.base, key);
+  }
+  function initShell() {
+    if ($("menu-btn")) $("menu-btn").addEventListener("click", function () { openSheet(menuHtml()); });
+    var sheet = $("sheet");
+    if (sheet) {
+      sheet.addEventListener("click", function (e) {
+        if (e.target === sheet) { closeSheet(); return; }
+        var t = e.target.closest ? e.target.closest("[data-sheet-refresh]") : null;
+        if (t) { closeSheet(); refreshNow(); return; }
+        var a = e.target.closest ? e.target.closest("a") : null;
+        if (a) closeSheet();
+      });
+    }
+    if ($("bot-switch")) $("bot-switch").addEventListener("click", function () {
+      if (lastData && currentBotId) openSheet(botSwitchHtml(lastData, currentBotId));
+    });
+    document.querySelectorAll(".subtab").forEach(function (btn) {
+      btn.addEventListener("click", function () { setBotTab(btn.getAttribute("data-btab")); });
+    });
+    document.querySelectorAll(".range-row .range-chip").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var row = btn.parentNode, key = row.getAttribute("data-chart");
+        var st = chartState[key] || (chartState[key] = { range: "All", fill: true, includeBase: false });
+        st.range = btn.getAttribute("data-range");
+        row.querySelectorAll(".range-chip").forEach(function (b2) { b2.classList.toggle("active", b2 === btn); });
+        redrawChart(key);
+      });
+    });
+    document.querySelectorAll(".chart-modes .mode-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var key = btn.getAttribute("data-chart");
+        var st = chartState[key] || (chartState[key] = { range: "All", fill: true, includeBase: false });
+        var mode = btn.getAttribute("data-mode");
+        if (mode === "fill") st.fill = !st.fill;
+        else if (mode === "scale") st.includeBase = !st.includeBase;
+        document.querySelectorAll('.chart-modes .mode-btn[data-chart="' + key + '"]').forEach(function (b2) {
+          var m = b2.getAttribute("data-mode");
+          b2.classList.toggle("active", m === "fill" ? st.fill : st.includeBase);
+        });
+        redrawChart(key);
+      });
+    });
+  }
+
   function route() {
     var hash = location.hash || "#/";
     var m = hash.match(/^#\/bot\/(.+)$/);
-    var home = $("home"), page = $("botpage");
-    if (m) {
-      home.className = "hidden"; page.className = "";
-      if (lastData) renderBot(lastData, decodeURIComponent(m[1]));
-      window.scrollTo(0, 0);
-    } else {
-      page.className = "hidden"; home.className = "";
-      if (lastData) renderHome(lastData);
+    var view = "home";
+    var bid = null;
+    if (m) { view = "bot"; bid = decodeURIComponent(m[1]); }
+    else if (hash.indexOf("#/score") === 0) view = "score";
+    else if (hash.indexOf("#/activity") === 0) view = "activity";
+    else if (hash.indexOf("#/create") === 0) view = "create";
+    else if (hash.indexOf("#/settings") === 0) view = "settings";
+    else if (hash.indexOf("#/help") === 0) view = "help";
+    var pages = { home: "home", bot: "botpage", score: "scorepage", activity: "activitypage", create: "createpage", settings: "settingspage", help: "helppage" };
+    Object.keys(pages).forEach(function (k) {
+      var el = $(pages[k]);
+      if (el) el.className = k === view ? "view" : "view hidden";
+    });
+    var navKey = view === "bot" ? "home" : view;
+    document.querySelectorAll("[data-nav]").forEach(function (el) {
+      el.classList.toggle("active", el.getAttribute("data-nav") === navKey);
+    });
+    if (lastData) {
+      if (view === "bot") renderBot(lastData, bid);
+      else if (view === "home") renderHome(lastData);
+      else if (view === "activity") renderActivity(lastData);
+      else if (view === "score") scorecardSummary(lastData);
     }
+    if (view !== previousView || (m && bid !== previousBotId)) window.scrollTo(0, 0);
+    previousView = view;
+    previousBotId = bid;
   }
 
   function render(d) {
@@ -1211,8 +1423,9 @@
 
   $("refresh").addEventListener("click", refreshNow);
   $("bot-refresh").addEventListener("click", refreshNow);
-  window.addEventListener("hashchange", route);
+  window.addEventListener("hashchange", function () { closeSheet(); route(); });
   initControl();
+  initShell();
   load();
   setInterval(load, 60000);
   setInterval(function () { if (lastData) route(); }, 15000);

@@ -3,44 +3,330 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#000000">
 <meta name="robots" content="noindex">
-<title>Paper Bot Platform</title>
-<link rel="stylesheet" href="style.css">
+<title>Paper Bot Terminal</title>
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
+<header class="topbar">
+  <a class="brand" href="#/" aria-label="Paper bots home">
+    <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 5-8 4 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="6" r="2" fill="currentColor"/></svg>
+    <span class="brand-name">Paper</span>
+  </a>
+  <div class="top-actions">
+    <span class="paper-pill" title="Paper trading only">PAPER ONLY</span>
+    <button id="menu-btn" class="icon-btn" type="button" aria-label="Menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
 <main class="wrap">
-  <header class="topbar">
-    <div>
-      <h1>Paper Bots</h1>
-      <p class="sub">Paper only &middot; crypto, stocks, forex</p>
-    </div>
-    <span class="badge">PAPER ONLY</span>
-  </header>
+  <!-- HOME -->
+  <div id="home" class="view">
+    <section id="paused" class="banner hidden" role="status"></section>
+    <section id="stale" class="banner warn hidden" role="status"></section>
 
-  <section id="paused" class="banner hidden" role="status"></section>
-  <section id="stale" class="banner warn hidden" role="status"></section>
-
-  <div id="home">
-    <section class="card status">
-      <div class="status-row">
-        <span id="dot" class="dot"></span>
-        <div>
-          <div id="status-line" class="status-line">Loading&hellip;</div>
-          <div id="status-sub" class="muted small">Read-only status</div>
-          <div id="status-state" class="status-state">Bot state: &mdash;</div>
-          <div id="status-gap" class="status-gap hidden"></div>
-        </div>
+    <section class="status-strip">
+      <span id="dot" class="dot"></span>
+      <div class="status-copy">
+        <div id="status-line" class="status-line">Loading&hellip;</div>
+        <div id="status-sub" class="status-sub">Read-only</div>
+        <div id="status-state" class="status-state">Bot state: &mdash;</div>
+        <div id="status-gap" class="status-gap hidden"></div>
       </div>
-      <button id="refresh" class="btn" type="button">Refresh now</button>
-      <div id="refresh-result" class="refresh-result small" role="status" aria-live="polite"></div>
+      <button id="refresh" class="pill-btn" type="button">Refresh now</button>
+    </section>
+    <div id="refresh-result" class="refresh-result small" role="status" aria-live="polite"></div>
+
+    <section class="hero-card">
+      <div class="hero-label">Total equity</div>
+      <div id="total-equity" class="big-number"><span class="big-int">&mdash;</span></div>
+      <div class="pill-row">
+        <span id="total-pnl" class="change-pill flat">&mdash;</span>
+        <span class="pill-label">Since start</span>
+      </div>
+      <div class="pill-row">
+        <span id="total-today" class="change-pill flat">&mdash;</span>
+        <span class="pill-label">Today</span>
+      </div>
+      <div class="stat-grid">
+        <div><span class="label">Open positions</span><b id="total-open">&mdash;</b></div>
+        <div><span class="label">Bots on</span><b id="total-on">&mdash;</b></div>
+        <div><span class="label">Start</span><b id="total-start">&mdash;</b></div>
+        <div><span class="label">Fees paid</span><b id="total-fees">&mdash;</b></div>
+        <div><span class="label">Trades closed</span><b id="total-trades">&mdash;</b></div>
+        <div><span class="label">Data</span><b id="total-updated" class="small-num">&mdash;</b></div>
+      </div>
     </section>
 
-    <a class="btn back" href="backtest.html">Backtest page (read only, tests the rules on past prices) &rarr;</a>
+    <section class="chart-card">
+      <div class="chart-head">
+        <span class="section-title">Combined equity</span>
+        <div class="chart-modes">
+          <button class="mode-btn active" type="button" data-chart="total" data-mode="fill" aria-label="Area fill" title="Area fill">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V9l5-3 5 4 6-5v13z" fill="currentColor" opacity=".9"/></svg>
+          </button>
+          <button class="mode-btn" type="button" data-chart="total" data-mode="scale" aria-label="Show start balance" title="Show start balance">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16M4 11l4-3M4 11l4 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2 3" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="total-chart" class="chart"></div>
+      <div class="chart-axis muted small">
+        <span id="total-chart-start">&mdash;</span>
+        <span id="total-chart-mid" class="axis-mid"></span>
+        <span id="total-chart-end">&mdash;</span>
+      </div>
+      <div class="range-row" data-chart="total" role="group" aria-label="Chart range">
+        <button class="range-chip" type="button" data-range="1D">1D</button>
+        <button class="range-chip" type="button" data-range="1W">1W</button>
+        <button class="range-chip" type="button" data-range="1M">1M</button>
+        <button class="range-chip active" type="button" data-range="All">All</button>
+      </div>
+    </section>
 
+    <div class="section-head">
+      <span class="section-title">Bots</span>
+      <a class="pill-btn" href="#/create">New bot</a>
+    </div>
+    <div id="home-result" class="refresh-result small" role="status" aria-live="polite"></div>
+    <div id="bots" class="bot-list"></div>
+  </div>
+
+  <!-- BOT TERMINAL -->
+  <div id="botpage" class="view hidden">
+    <div id="bot-paused" class="banner hidden" role="status"></div>
+    <div id="bot-stopped" class="banner hidden" role="status"></div>
+    <div id="bot-stale" class="banner warn hidden" role="status"></div>
+    <div id="bot-fee-warn" class="banner warn hidden" role="status"></div>
+    <div id="bot-lev-warn" class="banner warn hidden" role="status"></div>
+
+    <section class="terminal-head">
+      <a class="icon-btn" href="#/" aria-label="All bots">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <button id="bot-switch" class="market-row" type="button" aria-label="Switch bot">
+        <span id="bot-icon" class="mkt-icon">&#9670;</span>
+        <span class="market-text">
+          <span id="bot-name" class="market-name">&mdash;</span>
+          <span class="market-sub"><span id="bot-symbols">&mdash;</span></span>
+        </span>
+        <span class="chev" aria-hidden="true">&#9662;</span>
+      </button>
+    </section>
+
+    <div class="pill-strip">
+      <span id="bot-leverage-pill" class="mini-pill">1x</span>
+      <span id="bot-size-pill" class="mini-pill">Risk 1%</span>
+      <span id="bot-tf-pill" class="mini-pill">&mdash;</span>
+      <span id="bot-state-pill" class="estate on">ON</span>
+    </div>
+
+    <section class="hero-card">
+      <div class="hero-label">Equity</div>
+      <div id="bot-equity" class="big-number"><span class="big-int">&mdash;</span></div>
+      <div class="pill-row">
+        <span id="bot-pnl" class="change-pill flat">&mdash;</span>
+        <span class="pill-label">Since start</span>
+      </div>
+      <div class="pill-row">
+        <span id="bot-today" class="change-pill flat">&mdash;</span>
+        <span class="pill-label">Today</span>
+      </div>
+      <div class="stat-grid">
+        <div><span class="label">Cash</span><b id="bot-cash">&mdash;</b></div>
+        <div><span class="label">Fees paid</span><b id="bot-fees">&mdash;</b></div>
+        <div><span class="label">Start</span><b id="bot-start">&mdash;</b></div>
+        <div><span class="label">Max drawdown</span><b id="bot-dd">&mdash;</b></div>
+        <div><span class="label">Trades closed</span><b id="bot-ntrades">&mdash;</b></div>
+        <div><span class="label">Funding (est.)</span><b id="bot-funding">&mdash;</b></div>
+      </div>
+    </section>
+
+    <section class="chart-card">
+      <div class="chart-head">
+        <span class="section-title">Equity curve</span>
+        <div class="chart-modes">
+          <button class="mode-btn active" type="button" data-chart="bot" data-mode="fill" aria-label="Area fill" title="Area fill">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V9l5-3 5 4 6-5v13z" fill="currentColor" opacity=".9"/></svg>
+          </button>
+          <button class="mode-btn" type="button" data-chart="bot" data-mode="scale" aria-label="Show start balance" title="Show start balance">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16M4 11l4-3M4 11l4 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2 3" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="bot-chart" class="chart"></div>
+      <div class="chart-axis muted small">
+        <span id="bot-chart-start">&mdash;</span>
+        <span id="bot-chart-mid" class="axis-mid"></span>
+        <span id="bot-chart-end">&mdash;</span>
+      </div>
+      <div class="range-row" data-chart="bot" role="group" aria-label="Chart range">
+        <button class="range-chip" type="button" data-range="1D">1D</button>
+        <button class="range-chip" type="button" data-range="1W">1W</button>
+        <button class="range-chip" type="button" data-range="1M">1M</button>
+        <button class="range-chip active" type="button" data-range="All">All</button>
+      </div>
+    </section>
+
+    <section class="status-strip">
+      <span id="bot-dot" class="dot"></span>
+      <div class="status-copy">
+        <div id="bot-status-line" class="status-line">Loading&hellip;</div>
+        <div id="bot-status-sub" class="status-sub">Read-only</div>
+        <div id="bot-status-state" class="status-state">Bot state: &mdash;</div>
+        <div id="bot-status-gap" class="status-gap hidden"></div>
+      </div>
+      <button id="bot-refresh" class="pill-btn" type="button">Refresh now</button>
+    </section>
+    <div id="bot-refresh-result" class="refresh-result small" role="status" aria-live="polite"></div>
+
+    <nav class="subtabs" role="tablist" aria-label="Bot sections">
+      <button class="subtab active" type="button" data-btab="positions">Positions</button>
+      <button class="subtab" type="button" data-btab="trades">Trades</button>
+      <button class="subtab" type="button" data-btab="market">Market</button>
+      <button class="subtab" type="button" data-btab="news">News</button>
+      <button class="subtab" type="button" data-btab="log">Log</button>
+      <button class="subtab" type="button" data-btab="score">Score</button>
+      <button class="subtab" type="button" data-btab="manage">Manage</button>
+    </nav>
+
+    <div class="btab" data-bpanel="positions">
+      <div id="bot-positions"></div>
+      <section class="card" id="bot-calc-card">
+        <h2>Loss calculator</h2>
+        <p class="small muted" id="bot-calc-note">Risk &divide; stop distance. Size is cut to the leverage ceiling and the 1.6x liquidation gap. <a href="#/help">More</a></p>
+        <div id="bot-calc"></div>
+      </section>
+    </div>
+
+    <div class="btab hidden" data-bpanel="trades">
+      <div id="bot-trades"></div>
+    </div>
+
+    <div class="btab hidden" data-bpanel="market">
+      <section class="card">
+        <h2>Market check</h2>
+        <div id="bot-market"></div>
+      </section>
+    </div>
+
+    <div class="btab hidden" data-bpanel="news">
+      <div id="bot-ai" class="card ai"></div>
+      <div id="bot-news"></div>
+    </div>
+
+    <div class="btab hidden" data-bpanel="log">
+      <div id="bot-log" class="card log"></div>
+    </div>
+
+    <div class="btab hidden" data-bpanel="score">
+      <section class="card" id="bot-scorecard-card">
+        <h2>Scorecard</h2>
+        <div id="bot-scorecard-body"></div>
+        <p class="small muted"><a href="#/score">All scorecards</a> &middot; <a href="#/help">Rules</a></p>
+      </section>
+    </div>
+
+    <div class="btab hidden" data-bpanel="manage">
+      <p class="reason" id="bot-stopped-reason"></p>
+      <section class="card">
+        <details class="more-details">
+          <summary>Details</summary>
+          <div class="grid3">
+            <div><span class="label">Trades per day</span><b id="bot-tpd">&mdash;</b></div>
+            <div><span class="label">Timeframe</span><b id="bot-tf">&mdash;</b></div>
+            <div><span class="label">Round trip cost</span><b id="bot-rt">&mdash;</b></div>
+            <div><span class="label">Leverage</span><b id="bot-lev">&mdash;</b></div>
+            <div><span class="label">Maker entry</span><b id="bot-mode">&mdash;</b></div>
+            <div><span class="label">Money left</span><b id="bot-money-left">&mdash;</b></div>
+            <div><span class="label">Loss cap used of total</span><b id="bot-loss-cap">&mdash;</b></div>
+            <div><span class="label">Time left</span><b id="bot-time-left">&mdash;</b></div>
+          </div>
+          <p class="reason" id="bot-fee-model"></p>
+          <p class="reason" id="bot-funding-note"></p>
+          <p class="reason" id="bot-rules"></p>
+          <p class="reason" id="bot-note"></p>
+        </details>
+      </section>
+
+      <section class="card" id="bot-edit-card">
+        <h2>Edit bot</h2>
+        <div class="formgrid">
+          <label>Name<input id="bot-edit-name" type="text" maxlength="60"></label>
+          <label>Asset<select id="bot-edit-symbol"></select></label>
+          <label>Timeframe<select id="bot-edit-timeframe"></select></label>
+          <label>Starting money ($)<input id="bot-edit-wallet" type="number" inputmode="decimal" min="1" step="100"></label>
+          <label>Run for (days)<input id="bot-edit-duration" type="number" inputmode="decimal" min="0.25" step="0.25" placeholder="No limit"></label>
+          <label>Total loss cap ($)<input id="bot-edit-cap" type="number" inputmode="decimal" min="1" step="50" placeholder="No cap"></label>
+          <label>Risk per trade<input id="bot-edit-risk-value" type="number" inputmode="decimal" min="0.01" step="0.1"></label>
+          <label>Risk unit<select id="bot-edit-risk-mode"><option value="pct">Percent of equity (%)</option><option value="usd">Dollars ($)</option></select></label>
+          <label>Leverage<input id="bot-edit-leverage" type="number" inputmode="decimal" min="1" step="1"></label>
+          <label>Fee mode<select id="bot-edit-fee-mode"><option value="taker">Taker entry (market, 0.10%)</option><option value="maker">Maker entry (limit at signal, 0.10%)</option></select></label>
+          <label>Slippage mode<select id="bot-edit-slippage-mode"><option value="none">None (1.55 bps default)</option><option value="measured">Measured per symbol ($10k p90)</option></select></label>
+        </div>
+        <p class="small muted" id="bot-edit-symbol-note"></p>
+        <button id="bot-save-settings" class="btn primary" type="button">Save changes</button>
+        <button id="bot-restart" class="btn" type="button">Restart</button>
+        <div id="bot-edit-result" class="refresh-result small" role="status" aria-live="polite"></div>
+        <details class="more-details">
+          <summary>Last changes</summary>
+          <div id="bot-recent-changes"></div>
+        </details>
+      </section>
+
+      <section class="card" id="bot-delete-card">
+        <h2>Delete bot</h2>
+        <button id="bot-delete-btn" class="btn danger" type="button">Delete this bot</button>
+        <div id="bot-delete-confirm" class="hidden">
+          <p class="reason" id="bot-delete-warn"></p>
+          <button id="bot-delete-confirm-btn" class="btn danger" type="button">Confirm delete</button>
+          <button id="bot-delete-cancel-btn" class="btn" type="button">Cancel</button>
+        </div>
+        <div id="bot-delete-result" class="refresh-result small" role="status" aria-live="polite"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- SCORECARD -->
+  <div id="scorepage" class="view hidden">
+    <div class="page-head">
+      <a class="icon-btn" href="#/" aria-label="Back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <h1>Scorecard</h1>
+    </div>
+    <div id="scorecard-summary"></div>
+    <details class="more-details card">
+      <summary>Fixed rules (same for every bot)</summary>
+      <div id="scorecard-rules" class="sc-rules"></div>
+    </details>
+    <div class="section-head"><span class="section-title">Auto-pause log</span></div>
+    <div id="auto-pause-log" class="card"></div>
+  </div>
+
+  <!-- ACTIVITY -->
+  <div id="activitypage" class="view hidden">
+    <div class="page-head">
+      <a class="icon-btn" href="#/" aria-label="Back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <h1>Activity</h1>
+    </div>
+    <div id="activity-list"></div>
+  </div>
+
+  <!-- CREATE -->
+  <div id="createpage" class="view hidden">
+    <div class="page-head">
+      <a class="icon-btn" href="#/" aria-label="Back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <h1>Create bot</h1>
+    </div>
     <section class="card" id="create-card">
-      <h2>Create a bot</h2>
-      <p class="small muted">Paper only. Pick the market, asset and timeframe. The bot picks the rule that fits the timeframe. A pair with no data is blocked. Defaults are filled in: $10,000 start, 1% risk per trade, 1x leverage, taker fee, no slippage model.</p>
       <div class="formgrid">
         <label>Name<input id="new-name" type="text" maxlength="60" placeholder="Crypto XRP 15m"></label>
         <label>Market<select id="new-market"><option value="crypto">Crypto</option><option value="forex">Forex</option><option value="stock">Stocks</option></select></label>
@@ -56,210 +342,101 @@
         <label>Slippage mode<select id="new-slippage-mode"><option value="none">None (1.55 bps default)</option><option value="measured">Measured per symbol ($10k p90)</option></select></label>
       </div>
       <p class="small muted" id="new-asset-note"></p>
-      <p class="small muted">Fee model is fixed at 0.10% maker / 0.10% taker (source: DAILY_PROFIT_FEASIBILITY.md). Leverage at 3x or more shows a plain warning and adds funding cost on the borrowed part. The loss calculator cuts size so the stop stays 1.6x nearer than the liquidation price.</p>
-      <button id="create-bot-btn" class="btn" type="button">Create bot</button>
+      <button id="create-bot-btn" class="btn primary" type="button">Create bot</button>
       <div id="create-result" class="refresh-result small" role="status" aria-live="polite"></div>
-    </section>
-
-    <section class="card" id="token-card">
-      <h2>Dashboard control</h2>
-      <p class="small muted">Make a fine-grained GitHub token at github.com/settings/personal-access-tokens/new for this repo only with Contents: Read and write (and Metadata: Read-only), then paste it here. It stays in this browser only and is never saved in the repo. The same add, edit and delete actions work from MCP for a client that has the token (docs/MCP.md).</p>
-      <label>GitHub token<input id="gh-token" type="password" autocomplete="off" placeholder="github_pat_..."></label>
-      <button id="save-token" class="btn" type="button">Save token</button>
-      <button id="clear-token" class="btn" type="button">Clear token</button>
-      <div id="token-result" class="refresh-result small" role="status" aria-live="polite"></div>
-    </section>
-
-    <section class="card hero">
-      <div class="label">Total equity, all bots (virtual money)</div>
-      <div id="total-equity" class="big">&mdash;</div>
-      <div id="total-pnl" class="pnl">&mdash;</div>
-      <div class="grid3">
-        <div><span class="label">Today</span><b id="total-today">&mdash;</b></div>
-        <div><span class="label">Open positions</span><b id="total-open">&mdash;</b></div>
-        <div><span class="label">Bots on</span><b id="total-on">&mdash;</b></div>
-      </div>
-      <div class="grid3">
-        <div><span class="label">Start</span><b id="total-start">&mdash;</b></div>
-        <div><span class="label">Fees paid</span><b id="total-fees">&mdash;</b></div>
-        <div><span class="label">Trades closed</span><b id="total-trades">&mdash;</b></div>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2>Combined equity</h2>
-      <div id="total-chart" class="chart"></div>
-      <div class="chart-axis muted small"><span id="total-chart-start">&mdash;</span><span id="total-chart-end">&mdash;</span></div>
-    </section>
-
-    <section class="card" id="scorecard-card">
-      <h2>Scorecard summary</h2>
-      <p class="small muted">Every bot gets a grade from its own record since its run start: strong, ok, weak or failing, worst first. The grade uses the whole curve, not the best trade.</p>
-      <div id="scorecard-summary"></div>
-      <details class="small">
-        <summary>Fixed rules (same for every bot)</summary>
-        <div id="scorecard-rules" class="sc-rules"></div>
-      </details>
-      <h3 class="sc-log-title">Auto-pause log</h3>
-      <div id="auto-pause-log"></div>
-    </section>
-
-    <section>
-      <h2>Bots</h2>
-      <div id="home-result" class="refresh-result small" role="status" aria-live="polite"></div>
-      <div id="bots"></div>
+      <p class="small muted">Needs the GitHub token. <a href="#/settings">Settings</a> &middot; <a href="#/help">Help</a></p>
     </section>
   </div>
 
-  <div id="botpage" class="hidden">
-    <a id="back" class="btn back" href="#/">&larr; All bots</a>
-    <section class="card status">
-      <div class="status-row">
-        <span id="bot-dot" class="dot"></span>
-        <div>
-          <div id="bot-status-line" class="status-line">Loading&hellip;</div>
-          <div id="bot-status-sub" class="muted small">Read-only status</div>
-          <div id="bot-status-state" class="status-state">Bot state: &mdash;</div>
-          <div id="bot-status-gap" class="status-gap hidden"></div>
-        </div>
-      </div>
-      <button id="bot-refresh" class="btn" type="button">Refresh now</button>
-      <div id="bot-refresh-result" class="refresh-result small" role="status" aria-live="polite"></div>
-    </section>
-
-    <div id="bot-paused" class="banner hidden" role="status"></div>
-    <div id="bot-stopped" class="banner hidden" role="status"></div>
-    <div id="bot-stale" class="banner warn hidden" role="status"></div>
-    <div id="bot-fee-warn" class="banner warn hidden" role="status"></div>
-    <div id="bot-lev-warn" class="banner warn hidden" role="status"></div>
-
-    <section class="card hero">
-      <div class="label" id="bot-name">&mdash;</div>
-      <div id="bot-equity" class="big">&mdash;</div>
-      <div id="bot-pnl" class="pnl">&mdash;</div>
-      <div class="grid3">
-        <div><span class="label">Today</span><b id="bot-today">&mdash;</b></div>
-        <div><span class="label">Cash</span><b id="bot-cash">&mdash;</b></div>
-        <div><span class="label">Fees paid</span><b id="bot-fees">&mdash;</b></div>
-      </div>
-      <div class="grid3">
-        <div><span class="label">Start</span><b id="bot-start">&mdash;</b></div>
-        <div><span class="label">Max drawdown</span><b id="bot-dd">&mdash;</b></div>
-        <div><span class="label">Trades closed</span><b id="bot-ntrades">&mdash;</b></div>
-      </div>
-      <div class="grid3">
-        <div><span class="label">Trades per day</span><b id="bot-tpd">&mdash;</b></div>
-        <div><span class="label">Timeframe</span><b id="bot-tf">&mdash;</b></div>
-        <div><span class="label">Round trip cost</span><b id="bot-rt">&mdash;</b></div>
-      </div>
-      <div class="grid3">
-        <div><span class="label">Leverage</span><b id="bot-lev">&mdash;</b></div>
-        <div><span class="label">Maker entry</span><b id="bot-mode">&mdash;</b></div>
-        <div><span class="label">Funding paid</span><b id="bot-funding">&mdash;</b></div>
-      </div>
-      <div class="grid3">
-        <div><span class="label">Money left</span><b id="bot-money-left">&mdash;</b></div>
-        <div><span class="label">Loss cap used of total</span><b id="bot-loss-cap">&mdash;</b></div>
-        <div><span class="label">Time left</span><b id="bot-time-left">&mdash;</b></div>
-      </div>
-      <p class="reason" id="bot-stopped-reason"></p>
-      <p class="reason" id="bot-fee-model"></p>
-      <p class="reason" id="bot-funding-note"></p>
-      <p class="reason" id="bot-rules"></p>
-      <p class="reason" id="bot-note"></p>
-    </section>
-
-    <section class="card" id="bot-scorecard-card">
-      <h2>Scorecard</h2>
-      <div id="bot-scorecard-body"></div>
-      <p class="small muted">Auto-pause rules: drawdown 25% (existing kill level), loss cap 90% used, negative return after 10 closed trades, or no closed trade for 14 days while enabled. A running pre-registered test gets the scorecard but is not auto-paused during the test.</p>
-    </section>
-
-    <section class="card" id="bot-edit-card">
-      <h2>Edit bot</h2>
-      <p class="small muted">Current values are filled in. Save changes everything in one go; the card shows the new values at once. The bot keeps its record and equity history; an edit does not reset it. If the asset or timeframe changes while a trade is open, the bot closes that trade at market at the next check with the normal fees and slippage, then switches. Leave run days or loss cap empty for no limit or no cap. Use Restart only to start a fresh run.</p>
+  <!-- SETTINGS -->
+  <div id="settingspage" class="view hidden">
+    <div class="page-head">
+      <a class="icon-btn" href="#/" aria-label="Back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <h1>Settings</h1>
+    </div>
+    <section class="card" id="token-card">
+      <h2>GitHub token</h2>
+      <p class="small muted">Stored in this browser only. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a></p>
       <div class="formgrid">
-        <label>Name<input id="bot-edit-name" type="text" maxlength="60"></label>
-        <label>Asset<select id="bot-edit-symbol"></select></label>
-        <label>Timeframe<select id="bot-edit-timeframe"></select></label>
-        <label>Starting money ($)<input id="bot-edit-wallet" type="number" inputmode="decimal" min="1" step="100"></label>
-        <label>Run for (days)<input id="bot-edit-duration" type="number" inputmode="decimal" min="0.25" step="0.25" placeholder="No limit"></label>
-        <label>Total loss cap ($)<input id="bot-edit-cap" type="number" inputmode="decimal" min="1" step="50" placeholder="No cap"></label>
-        <label>Risk per trade<input id="bot-edit-risk-value" type="number" inputmode="decimal" min="0.01" step="0.1"></label>
-        <label>Risk unit<select id="bot-edit-risk-mode"><option value="pct">Percent of equity (%)</option><option value="usd">Dollars ($)</option></select></label>
-        <label>Leverage<input id="bot-edit-leverage" type="number" inputmode="decimal" min="1" step="1"></label>
-        <label>Fee mode<select id="bot-edit-fee-mode"><option value="taker">Taker entry (market, 0.10%)</option><option value="maker">Maker entry (limit at signal, 0.10%)</option></select></label>
-        <label>Slippage mode<select id="bot-edit-slippage-mode"><option value="none">None (1.55 bps default)</option><option value="measured">Measured per symbol ($10k p90)</option></select></label>
+        <label>Token<input id="gh-token" type="password" autocomplete="off" placeholder="github_pat_..."></label>
       </div>
-      <p class="small muted" id="bot-edit-symbol-note"></p>
-      <button id="bot-save-settings" class="btn" type="button">Save changes</button>
-      <button id="bot-restart" class="btn" type="button">Restart (fresh cap and duration)</button>
-      <div id="bot-edit-result" class="refresh-result small" role="status" aria-live="polite"></div>
-      <h3>Last changes</h3>
-      <div id="bot-recent-changes"></div>
+      <button id="save-token" class="btn primary" type="button">Save token</button>
+      <button id="clear-token" class="btn" type="button">Clear token</button>
+      <div id="token-result" class="refresh-result small" role="status" aria-live="polite"></div>
     </section>
-
-    <section class="card" id="bot-delete-card">
-      <h2>Delete bot</h2>
-      <p class="small muted">Deleting removes the bot from <code>data/bots.json</code> and from the dashboard and MCP list. Its state, trade record, log, news and any open trade record move to <code>data/deleted/&lt;id&gt;-&lt;timestamp&gt;/</code> so the history is kept and a mistake can be undone by hand.</p>
-      <button id="bot-delete-btn" class="btn" type="button">Delete this bot</button>
-      <div id="bot-delete-confirm" class="hidden">
-        <p class="reason" id="bot-delete-warn"></p>
-        <button id="bot-delete-confirm-btn" class="btn" type="button">Confirm delete</button>
-        <button id="bot-delete-cancel-btn" class="btn" type="button">Cancel</button>
-      </div>
-      <div id="bot-delete-result" class="refresh-result small" role="status" aria-live="polite"></div>
-    </section>
-
     <section class="card">
-      <h2>Equity curve</h2>
-      <div id="bot-chart" class="chart"></div>
-      <div class="chart-axis muted small"><span id="bot-chart-start">&mdash;</span><span id="bot-chart-end">&mdash;</span></div>
+      <h2>More</h2>
+      <a class="btn" href="backtest.html">Backtest page</a>
+      <a class="btn" href="#/help">Help and rules</a>
+      <a class="btn" href="https://github.com/mkuhtze-code/kraken-paper-bot" target="_blank" rel="noopener">Source on GitHub</a>
     </section>
+  </div>
 
-    <section class="card" id="bot-calc-card">
-      <h2>Loss calculator</h2>
-      <p class="small muted" id="bot-calc-note">How the size is set: risk amount / stop distance (from the trade's own range: 1.5 x ATR(14) or the swing beyond the entry, whichever is further), then cut to the bot's leverage ceiling, the margin available and the 1.6x liquidation gap.</p>
-      <div id="bot-calc"></div>
-    </section>
+  <!-- HELP -->
+  <div id="helppage" class="view hidden">
+    <div class="page-head">
+      <a class="icon-btn" href="#/" aria-label="Back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <h1>Help</h1>
+    </div>
+    <section class="card help">
+      <h2>Paper only</h2>
+      <p>Paper trading only. No real orders, no broker keys, no real money can move. Leverage, liquidation prices and funding are paper estimates (funding: 8% a year on the borrowed part). News and AI notes are shown for reading only and never change a buy or sell decision. Not financial advice. No profit is promised.</p>
 
-    <section>
-      <h2>Open positions</h2>
-      <div id="bot-positions"></div>
-    </section>
+      <h2>Data</h2>
+      <p>The workflow writes docs/data/dashboard.json every 5 minutes. The auto-ticker guard makes a tick land about every 10 to 15 minutes. <span id="updated"></span></p>
 
-    <section class="card">
-      <h2>Market check</h2>
-      <div id="bot-market"></div>
-    </section>
+      <h2>Bot control</h2>
+      <p>Make a fine-grained GitHub token at github.com/settings/personal-access-tokens/new for this repo only with Contents: Read and write (and Metadata: Read-only), then paste it in Settings. It stays in this browser only and is never saved in the repo.</p>
+      <p>Create fills defaults. The bot picks the rule that fits the timeframe. A pair with no data is blocked. Edit keeps the record and equity history. If the asset or timeframe changes while a trade is open, the bot closes that trade at market at the next check with the normal fees and slippage, then switches. Use Restart only to start a fresh run with a fresh loss cap and duration. Delete removes the bot from data/bots.json and archives its state, trade record, log and news to data/deleted/&lt;id&gt;-&lt;timestamp&gt;/ so the record is kept.</p>
 
-    <section>
-      <h2>Last trades</h2>
-      <div id="bot-trades"></div>
-    </section>
+      <h2>Fees and costs</h2>
+      <p>Fee model is fixed at 0.10% maker / 0.10% taker (source: DAILY_PROFIT_FEASIBILITY.md). Slippage defaults to 1.55 bps per fill (source: EXECUTION_EDGE.md). Leverage at 3x or more shows a plain warning and adds funding cost on the borrowed part.</p>
+      <p>Loss calculator: how the size is set: risk amount / stop distance (from the trade's own range: 1.5 x ATR(14) or the swing beyond the entry, whichever is further), then cut to the bot's leverage ceiling, the margin available and the 1.6x liquidation gap.</p>
 
-    <section>
-      <h2>News</h2>
-      <div id="bot-ai" class="card ai"></div>
-      <div id="bot-news"></div>
-    </section>
+      <h2>Scorecard</h2>
+      <p>Every bot gets a grade from its own record since its run start: strong, ok, weak or failing, worst first. The grade uses the whole curve, not the best trade.</p>
+      <p>Auto-pause rules: drawdown 25% (existing kill level), loss cap 90% used, negative return after 10 closed trades, or no closed trade for 14 days while enabled. A running pre-registered test gets the scorecard but is not auto-paused during the test.</p>
 
-    <section>
-      <h2>Last decisions</h2>
-      <div id="bot-log" class="card log"></div>
+      <h2>Rules of each bot</h2>
+      <p>Rules, entry mode, fee model and funding notes are on the Manage tab of each bot. <span id="rules"></span></p>
+      <p><a href="backtest.html">Backtest page</a> (read only, tests the rules on past prices).</p>
     </section>
   </div>
 
   <footer class="foot muted small">
-    <span id="rules" class="rules-line"></span>
-    Paper trading only. No real orders, no broker keys, no real money can move. Leverage, liquidation prices and funding
-    are paper estimates (funding: 8% a year on the borrowed part).
-    News and AI notes are shown for reading only and never change a buy or sell decision.
-    Not financial advice. No profit is promised.
-    <span id="updated"></span>
-    <br><a href="backtest.html" style="color:var(--accent)">Backtest page</a>
+    <span class="foot-line">Paper only &middot; Not financial advice</span>
   </footer>
 </main>
-<script src="app.js?v=15"></script>
+
+<nav class="bottom-nav" aria-label="Main">
+  <a class="nav-item active" href="#/" data-nav="home" aria-label="Bots" title="Bots">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10l8-6 8 6v9a1 1 0 01-1 1h-5v-6h-4v6H5a1 1 0 01-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+  </a>
+  <a class="nav-item" href="#/score" data-nav="score" aria-label="Scorecard" title="Scorecard">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v6a5 5 0 01-10 0zM9 20h6M12 15v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </a>
+  <a class="nav-item nav-create" href="#/create" data-nav="create" aria-label="Create bot" title="Create bot">
+    <span class="nav-create-circle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span>
+  </a>
+  <a class="nav-item" href="#/activity" data-nav="activity" aria-label="Activity" title="Activity">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </a>
+  <a class="nav-item" href="#/settings" data-nav="settings" aria-label="Settings" title="Settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </a>
+</nav>
+
+<div id="sheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Menu">
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <div id="sheet-body"></div>
+  </div>
+</div>
+
+<script src="app.js?v=21"></script>
 </body>
 </html>
