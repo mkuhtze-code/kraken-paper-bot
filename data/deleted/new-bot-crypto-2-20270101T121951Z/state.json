@@ -1,0 +1,125 @@
+{
+ "version": 1,
+ "rules_version": 2,
+ "mode": "paper",
+ "created_at": "2027-01-01T08:10:20Z",
+ "starting_balance": 10000.0,
+ "cash": 10000.0,
+ "positions": {},
+ "trades": [],
+ "entry_keys": [],
+ "equity_curve": [
+  {
+   "t": "2027-01-01T08:10:20Z",
+   "ts": 1798791020,
+   "e": 10000.0,
+   "c": 10000.0
+  },
+  {
+   "t": "2027-01-01T11:41:57Z",
+   "ts": 1798803717,
+   "e": 10000.0,
+   "c": 10000.0
+  },
+  {
+   "t": "2027-01-01T12:00:58Z",
+   "ts": 1798804858,
+   "e": 10000.0,
+   "c": 10000.0
+  },
+  {
+   "t": "2027-01-01T12:11:26Z",
+   "ts": 1798805486,
+   "e": 10000.0,
+   "c": 10000.0
+  }
+ ],
+ "fees_paid": 0.0,
+ "funding_paid": 0.0,
+ "realized_pnl": 0.0,
+ "peak_equity": 10000.0,
+ "max_drawdown_pct": 0.0,
+ "last_processed_candle": {
+  "SOL/USD": 1798803900
+ },
+ "market": {
+  "SOL/USD": {
+   "price": 60.76,
+   "candle_time": "2027-01-01T11:45:00Z",
+   "close": 60.64,
+   "timeframe": "15m",
+   "ma": 60.2109,
+   "prior_high": 60.99,
+   "atr": 0.18999999999999925,
+   "above_ma": true,
+   "fresh_high": false,
+   "ma_rising": true,
+   "as_of": "2027-01-01T12:11:26Z"
+  }
+ },
+ "paused": false,
+ "paused_reason": "",
+ "last_check": {
+  "time": "2027-01-01T12:11:26Z",
+  "ts": 1798805486,
+  "ok": true,
+  "errors": []
+ },
+ "profile": "crypto",
+ "timeframe": "15m",
+ "stopped": false,
+ "run_started_at": "2027-01-01T08:10:20Z",
+ "run_started_ts": 1798791020,
+ "run_start_equity": 10000.0,
+ "config": {
+  "name": "New bot crypto",
+  "symbols": [
+   "SOL/USD"
+  ],
+  "timeframe": "15m",
+  "wallet": 10000.0,
+  "duration_days": null,
+  "loss_cap_usd": null,
+  "risk_mode": "pct",
+  "risk_value": 0.02,
+  "leverage": 5,
+  "maker_entry": false,
+  "slippage_mode": "none",
+  "market": "crypto",
+  "data_source": "kraken",
+  "profile": "crypto"
+ },
+ "price_history": {
+  "SOL/USD": [
+   {
+    "t": "2027-01-01T08:10:20Z",
+    "ts": 1798791020,
+    "p": 60.12
+   },
+   {
+    "t": "2027-01-01T11:41:57Z",
+    "ts": 1798803717,
+    "p": 60.68
+   },
+   {
+    "t": "2027-01-01T12:00:58Z",
+    "ts": 1798804858,
+    "p": 60.66
+   },
+   {
+    "t": "2027-01-01T12:11:26Z",
+    "ts": 1798805486,
+    "p": 60.76
+   }
+  ]
+ },
+ "config_changes": [],
+ "last_gap": {
+  "start": "2027-01-01T08:10:20Z",
+  "end": "2027-01-01T11:41:57Z",
+  "start_ts": 1798791020,
+  "end_ts": 1798803717,
+  "seconds": 12697,
+  "minutes": 211
+ }
+}
