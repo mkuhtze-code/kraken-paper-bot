@@ -267,6 +267,8 @@ def load_csv(name):
         for row in csv.DictReader(fh):
             bar = {"t": int(row["t"]), "o": float(row["o"]), "h": float(row["h"]),
                    "l": float(row["l"]), "c": float(row["c"])}
+            if row.get("v") not in (None, ""):
+                bar["v"] = float(row["v"])
             if row.get("spread_pips"):
                 bar["spread_pips"] = float(row["spread_pips"])
             out.append(bar)
@@ -276,6 +278,10 @@ def load_csv(name):
 
 def pack_ints(values):
     return base64.b64encode(struct.pack("<" + "I" * len(values), *values)).decode("ascii")
+
+
+def pack_floats(values):
+    return base64.b64encode(struct.pack("<" + "f" * len(values), *values)).decode("ascii")
 
 
 def encode_series(sid, spec, bars):
@@ -309,6 +315,11 @@ def encode_series(sid, spec, bars):
         "start_utc": iso(bars[0]["t"]), "end_utc": iso(bars[-1]["t"] + step),
         "venue": spec["venue"], "source": spec["source"],
     }
+    # Volume is stored as float32 only when the file has usable non-zero
+    # volume (all crypto CSV files do; stock and FX files carry v=0 and stay
+    # unchanged). The page engine and search use it when present.
+    if any((b.get("v") or 0) != 0 for b in bars):
+        doc["v"] = pack_floats([float(b.get("v") or 0.0) for b in bars])
     fm = fees.fee_model_for_series(spec["csv"])
     doc["fee_model"] = fm["label"]
     doc["fee_source"] = fm["source"]
@@ -346,9 +357,15 @@ def live_settings(bot_entry, profile_name, market=None, timeframe=None):
     model = fees.fee_model_for(fee_key)
     return {
         "entry_ma": profile["ma_period"], "exit_ma": profile["exit_ma"], "breakout": profile["breakout"],
+        "entry_type": profile.get("entry_type", "breakout"),
         "slope_lb": profile["slope_lb"], "atr_period": profile["atr_period"],
         "stop_mode": profile["stop_mode"], "stop_value": profile["stop_value"],
+        "take_profit_r": profile.get("take_profit_r", 0.0),
         "risk_pct": profile["risk_pct"], "fee": model["taker_fee"], "slippage": config.SLIPPAGE,
+        "volume_gate": bool(profile.get("volume_gate", False)),
+        "volume_lookback": profile.get("volume_lookback", 20),
+        "volume_factor": profile.get("volume_factor", 1.0),
+        "volume_direction": bool(profile.get("volume_direction", False)),
         "starting_balance": wallet,
     }
 
@@ -568,9 +585,9 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
 
     strategies_doc = strategies.doc()
     page_engines = {"trend-breakout": "trend", "orb": "orb", "buy-hold": "benchmark",
-                    "daytrade": "none", "trend-volume-gated": "none"}
+                    "daytrade": "none", "trend-volume-gated": "trend"}
     page_notes = {"daytrade": "Precomputed on the page; not run by the in-browser engine.",
-                  "trend-volume-gated": "Not run by the page engine: page candle files have no volume column.",
+                  "trend-volume-gated": "Runs on the page when the candle file carries volume (crypto files do; stock/FX and some zero-volume fast bars do not).",
                   "buy-hold": "Benchmark only: shown beside each rule result, not a trading rule."}
     index_strategies = []
     for st in strategies.strategy_list():
