@@ -217,6 +217,12 @@
   }
 
   function boundsOf(v, lo, hi) { return Math.min(Math.max(v, lo), hi); }
+  // Risk only tries the form value or a lower (more conservative) value.
+  function riskValues(b) {
+    return dedupeNumbers([b.risk_pct, BT.MAX_RISK_PCT]).filter(function (v) {
+      return v <= b.risk_pct + 1e-12;
+    });
+  }
   function dedupeNumbers(arr) {
     var out = [];
     arr.forEach(function (v) {
@@ -255,7 +261,7 @@
         apply: function (s, v) { s.exit_mode = v; } });
       coords.push({ name: 'max_band_atr', label: 'Max band width (ATR)', values: [3.0, 6.0, 9.0],
         apply: function (s, v) { s.max_band_atr = v; } });
-      coords.push({ name: 'risk_pct', label: 'Risk per trade', values: dedupeNumbers([b.risk_pct, BT.MAX_RISK_PCT]),
+      coords.push({ name: 'risk_pct', label: 'Risk per trade', values: riskValues(b),
         apply: function (s, v) { s.risk_pct = Math.min(v, BT.MAX_RISK_PCT); } });
       coords.push({ name: 'slippage', label: 'Slippage per fill', values: stressValues(b.slippage, 0.05),
         apply: function (s, v) { s.slippage = v; } });
@@ -275,7 +281,7 @@
       stopVariants.push({ label: trimNum(v, 2) + ' x ATR', set: { stop_mode: 'atr', stop_value: v } });
     });
     coords.push({ name: 'stop', label: 'Stop', variants: stopVariants });
-    coords.push({ name: 'risk_pct', label: 'Risk per trade', values: dedupeNumbers([b.risk_pct, BT.MAX_RISK_PCT]),
+    coords.push({ name: 'risk_pct', label: 'Risk per trade', values: riskValues(b),
       apply: function (s, v) { s.risk_pct = Math.min(v, BT.MAX_RISK_PCT); } });
     coords.push({ name: 'fee', label: 'Fee per fill', values: stressValues(b.fee, 0.05),
       apply: function (s, v) { s.fee = v; } });

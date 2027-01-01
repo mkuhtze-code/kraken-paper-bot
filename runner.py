@@ -1095,11 +1095,18 @@ def update_news(bot, profile, paths, now, ts, rec, ai_client=None, opener=None):
     return doc
 
 
+def _auto_tune_overrides(bot):
+    auto = bot.get("auto_tune") if isinstance(bot.get("auto_tune"), dict) else None
+    assigned = auto.get("assigned") if auto else None
+    return assigned if isinstance(assigned, dict) else None
+
+
 def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, global_paused=False):
     """Run one check for one bot. Returns its log records. Never raises for data errors."""
     bid = bot["id"]
     now_iso = iso(now)
-    profile = get_profile(bot.get("profile"), bot["market"], bot.get("timeframe"))
+    profile = get_profile(bot.get("profile"), bot["market"], bot.get("timeframe"),
+                          overrides=_auto_tune_overrides(bot))
     tf = tf_label(profile)
     rec = Recorder(bid, now)
     os.makedirs(paths.bot_dir(bid), exist_ok=True)
@@ -1330,7 +1337,8 @@ def _today_baseline(state, today):
 
 def bot_snapshot(bot, paths, now):
     bid = bot["id"]
-    profile = get_profile(bot.get("profile"), bot["market"], bot.get("timeframe"))
+    profile = get_profile(bot.get("profile"), bot["market"], bot.get("timeframe"),
+                          overrides=_auto_tune_overrides(bot))
     state = load_state(paths.bot_state(bid), iso(now), bot["wallet"])
     news_doc = _read_json(paths.bot_news(bid)) or {"items": [], "ai": {}}
     prices = {s: info.get("price") for s, info in (state.get("market") or {}).items() if info.get("price")}
@@ -1556,8 +1564,9 @@ def bot_snapshot(bot, paths, now):
         "last_gap": state.get("last_gap"),
         "timeframe": profile["timeframe"], "trades_per_day": trades_per_day,
         "fee_warning": "" if strategy == "orb" else fees_module.fee_warning_text(profile["timeframe"]),
-        "open_positions": positions, "recent_trades": recent_trades, "market_checks": market_checks, "curve": curve,
+        "open_positions": positions, "recent_trades": recent_trades,         "market_checks": market_checks, "curve": curve,
         "price_history": price_history,
+        "auto_tune": bot.get("auto_tune"),
         "stats": {"closed_trades": len(trades), "wins": wins, "losses": len(trades) - wins,
                   "win_rate_pct": (wins / len(trades) * 100.0) if trades else None},
         "news": (news_doc.get("items") or [])[:12],
@@ -1568,6 +1577,13 @@ def bot_snapshot(bot, paths, now):
         "recent_log": tail_jsonl(paths.bot_log(bid), LOG_TAIL),
         "settings": {"ma_period": profile.get("ma_period"), "breakout": profile.get("breakout"), "exit_ma": profile.get("exit_ma"),
                      "stop": stop_description(profile), "risk_pct": profile["risk_pct"] * 100.0,
+                     "stop_mode": profile.get("stop_mode"), "stop_value": profile.get("stop_value"),
+                     "atr_period": profile.get("atr_period"), "slope_lb": profile.get("slope_lb"),
+                     "band_candle_minutes": profile.get("band_candle_minutes"),
+                     "stop_atr": profile.get("stop_atr"), "exit_mode": profile.get("exit_mode"),
+                     "max_band_atr": profile.get("max_band_atr"),
+                     "profile_slippage": profile.get("slippage"),
+                     "auto_tune": bot.get("auto_tune"),
                      "candle_minutes": profile["candle_minutes"], "daily_only": profile["daily_only"],
                      "timeframe": profile["timeframe"],
                      "strategy": strategy,

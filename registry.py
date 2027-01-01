@@ -308,6 +308,24 @@ def normalise_bot(raw, index=0):
         bot["restart_token"] = restart_token
     if raw.get("source_symbol"):
         bot["source_symbol"] = str(raw["source_symbol"])
+    auto_tune = raw.get("auto_tune")
+    if auto_tune is not None:
+        if not isinstance(auto_tune, dict):
+            raise RegistryError(f"bot {bid}: auto_tune must be an object")
+        clean_tune = {"assigned": {}}
+        for key in ("source", "at", "action", "summary", "verdict"):
+            if auto_tune.get(key) is not None:
+                clean_tune[key] = str(auto_tune.get(key))[:400]
+        assigned = auto_tune.get("assigned")
+        if isinstance(assigned, dict):
+            for key, value in assigned.items():
+                if isinstance(value, bool):
+                    continue
+                if isinstance(value, (int, float)) and value == value:
+                    clean_tune["assigned"][str(key)] = value
+                elif isinstance(value, str):
+                    clean_tune["assigned"][str(key)] = value[:60]
+        bot["auto_tune"] = clean_tune
     return bot
 
 
@@ -362,6 +380,8 @@ def save_registry(doc, path=REGISTRY_PATH):
             entry["note"] = bot["note"]
         if bot.get("source_symbol"):
             entry["source_symbol"] = bot["source_symbol"]
+        if isinstance(bot.get("auto_tune"), dict):
+            entry["auto_tune"] = bot["auto_tune"]
         clean["bots"].append(entry)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:

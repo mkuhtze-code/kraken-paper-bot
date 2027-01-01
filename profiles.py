@@ -100,7 +100,102 @@ class ProfileError(Exception):
     """The registry names a profile or market the code does not know."""
 
 
-def get_profile(name, market=None, timeframe=None):
+def _auto_tune_float(value, lo, hi):
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return None
+    if v != v or v < lo or v > hi:
+        return None
+    return v
+
+
+def _auto_tune_int(value, lo, hi):
+    v = _auto_tune_float(value, lo, hi)
+    if v is None or int(v) != v:
+        return None
+    return int(v)
+
+
+def apply_auto_tune(p, assigned):
+    """Apply saved auto-tuned rule settings to a profile copy.
+
+    Only rule fields are accepted. Risk, fee and slippage stay with the bot
+    and profile settings; invalid or out-of-range values are ignored so a bad
+    registry entry cannot loosen the honesty rules.
+    """
+    if not isinstance(assigned, dict) or not assigned:
+        return p
+    out = dict(p)
+    strategy = out.get("strategy", "trend")
+    parts = []
+    if strategy == "orb":
+        if "band_candle_minutes" in assigned:
+            v = _auto_tune_int(assigned.get("band_candle_minutes"), 15, 240)
+            if v in (15, 60, 240):
+                out["band_candle_minutes"] = v
+                parts.append(f"band candle {v}m")
+        sm = assigned.get("stop_mode")
+        if sm in ("band", "atr"):
+            out["stop_mode"] = sm
+        if "stop_atr" in assigned:
+            v = _auto_tune_float(assigned.get("stop_atr"), 0.1, 10.0)
+            if v is not None:
+                out["stop_atr"] = v
+                if out.get("stop_mode") == "atr":
+                    parts.append(f"stop {v:g} x ATR")
+        if out.get("stop_mode") == "band" and sm == "band":
+            parts.append("stop other side of band")
+        if "atr_period" in assigned:
+            v = _auto_tune_int(assigned.get("atr_period"), 2, 100)
+            if v is not None:
+                out["atr_period"] = v
+                parts.append(f"ATR period {v}")
+        if assigned.get("exit_mode") in ("day_close", "target_1.5", "target_2", "target_3"):
+            out["exit_mode"] = assigned["exit_mode"]
+            parts.append(f"exit {assigned['exit_mode']}")
+        if "max_band_atr" in assigned:
+            v = _auto_tune_float(assigned.get("max_band_atr"), 0.5, 50.0)
+            if v is not None:
+                out["max_band_atr"] = v
+                parts.append(f"max band {v:g} ATR")
+    elif strategy == "trend":
+        for key, lo, hi, label in (("ma_period", 2, 400, "fast avg"), ("breakout", 2, 400, "lookback")):
+            if key in assigned:
+                v = _auto_tune_int(assigned.get(key), lo, hi)
+                if v is not None:
+                    out[key] = v
+                    parts.append(f"{label} {v}")
+        if "exit_ma" in assigned:
+            v = _auto_tune_int(assigned.get("exit_ma"), 2, 400)
+            if v is not None:
+                out["exit_ma"] = v
+                parts.append(f"exit avg {v}")
+        if assigned.get("stop_mode") in ("pct", "atr"):
+            out["stop_mode"] = assigned["stop_mode"]
+        if "stop_value" in assigned:
+            mode = out.get("stop_mode", "atr")
+            lo, hi = (0.0001, 0.5) if mode == "pct" else (0.1, 10.0)
+            v = _auto_tune_float(assigned.get("stop_value"), lo, hi)
+            if v is not None:
+                out["stop_value"] = v
+                if mode == "pct":
+                    parts.append(f"stop {v * 100:g}%")
+                else:
+                    parts.append(f"stop {v:g} x ATR")
+        if "atr_period" in assigned:
+            v = _auto_tune_int(assigned.get("atr_period"), 2, 100)
+            if v is not None:
+                out["atr_period"] = v
+                parts.append(f"ATR period {v}")
+    if not parts:
+        return p
+    base_label = str(out.get("label") or "").strip().rstrip(".")
+    out["label"] = (base_label + ". Auto-tuned: " + ", ".join(parts))
+    return out
+
+
+def get_profile(name, market=None, timeframe=None, overrides=None):
     """Return the profile dict for a name. Fall back to the market default.
 
     timeframe ("15m", "1h", "4h", "1d") sets the candle size the profile runs
@@ -150,6 +245,7 @@ def get_profile(name, market=None, timeframe=None):
         p["market"] = "forex"
         p["timeframe"] = "15m"
         p["candle_minutes"] = 15
+    p = apply_auto_tune(p, overrides)
     return p
 
 

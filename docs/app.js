@@ -947,6 +947,9 @@
     document.title = b.name + " \u00b7 " + signedUsd(b.pnl);
     statusBlock("bot-", d, b);
     populateEditForm(b);
+    renderAutoTune(b);
+    var saveBtn = $("bot-save-settings");
+    if (saveBtn && !tuningEdit) { saveBtn.disabled = false; saveBtn.textContent = "Save changes"; }
     var iconEl = $("bot-icon");
     if (iconEl) { iconEl.textContent = mktGlyph(b.market); iconEl.className = "mkt-icon " + String(b.market || ""); }
     $("bot-name").textContent = b.name;
@@ -1300,7 +1303,80 @@
       ceilingNote: " for a new bot", feeMode: readRaw("new-fee-mode"), slippageMode: readRaw("new-slippage-mode")
     });
   }
+  var tuningCreate = false, tuningEdit = false;
+  function autoLib() { return typeof window !== "undefined" ? window.AutoTune : null; }
+  function tuneFailedFallback(reason) {
+    var lib = autoLib();
+    if (lib) return lib.failedOutcome(reason);
+    return { action: "failed", summary: "The search did not finish (" + String(reason || "error") + "), so your values were used.", assigned: {}, changes: [], verdict: "error" };
+  }
+  function tuneRecordCreate(outcome, nowIso) {
+    var lib = autoLib();
+    if (lib) return lib.recordForCreate(outcome, nowIso);
+    return { source: "dashboard-auto-tune", at: nowIso, action: (outcome && outcome.action) || "failed", summary: (outcome && outcome.summary) || "The search did not finish, so your values were used.", assigned: {}, verdict: (outcome && outcome.verdict) || "" };
+  }
+  function tuneRecordEdit(existing, outcome, nowIso) {
+    var lib = autoLib();
+    if (lib) return lib.recordForEdit(existing, outcome, nowIso);
+    return { source: "dashboard-auto-tune", at: nowIso, action: (outcome && outcome.action) || "failed", summary: (outcome && outcome.summary) || "The search did not finish, so your values were used.", assigned: (existing && existing.assigned) || {}, verdict: (outcome && outcome.verdict) || "" };
+  }
+  function runAutoTuneWorker(req) {
+    return new Promise(function (resolve) {
+      var lib = autoLib();
+      if (!lib) { resolve(tuneFailedFallback("auto-tune is not loaded")); return; }
+      var settled = false, worker = null, timer = null;
+      function finish(out) {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        if (worker) { try { worker.terminate(); } catch (e) {} }
+        resolve(out);
+      }
+      if (typeof Worker === "undefined") { finish(lib.failedOutcome("this browser has no background worker")); return; }
+      try { worker = new Worker("auto-tune-worker.js?v=1"); }
+      catch (e) { finish(lib.failedOutcome(e && e.message ? e.message : "worker error")); return; }
+      timer = setTimeout(function () { finish(lib.failedOutcome("timed out")); }, Math.max(1000, Number(req.timeoutMs) || 30000));
+      worker.onmessage = function (ev) {
+        var d = ev.data || {};
+        if (d.ok && d.result) finish(d.result);
+        else finish(lib.failedOutcome(d.error || "worker error"));
+      };
+      worker.onerror = function (ev) { finish(lib.failedOutcome((ev && ev.message) || "worker error")); };
+      worker.postMessage({ seriesIds: req.seriesIds, baseSettings: req.baseSettings, isOrb: !!req.isOrb, startTs: req.startTs, endTs: req.endTs });
+    });
+  }
+  function runAutoTuneFor(inputs) {
+    var lib = autoLib();
+    if (!lib) return Promise.resolve(tuneFailedFallback("auto-tune is not loaded"));
+    return Promise.resolve().then(function () {
+      var strategy = inputs.strategy || "trend";
+      var prof = inputs.profile || "";
+      if (strategy === "daytrade" || prof.indexOf("crypto-daytrade") === 0) {
+        if (prof === "crypto-daytrade-median") return lib.skippedOutcome("The search was skipped for this fixed paper test, so its settings were not changed.");
+        return lib.skippedOutcome("The search was skipped for this day-trade rule, so your values were used.");
+      }
+      if (strategy !== "trend" && strategy !== "orb") return lib.skippedOutcome("The search was skipped for this rule, so your values were used.");
+      return loadAssetIndex().then(function (index) {
+        if (!index) return lib.failedOutcome("history index unavailable");
+        var sel = lib.seriesIdsFor(index, { symbols: inputs.symbols || [], timeframe: inputs.timeframe, market: inputs.market });
+        if (!sel.ok) {
+          if (sel.missing && sel.missing.length) return lib.noHistoryOutcome(sel.missing, inputs.timeframe);
+          return lib.failedOutcome(sel.reason || "history range unavailable");
+        }
+        var baseSettings;
+        try { baseSettings = lib.buildSearchSettings(inputs); }
+        catch (e) { return lib.failedOutcome(e && e.message ? e.message : "bad search settings"); }
+        var isOrb = strategy === "orb" || prof === "forex-orb";
+        return runAutoTuneWorker({
+          seriesIds: sel.ids, baseSettings: baseSettings, isOrb: isOrb,
+          startTs: sel.startTs, endTs: sel.endTs,
+          timeoutMs: inputs.timeoutMs || (isOrb ? 45000 : 30000)
+        });
+      });
+    }).catch(function (e) { return lib.failedOutcome(e && e.message ? e.message : "error"); });
+  }
   function createBotFromForm() {
+    if (tuningCreate) return;
     var err = validateCreate();
     if (err) { setText("create-result", err, true); return; }
     var name = readRaw("new-name");
@@ -1313,28 +1389,50 @@
     var riskMode = readRaw("new-risk-mode");
     var riskInput = readNum("new-risk-value");
     var leverage = readNum("new-leverage");
+    var feeMode = readRaw("new-fee-mode");
+    var slippageMode = readRaw("new-slippage-mode");
     var tf = timeframe;
     var source = market === "crypto" ? "kraken" : (market === "stock" ? "yahoo" : (tf === "1d" ? "yahoo" : "histdata"));
     var profile = market;
-    setText("create-result", "Saving the new bot...", false);
-    $("create-bot-btn").disabled = true;
-    readRegistry().then(function (r) {
+    var newRiskValue = riskMode === "pct" ? riskInput / 100 : riskInput;
+    var tuneInputs = {
+      market: market, profile: profile, strategy: "trend", symbols: [symbol], timeframe: tf,
+      wallet: wallet, riskMode: riskMode, riskValue: newRiskValue, leverage: leverage, leverageMax: 5,
+      feeMode: feeMode, slippageMode: slippageMode, profileSettings: null
+    };
+    tuningCreate = true;
+    var btn = $("create-bot-btn");
+    if (btn) { btn.disabled = true; btn.textContent = "Tuning settings on history..."; }
+    setText("create-result", "Tuning settings on history... This can take a few seconds.", false);
+    var outcome = null;
+    var id = null;
+    runAutoTuneFor(tuneInputs).then(function (out) {
+      outcome = out || tuneFailedFallback("no result");
+      setText("create-result", "Saving the new bot...", false);
+      return readRegistry();
+    }).then(function (r) {
       var ids = (r.doc.bots || []).map(function (b) { return b.id; });
-      var base = slugId(name), id = base, n = 2;
+      var base = slugId(name); id = base; var n = 2;
       while (ids.indexOf(id) >= 0) { id = base.slice(0, 24) + "-" + n; n++; }
+      var nowIso = new Date().toISOString().slice(0, 19) + "Z";
       var entry = { id: id, name: name, market: market, symbol: symbol, data_source: source, timeframe: tf,
         enabled: true, wallet: wallet, profile: profile, strategy: "trend", leverage: leverage, leverage_max: 5,
-        risk_mode: riskMode, risk_value: riskMode === "pct" ? riskInput / 100 : riskInput,
-        maker_entry: readRaw("new-fee-mode") === "maker", slippage_mode: readRaw("new-slippage-mode") };
+        risk_mode: riskMode, risk_value: newRiskValue,
+        maker_entry: feeMode === "maker", slippage_mode: slippageMode,
+        auto_tune: tuneRecordCreate(outcome, nowIso) };
       if (durRaw !== "" && durRaw != null) entry.duration_days = Number(durRaw);
       if (capRaw !== "" && capRaw != null) entry.loss_cap_usd = Number(capRaw);
       r.doc.bots = (r.doc.bots || []).concat([entry]);
       return writeRegistry(r.doc, r.sha, "bot: add " + id + " from dashboard");
     }).then(function () {
-      setText("create-result", "Created " + name + ". It starts on the next check (5 to 15 minutes).", false);
+      setText("create-result", "Created " + name + ". " + outcome.summary + " It starts on the next check (5 to 15 minutes).", false);
     }).catch(function (e) {
       setText("create-result", "Could not create the bot: " + (e && e.message ? e.message : "unknown error"), true);
-    }).then(function () { $("create-bot-btn").disabled = false; load(); });
+    }).then(function () {
+      tuningCreate = false;
+      if (btn) { btn.disabled = false; btn.textContent = "Create bot"; }
+      load();
+    });
   }
   function fmtChangeVal(v) {
     if (v == null) return "(none)";
@@ -1342,6 +1440,23 @@
     if (v === true) return "true";
     if (v === false) return "false";
     return String(v);
+  }
+  function renderAutoTune(b) {
+    var el = $("bot-auto-tune");
+    if (!el) return;
+    var at = (b && b.auto_tune) || (b && b.settings && b.settings.auto_tune) || null;
+    if (!at) { el.textContent = "No auto-tune record yet. Saving runs the history search."; return; }
+    var lib = autoLib();
+    var assigned = at.assigned || {};
+    var parts = [];
+    if (at.summary) parts.push(at.summary);
+    if (lib && Object.keys(assigned).length) {
+      var isOrb = b.strategy === "orb" || b.profile === "forex-orb";
+      var desc = lib.describeAssigned(assigned, lib.profileSettingsForBot(b), isOrb);
+      if (desc && parts.join(" ").indexOf(desc) < 0) parts.push("Auto-assigned: " + desc + ".");
+    }
+    if (at.at) parts.push("Recorded " + String(at.at).replace("T", " ").replace("Z", " UTC") + ".");
+    el.textContent = parts.join(" ");
   }
   function renderRecentChanges(b) {
     var box = $("bot-recent-changes");
@@ -1415,10 +1530,14 @@
     renderRecentChanges(b);
   }
   function saveBotSettings() {
-    if (!currentBotId || !lastData) return;
+    if (!currentBotId || !lastData || tuningEdit) return;
     var bid = currentBotId;
     var botNow = (lastData.bots || []).filter(function (x) { return x.id === bid; })[0];
     if (!botNow) { setText("bot-edit-result", "This bot is not in the dashboard data. Reload first.", true); return; }
+    if (botNow.scorecard_exempt && botNow.profile === "crypto-daytrade-median") {
+      setText("bot-edit-result", "This fixed paper test cannot be changed from the dashboard.", true);
+      return;
+    }
     var multi = (botNow.symbols || []).length !== 1;
     var levMax = Number(botNow.leverage_max || 5);
     var v = {
@@ -1440,8 +1559,29 @@
     var symbolChanged = !multi && newSymbol !== oldSymbol;
     var tfChanged = newTf !== oldTf;
     var openPairs = (botNow.open_positions || []).map(function (p) { return p.pair; });
-    setText("bot-edit-result", "Saving...", false);
-    readRegistry().then(function (r) {
+    var newRiskValue = v.riskMode === "pct" ? v.riskValue / 100 : v.riskValue;
+    var lib = autoLib();
+    var tuneInputs = {
+      market: botNow.market,
+      profile: botNow.profile || botNow.market,
+      strategy: botNow.strategy || "trend",
+      symbols: multi ? (botNow.symbols || []) : [newSymbol],
+      timeframe: newTf,
+      wallet: v.wallet, riskMode: v.riskMode, riskValue: newRiskValue,
+      leverage: v.leverage, leverageMax: levMax,
+      feeMode: v.feeMode, slippageMode: v.slippageMode,
+      profileSettings: lib ? lib.profileSettingsForBot(botNow) : null
+    };
+    tuningEdit = true;
+    var saveBtn = $("bot-save-settings");
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Tuning settings on history..."; }
+    setText("bot-edit-result", "Tuning settings on history... This can take a few seconds.", false);
+    var outcome = null;
+    runAutoTuneFor(tuneInputs).then(function (out) {
+      outcome = out || tuneFailedFallback("no result");
+      setText("bot-edit-result", "Saving...", false);
+      return readRegistry();
+    }).then(function (r) {
       var bot = null;
       (r.doc.bots || []).forEach(function (b) { if (b.id === bid) bot = b; });
       if (!bot) throw new Error("bot not found in data/bots.json (it may have been deleted)");
@@ -1456,7 +1596,6 @@
       note("wallet", bot.wallet, v.wallet);
       note("duration_days", bot.duration_days == null ? null : bot.duration_days, v.durationRaw === "" ? null : Number(v.durationRaw));
       note("loss_cap_usd", bot.loss_cap_usd == null ? null : bot.loss_cap_usd, v.capRaw === "" ? null : Number(v.capRaw));
-      var newRiskValue = v.riskMode === "pct" ? v.riskValue / 100 : v.riskValue;
       note("risk_mode", bot.risk_mode || "pct", v.riskMode);
       note("risk_value", bot.risk_value, newRiskValue);
       note("leverage", bot.leverage, v.leverage);
@@ -1473,8 +1612,13 @@
       bot.leverage = v.leverage;
       bot.maker_entry = v.feeMode === "maker";
       if (v.slippageMode === "none") delete bot.slippage_mode; else bot.slippage_mode = v.slippageMode;
+      var oldTuneSummary = bot.auto_tune && bot.auto_tune.summary ? bot.auto_tune.summary : null;
+      if (fmtChangeVal(oldTuneSummary) !== fmtChangeVal(outcome.summary)) {
+        changes.push({ time: nowIso, field: "auto_tune", old: oldTuneSummary, new: outcome.summary });
+      }
+      bot.auto_tune = tuneRecordEdit(bot.auto_tune, outcome, nowIso);
       return writeRegistry(r.doc, r.sha, "bot: edit settings for " + bid + " from dashboard").then(function () {
-        return { bot: bot, changes: changes };
+        return { bot: bot, changes: changes, outcome: outcome };
       });
     }).then(function (res) {
       var bot = res.bot;
@@ -1489,11 +1633,13 @@
         local.risk_mode = bot.risk_mode; local.risk_value = bot.risk_value;
         local.leverage = bot.leverage; local.maker_entry = !!bot.maker_entry;
         local.slippage_mode = bot.slippage_mode || "none";
+        local.auto_tune = bot.auto_tune;
         local.settings = local.settings || {};
         local.settings.timeframe = newTf;
         local.settings.leverage = bot.leverage;
         local.settings.risk_mode = bot.risk_mode; local.settings.risk_value = bot.risk_value;
         local.settings.maker_entry = !!bot.maker_entry; local.settings.slippage_mode = local.slippage_mode;
+        local.settings.auto_tune = bot.auto_tune;
         local.recent_changes = (local.recent_changes || []).concat(res.changes).slice(-5);
       }
       var target = (symbolChanged ? newSymbol : "") + (symbolChanged && tfChanged ? " on " : "") + (tfChanged ? tfShort(newTf) : "");
@@ -1503,11 +1649,17 @@
       } else if (symbolChanged || tfChanged) {
         msg = "Saved. The next check switches the bot to " + target + ". No trade is open.";
       }
+      if (res.outcome && res.outcome.summary) msg += " " + res.outcome.summary;
+      tuningEdit = false;
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "Save changes"; }
       currentBotId = null;
       if (lastData && local) renderBot(lastData, bid);
       setText("bot-edit-result", msg, false);
     }).catch(function (e) {
       setText("bot-edit-result", "Could not save: " + (e && e.message ? e.message : "unknown error"), true);
+    }).then(function () {
+      tuningEdit = false;
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "Save changes"; }
     });
   }
   function openDeleteConfirm() {
