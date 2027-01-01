@@ -56,6 +56,12 @@
    "ts": 1798835146,
    "e": 10000.0,
    "c": 10000.0
+  },
+  {
+   "t": "2027-01-01T20:30:45Z",
+   "ts": 1798835445,
+   "e": 10000.0,
+   "c": 10000.0
   }
  ],
  "fees_paid": 0.0,
@@ -64,42 +70,42 @@
  "peak_equity": 10000.0,
  "max_drawdown_pct": 0.0,
  "last_processed_candle": {
-  "BTC/USD": 1798833600,
-  "ETH/USD": 1798833600,
-  "XRP/USD": 1798833600
+  "BTC/USD": 1798834500,
+  "ETH/USD": 1798834500,
+  "XRP/USD": 1798834500
  },
  "market": {
   "BTC/USD": {
-   "price": 48963.91,
-   "candle_time": "2027-01-01T20:00:00Z",
-   "close": 49062.18,
+   "price": 48924.51,
+   "candle_time": "2027-01-01T20:15:00Z",
+   "close": 48917.79,
    "timeframe": "15m",
    "ma": 48404.752428571424,
    "ma_15m": null,
    "prior_high": 49399.07,
    "prior_low": 48950.01,
-   "atr": 123.31625000000031,
-   "as_of": "2027-01-01T20:25:46Z",
+   "atr": 123.57687500000065,
+   "as_of": "2027-01-01T20:30:45Z",
    "above_ma": true,
    "fresh_high": false,
    "ma_rising": true,
    "trend_4h": "long",
    "filter_reason": "4h filter UP: close 49,089.83 is above the 70-bar average 48,404.75, and the average is rising (was 48,079.62 8 bars ago).",
-   "swing_low": 49014.71,
+   "swing_low": 49054.74,
    "swing_high": 49169.66,
    "strategy": "daytrade"
   },
   "ETH/USD": {
-   "price": 1608.25,
-   "candle_time": "2027-01-01T20:00:00Z",
-   "close": 1611.36,
+   "price": 1606.75,
+   "candle_time": "2027-01-01T20:15:00Z",
+   "close": 1606.68,
    "timeframe": "15m",
    "ma": 1558.75,
    "ma_15m": null,
    "prior_high": 1629.6,
    "prior_low": 1610.0,
-   "atr": 5.214375000000018,
-   "as_of": "2027-01-01T20:25:46Z",
+   "atr": 5.190000000000012,
+   "as_of": "2027-01-01T20:30:45Z",
    "above_ma": true,
    "fresh_high": false,
    "ma_rising": true,
@@ -110,22 +116,22 @@
    "strategy": "daytrade"
   },
   "XRP/USD": {
-   "price": 0.7488,
-   "candle_time": "2027-01-01T20:00:00Z",
-   "close": 0.7503,
+   "price": 0.7478,
+   "candle_time": "2027-01-01T20:15:00Z",
+   "close": 0.7481,
    "timeframe": "15m",
    "ma": 0.7737628571428572,
    "ma_15m": null,
    "prior_high": 0.7559,
    "prior_low": 0.7488,
-   "atr": 0.0022999999999999965,
-   "as_of": "2027-01-01T20:25:46Z",
+   "atr": 0.0022624999999999937,
+   "as_of": "2027-01-01T20:30:45Z",
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
    "trend_4h": "short",
    "filter_reason": "4h filter DOWN: close 0.751400 is below the 70-bar average 0.773763, and the average is falling (was 0.778040 8 bars ago).",
-   "swing_low": 0.7503,
+   "swing_low": 0.7501,
    "swing_high": 0.7536,
    "strategy": "daytrade"
   }
@@ -133,8 +139,8 @@
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-01T20:25:46Z",
-  "ts": 1798835146,
+  "time": "2027-01-01T20:30:45Z",
+  "ts": 1798835445,
   "ok": true,
   "errors": []
  },
@@ -205,6 +211,11 @@
     "t": "2027-01-01T20:25:46Z",
     "ts": 1798835146,
     "p": 48963.91
+   },
+   {
+    "t": "2027-01-01T20:30:45Z",
+    "ts": 1798835445,
+    "p": 48924.51
    }
   ],
   "ETH/USD": [
@@ -247,6 +258,11 @@
     "t": "2027-01-01T20:25:46Z",
     "ts": 1798835146,
     "p": 1608.25
+   },
+   {
+    "t": "2027-01-01T20:30:45Z",
+    "ts": 1798835445,
+    "p": 1606.75
    }
   ],
   "XRP/USD": [
@@ -289,8 +305,21 @@
     "t": "2027-01-01T20:25:46Z",
     "ts": 1798835146,
     "p": 0.7488
+   },
+   {
+    "t": "2027-01-01T20:30:45Z",
+    "ts": 1798835445,
+    "p": 0.7478
    }
   ]
  },
- "config_changes": []
+ "config_changes": [],
+ "confirm": {
+  "XRP/USD": {
+   "side": "short",
+   "ref": 0.7481,
+   "signal_ts": 1798834500,
+   "count": 0
+  }
+ }
 }
