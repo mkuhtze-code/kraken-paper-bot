@@ -165,7 +165,7 @@ class ExecutionResultsTests(unittest.TestCase):
             bots = json.load(fh)
         items = bots["bots"] if isinstance(bots, dict) else bots
         ids = {b["id"] for b in items}
-        self.assertEqual(len(items), 8)
+        self.assertEqual(len(items), 9)
         for bot_id in ("crypto-btc-eth", "crypto-xrp", "stock-nvda", "forex-eurusd",
                        "crypto-xrp-15m", "forex-orb", "crypto-btc-day"):
             self.assertIn(bot_id, ids)

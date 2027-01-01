@@ -353,7 +353,7 @@ class RegistryLeverageTests(unittest.TestCase):
         self.assertEqual(med["data_source"], "binance")
         self.assertEqual(med["duration_days"], 28)
         self.assertEqual(med["leverage"], 1)
-        self.assertEqual(len(reg["bots"]), 8)
+        self.assertEqual(len(reg["bots"]), 9)
 
 
 class LedgerLeverageTests(unittest.TestCase):

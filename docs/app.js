@@ -162,6 +162,73 @@
     return { text: Math.round(Number(wr)) + "% (" + n + " " + tradeWord + ")" + (small ? " \u00b7 small sample" : ""),
       n: n, small: small, hasData: true };
   }
+  function fmtWaitPrice(v) {
+    if (v == null || !isFinite(Number(v))) return null;
+    var n = Number(v);
+    var neg = n < 0;
+    n = Math.abs(n);
+    var out;
+    if (n >= 1000) {
+      var parts = n.toFixed(2).split(".");
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      out = parts.join(".");
+    } else if (n >= 1) {
+      out = n.toFixed(2);
+    } else {
+      out = n.toFixed(4);
+    }
+    return (neg ? "-" : "") + out;
+  }
+  function shortPairName(p) {
+    return String(p == null ? "" : p).split("/")[0];
+  }
+  function waitSegment(m, b) {
+    var price = fmtWaitPrice(m.price != null ? m.price : m.close);
+    var ma = fmtWaitPrice(m.ma);
+    var high = fmtWaitPrice(m.prior_high);
+    var st = b.settings || {};
+    var confirm2 = st.day_entry === "confirm2" || b.day_entry === "confirm2";
+    if (m.above_ma === false) {
+      if (price != null && ma != null) return "trend is down: price " + price + " is below the " + ma + " average";
+      return "trend is down: price is below the moving average";
+    }
+    if (m.fresh_high === false) {
+      if (high != null) return (confirm2 ? "waiting for 2 closes above " : "waiting for a close above ") + high + " to enter";
+      return "waiting for a new high";
+    }
+    if (m.ma_rising === false) return "waiting for the moving average to turn up";
+    return "signal is ready; waiting for the next candle open";
+  }
+  function waitingInfo(b) {
+    if (!b) return "";
+    if (b.stopped) return b.stop_reason ? "Stopped: " + b.stop_reason : "Stopped";
+    if (!b.enabled) return "Bot is off";
+    if (b.paused) return "Paused";
+    var lc = b.last_check;
+    if (!lc || !lc.ts) return "No check yet";
+    if (!lc.ok) return "Last check had a data error";
+    var pos = b.open_positions || [];
+    if (pos.length) {
+      return "In a trade: " + pos.map(function (p) { return shortPairName(p.pair || p.symbol || p); }).join(", ");
+    }
+    var checks = b.market_checks || [];
+    if (!checks.length) return "No fresh candle yet";
+    if (b.market && b.market !== "crypto") {
+      var checkDay = String(lc.time || "").slice(0, 10);
+      var stale = checks.some(function (m) { return m.candle_time && String(m.candle_time).slice(0, 10) < checkDay; });
+      if (stale) {
+        var lastDay = checks.map(function (m) { return String(m.candle_time || "").slice(0, 10); }).sort().pop();
+        return "Market is closed: last candle " + lastDay;
+      }
+    }
+    var many = checks.length > 1;
+    var parts = checks.map(function (m) {
+      var seg = waitSegment(m, b);
+      if (many) return shortPairName(m.pair) + ": " + seg;
+      return seg.charAt(0).toUpperCase() + seg.slice(1);
+    });
+    return parts.join("; ");
+  }
   function pfValue(v) {
     if (v === "inf") return "inf";
     if (v == null || v === "n/a") return "n/a";
@@ -450,6 +517,7 @@
         "</div>" +
         (b.stopped && b.stop_reason ? '<div class="botcard-stop">' + esc(b.stop_reason) + "</div>" : "") +
         '<div class="botcard-win"><span class="label">Win rate</span> <b>' + esc(wr.text) + "</b></div>" +
+        '<div class="botcard-waiting">' + esc(waitingInfo(b)) + "</div>" +
         '<div class="botcard-foot">' + grade + "<span>Last checked " + ago(lc && lc.ts) + (lc && !lc.ok ? " \u00b7 data error" : "") + " \u203a</span></div>" +
         "</a>";
     }).join("") || '<div class="empty">No bots yet.</div>';
@@ -1009,6 +1077,7 @@
     if (feeModelEl) feeModelEl.textContent = feeSourceLine(b);
     var s = b.stats || {};
     $("bot-ntrades").textContent = s.closed_trades == null ? "\u2014" : s.closed_trades + (s.win_rate_pct == null ? "" : " \u00b7 " + Math.round(s.win_rate_pct) + "% win") + " \u00b7 win rate " + winRateInfo(s).text;
+    if ($("bot-waiting")) $("bot-waiting").textContent = waitingInfo(b);
     var st = b.settings || {};
     $("bot-tpd").textContent = b.trades_per_day == null ? "\u2014" : Number(b.trades_per_day).toFixed(2);
     $("bot-tf").textContent = st.timeframe || b.timeframe || "\u2014";
