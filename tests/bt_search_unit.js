@@ -144,13 +144,16 @@ test('ranking: rejected candidates are left out, including a better median with 
 
 // ---------- out-of-sample beat ----------
 
-test('beatsOnUnseen: better whole curve and no deeper stretch wins even with a lower median', function () {
+test('beatsOnUnseen: return win with lower median is not a pass; better curve, PF, drawdown and median wins', function () {
   const base = metric({ median_trade_pct: 0.5, profit_factor: 1.2, max_drawdown_pct: 10, trades: 30, total_return_pct: 5 });
-  const win = metric({ median_trade_pct: 0.3, profit_factor: 1.3, max_drawdown_pct: 8, trades: 20, total_return_pct: 7 });
-  const b = BS.beatsOnUnseen(win, base);
-  assert.strictEqual(b.beat, true);
-  assert.ok(Math.abs(b.delta_return - 2) < 1e-12);
-  assert.ok(Math.abs(b.delta_median + 0.2) < 1e-12);
+  const lowerMedian = metric({ median_trade_pct: 0.3, profit_factor: 1.3, max_drawdown_pct: 8, trades: 20, total_return_pct: 7 });
+  const bLower = BS.beatsOnUnseen(lowerMedian, base);
+  assert.strictEqual(bLower.beat, false);
+  assert.ok(bLower.reason.indexOf('median trade is lower') >= 0, bLower.reason);
+  assert.ok(Math.abs(bLower.delta_return - 2) < 1e-12);
+  assert.ok(Math.abs(bLower.delta_median + 0.2) < 1e-12);
+  const win = metric({ median_trade_pct: 0.5, profit_factor: 1.3, max_drawdown_pct: 8, trades: 20, total_return_pct: 7 });
+  assert.strictEqual(BS.beatsOnUnseen(win, base).beat, true);
 
   assert.strictEqual(BS.beatsOnUnseen(metric({ median_trade_pct: 0.5, total_return_pct: 4 }), base).beat, false);
   assert.strictEqual(BS.beatsOnUnseen(metric({ median_trade_pct: 0.9, total_return_pct: 7, profit_factor: 1.1 }), base).beat, false);
@@ -186,7 +189,9 @@ test('summariseResults: pools median per-trade and PF, uses worst drawdown and m
 test('space: every tunable rule field is in the joint search for both rule families', function () {
   const trend = BS.buildSpace(BT.DEFAULT_PARAMS, false);
   const trendKeys = trend.dims.map(function (d) { return d.key; }).sort();
-  assert.deepStrictEqual(trendKeys, ['atr_period', 'breakout', 'entry_ma', 'exit_ma', 'slope_lb', 'stop']);
+  assert.deepStrictEqual(trendKeys, ['atr_period', 'breakout', 'entry_ma', 'entry_type', 'exit_ma',
+    'slope_lb', 'stop_mode', 'stop_value', 'take_profit_r', 'volume_direction', 'volume_factor',
+    'volume_gate', 'volume_lookback']);
 
   const orb = BS.buildSpace(BT.ORB_DEFAULT_PARAMS, true);
   const orbKeys = orb.dims.map(function (d) { return d.key; }).sort();
@@ -198,14 +203,17 @@ test('space: every tunable rule field is in the joint search for both rule famil
 
   const info = BS.describeSpace(trend);
   const labels = info.fields.map(function (f) { return f.label; }).join('|');
-  for (const token of ['Fast average', 'Slow average', 'Entry lookback', 'Slope lookback', 'ATR period', 'Stop']) {
+  for (const token of ['Fast average', 'Slow average', 'Entry type', 'Entry lookback', 'Slope lookback',
+    'ATR period', 'Stop type', 'Stop factor', 'Take profit', 'Volume gate', 'Volume average', 'Volume factor',
+    'Volume direction']) {
     assert.ok(labels.indexOf(token) >= 0, token + ' missing from ' + labels);
   }
   info.fields.forEach(function (f) { assert.ok(f.range && f.range.length > 0, f.label); });
   const fixed = info.fixed.map(function (f) { return f.label + ':' + f.note; }).join('|');
-  assert.ok(fixed.indexOf('Risk per trade:never higher') >= 0, fixed);
-  assert.ok(fixed.indexOf('Fee per fill:never cheaper') >= 0, fixed);
-  assert.ok(fixed.indexOf('Slippage per fill:never cheaper') >= 0, fixed);
+  assert.ok(fixed.indexOf('Risk per trade:held fixed, never varied and never higher') >= 0, fixed);
+  assert.ok(fixed.indexOf('Fee per fill:held fixed, never cheaper') >= 0, fixed);
+  assert.ok(fixed.indexOf('Slippage per fill:held fixed, never cheaper') >= 0, fixed);
+  assert.ok(fixed.indexOf('Starting balance:held fixed') >= 0, fixed);
 });
 
 test('space: deterministic fixed-seed joint sample mixes several fields at once', function () {
@@ -231,24 +239,31 @@ test('grids: bounded values, and fee/slippage/risk never go to a cheaper or high
   const base = Object.assign({}, BT.DEFAULT_PARAMS, { fee: 0.001, slippage: 0.0005, risk_pct: 0.005 });
   const coords = BS.buildCoords(base, false);
   const names = coords.map(function (c) { return c.name; }).sort();
-  assert.deepStrictEqual(names, ['atr_period', 'breakout', 'entry_ma', 'exit_ma', 'fee', 'risk_pct', 'slippage', 'slope_lb', 'stop']);
-  coords.forEach(function (c) {
-    if (c.values) {
-      c.values.forEach(function (v) {
-        if (c.name === 'entry_ma' || c.name === 'exit_ma' || c.name === 'breakout') {
-          assert.ok(Number.isInteger(v) && v >= 2 && v <= 400, c.name + '=' + v);
-        }
-      });
-    }
-  });
+  assert.deepStrictEqual(names, ['atr_period', 'breakout', 'entry_ma', 'entry_type', 'exit_ma', 'fee', 'risk_pct',
+    'slippage', 'slope_lb', 'stop_mode', 'stop_value', 'take_profit_r', 'volume_direction', 'volume_factor',
+    'volume_gate', 'volume_lookback']);
+  const dim = function (name) {
+    const d = BS.buildSpace(base, false).dims.find(function (x) { return x.key === name; });
+    return d.values;
+  };
+  // Wide value lists required by the owner.
+  const avg = dim('entry_ma');
+  assert.deepStrictEqual(avg, Array.from({ length: 196 }, function (_, i) { return i + 5; }));
+  assert.deepStrictEqual(dim('exit_ma'), avg);
+  assert.deepStrictEqual(dim('breakout'), Array.from({ length: 96 }, function (_, i) { return i + 5; }));
+  assert.deepStrictEqual(dim('slope_lb'), Array.from({ length: 29 }, function (_, i) { return i + 2; }));
+  assert.deepStrictEqual(dim('atr_period'), [7, 10, 14, 20, 30]);
+  assert.deepStrictEqual(dim('stop_value').map(Number), [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6].filter(function (v) { return v >= 0; }));
+  assert.deepStrictEqual(dim('take_profit_r'), [0, 1.5, 2, 3]);
+  assert.ok(dim('entry_type').indexOf('breakout') >= 0 && dim('entry_type').indexOf('cross') >= 0);
+  assert.ok(dim('volume_lookback').length >= 20 && dim('volume_factor').length >= 10);
+  // Risk, fee and slippage are fixed single values in the grid; never cheaper or higher risk.
   const fee = coords.find(function (c) { return c.name === 'fee'; });
-  fee.values.forEach(function (v) { assert.ok(v >= base.fee && v <= 0.05, 'fee ' + v); });
+  assert.deepStrictEqual(fee.values, [base.fee]);
   const slip = coords.find(function (c) { return c.name === 'slippage'; });
-  slip.values.forEach(function (v) { assert.ok(v >= base.slippage && v <= 0.05, 'slip ' + v); });
+  assert.deepStrictEqual(slip.values, [base.slippage]);
   const risk = coords.find(function (c) { return c.name === 'risk_pct'; });
-  risk.values.forEach(function (v) { assert.ok(v >= base.risk_pct && v <= BT.MAX_RISK_PCT, 'risk ' + v); });
-  const capped = BS.buildCoords(Object.assign({}, base, { risk_pct: 0.01 }), false);
-  assert.deepStrictEqual(capped.find(function (c) { return c.name === 'risk_pct'; }).values, [0.01]);
+  assert.deepStrictEqual(risk.values, [base.risk_pct]);
 });
 
 test('neighbours: one-field changes, bounded, no duplicates, no current setting', function () {
@@ -291,7 +306,7 @@ function fakeSearch(opts) {
     if (opts.allLose) {
       return fakeResult(25, -1.5, 0.0, 100, -100, -10, -46);
     }
-    if (opts.tooFew && settings.entry_ma === 75) {
+    if (opts.tooFew && isMultiField(settings)) {
       return fakeResult(4, 5.0, 2.0, 3, 1);
     }
     if (cand) {
@@ -308,6 +323,7 @@ function fakeSearch(opts) {
     series: [], baseSettings: base, isOrb: false, startTs: 1000, endTs: 11000,
     maxCandidates: opts.maxCandidates === undefined ? 40 : opts.maxCandidates,
     validateTop: opts.validateTop === undefined ? 2 : opts.validateTop,
+    timeLimitMs: opts.timeLimitMs,
     simulate: simulate
   });
   return { res: res, calls: calls, sp: sp };
@@ -324,8 +340,20 @@ test('search: thorough joint search has no 24 cap and shows counts, periods, fie
   assert.strictEqual(res.sliceCount, 3);
   assert.strictEqual(res.budget.seed, BS.SEED);
   assert.strictEqual(res.cap, 60);
-  assert.ok(res.stages.coarse > 0 && res.stages.zoom >= 0, JSON.stringify(res.stages));
-  assert.ok(res.variedFields.length >= 6);
+  assert.ok(res.stages.coarse > 0 && res.stages.coordinate > 0 && res.stages.neighbours > 0, JSON.stringify(res.stages));
+  assert.ok(res.stages.zoom === res.stages.neighbours);
+  assert.strictEqual(res.stages.coarse + res.stages.coordinate + res.stages.neighbours, res.tried);
+  assert.ok(res.variedFields.length >= 13);
+  assert.strictEqual(res.incomplete, false);
+  // Every tune-block call keeps risk, fee, slippage and starting balance fixed.
+  out.calls.forEach(function (c) {
+    if (!c.isTune) { return; }
+    const p = BT.normaliseParams(c.settings);
+    assert.strictEqual(p.risk_pct, 0.01);
+    assert.strictEqual(p.fee, 0.001);
+    assert.strictEqual(p.slippage, 0.000155);
+    assert.strictEqual(p.starting_balance, 10000);
+  });
   res.variedFields.forEach(function (f) { assert.ok(f.label && f.range, JSON.stringify(f)); });
   // Top candidates change several rule fields together, not one field at a time.
   assert.ok(res.rows.length >= 2 && res.rows.length <= 3);
@@ -445,7 +473,7 @@ test('search: too few unseen trades says so and keeps current settings', functio
   const out = fakeSearch({ maxCandidates: 20, baseTooFewTest: true });
   assert.strictEqual(out.res.verdict.kind, 'insufficient');
   assert.ok(out.res.verdict.text.indexOf('Not enough trades out of sample to judge') === 0, out.res.verdict.text);
-  assert.ok(out.res.verdict.text.indexOf('Keep current settings.') >= 0);
+  assert.ok(out.res.verdict.text.indexOf('Keep current settings.') >= 0, out.res.verdict.text);
 });
 
 test('search: candidates with too few trades are rejected, counted and left out of the table', function () {
@@ -453,6 +481,19 @@ test('search: candidates with too few trades are rejected, counted and left out 
   assert.ok(out.res.rejected_train >= 1, 'rejected ' + out.res.rejected_train);
   const found = out.res.rows.some(function (r) { return r.changesText.indexOf('Fast average (bars): 100 -> 75') >= 0; });
   assert.strictEqual(found, false, 'too-few-trades candidate must not be in the table');
+});
+
+test('search: time limit returns partial progress honestly and offers no setting', function () {
+  const out = fakeSearch({ maxCandidates: 100, validateTop: 2, timeLimitMs: 1 });
+  const res = out.res;
+  assert.strictEqual(res.incomplete, true);
+  assert.strictEqual(res.verdict.kind, 'incomplete');
+  assert.ok(res.verdict.text.indexOf('Partial progress') >= 0 || res.tried === 0, res.verdict.text);
+  assert.strictEqual(res.rows.length, 0);
+  assert.strictEqual(res.challenger, null);
+  assert.ok(res.partial && res.partial.stage, 'partial stage missing');
+  assert.ok(res.tried <= res.cap);
+  assert.ok(out.calls.filter(function (c) { return !c.isTune; }).length === 0, 'no unseen run may start on a partial result');
 });
 
 test('search: real engine smoke test on tiny candles returns a plain thorough verdict', function () {
