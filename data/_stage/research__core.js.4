@@ -1,0 +1,61 @@
+  if (rule === 'carry' || rule === 'oi') {
+    for (const c of data) {
+      let first = null, last = null;
+      for (const b of c.bars) {
+        const closeT = b.t + 86400;
+        if (closeT > start && closeT <= end) {
+          if (first === null) { first = b.c; }
+          last = b.c;
+        }
+      }
+      out[c.key] = first && last ? (last / first - 1.0) * 100.0 : 0.0;
+    }
+  } else if (rule === 'xsec') {
+    for (const c of data.coins) {
+      let first = null, last = null;
+      for (const b of c.bars) {
+        if (b.t >= start && b.t < end) {
+          if (first === null) { first = b.c; }
+          last = b.c;
+        }
+      }
+      out[c.key] = first && last ? (last / first - 1.0) * 100.0 : 0.0;
+    }
+  } else if (rule === 'day') {
+    for (const pair of Object.keys(data)) {
+      let first = null, last = null;
+      for (const b of data[pair].bars15) {
+        const closeT = b.t + DAY_MS;
+        if (closeT > start && closeT <= end) {
+          if (first === null) { first = b.c; }
+          last = b.c;
+        }
+      }
+      out[pair] = first && last ? (last / first - 1.0) * 100.0 : 0.0;
+    }
+  } else {
+    for (const s of data) {
+      let first = null, last = null;
+      for (const b of s.bars) {
+        if (b.t >= start && b.t <= end) {
+          if (first === null) { first = b.c; }
+          last = b.c;
+        }
+      }
+      out[s.key] = first && last ? (last / first - 1.0) * 100.0 : 0.0;
+    }
+  }
+  return out;
+}
+
+module.exports = {
+  TAKER_FEE, MAKER_FEE, SLIPPAGE, FUNDING_RATE_ANNUAL, LIQ_GAP, LIQ_STOP_FRACTION, MAKER_FILL_CANDLES,
+  STARTING_BALANCE, QTY_DECIMALS, DAY_MS, H4_MS, DAY_PAIRS, ORB_SERIES, TREND_SERIES, XSEC_COINS, XSEC_DAY_SEC, XSEC_FILTER_DAYS, DERIV_SERIES, BT,
+  DAY_CONFIRM_ENTRY_BARS, DAY_FRESH_BREAKOUT_4H, DAY_FRESH_WINDOW_15M,
+  floorQty, liquidationPrice, riskAmountFor, calcTrade,
+  dayFilterSide, dayAtr, dayTrigger, dayStopFor, dayStopForSignal, dayFreshBreakoutSide, h4Index,
+  simulateDay, simulateTrend, trendArrays, simulateRegime, simulateOrb, simulateXsec,
+  aggregateXsecDaily, loadXsecDataset, xsecFilterPass, xsecBaselines,
+  loadCarryDataset, loadOiDataset, carryAvgFunding, simulateCarry, simulateOi,
+  loadDayDataset, loadOrbDataset, loadTrendDataset, holdReturns
+};
