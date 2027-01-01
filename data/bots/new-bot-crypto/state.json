@@ -4,7 +4,7 @@
  "mode": "paper",
  "created_at": "2027-01-01T08:10:20Z",
  "starting_balance": 10000.0,
- "cash": 8664.651995783828,
+ "cash": 8664.648321801958,
  "positions": {
   "SOL/USD": {
    "pair": "SOL/USD",
@@ -24,7 +24,7 @@
    "risk_pct_of_equity": 1.9999999998327171,
    "equity_at_entry": 10000.0,
    "entry_reason": "Trend up: close 61.23 is above the 100-bar average 60.04; fresh 55-bar higher high (beat the 61.12 high of the last 55 candles); 100-bar average is rising. BUY signal.",
-   "last_price": 60.62,
+   "last_price": 60.7,
    "leverage": 5.0,
    "leverage_set": 5.0,
    "leverage_max": 5.0,
@@ -40,8 +40,8 @@
    "exit_fee_est": 50.579697660840786,
    "funding_est_per_day": 1.1256455092735318,
    "funding_rate_annual": 0.08,
-   "funding_paid": 0.05101884044346239,
-   "funding_ts": 1798827663,
+   "funding_paid": 0.05469282231400794,
+   "funding_ts": 1798827945,
    "fee_mode": "taker",
    "capped_by_leverage": true,
    "liq_capped": false,
@@ -131,6 +131,12 @@
      "ts": 1798827663,
      "price": 60.62,
      "unrealized_pnl": -52.32
+    },
+    {
+     "t": "2027-01-01T18:25:45Z",
+     "ts": 1798827945,
+     "price": 60.7,
+     "unrealized_pnl": -43.91
     }
    ]
   }
@@ -607,10 +613,16 @@
    "ts": 1798827663,
    "e": 9896.28,
    "c": 8664.65
+  },
+  {
+   "t": "2027-01-01T18:25:45Z",
+   "ts": 1798827945,
+   "e": 9904.68,
+   "c": 8664.65
   }
  ],
  "fees_paid": 51.357576360604895,
- "funding_paid": 0.05101884044346239,
+ "funding_paid": 0.05469282231400794,
  "realized_pnl": 0.0,
  "peak_equity": 10000.0,
  "max_drawdown_pct": 1.0372432357326216,
@@ -619,7 +631,7 @@
  },
  "market": {
   "SOL/USD": {
-   "price": 60.62,
+   "price": 60.7,
    "candle_time": "2027-01-01T18:00:00Z",
    "close": 60.7,
    "timeframe": "15m",
@@ -629,14 +641,14 @@
    "above_ma": true,
    "fresh_high": false,
    "ma_rising": true,
-   "as_of": "2027-01-01T18:21:03Z"
+   "as_of": "2027-01-01T18:25:45Z"
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-01T18:21:03Z",
-  "ts": 1798827663,
+  "time": "2027-01-01T18:25:45Z",
+  "ts": 1798827945,
   "ok": true,
   "errors": []
  },
@@ -1055,6 +1067,11 @@
     "t": "2027-01-01T18:21:03Z",
     "ts": 1798827663,
     "p": 60.62
+   },
+   {
+    "t": "2027-01-01T18:25:45Z",
+    "ts": 1798827945,
+    "p": 60.7
    }
   ]
  },
