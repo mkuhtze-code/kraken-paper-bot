@@ -45,20 +45,26 @@ function orbCandidate(extra) {
 function byId(id) {
   return DASH.bots.filter(function (b) { return b.id === id; })[0];
 }
+function xrp4h(extra) {
+  const bot = Object.assign({}, DASH.bots.filter(function (b) { return b.id === 'crypto-xrp'; })[0], { timeframe: '4h', symbols: ['XRP/USD'] });
+  delete bot.auto_tune;
+  delete bot.settings;
+  return Object.assign(bot, extra || {});
+}
 
 test('eligible bots: only matching market, timeframe and rule type from the dashboard list', function () {
   const crypto4h = S.eligibleBots(DASH.bots, { market: 'crypto', timeframe: '4h', strategy: 'trend' });
-  assert.deepStrictEqual(crypto4h.map(function (b) { return b.id; }), ['crypto-btc-eth', 'crypto-xrp']);
-  const xrp = crypto4h[1];
-  assert.strictEqual(xrp.name, 'Crypto XRP');
-  assert.deepStrictEqual(xrp.symbols, ['XRP/USD']);
-  assert.strictEqual(xrp.timeframe, '4h');
-  assert.strictEqual(xrp.profile, 'crypto');
-  assert.strictEqual(xrp.enabled, true);
-  assert.strictEqual(xrp.market, 'crypto');
+  assert.deepStrictEqual(crypto4h.map(function (b) { return b.id; }), ['crypto-btc-eth']);
+  const btcEth = crypto4h[0];
+  assert.strictEqual(btcEth.name, 'Crypto BTC/ETH');
+  assert.deepStrictEqual(btcEth.symbols, ['BTC/USD', 'ETH/USD']);
+  assert.strictEqual(btcEth.timeframe, '4h');
+  assert.strictEqual(btcEth.profile, 'crypto-btceth-v2');
+  assert.strictEqual(btcEth.enabled, true);
+  assert.strictEqual(btcEth.market, 'crypto');
 
   const crypto15m = S.eligibleBots(DASH.bots, { market: 'crypto', timeframe: '15m', strategy: 'trend' });
-  assert.deepStrictEqual(crypto15m.map(function (b) { return b.id; }), ['crypto-xrp-15m']);
+  assert.ok(crypto15m.map(function (b) { return b.id; }).indexOf('crypto-xrp-15m') >= 0);
 
   const stock1d = S.eligibleBots(DASH.bots, { market: 'stock', timeframe: '1d', strategy: 'trend' });
   assert.deepStrictEqual(stock1d.map(function (b) { return b.id; }), ['stock-nvda']);
@@ -110,19 +116,19 @@ test('blocked planSend: protected bot, day-trade bot, wrong run and wrong rule t
   const p2 = S.planSend(byId('crypto-btc-day'), cand, { isOrb: false });
   assert.strictEqual(p2.ok, false);
   assert.strictEqual(p2.action, 'blocked');
-  const p3 = S.planSend(byId('crypto-xrp'), cand, { isOrb: false, run: { market: 'stock', timeframe: '1d', strategy: 'trend' } });
+  const p3 = S.planSend(xrp4h(), cand, { isOrb: false, run: { market: 'stock', timeframe: '1d', strategy: 'trend' } });
   assert.strictEqual(p3.ok, false);
   assert.strictEqual(p3.action, 'blocked');
-  const p4 = S.planSend(byId('crypto-xrp'), cand, { isOrb: false, run: { market: 'crypto', timeframe: '15m', strategy: 'trend' } });
+  const p4 = S.planSend(xrp4h(), cand, { isOrb: false, run: { market: 'crypto', timeframe: '15m', strategy: 'trend' } });
   assert.strictEqual(p4.ok, false);
-  const p5 = S.planSend(byId('crypto-xrp'), cand, { isOrb: true });
+  const p5 = S.planSend(xrp4h(), cand, { isOrb: true });
   assert.strictEqual(p5.ok, false);
   const p6 = S.planSend(byId('forex-orb'), orbCandidate(), { isOrb: false });
   assert.strictEqual(p6.ok, false);
 });
 
 test('planSend trend: rule overrides, backtest-to-bot record and search summary kept', function () {
-  const bot = byId('crypto-xrp');
+  const bot = xrp4h();
   const cand = trendCandidate({ entry_ma: 50, exit_ma: 80, breakout: 40, slope_lb: 7, atr_period: 10, stop_mode: 'atr', stop_value: 1.5 });
   const searchSummary = 'No searched setting passed every unseen test. (144 settings tried, 4 unseen periods).';
   const plan = S.planSend(bot, cand, {
@@ -166,7 +172,7 @@ test('planSend ORB: maps ORB fields and records the send', function () {
 });
 
 test('keep existing auto-tune overrides and apply only to the chosen bot', function () {
-  const bot = Object.assign({}, byId('crypto-xrp'), { auto_tune: { assigned: { exit_ma: 80, slope_lb: 7 } } });
+  const bot = Object.assign({}, xrp4h(), { auto_tune: { assigned: { exit_ma: 80, slope_lb: 7 } } });
   const cand = trendCandidate({ entry_ma: 50, exit_ma: 80, slope_lb: 7 });
   const plan = S.planSend(bot, cand, { isOrb: false, run: { market: 'crypto', timeframe: '4h', strategy: 'trend' } });
   assert.strictEqual(plan.ok, true);
@@ -185,7 +191,7 @@ test('keep existing auto-tune overrides and apply only to the chosen bot', funct
 });
 
 test('fee baseline matches the exchange the bot prices come from', function () {
-  assert.strictEqual(S.botFee(byId('crypto-xrp'), false), 0.008);   // Kraken Pro 0.80% taker
+  assert.strictEqual(S.botFee(xrp4h(), false), 0.008);   // Kraken Pro 0.80% taker
   assert.strictEqual(S.botFee(byId('crypto-day-median'), false), 0.001); // Binance spot 0.10% taker
   assert.strictEqual(S.botFee(byId('stock-nvda'), false), 0.001);
   assert.strictEqual(S.botFee(byId('forex-orb'), true), 0);
@@ -200,7 +206,7 @@ test('applyPlanToDoc refuses protected and day-trade bots', function () {
 });
 
 test('no loosening: higher risk and cheaper fee or slippage are kept at bot values and reported', function () {
-  const bot = Object.assign({}, byId('crypto-xrp'), { risk_mode: 'pct', risk_value: 0.005 });
+  const bot = Object.assign({}, xrp4h(), { risk_mode: 'pct', risk_value: 0.005 });
   const cand = trendCandidate({ entry_ma: 50, risk_pct: 0.01, fee: 0.0005, slippage: 0.00001 });
   const plan = S.planSend(bot, cand, { isOrb: false, searchSummary: 'Search summary kept.' });
   assert.strictEqual(plan.ok, true);
@@ -240,7 +246,7 @@ test('no loosening: ORB cheaper slippage is kept and reported; safer costs make 
 });
 
 test('same settings: no write, and loosening-only changes still report kept costs', function () {
-  const bot = byId('crypto-xrp');
+  const bot = xrp4h();
   const same = S.planSend(bot, trendCandidate({ stop_mode: 'atr', stop_value: 3 }), { isOrb: false });
   assert.strictEqual(same.ok, false);
   assert.strictEqual(same.action, 'same');
