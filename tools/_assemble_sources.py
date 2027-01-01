@@ -41,7 +41,8 @@ def run():
     shutil.rmtree(STAGE)
     os.remove(os.path.abspath(__file__))
     git("add", "-A", "--", "data/_stage", "tools/_assemble_sources.py")
-    status = git("status", "--porcelain")
+    status = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, check=True,
+                            capture_output=True, text=True)
     if not status.stdout.strip():
         return
     git("commit", "-m", "Deploy wide parameter search, page wiring and research parity")
