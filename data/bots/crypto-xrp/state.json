@@ -4,10 +4,63 @@
  "mode": "paper",
  "created_at": "2026-12-29T09:43:20Z",
  "starting_balance": 10000.0,
- "cash": 10000.0,
- "positions": {},
+ "cash": 7425.098788955783,
+ "positions": {
+  "XRP/USD": {
+   "pair": "XRP/USD",
+   "side": "long",
+   "qty": 3386.68647664,
+   "entry_price": 0.75426689325,
+   "entry_time": "2027-01-01T17:15:47Z",
+   "entry_candle": 1798822800,
+   "stop_price": 0.7367811789642856,
+   "stop_distance": 0.017485714285714327,
+   "stop_distance_pct": 2.3182396632008517,
+   "entry_fee": 20.43572389717633,
+   "risk_amount": 99.999999999757,
+   "risk_planned": 100.0,
+   "risk_mode": "pct",
+   "risk_setting": 0.01,
+   "risk_pct_of_equity": 0.99999999999757,
+   "equity_at_entry": 10000.0,
+   "entry_reason": "Trend up: close 0.754550 is above the 75-bar average 0.743642; fresh 55-bar higher high (beat the 0.751720 high of the last 55 candles); 75-bar average is rising. BUY signal.",
+   "last_price": 0.75415,
+   "leverage": 1.0,
+   "leverage_set": 1.0,
+   "leverage_max": 5.0,
+   "notional": 2554.465487147041,
+   "margin": 2554.465487147041,
+   "borrowed": 0.0,
+   "liquidation_price": null,
+   "liq_before_stop": false,
+   "liq_distance_pct": 0.0,
+   "liq_gap": null,
+   "round_trip_fee": 40.397698737506104,
+   "entry_fee_est": 20.43572389717633,
+   "exit_fee_est": 19.961974840329773,
+   "funding_est_per_day": 0.0,
+   "funding_rate_annual": 0.08,
+   "funding_paid": 0.0,
+   "funding_ts": 1798823747,
+   "fee_mode": "taker",
+   "capped_by_leverage": true,
+   "liq_capped": false,
+   "entry_slippage_usd": 0.39594215050779136,
+   "slippage_bps": 1.55,
+   "marks": [
+    {
+     "t": "2027-01-01T17:15:47Z",
+     "ts": 1798823747,
+     "price": 0.75415,
+     "unrealized_pnl": -0.4
+    }
+   ]
+  }
+ },
  "trades": [],
- "entry_keys": [],
+ "entry_keys": [
+  "XRP/USD|1798822800"
+ ],
  "equity_curve": [
   {
    "t": "2026-12-29T09:43:20Z",
@@ -488,35 +541,41 @@
    "ts": 1798823445,
    "e": 10000.0,
    "c": 10000.0
+  },
+  {
+   "t": "2027-01-01T17:15:47Z",
+   "ts": 1798823747,
+   "e": 9979.17,
+   "c": 7425.1
   }
  ],
- "fees_paid": 0.0,
+ "fees_paid": 20.43572389717633,
  "realized_pnl": 0.0,
  "peak_equity": 10000.0,
- "max_drawdown_pct": 0.0,
+ "max_drawdown_pct": 0.2083160468616188,
  "last_processed_candle": {
-  "XRP/USD": 1798821900
+  "XRP/USD": 1798822800
  },
  "market": {
   "XRP/USD": {
-   "price": 0.75388,
-   "candle_time": "2027-01-01T16:45:00Z",
-   "close": 0.7499,
+   "price": 0.75415,
+   "candle_time": "2027-01-01T17:00:00Z",
+   "close": 0.75455,
    "timeframe": "15m",
-   "ma": 0.7434796,
+   "ma": 0.743642,
    "prior_high": 0.75172,
-   "atr": 0.00265428571428572,
+   "atr": 0.0029142857142857265,
    "above_ma": true,
-   "fresh_high": false,
+   "fresh_high": true,
    "ma_rising": true,
-   "as_of": "2027-01-01T17:10:45Z"
+   "as_of": "2027-01-01T17:15:47Z"
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-01T17:10:45Z",
-  "ts": 1798823445,
+  "time": "2027-01-01T17:15:47Z",
+  "ts": 1798823747,
   "ok": true,
   "errors": []
  },
@@ -892,6 +951,11 @@
     "t": "2027-01-01T17:10:45Z",
     "ts": 1798823445,
     "p": 0.75388
+   },
+   {
+    "t": "2027-01-01T17:15:47Z",
+    "ts": 1798823747,
+    "p": 0.75415
    }
   ]
  }
