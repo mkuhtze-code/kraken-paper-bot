@@ -1178,12 +1178,14 @@
       setText("bot-edit-result", "Could not restart: " + (e && e.message ? e.message : "unknown error"), true);
     });
   }
-  function ghTestCall(url, token) {
-    return fetch(url, {
-      cache: "no-store",
-      headers: { "Accept": "application/vnd.github+json", "Authorization": "Bearer " + token }
-    }).then(function (res) {
-      return res.json().catch(function () { return null; }).then(function (j) {
+  function ghTestCall(url, token, method, body) {
+    var headers = { "Accept": "application/vnd.github+json", "Authorization": "Bearer " + token };
+    var opts = { method: method || "GET", cache: "no-store", headers: headers };
+    if (body !== undefined) { headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+    return fetch(url, opts).then(function (res) {
+      return res.text().then(function (txt) {
+        var j = null;
+        try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
         return { ok: res.ok, status: res.status, data: j };
       });
     }).catch(function (e) {
@@ -1195,28 +1197,58 @@
     var msg = r.data && r.data.message ? String(r.data.message) : "";
     return label + " failed: HTTP " + r.status + (msg ? " (" + msg + ")" : "") + ".";
   }
+  function ghHttpOnly(r) {
+    if (!r.status) return r.netError || "network error";
+    var msg = r.data && r.data.message ? String(r.data.message) : "";
+    return "HTTP " + r.status + (msg ? " (" + msg + ")" : "");
+  }
+  function ghProbeWrite(tok, repoApi, parts) {
+    var branch = "token-check-" + Date.now();
+    var refUrl = repoApi + "/git/refs/heads/" + branch;
+    return ghTestCall(repoApi + "/git/ref/heads/main", tok).then(function (head) {
+      var sha = head.ok && head.data && head.data.object ? head.data.object.sha : "";
+      if (!sha) {
+        parts.push("Write test: no. Could not read main head: " + ghHttpOnly(head) + ".");
+        return false;
+      }
+      return ghTestCall(repoApi + "/git/refs", tok, "POST", { ref: "refs/heads/" + branch, sha: sha }).then(function (made) {
+        if (!made.ok) {
+          parts.push("Write test: no. " + ghHttpOnly(made) + ".");
+          return false;
+        }
+        return ghTestCall(refUrl, tok, "DELETE").then(function (del) {
+          parts.push("Write test: yes.");
+          if (!del.ok) parts.push("Temp branch cleanup failed: " + ghHttpOnly(del) + ".");
+          return true;
+        });
+      });
+    });
+  }
   function testTokenNow() {
     var tok = getToken();
     if (!tok) {
       setText("token-test-result", "No token saved in this browser. Tap Save token first, then Test token.", true);
       return;
     }
+    var repoApi = "https://api.github.com/repos/" + GH_REPO;
     setText("token-test-result", "Checking token...", false);
     Promise.all([
       ghTestCall("https://api.github.com/user", tok),
-      ghTestCall("https://api.github.com/repos/" + GH_REPO, tok)
+      ghTestCall(repoApi, tok)
     ]).then(function (r) {
       var user = r[0], repo = r[1];
       var parts = [];
-      var bad = false;
       if (user.ok && user.data && user.data.login) parts.push("Account: " + user.data.login + ".");
-      else { parts.push(ghTestFailure("Account check", user)); bad = true; }
-      if (repo.ok && repo.data) {
-        var push = !!(repo.data.permissions && repo.data.permissions.push);
-        parts.push("Repo visible: yes. Push (write) access: " + (push ? "yes" : "no") + ".");
-        if (!push) bad = true;
-      } else { parts.push(ghTestFailure("Repo check", repo)); bad = true; }
-      setText("token-test-result", parts.join(" "), bad);
+      else parts.push(ghTestFailure("Account check", user));
+      if (!(repo.ok && repo.data)) {
+        parts.push(ghTestFailure("Repo check", repo));
+        setText("token-test-result", parts.join(" "), true);
+        return;
+      }
+      parts.push("Repo visible: yes.");
+      return ghProbeWrite(tok, repoApi, parts).then(function (ok) {
+        setText("token-test-result", parts.join(" "), !ok || parts.join(" ").indexOf("failed") !== -1);
+      });
     });
   }
   function initControl() {
