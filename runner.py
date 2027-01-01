@@ -1402,18 +1402,21 @@ def bot_snapshot(bot, paths, now):
             "risk_planned": round(pos.get("risk_planned") or pos["risk_amount"], 2),
             "risk_amount": round(pos["risk_amount"], 2), "risk_pct": pos["risk_pct_of_equity"],
             "entry_reason": pos["entry_reason"], "stop_desc": stop_description(profile),
+            "marks": [dict(m) for m in (pos.get("marks") or [])],
         })
     trades = state.get("trades", [])
     recent_trades = []
     for t in reversed(trades[-10:]):
-        recent_trades.append({"pair": t["pair"], "side": t.get("side", "long"), "qty": t["qty"],
+        recent_trades.append({"id": t.get("id"), "pair": t["pair"], "side": t.get("side", "long"), "qty": t["qty"],
                               "leverage": t.get("leverage", 1.0),
+                              "leverage_set": t.get("leverage_set", t.get("leverage", 1.0)),
                               "entry_price": t["entry_price"], "entry_time": t["entry_time"],
                               "exit_price": t["exit_price"], "exit_time": t["exit_time"], "exit_kind": t["exit_kind"],
                               "exit_reason": t["exit_reason"], "entry_reason": t["entry_reason"],
                               "liquidation_price": t.get("liquidation_price"),
                               "funding": round(t.get("funding", 0.0), 2), "fee_mode": t.get("fee_mode", "taker"),
-                              "pnl": round(t["pnl"], 2), "pnl_pct": t["pnl_pct"], "fees": round(t["fees"], 2)})
+                              "pnl": round(t["pnl"], 2), "pnl_pct": t["pnl_pct"], "fees": round(t["fees"], 2),
+                              "marks": [dict(m) for m in (t.get("marks") or [])]})
     wins = sum(1 for t in trades if t["pnl"] > 0)
     created_ts = _iso_ts(state.get("created_at")) or int(now.timestamp())
     trades_per_day = round(fees_module.trades_per_day(len(trades), created_ts, int(now.timestamp())), 2)
@@ -1498,6 +1501,11 @@ def bot_snapshot(bot, paths, now):
                     "funding_rate_annual_pct": FUNDING_RATE_ANNUAL * 100.0,
                 }
             break
+    price_history = {}
+    for sym in bot["symbols"]:
+        series = (state.get("price_history") or {}).get(sym) or []
+        if series:
+            price_history[sym] = [dict(p) for p in series[-360:]]
     score = scorecard.build_scorecard(bot, state, equity, now, enabled=bool(bot.get("enabled", True)))
     score["id"] = bid
     score["name"] = bot["name"]
@@ -1549,6 +1557,7 @@ def bot_snapshot(bot, paths, now):
         "timeframe": profile["timeframe"], "trades_per_day": trades_per_day,
         "fee_warning": "" if strategy == "orb" else fees_module.fee_warning_text(profile["timeframe"]),
         "open_positions": positions, "recent_trades": recent_trades, "market_checks": market_checks, "curve": curve,
+        "price_history": price_history,
         "stats": {"closed_trades": len(trades), "wins": wins, "losses": len(trades) - wins,
                   "win_rate_pct": (wins / len(trades) * 100.0) if trades else None},
         "news": (news_doc.get("items") or [])[:12],
@@ -1608,6 +1617,70 @@ def combined_curve(bots, limit=320):
     return out
 
 
+def build_feed(bot_regs, bots, paths, now, limit=200):
+    """Trade feed items across all bots, newest first.
+
+    Closed trades carry the marks recorded while open; active positions carry
+    the marks recorded so far. Old state records without marks still load with
+    an empty marks list (the page then draws no sparkline).
+    """
+    now_iso = iso(now)
+    snapshots = {b["id"]: b for b in bots}
+    feed = []
+    for bot in bot_regs.get("bots", []):
+        bid = bot["id"]
+        snap = snapshots.get(bid)
+        if snap is None:
+            continue
+        state = load_state(paths.bot_state(bid), now_iso, bot["wallet"])
+        open_by_pair = {p["pair"]: p for p in snap.get("open_positions", [])}
+        for pair, pos in (state.get("positions") or {}).items():
+            live = open_by_pair.get(pair, {})
+            marks = [dict(m) for m in (pos.get("marks") or [])]
+            qty = pos.get("qty", 0.0)
+            entry_price = pos.get("entry_price", 0.0)
+            notional = live.get("notional", qty * entry_price)
+            sort_ts = marks[-1].get("ts") if marks else (_iso_ts(pos.get("entry_time")) or 0)
+            feed.append({
+                "key": f"active|{bid}|{pair}", "bot_id": bid, "bot_name": bot["name"],
+                "market": bot["market"], "status": "active", "pair": pair,
+                "side": pos.get("side", "long"),
+                "leverage": live.get("leverage", pos.get("leverage", 1.0)),
+                "qty": qty, "notional": round(notional, 2),
+                "margin": round(live.get("margin_used", pos.get("margin", 0.0)), 2),
+                "entry_price": entry_price, "entry_time": pos.get("entry_time"),
+                "exit_price": None, "exit_time": None, "exit_kind": None,
+                "pnl": round(live.get("unrealized_pnl", 0.0), 2),
+                "pnl_pct": live.get("unrealized_pnl_pct", 0.0),
+                "fees": round(pos.get("entry_fee", 0.0), 2),
+                "marks": marks, "sort_ts": int(sort_ts or 0),
+            })
+        for t in state.get("trades", []):
+            marks = [dict(m) for m in (t.get("marks") or [])]
+            qty = t.get("qty", 0.0)
+            entry_price = t.get("entry_price", 0.0)
+            sort_ts = (_iso_ts(t.get("exit_time"))
+                       or (marks[-1].get("ts") if marks else None)
+                       or _iso_ts(t.get("entry_time")) or 0)
+            feed.append({
+                "key": f"closed|{bid}|{t.get('id') or t.get('entry_time')}",
+                "bot_id": bid, "bot_name": bot["name"], "market": bot["market"],
+                "status": "closed", "pair": t.get("pair"),
+                "side": t.get("side", "long"),
+                "leverage": t.get("leverage", 1.0),
+                "qty": qty, "notional": round(qty * entry_price, 2),
+                "margin": round(qty * entry_price / float(t.get("leverage", 1.0) or 1.0), 2),
+                "entry_price": entry_price, "entry_time": t.get("entry_time"),
+                "exit_price": t.get("exit_price"), "exit_time": t.get("exit_time"),
+                "exit_kind": t.get("exit_kind"),
+                "pnl": round(t.get("pnl", 0.0), 2), "pnl_pct": t.get("pnl_pct", 0.0),
+                "fees": round(t.get("fees", 0.0), 2),
+                "marks": marks, "sort_ts": int(sort_ts or 0),
+            })
+    feed.sort(key=lambda x: (x["sort_ts"], x["entry_time"] or "", x["key"]), reverse=True)
+    return feed[:limit]
+
+
 def build_dashboard(bots_reg, paths, now, heartbeat_ts=None):
     now_iso = iso(now)
     bots = []
@@ -1652,6 +1725,7 @@ def build_dashboard(bots_reg, paths, now, heartbeat_ts=None):
             "fees_paid": round(sum(b["fees_paid"] for b in bots), 2),
         },
         "curve": combined_curve(bots),
+        "feed": build_feed(bots_reg, bots, paths, now),
         "bots": bots,
     }
 

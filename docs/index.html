@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <meta name="robots" content="noindex">
 <title>Paper Bot Terminal</title>
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <header class="topbar">
@@ -103,26 +103,75 @@
     <div id="bot-fee-warn" class="banner warn hidden" role="status"></div>
     <div id="bot-lev-warn" class="banner warn hidden" role="status"></div>
 
-    <section class="terminal-head">
+    <section class="terminal-head asset-head">
       <a class="icon-btn" href="#/" aria-label="All bots">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </a>
-      <button id="bot-switch" class="market-row" type="button" aria-label="Switch bot">
+      <button id="bot-switch" class="market-row asset-switch" type="button" aria-label="Switch bot or asset">
         <span id="bot-icon" class="mkt-icon">&#9670;</span>
         <span class="market-text">
-          <span id="bot-name" class="market-name">&mdash;</span>
-          <span class="market-sub"><span id="bot-symbols">&mdash;</span></span>
+          <span id="bot-pair" class="market-name">XRP/USD</span>
+          <span class="market-sub"><span id="bot-name">&mdash;</span> &middot; <span id="bot-symbols">&mdash;</span></span>
         </span>
+        <span id="bot-leverage-pill" class="mini-pill lev-pill">1x</span>
         <span class="chev" aria-hidden="true">&#9662;</span>
       </button>
     </section>
 
     <div class="pill-strip">
-      <span id="bot-leverage-pill" class="mini-pill">1x</span>
       <span id="bot-size-pill" class="mini-pill">Risk 1%</span>
       <span id="bot-tf-pill" class="mini-pill">&mdash;</span>
       <span id="bot-state-pill" class="estate on">ON</span>
     </div>
+
+    <section class="asset-hero">
+      <div id="asset-price" class="asset-price mono">&mdash;</div>
+      <div class="pill-row">
+        <span id="asset-change" class="change-pill flat">&mdash;</span>
+        <span id="asset-change-label" class="pill-label">Past minute</span>
+      </div>
+    </section>
+
+    <section class="chart-card asset-chart-card">
+      <div class="chart-head">
+        <span class="section-title">Price</span>
+        <span id="asset-source-note" class="muted small asset-source"></span>
+      </div>
+      <div id="asset-chart" class="chart asset-chart"></div>
+      <div class="chart-axis muted small">
+        <span id="asset-chart-start">&mdash;</span>
+        <span id="asset-chart-mid" class="axis-mid"></span>
+        <span id="asset-chart-end">&mdash;</span>
+      </div>
+      <div class="asset-live-row">
+        <button id="asset-live-selector" class="live-selector" type="button" aria-label="Show live chart">Live</button>
+        <span id="asset-chart-note" class="muted small"></span>
+      </div>
+      <div class="range-row asset-ranges" data-chart="asset" role="group" aria-label="Asset chart range">
+        <button class="range-chip" type="button" data-range="Live">Live</button>
+        <button class="range-chip" type="button" data-range="1D">1D</button>
+        <button class="range-chip" type="button" data-range="1W">1W</button>
+        <button class="range-chip" type="button" data-range="1M">1M</button>
+        <button class="range-chip" type="button" data-range="1Y">1Y</button>
+      </div>
+      <div class="asset-modes" role="group" aria-label="Chart style">
+        <button class="mode-btn round active" type="button" data-asset-mode="line" aria-label="Line chart" title="Line chart">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-5 4 3 5-7 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="mode-btn round" type="button" data-asset-mode="candles" aria-label="Candlestick chart" title="Candles from real OHLC bars">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v4M7 16v4M17 3v5M17 15v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="5" y="8" width="4" height="8" rx="1" fill="currentColor"/><rect x="15" y="8" width="4" height="7" rx="1" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <section class="asset-market-card" id="asset-market-card">
+      <div class="amc-top">
+        <span id="asset-market-icon" class="mkt-icon">&#9670;</span>
+        <div class="amc-name"><b id="asset-market-pair">&mdash;</b><span class="amc-label">Market</span></div>
+        <span id="asset-market-status" class="estate on">&mdash;</span>
+      </div>
+      <div class="amc-bot"><span id="asset-market-bot">&mdash;</span><span class="dot-sep">&middot;</span><span id="asset-market-check">&mdash;</span></div>
+    </section>
 
     <section class="hero-card">
       <div class="hero-label">Equity</div>
@@ -313,8 +362,9 @@
       <a class="icon-btn" href="#/" aria-label="Back">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </a>
-      <h1>Activity</h1>
+      <h1>Trade feed</h1>
     </div>
+    <p class="small muted feed-sub" id="feed-sub">Newest first across all bots. Each card uses that trade's own recorded marks.</p>
     <div id="activity-list"></div>
   </div>
 
@@ -424,7 +474,7 @@
   <a class="nav-item nav-create" href="#/create" data-nav="create" aria-label="Create bot" title="Create bot">
     <span class="nav-create-circle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span>
   </a>
-  <a class="nav-item" href="#/activity" data-nav="activity" aria-label="Activity" title="Activity">
+  <a class="nav-item" href="#/feed" data-nav="activity" aria-label="Trade feed" title="Trade feed">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </a>
   <a class="nav-item" href="#/settings" data-nav="settings" aria-label="Settings" title="Settings">
@@ -439,6 +489,7 @@
   </div>
 </div>
 
-<script src="app.js?v=23"></script>
+<script src="backtest-engine.js?v=3"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>

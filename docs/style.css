@@ -678,6 +678,80 @@ a.trade { display: block; color: inherit; text-decoration: none; }
 .foot-line { display: inline-block; margin-bottom: 4px; color: var(--dim); font-size: 11px; }
 .rules-line { display: block; margin-bottom: 8px; color: #c7cdd4; }
 
+/* Asset view (entropy-style trade page) */
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-variant-numeric: tabular-nums; }
+.asset-head { align-items: center; }
+.asset-switch { padding: 8px 10px; }
+.lev-pill { color: var(--text); font-size: 12px; padding: 5px 10px; }
+.asset-hero { padding: 2px 4px 12px; }
+.asset-price { font-size: 44px; font-weight: 700; letter-spacing: -1.2px; line-height: 1.08; margin: 2px 0 6px; overflow-wrap: anywhere; }
+.asset-chart-card { background: #000; }
+.asset-chart { background: #000; border-radius: 12px; }
+.asset-source { text-align: right; overflow-wrap: anywhere; font-size: 11px; }
+.asset-live-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; padding: 0 2px; }
+.live-selector {
+  min-height: 32px; padding: 0 12px; border-radius: 999px;
+  background: var(--card2); color: var(--mint);
+  border: 1px solid rgba(47, 227, 160, 0.4); font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.asset-ranges { margin-top: 6px; }
+.asset-ranges .range-chip { min-height: 40px; }
+.asset-modes { display: flex; gap: 8px; margin-top: 8px; padding: 0 2px; }
+.asset-modes .mode-btn.round { width: 34px; height: 34px; border-radius: 50%; padding: 0; }
+.asset-market-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.amc-top { display: flex; align-items: center; gap: 10px; }
+.amc-name { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.amc-name b { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.amc-label { font-size: 12px; color: var(--muted); }
+.amc-bot { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.dot-sep { margin: 0 5px; color: var(--dim); }
+.stale-check { color: var(--amber); font-weight: 600; }
+
+/* Trade feed */
+.feed-sub { margin: 0 2px 12px; }
+.feed-card {
+  display: block;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 13px 14px;
+  margin-bottom: 10px;
+  color: var(--text);
+  text-decoration: none;
+}
+.feed-card:active { background: var(--card2); }
+.feed-card.is-active { border-color: rgba(47, 227, 160, 0.28); }
+.feed-top { display: flex; align-items: center; gap: 10px; }
+.feed-who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.feed-bot { font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.feed-time { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.feed-status {
+  flex: 0 0 auto; white-space: nowrap; font-size: 10px; font-weight: 800;
+  letter-spacing: 0.4px; text-transform: uppercase; padding: 4px 9px; border-radius: 999px;
+}
+.feed-status.active { color: var(--mint); background: rgba(47, 227, 160, 0.12); border: 1px solid rgba(47, 227, 160, 0.4); }
+.feed-status.closed { color: var(--muted); background: var(--card2); border: 1px solid var(--line); }
+.feed-asset-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.feed-ticker { font-size: 15px; font-weight: 700; margin-right: 2px; overflow-wrap: anywhere; }
+.side-pill { font-size: 10px; font-weight: 800; letter-spacing: 0.4px; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.side-pill.long { color: var(--mint); background: rgba(47, 227, 160, 0.12); border: 1px solid rgba(47, 227, 160, 0.35); }
+.side-pill.short { color: #ffb4ae; background: rgba(255, 92, 92, 0.14); border: 1px solid rgba(255, 92, 92, 0.4); }
+.feed-size { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.feed-pnl-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.feed-pnl { font-size: 28px; font-weight: 700; letter-spacing: -0.6px; line-height: 1.1; }
+.feed-pnl.up { color: var(--mint); }
+.feed-pnl.down { color: var(--red); }
+.feed-pnl.flat { color: var(--text); }
+.feed-spark { margin-top: 8px; height: 46px; }
+.sparkline { display: block; width: 100%; height: 46px; }
+.feed-stale { margin-top: 8px; font-size: 11px; color: var(--amber); font-weight: 600; }
+
 /* Desktop */
 @media (min-width: 55em) {
   .wrap { max-width: 940px; padding: 6px 24px 120px; }

@@ -431,31 +431,123 @@
     }).join("") || '<div class="empty">No bots yet.</div>';
   }
 
+  function isoToTs(text) {
+    if (!text) return 0;
+    var t = Date.parse(text);
+    return isNaN(t) ? 0 : Math.floor(t / 1000);
+  }
+  function feedMarks(marks) {
+    var pts = [];
+    (marks || []).forEach(function (m) {
+      var ts = m.ts != null ? Number(m.ts) : isoToTs(m.t);
+      var v = Number(m.unrealized_pnl != null ? m.unrealized_pnl : m.pnl);
+      if (isFinite(ts) && ts > 0 && isFinite(v)) pts.push({ ts: ts, v: v });
+    });
+    pts.sort(function (a, b) { return a.ts - b.ts; });
+    return pts;
+  }
+  function sparklineSvg(marks, idx) {
+    var pts = feedMarks(marks);
+    if (pts.length < 2) return "";
+    var W = 140, H = 42, padX = 2, padY = 4;
+    var vals = pts.map(function (p) { return p.v; });
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    if (hi === lo) { var p0 = Math.abs(hi) * 0.01 || 1; hi += p0; lo -= p0; }
+    var first = pts[0].ts, last = pts[pts.length - 1].ts;
+    var x = function (ts) { return padX + (W - padX * 2) * ((ts - first) / (last - first || 1)); };
+    var y = function (v) { return padY + (H - padY * 2) * (1 - (v - lo) / (hi - lo)); };
+    var endV = vals[vals.length - 1];
+    var color = endV >= 0 ? MINT : RED;
+    var xy = pts.map(function (p) { return [x(p.ts), y(p.v)]; });
+    var line = xy.map(function (c, i) { return (i ? "L" : "M") + c[0].toFixed(1) + " " + c[1].toFixed(1); }).join(" ");
+    var bottom = (H - padY).toFixed(1);
+    var area = line + " L" + xy[xy.length - 1][0].toFixed(1) + " " + bottom + " L" + xy[0][0].toFixed(1) + " " + bottom + " Z";
+    var gid = "sp" + idx + "_" + String(pts.length);
+    var svg = '<svg class="sparkline ' + (endV >= 0 ? "up" : "down") + '" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" role="img" aria-label="Trade profit path">' +
+      '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="' + color + '" stop-opacity="0.26"/>' +
+      '<stop offset="100%" stop-color="' + color + '" stop-opacity="0"/>' +
+      '</linearGradient></defs>';
+    if (lo < 0 && hi > 0) {
+      var zy = y(0).toFixed(1);
+      svg += '<line x1="' + padX + '" x2="' + (W - padX) + '" y1="' + zy + '" y2="' + zy + '" stroke="#2a2e35" stroke-width="1" stroke-dasharray="2 3"/>';
+    }
+    svg += '<path d="' + area + '" fill="url(#' + gid + ')"/>' +
+      '<path d="' + line + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<circle cx="' + xy[xy.length - 1][0].toFixed(1) + '" cy="' + xy[xy.length - 1][1].toFixed(1) + '" r="2.4" fill="' + color + '"/>' +
+      "</svg>";
+    return svg;
+  }
+  function fallbackFeed(d) {
+    var items = [];
+    (d.bots || []).forEach(function (b) {
+      (b.open_positions || []).forEach(function (p) {
+        var marks = p.marks || [];
+        items.push({ key: "active|" + b.id + "|" + p.pair, bot_id: b.id, bot_name: b.name, market: b.market,
+          status: "active", pair: p.pair, side: p.side, leverage: p.leverage, qty: p.qty,
+          notional: p.notional, pnl: p.unrealized_pnl, pnl_pct: p.unrealized_pnl_pct,
+          entry_price: p.entry_price, entry_time: p.entry_time, exit_price: null, exit_time: null,
+          marks: marks, sort_ts: marks.length ? Number(marks[marks.length - 1].ts) : isoToTs(p.entry_time) });
+      });
+      (b.recent_trades || []).forEach(function (t) {
+        items.push({ key: "closed|" + b.id + "|" + (t.id || t.entry_time), bot_id: b.id, bot_name: b.name, market: b.market,
+          status: "closed", pair: t.pair, side: t.side, leverage: t.leverage, qty: t.qty,
+          notional: Number(t.qty || 0) * Number(t.entry_price || 0), pnl: t.pnl, pnl_pct: t.pnl_pct,
+          entry_price: t.entry_price, entry_time: t.entry_time, exit_price: t.exit_price, exit_time: t.exit_time,
+          marks: t.marks || [], sort_ts: isoToTs(t.exit_time) });
+      });
+    });
+    items.sort(function (a, c) { return (Number(c.sort_ts) || 0) - (Number(a.sort_ts) || 0); });
+    return items;
+  }
   function renderActivity(d) {
     var box = $("activity-list");
     if (!box) return;
-    var positions = [], trades = [];
-    (d.bots || []).forEach(function (b) {
-      (b.open_positions || []).forEach(function (p) { positions.push({ b: b, p: p }); });
-      (b.recent_trades || []).forEach(function (t) { trades.push({ b: b, t: t }); });
+    var items = (Array.isArray(d.feed) ? d.feed.slice() : fallbackFeed(d));
+    items.sort(function (a, c) {
+      return (Number(c.sort_ts) || isoToTs(c.exit_time) || isoToTs(c.entry_time) || 0) -
+        (Number(a.sort_ts) || isoToTs(a.exit_time) || isoToTs(a.entry_time) || 0);
     });
-    trades.sort(function (a, c) { return String((c.t && c.t.exit_time) || "").localeCompare(String((a.t && a.t.exit_time) || "")); });
-    var html = '<div class="section-head"><span class="section-title">Open positions</span></div>';
-    html += positions.length ? positions.map(function (x) {
-      var p = x.p;
-      return '<a class="trade ' + (p.unrealized_pnl > 0 ? "win" : p.unrealized_pnl < 0 ? "loss" : "") + '" href="#/bot/' + encodeURIComponent(x.b.id) + '">' +
-        '<div class="trade-head"><span class="trade-pair">' + esc(p.pair) + " <small>" + esc(x.b.name) + "</small></span>" +
-        '<span class="trade-pnl ' + tone(p.unrealized_pnl) + '">' + signedUsd(p.unrealized_pnl) + " (" + pct(p.unrealized_pnl_pct) + ")</span></div></a>";
-    }).join("") : '<div class="empty">No open positions.</div>';
-    html += '<div class="section-head"><span class="section-title">Recent trades</span></div>';
-    html += trades.length ? trades.slice(0, 20).map(function (x) {
-      var t = x.t;
-      return '<a class="trade ' + (t.pnl > 0 ? "win" : t.pnl < 0 ? "loss" : "") + '" href="#/bot/' + encodeURIComponent(x.b.id) + '">' +
-        '<div class="trade-head"><span class="trade-pair">' + esc(t.pair) + " <small>" + esc(x.b.name) + "</small></span>" +
-        '<span class="trade-pnl ' + tone(t.pnl) + '">' + signedUsd(t.pnl) + " (" + pct(t.pnl_pct) + ")</span></div>" +
-        '<div class="trade-line muted">' + shortTime(t.exit_time) + "</div></a>";
-    }).join("") : '<div class="empty">No closed trades yet.</div>';
-    box.innerHTML = html;
+    if (!items.length) {
+      box.innerHTML = '<div class="empty">No trades yet. A trade card appears here when a bot opens or closes a trade. A bot with no trades stays empty.</div>';
+      return;
+    }
+    var botsById = {};
+    (d.bots || []).forEach(function (b) { botsById[b.id] = b; });
+    box.innerHTML = items.map(function (item, idx) {
+      var b = botsById[item.bot_id] || {};
+      var side = item.side === "short" ? "SHORT" : "LONG";
+      var status = item.status === "active" ? "Active" : "Closed";
+      var ts = Number(item.sort_ts) || isoToTs(item.exit_time) || isoToTs(item.entry_time) || 0;
+      var when = ts ? ago(ts) : "time unknown";
+      var lev = Number(item.leverage || 1);
+      var size = item.notional != null ? Number(item.notional) : Number(item.qty || 0) * Number(item.entry_price || 0);
+      var pnl = Number(item.pnl);
+      var pnlTone = tone(pnl);
+      var spark = sparklineSvg(item.marks, idx);
+      var lc = b.last_check;
+      var staleHtml = "";
+      if (!lc || !lc.ts || (Date.now() / 1000 - lc.ts) > STALE_MINUTES * 60) {
+        staleHtml = '<div class="feed-stale">Last checked ' + esc(lc && lc.ts ? ago(lc.ts) : "never") + "</div>";
+      }
+      var pair = item.pair || "\u2014";
+      return '<a class="feed-card ' + (item.status === "active" ? "is-active" : "is-closed") + '" href="#/bot/' + encodeURIComponent(item.bot_id) + '" data-status="' + esc(item.status) + '" data-side="' + esc(item.side || "long") + '">' +
+        '<div class="feed-top">' +
+          '<span class="mkt-icon ' + esc(item.market || b.market || "") + '">' + esc(mktGlyph(item.market || b.market)) + "</span>" +
+          '<span class="feed-who"><span class="feed-bot">' + esc(item.bot_name || b.name || item.bot_id) + '</span>' +
+          '<span class="feed-time">' + esc(when) + "</span></span>" +
+          '<span class="feed-status ' + (item.status === "active" ? "active" : "closed") + '">' + status + "</span>" +
+        "</div>" +
+        '<div class="feed-asset-row"><span class="feed-ticker">' + esc(pair) + "</span>" +
+          '<span class="side-pill ' + (item.side === "short" ? "short" : "long") + '">' + side + "</span>" +
+          '<span class="mini-pill lev-pill">' + esc(lev + "x") + "</span>" +
+          '<span class="feed-size">Size ' + esc(usd(size)) + "</span></div>" +
+        '<div class="feed-pnl-row"><span class="feed-pnl mono ' + pnlTone + '">' + esc(signedUsd(pnl)) + "</span>" +
+          '<span class="change-pill ' + pnlTone + '">' + esc(pct(item.pnl_pct)) + "</span></div>" +
+        (spark ? '<div class="feed-spark">' + spark + "</div>" : "") +
+        staleHtml +
+        "</a>";
+    }).join("");
   }
 
   function renderCalculator(b) {
@@ -506,6 +598,343 @@
       '<div class="kv"><span>Round-trip fee</span><b>' + usd(c.round_trip_fee) + ' (' + feeMode + ')</b></div>' +
       '<div class="kv"><span>Funding (paper est.)</span><b>' + usd(c.funding_est_per_day) + ' per day at ' + Number(c.funding_rate_annual_pct || 8).toFixed(0) + '% a year on the borrowed part</b></div>' +
       '</article>';
+  }
+
+  var ASSET_RANGE_SECONDS = { "1D": 86400, "1W": 604800, "1M": 2592000, "1Y": 31536000 };
+  var assetState = { key: null, range: null, mode: "line" };
+  var assetIndexPromise = null;
+  var assetSeriesCache = {};
+  var assetRenderSeq = 0;
+  var currentAssetBot = null;
+  var currentAssetData = null;
+
+  function assetKey(b) { return String(b.id || "") + "|" + String((b.symbols || [])[0] || ""); }
+  function livePricePoints(b, pair) {
+    var pts = [];
+    var hist = (b.price_history || {})[pair] || [];
+    hist.forEach(function (p) {
+      var ts = p.ts != null ? Number(p.ts) : isoToTs(p.t);
+      var val = Number(p.p != null ? p.p : p.price);
+      if (isFinite(ts) && ts > 0 && isFinite(val) && val > 0) pts.push({ ts: ts, p: val, t: p.t });
+    });
+    if (pts.length < 2) {
+      (b.open_positions || []).forEach(function (pos) {
+        if (pos.pair !== pair) return;
+        (pos.marks || []).forEach(function (m) {
+          var ts = m.ts != null ? Number(m.ts) : isoToTs(m.t);
+          var val = Number(m.price);
+          if (isFinite(ts) && ts > 0 && isFinite(val) && val > 0) pts.push({ ts: ts, p: val, t: m.t });
+        });
+      });
+    }
+    pts.sort(function (a, c) { return a.ts - c.ts; });
+    var out = [];
+    pts.forEach(function (p) { if (!out.length || out[out.length - 1].ts !== p.ts) out.push(p); });
+    return out;
+  }
+  function currentAssetPrice(b, pair, live) {
+    if (live && live.length) return live[live.length - 1].p;
+    var checks = b.market_checks || [];
+    for (var i = 0; i < checks.length; i++) {
+      if (checks[i].pair === pair && checks[i].price != null) return Number(checks[i].price);
+    }
+    var opens = b.open_positions || [];
+    for (var j = 0; j < opens.length; j++) {
+      if (opens[j].pair === pair) return Number(opens[j].last_price != null ? opens[j].last_price : opens[j].entry_price);
+    }
+    return null;
+  }
+  function priceChangeInfo(points) {
+    if (!points || points.length < 2) return { pct: null, label: "Past minute \u00b7 no live data yet" };
+    var latest = points[points.length - 1];
+    var ref = null;
+    for (var i = points.length - 2; i >= 0; i--) {
+      var age = latest.ts - points[i].ts;
+      if (age >= 55 && age <= 95) { ref = points[i]; break; }
+    }
+    var minute = !!ref;
+    if (!ref) ref = points[points.length - 2];
+    var gap = Math.max(0, latest.ts - ref.ts);
+    if (!ref.p || ref.p <= 0) return { pct: null, label: "Past minute \u00b7 no live data yet" };
+    var pctVal = (latest.p / ref.p - 1) * 100;
+    var label;
+    if (minute) label = "Past minute";
+    else if (gap < 3600) label = "Since last check (" + Math.max(1, Math.round(gap / 60)) + "m)";
+    else label = "Since last check (" + Math.round(gap / 3600) + "h)";
+    return { pct: pctVal, label: label };
+  }
+  function assetAxis(v, market) {
+    var n = Number(v);
+    if (!isFinite(n)) return "";
+    if (market === "forex") return n.toFixed(5);
+    var a = Math.abs(n);
+    if (a >= 10000) return "$" + (n / 1000).toFixed(1).replace(/\.0$/, "") + "k";
+    if (a >= 100) return "$" + n.toFixed(0);
+    if (a >= 1) return "$" + n.toFixed(2);
+    return "$" + n.toFixed(4);
+  }
+  function assetTagPrice(v, market) {
+    var n = Number(v);
+    if (!isFinite(n)) return "\u2014";
+    if (market === "forex") return n.toFixed(5);
+    if (Math.abs(n) >= 1) return "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return "$" + n.toFixed(4);
+  }
+  function shortTs(ts) {
+    if (ts == null || !isFinite(Number(ts))) return "\u2014";
+    return shortTime(new Date(Number(ts) * 1000).toISOString());
+  }
+  function loadAssetIndex() {
+    if (!assetIndexPromise) {
+      assetIndexPromise = fetch("data/backtest/index.json?t=" + Date.now(), { cache: "no-store" })
+        .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
+        .catch(function () { return null; });
+    }
+    return assetIndexPromise;
+  }
+  function chooseAssetSeries(index, b) {
+    var symbol = (b.symbols || [])[0];
+    if (!index || !index.series || !symbol) return null;
+    var ids = Object.keys(index.series).filter(function (sid) { return index.series[sid].symbol === symbol; });
+    if (!ids.length) return null;
+    var want = b.timeframe || (b.settings && b.settings.timeframe) || "4h";
+    for (var i = 0; i < ids.length; i++) {
+      if (index.series[ids[i]].tf === want) return index.series[ids[i]];
+    }
+    var order = ["1h", "4h", "1d", "15m"];
+    for (var oi = 0; oi < order.length; oi++) {
+      for (var j = 0; j < ids.length; j++) {
+        if (index.series[ids[j]].tf === order[oi]) return index.series[ids[j]];
+      }
+    }
+    return index.series[ids[0]];
+  }
+  function loadAssetBars(meta) {
+    if (!meta || !meta.file) return Promise.resolve(null);
+    if (!assetSeriesCache[meta.file]) {
+      if (typeof window.BT === "undefined" || !window.BT.decodeSeries || typeof fetch === "undefined") {
+        assetSeriesCache[meta.file] = Promise.resolve(null);
+      } else {
+        assetSeriesCache[meta.file] = fetch("data/backtest/" + meta.file + "?t=" + Date.now(), { cache: "no-store" })
+          .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
+          .then(function (doc) { return window.BT.decodeSeries(doc).bars; })
+          .catch(function () { return null; });
+      }
+    }
+    return assetSeriesCache[meta.file];
+  }
+  function resampleBars(bars, maxBars) {
+    if (!bars || bars.length <= maxBars) return bars || [];
+    var factor = Math.ceil(bars.length / maxBars);
+    var out = [];
+    for (var i = 0; i < bars.length; i += factor) {
+      var slice = bars.slice(i, i + factor);
+      var hi = -Infinity, lo = Infinity;
+      slice.forEach(function (x) { if (x.h > hi) hi = x.h; if (x.l < lo) lo = x.l; });
+      out.push({ t: slice[0].t, o: slice[0].o, h: hi, l: lo, c: slice[slice.length - 1].c });
+    }
+    return out;
+  }
+  function setAssetModes(canCandles) {
+    var wrap = document.querySelector(".asset-modes");
+    if (!wrap) return assetState.mode === "candles" && canCandles ? "candles" : "line";
+    var lineBtn = wrap.querySelector('[data-asset-mode="line"]');
+    var candleBtn = wrap.querySelector('[data-asset-mode="candles"]');
+    if (candleBtn) candleBtn.classList.toggle("hidden", !canCandles);
+    var mode = assetState.mode === "candles" && canCandles ? "candles" : "line";
+    if (lineBtn) lineBtn.classList.toggle("active", mode === "line");
+    if (candleBtn) candleBtn.classList.toggle("active", mode === "candles");
+    return mode;
+  }
+  function drawAssetSvg(box, pts, opts) {
+    if (!box) return false;
+    if (!pts || pts.length < 2) {
+      box.innerHTML = '<div class="chart-empty">' + esc(opts.empty || "No price history yet.") + "</div>";
+      return false;
+    }
+    var W = 360, H = 208, padL = 6, padR = 62, padT = 16, padB = 14;
+    var market = opts.market;
+    var isCandles = opts.mode === "candles" && pts.every(function (p) {
+      return isFinite(p.o) && isFinite(p.h) && isFinite(p.l) && isFinite(p.c);
+    });
+    var lows = [], highs = [];
+    pts.forEach(function (p) {
+      var lo = isCandles ? p.l : (p.p != null ? p.p : p.c);
+      var hi = isCandles ? p.h : (p.p != null ? p.p : p.c);
+      lows.push(Number(lo)); highs.push(Number(hi));
+    });
+    var lo = Math.min.apply(null, lows), hi = Math.max.apply(null, highs);
+    if (hi === lo) { var pad0 = Math.abs(hi) * 0.01 || 1; hi += pad0; lo -= pad0; }
+    var vpad = (hi - lo) * 0.08; hi += vpad; lo -= vpad;
+    var span = hi - lo, plotW = W - padL - padR, plotH = H - padT - padB;
+    var firstTs = pts[0].ts, lastTs = pts[pts.length - 1].ts;
+    var x = function (ts) { return padL + plotW * ((ts - firstTs) / (lastTs - firstTs || 1)); };
+    var y = function (v) { return padT + plotH * (1 - (v - lo) / span); };
+    var gid = "ag" + String(opts.gid || "x").replace(/[^a-zA-Z0-9]/g, "");
+    var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(opts.aria || "Price chart") + '">' +
+      '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#000"/>' +
+      '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="' + MINT + '" stop-opacity="0.32"/>' +
+      '<stop offset="68%" stop-color="' + MINT + '" stop-opacity="0.06"/>' +
+      '<stop offset="100%" stop-color="#000000" stop-opacity="0"/>' +
+      '</linearGradient></defs>';
+    var levels = 4;
+    for (var li = 0; li < levels; li++) {
+      var lv = lo + (span * li) / (levels - 1);
+      var ly = y(lv).toFixed(1);
+      svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + ly + '" y2="' + ly + '" stroke="#1c1f24" stroke-width="1" stroke-dasharray="1 4" stroke-linecap="round"/>' +
+        '<text x="' + (W - padR + 7) + '" y="' + (Number(ly) + 3).toFixed(1) + '" fill="#6b7280" font-size="9.5" font-family="system-ui, -apple-system, sans-serif">' + esc(assetAxis(lv, market)) + "</text>";
+    }
+    if (isCandles) {
+      var cw = Math.max(1, Math.min(7, (plotW / Math.max(pts.length, 1)) * 0.62));
+      pts.forEach(function (p) {
+        var cx = x(p.ts);
+        var col = p.c >= p.o ? MINT : RED;
+        svg += '<line x1="' + cx.toFixed(1) + '" x2="' + cx.toFixed(1) + '" y1="' + y(p.h).toFixed(1) + '" y2="' + y(p.l).toFixed(1) + '" stroke="' + col + '" stroke-width="1" opacity="0.82"/>';
+        var top = y(Math.max(p.o, p.c)), bot = y(Math.min(p.o, p.c));
+        var hgt = Math.max(1, bot - top);
+        svg += '<rect x="' + (cx - cw / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + hgt.toFixed(1) + '" fill="' + col + '" rx="0.4"/>';
+      });
+    } else {
+      var xy = pts.map(function (p) {
+        var val = p.p != null ? p.p : p.c;
+        return [x(p.ts), y(val)];
+      });
+      var line = xy.map(function (c, i) { return (i ? "L" : "M") + c[0].toFixed(1) + " " + c[1].toFixed(1); }).join(" ");
+      var bottom = (padT + plotH).toFixed(1);
+      var area = line + " L" + xy[xy.length - 1][0].toFixed(1) + " " + bottom + " L" + xy[0][0].toFixed(1) + " " + bottom + " Z";
+      svg += '<path d="' + area + '" fill="url(#' + gid + ')"/>';
+      svg += '<path d="' + line + '" fill="none" stroke="' + MINT + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+      var lx = xy[xy.length - 1][0], ly2 = xy[xy.length - 1][1];
+      svg += '<circle cx="' + lx.toFixed(1) + '" cy="' + ly2.toFixed(1) + '" r="7" fill="' + MINT + '" opacity="0.18"/>' +
+        '<circle cx="' + lx.toFixed(1) + '" cy="' + ly2.toFixed(1) + '" r="3.4" fill="' + MINT + '" stroke="#000" stroke-width="1.5"/>';
+      var lastVal = pts[pts.length - 1].p != null ? pts[pts.length - 1].p : pts[pts.length - 1].c;
+      var lab = assetTagPrice(lastVal, market);
+      var labW = lab.length * 5.6 + 10;
+      var labX = Math.max(padL, Math.min(W - padR - labW - 4, lx - labW - 8));
+      var labY = Math.min(padT + plotH - 16, Math.max(2, ly2 - 22));
+      svg += '<rect x="' + labX.toFixed(1) + '" y="' + labY.toFixed(1) + '" width="' + labW.toFixed(1) + '" height="15" rx="4" fill="#191c21"/>' +
+        '<text x="' + (labX + labW / 2).toFixed(1) + '" y="' + (labY + 10.5).toFixed(1) + '" fill="#e6edf3" font-size="9.5" font-weight="600" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif">' + esc(lab) + "</text>";
+    }
+    svg += "</svg>";
+    box.innerHTML = svg;
+    if (opts.goalStart) opts.goalStart.textContent = shortTs(firstTs);
+    if (opts.goalMid) opts.goalMid.textContent = shortTs(pts[Math.floor((pts.length - 1) / 2)].ts);
+    if (opts.goalEnd) {
+      var ageSec = Date.now() / 1000 - lastTs;
+      opts.goalEnd.textContent = (opts.liveEnd && ageSec <= STALE_MINUTES * 60) ? "now" : shortTs(lastTs);
+    }
+    return true;
+  }
+  function renderAsset(b, d) {
+    currentAssetBot = b; currentAssetData = d;
+    var pair = (b.symbols || [])[0] || "\u2014";
+    var key = assetKey(b);
+    if (assetState.key !== key) { assetState.key = key; assetState.range = null; assetState.mode = "line"; }
+    if ($("bot-pair")) $("bot-pair").textContent = pair;
+    if ($("bot-icon")) { $("bot-icon").textContent = mktGlyph(b.market); $("bot-icon").className = "mkt-icon " + String(b.market || ""); }
+    var live = livePricePoints(b, pair);
+    var current = currentAssetPrice(b, pair, live);
+    if ($("asset-price")) $("asset-price").textContent = current == null ? "\u2014" : price(current, b.market);
+    var chg = priceChangeInfo(live);
+    var cp = $("asset-change"), cl = $("asset-change-label");
+    if (cp) {
+      if (chg.pct == null) { cp.className = "change-pill flat"; cp.textContent = "\u2014"; }
+      else {
+        var arrow = chg.pct > 0 ? "\u2191 " : chg.pct < 0 ? "\u2193 " : "";
+        cp.className = "change-pill " + tone(chg.pct);
+        cp.textContent = arrow + pct(chg.pct);
+      }
+    }
+    if (cl) cl.textContent = chg.label;
+    if ($("asset-market-icon")) { $("asset-market-icon").textContent = mktGlyph(b.market); $("asset-market-icon").className = "mkt-icon " + String(b.market || ""); }
+    if ($("asset-market-pair")) $("asset-market-pair").textContent = pair;
+    if ($("asset-market-bot")) $("asset-market-bot").textContent = b.name;
+    var stateEl = $("asset-market-status");
+    if (stateEl) {
+      stateEl.textContent = botStateLabel(b);
+      stateEl.className = "estate " + (b.stopped ? "stop" : (!b.enabled ? "off" : (b.paused ? "pause" : "on")));
+    }
+    var lc = b.last_check;
+    var checkEl = $("asset-market-check");
+    if (checkEl) {
+      if (lc && lc.ts) {
+        var stale = (Date.now() / 1000 - lc.ts) > STALE_MINUTES * 60;
+        checkEl.textContent = "Last checked " + ago(lc.ts) + (stale ? " (not recent)" : "");
+        checkEl.className = stale ? "stale-check" : "";
+      } else { checkEl.textContent = "Last checked never"; checkEl.className = "stale-check"; }
+    }
+    if (!assetState.range) assetState.range = live.length >= 2 ? "Live" : "1D";
+    document.querySelectorAll(".asset-ranges .range-chip").forEach(function (btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-range") === assetState.range);
+    });
+    var seq = ++assetRenderSeq;
+    var box = $("asset-chart"), note = $("asset-chart-note"), source = $("asset-source-note");
+    var startEl = $("asset-chart-start"), midEl = $("asset-chart-mid"), endEl = $("asset-chart-end");
+    if (assetState.range === "Live") {
+      setAssetModes(false);
+      var okLive = drawAssetSvg(box, live, { mode: "line", market: b.market, gid: key + "live", aria: "Live price", liveEnd: true,
+        goalStart: startEl, goalMid: midEl, goalEnd: endEl,
+        empty: "Live price history starts on the next check. Use 1D, 1W, 1M or 1Y for recorded market history." });
+      if (note) note.textContent = live.length >= 2 ? "Tick prices recorded by this bot (one per check)." : "No live tick prices recorded yet.";
+      if (source) source.textContent = live.length >= 2 ? "Live ticks" : "";
+      if (!okLive) { if (startEl) startEl.textContent = "\u2014"; if (midEl) midEl.textContent = ""; if (endEl) endEl.textContent = "\u2014"; }
+      return;
+    }
+    if (source) source.textContent = "Recorded market history";
+    if (note) note.textContent = "Loading recorded price history...";
+    loadAssetIndex().then(function (index) {
+      if (seq !== assetRenderSeq) return null;
+      var meta = index ? chooseAssetSeries(index, b) : null;
+      if (!meta) {
+        setAssetModes(false);
+        drawAssetSvg(box, [], { empty: "No recorded price history is available for " + pair + " yet." });
+        if (note) note.textContent = "No recorded price history for this asset.";
+        if (source) source.textContent = "";
+        if (startEl) startEl.textContent = "\u2014"; if (midEl) midEl.textContent = ""; if (endEl) endEl.textContent = "\u2014";
+        return null;
+      }
+      return loadAssetBars(meta).then(function (bars) {
+        if (seq !== assetRenderSeq) return;
+        if (!bars || !bars.length) {
+          setAssetModes(false);
+          drawAssetSvg(box, [], { empty: "Could not load recorded price bars for " + pair + "." });
+          if (note) note.textContent = "Recorded price bars are not available.";
+          if (startEl) startEl.textContent = "\u2014"; if (midEl) midEl.textContent = ""; if (endEl) endEl.textContent = "\u2014";
+          return;
+        }
+        var cut = bars[bars.length - 1].t - ASSET_RANGE_SECONDS[assetState.range];
+        var vis = bars.filter(function (x) { return x.t >= cut; });
+        if (vis.length < 2) vis = bars.slice(-2);
+        var canCandles = vis.every(function (x) {
+          return isFinite(x.o) && isFinite(x.h) && isFinite(x.l) && isFinite(x.c);
+        });
+        var mode = setAssetModes(canCandles);
+        var useBars = mode === "candles" && canCandles;
+        var shown = resampleBars(vis, useBars ? 170 : 320);
+        var pts = shown.map(function (x) {
+          return { ts: x.t, o: x.o, h: x.h, l: x.l, c: x.c, p: x.c };
+        });
+        var ok = drawAssetSvg(box, pts, { mode: useBars ? "candles" : "line", market: b.market,
+          gid: key + assetState.range, aria: pair + " price", liveEnd: false,
+          goalStart: startEl, goalMid: midEl, goalEnd: endEl,
+          empty: "Not enough recorded bars for " + assetState.range + "." });
+        if (!ok) {
+          if (startEl) startEl.textContent = "\u2014"; if (midEl) midEl.textContent = ""; if (endEl) endEl.textContent = "\u2014";
+        }
+        if (note) {
+          note.textContent = (meta.tf || "") + " bars with OHLC from " + (meta.venue || "recorded market data") +
+            ". Latest bar " + shortTime(meta.end_utc) + "." +
+            (canCandles ? (useBars ? " Candles use these real OHLC bars." : " Line uses the real close of each bar.") : " Line only: no OHLC bars for this series.");
+        }
+        if (source) source.textContent = "Real " + (meta.tf || "") + " bars";
+      });
+    }).catch(function () {
+      if (seq === assetRenderSeq) { if (note) note.textContent = "Could not load recorded price history."; }
+    });
+  }
+  function redrawAsset() {
+    if (lastData && currentAssetBot) renderAsset(currentAssetBot, lastData);
   }
 
   function renderBot(d, bid) {
@@ -592,6 +1021,7 @@
     renderScorecard(b);
     renderCalculator(b);
     chart($("bot-chart"), $("bot-chart-start"), $("bot-chart-end"), b.curve, b.starting_balance, "bot");
+    renderAsset(b, d);
 
     var pending = (b.pending_orders || []).map(function (o) {
       return '<article class="pos"><div class="pos-head"><span class="pos-pair">' + esc(o.pair) + ' <span class="tag info">LIMIT WAITING</span></span></div>' +
@@ -1306,7 +1736,7 @@
   function menuHtml() {
     return '<div class="sheet-title">Menu</div>' +
       '<a class="sheet-item" href="#/score">Scorecard</a>' +
-      '<a class="sheet-item" href="#/activity">Activity</a>' +
+      '<a class="sheet-item" href="#/feed">Trade feed</a>' +
       '<a class="sheet-item" href="#/create">Create bot</a>' +
       '<a class="sheet-item" href="#/settings">Settings</a>' +
       '<a class="sheet-item" href="#/help">Help and rules</a>' +
@@ -1354,10 +1784,30 @@
     document.querySelectorAll(".range-row .range-chip").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var row = btn.parentNode, key = row.getAttribute("data-chart");
+        if (key === "asset") {
+          assetState.range = btn.getAttribute("data-range");
+          row.querySelectorAll(".range-chip").forEach(function (b2) { b2.classList.toggle("active", b2 === btn); });
+          redrawAsset();
+          return;
+        }
         var st = chartState[key] || (chartState[key] = { range: "All", fill: true, includeBase: false });
         st.range = btn.getAttribute("data-range");
         row.querySelectorAll(".range-chip").forEach(function (b2) { b2.classList.toggle("active", b2 === btn); });
         redrawChart(key);
+      });
+    });
+    if ($("asset-live-selector")) $("asset-live-selector").addEventListener("click", function () {
+      assetState.range = "Live";
+      document.querySelectorAll(".asset-ranges .range-chip").forEach(function (b2) {
+        b2.classList.toggle("active", b2.getAttribute("data-range") === "Live");
+      });
+      redrawAsset();
+    });
+    document.querySelectorAll(".asset-modes .mode-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (btn.classList.contains("hidden")) return;
+        assetState.mode = btn.getAttribute("data-asset-mode") === "candles" ? "candles" : "line";
+        redrawAsset();
       });
     });
     document.querySelectorAll(".chart-modes .mode-btn").forEach(function (btn) {
@@ -1383,7 +1833,7 @@
     var bid = null;
     if (m) { view = "bot"; bid = decodeURIComponent(m[1]); }
     else if (hash.indexOf("#/score") === 0) view = "score";
-    else if (hash.indexOf("#/activity") === 0) view = "activity";
+    else if (hash.indexOf("#/activity") === 0 || hash.indexOf("#/feed") === 0) view = "activity";
     else if (hash.indexOf("#/create") === 0) view = "create";
     else if (hash.indexOf("#/settings") === 0) view = "settings";
     else if (hash.indexOf("#/help") === 0) view = "help";

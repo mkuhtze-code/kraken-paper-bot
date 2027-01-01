@@ -417,6 +417,7 @@ def close_position(state, pair, price, time_iso, kind, reason, fee_rate=TAKER_FE
         "fees": fees,
         "pnl": pnl,
         "pnl_pct": (pnl / margin * 100.0) if margin else 0.0,
+        "marks": [dict(m) for m in (pos.get("marks") or [])],
     }
     state["trades"].append(trade)
     del state["positions"][pair]
@@ -429,6 +430,16 @@ def mark(state, time_iso, ts, prices=None):
     for pair, pos in state["positions"].items():
         if pair in prices and prices[pair] > 0:
             pos["last_price"] = prices[pair]
+        last = pos.get("last_price", pos.get("entry_price"))
+        if last is not None and pos.get("qty") is not None and pos.get("entry_price") is not None:
+            side = pos.get("side", "long")
+            qty = pos["qty"]
+            entry = pos["entry_price"]
+            unreal = qty * (last - entry) if side == "long" else qty * (entry - last)
+            pos.setdefault("marks", []).append({
+                "t": time_iso, "ts": int(ts), "price": float(last),
+                "unrealized_pnl": round(unreal, 2),
+            })
         borrowed = pos.get("borrowed", 0.0)
         if borrowed and borrowed > 0:
             last = pos.get("funding_ts")
@@ -441,6 +452,14 @@ def mark(state, time_iso, ts, prices=None):
                     pos["funding_ts"] = int(ts)
                     state["cash"] -= cost
                     state["funding_paid"] = state.get("funding_paid", 0.0) + cost
+
+    for pair, value in prices.items():
+        if value is None or value <= 0:
+            continue
+        history = state.setdefault("price_history", {}).setdefault(pair, [])
+        history.append({"t": time_iso, "ts": int(ts), "p": float(value)})
+        if len(history) > 1500:
+            state["price_history"][pair] = history[-1200:]
 
     equity = current_equity(state, prices)
     peak = max(state.get("peak_equity", equity), equity)
