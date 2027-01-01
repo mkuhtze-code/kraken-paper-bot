@@ -23,7 +23,7 @@
   var state = {
     index: null, inst: null, seriesDocs: {}, seriesData: {}, result: null, settings: null,
     primary: 0, view: null, compare: [], crosshair: null, loading: 0, loadInfo: null,
-    searchResult: null, send: null
+    searchResult: null, send: null, strategies: null, strategyId: null
   };
 
   function el(tag, cls, text) {
@@ -215,10 +215,88 @@
     });
   }
 
-  function isOrbInstrument() {
+  function strategyList() {
+    return (state.strategies && state.strategies.strategies) || [];
+  }
+  function strategyById(id) {
+    var list = strategyList();
+    for (var i = 0; i < list.length; i++) { if (list[i].id === id) { return list[i]; } }
+    return null;
+  }
+  function currentStrategy() {
+    var sid = state.strategyId || (state.strategies && state.strategies.default_strategy) || 'trend-breakout';
+    return strategyById(sid);
+  }
+  function defaultStrategyFor(inst) {
+    if (inst && (inst.strategy === 'orb' || inst.profile === 'forex-orb')) { return 'orb'; }
+    if (strategyById('trend-breakout')) { return (state.strategies && state.strategies.default_strategy) || 'trend-breakout'; }
+    return 'trend-breakout';
+  }
+  function strategyEngine() {
+    var st = currentStrategy();
+    return st ? st.engine : (isOrbInstrumentRaw() ? 'orb' : 'trend');
+  }
+  function isOrbInstrumentRaw() {
     return !!(state.inst && (state.inst.strategy === 'orb' || state.inst.profile === 'forex-orb'));
   }
-
+  function isOrbInstrument() {
+    return strategyEngine() === 'orb';
+  }
+  function strategyBlocker() {
+    var st = currentStrategy();
+    if (!st) { return 'Could not load the strategy list. Refresh the page.'; }
+    if (st.engine === 'buy-hold') { return 'Buy and hold is the benchmark column, not a runnable strategy. Pick another strategy.'; }
+    if (st.engine === 'daytrade') { return 'Day trading uses the precomputed table below. The interactive backtest runs the long-only trend rules.'; }
+    if (!state.inst) { return 'Pick an asset first.'; }
+    if ((st.markets || []).indexOf(state.inst.market) < 0) {
+      return st.name + ' works on ' + (st.markets || []).join(', ') + ', not ' + state.inst.market + '. Pick an asset from a matching market.';
+    }
+    if ((st.timeframes || []).indexOf(state.inst.timeframe) < 0) {
+      return st.name + ' works on ' + (st.timeframes || []).join(', ') + ' candles, not ' + state.inst.timeframe + '. Pick an asset on a matching timeframe.';
+    }
+    return '';
+  }
+  function strategyDefaults() {
+    var st = currentStrategy();
+    var out = {};
+    ((st && st.settings) || []).forEach(function (x) { out[x.name] = x.default; });
+    return out;
+  }
+  function showStrategyStatus() {
+    var el = $('strategy-status');
+    if (!el) { return; }
+    var st = currentStrategy();
+    if (!st) { el.textContent = 'Could not load the strategy list.'; return; }
+    var block = strategyBlocker();
+    el.textContent = 'Status: ' + st.status + '. ' + (st.status_line || '') + (block ? ' ' + block : '');
+  }
+  function populateStrategies(keepId) {
+    var sel = $('strategy-pick');
+    if (!sel) { return; }
+    sel.textContent = '';
+    strategyList().forEach(function (st) {
+      var o = el('option', null, st.name + ' \u00b7 ' + st.status);
+      o.value = st.id;
+      sel.appendChild(o);
+    });
+    var want = keepId || state.strategyId || (state.strategies && state.strategies.default_strategy) || '';
+    if (want && strategyById(want)) { sel.value = want; state.strategyId = want; }
+    else if (sel.options.length) { sel.value = sel.options[0].value; state.strategyId = sel.value; }
+  }
+  function updateStrategyUi() {
+    var engine = strategyEngine();
+    var trendBox = $('trend-settings'), orbBox = $('orb-settings'), volBox = $('volume-settings');
+    var isTrend = engine === 'trend';
+    if (trendBox) { trendBox.classList.toggle('hidden', !isTrend); }
+    if (orbBox) { orbBox.classList.toggle('hidden', engine !== 'orb'); }
+    if (volBox) { volBox.classList.toggle('hidden', state.strategyId !== 'trend-volume-gated'); }
+    var block = strategyBlocker();
+    var runBtn = $('run'), bestBtn = $('find-best'), resetBtn = $('reset');
+    if (runBtn) { runBtn.disabled = !!block; }
+    if (bestBtn) { bestBtn.disabled = !!block; }
+    if (resetBtn) { resetBtn.disabled = state.strategies ? strategyBlocker() !== '' && strategyEngine() !== 'trend' && strategyEngine() !== 'orb' : false; }
+    showStrategyStatus();
+  }
   function settingsFromForm() {
     if (isOrbInstrument()) {
       var ds = state.inst.default_settings || {};
@@ -236,21 +314,34 @@
     }
     var mode = $('stop-mode').value;
     var rawStop = Number($('stop-value').value);
+    var idxFixed = (state.index && state.index.fixed) || {};
     return {
       entry_ma: Number($('entry-ma').value), exit_ma: Number($('exit-ma').value),
       breakout: Number($('breakout').value),
+      slope_lb: Number($('slope-lb').value),
+      atr_period: Number($('atr-period').value),
       stop_mode: mode,
       stop_value: mode === 'pct' ? rawStop / 100.0 : rawStop,
       risk_pct: Number($('risk').value) / 100.0,
       fee: Number($('fee').value) / 100.0,
       slippage: Number($('slip').value) / 100.0,
-      slope_lb: state.index.fixed.slope_lb, atr_period: state.index.fixed.atr_period,
+      volume_gate: state.strategyId === 'trend-volume-gated',
+      volume_lookback: Number($('volume-lookback').value),
+      volume_factor: Number($('volume-factor').value),
+      volume_direction: $('volume-direction').value === 'on',
       starting_balance: state.inst.default_settings.starting_balance
     };
   }
 
   function fillForm(settings) {
-    if (isOrbInstrument()) {
+    var engine = strategyEngine();
+    if (engine === 'buy-hold' || engine === 'daytrade') {
+      if ($('trend-settings')) { $('trend-settings').classList.add('hidden'); }
+      if ($('orb-settings')) { $('orb-settings').classList.add('hidden'); }
+      updateStrategyUi();
+      return;
+    }
+    if (engine === 'orb') {
       $('trend-settings').classList.add('hidden');
       $('orb-settings').classList.remove('hidden');
       $('orb-band').value = String(settings.band_candle_minutes || 60);
@@ -263,18 +354,26 @@
       $('orb-slip').value = +((settings.slippage || 0.0005) * 100).toFixed(4);
       var on = $('orb-note');
       if (on && state.inst && state.inst.orb_note) { on.setAttribute('data-cost', state.inst.orb_note); }
+      updateStrategyUi();
       return;
     }
     if ($('trend-settings')) { $('trend-settings').classList.remove('hidden'); }
     if ($('orb-settings')) { $('orb-settings').classList.add('hidden'); }
+    var fixed = (state.index && state.index.fixed) || {};
+    var sd = strategyDefaults();
     $('entry-ma').value = settings.entry_ma;
     $('exit-ma').value = settings.exit_ma;
     $('breakout').value = settings.breakout;
+    $('slope-lb').value = settings.slope_lb != null ? settings.slope_lb : (sd.slope_lb != null ? sd.slope_lb : (fixed.slope_lb || 5));
+    $('atr-period').value = settings.atr_period != null ? settings.atr_period : (sd.atr_period != null ? sd.atr_period : (fixed.atr_period || 14));
     $('stop-mode').value = settings.stop_mode;
     $('stop-value').value = settings.stop_mode === 'pct' ? +(settings.stop_value * 100).toFixed(4) : settings.stop_value;
     $('risk').value = +(settings.risk_pct * 100).toFixed(4);
     $('fee').value = +(settings.fee * 100).toFixed(4);
     $('slip').value = +(settings.slippage * 100).toFixed(4);
+    if ($('volume-lookback')) { $('volume-lookback').value = settings.volume_lookback != null ? settings.volume_lookback : (sd.volume_lookback != null ? sd.volume_lookback : 20); }
+    if ($('volume-factor')) { $('volume-factor').value = settings.volume_factor != null ? settings.volume_factor : (sd.volume_factor != null ? sd.volume_factor : 1.2); }
+    if ($('volume-direction')) { $('volume-direction').value = (settings.volume_direction != null ? settings.volume_direction : !!sd.volume_direction) ? 'on' : 'off'; }
     var feeNote = $('fee-note');
     if (feeNote) {
       var inst = state.inst || {};
@@ -286,15 +385,17 @@
       feeNote.textContent = srcParts.join(' ');
     }
     updateStopUnit();
+    updateStrategyUi();
   }
 
   function updateStopUnit() {
     var mode = $('stop-mode').value;
-    $('stop-unit').textContent = mode === 'pct' ? '% of entry' : 'x ATR(14)';
+    var ap = $('atr-period') ? ($('atr-period').value || '14') : '14';
+    $('stop-unit').textContent = mode === 'pct' ? '% of entry' : 'x ATR(' + ap + ')';
     $('stop-value').step = mode === 'pct' ? '0.1' : '0.1';
     $('stop-hint').textContent = mode === 'pct'
       ? 'Stop is this percent below the buy price. It never moves.'
-      : 'Stop is this many ATR(14) below the buy price. ATR is the normal size of a bar. It never moves.';
+      : 'Stop is this many ATR(' + ap + ') below the buy price. ATR is the normal size of a bar. It never moves.';
   }
 
   function rangeDates(inst) {
@@ -334,6 +435,8 @@
     state.crosshair = null;
     state.searchResult = null;
     resetSearch();
+    state.strategyId = defaultStrategyFor(inst);
+    populateStrategies(state.strategyId);
     var rd = rangeDates(inst);
     $('start').min = rd.min; $('start').max = rd.max; $('start').value = rd.min;
     $('end').min = rd.min; $('end').max = rd.max; $('end').value = rd.max;
@@ -372,6 +475,8 @@
   function runBacktest(silent) {
     if (!state.inst) { return; }
     showWarnings();
+    var blocker = strategyBlocker();
+    if (blocker) { setStatus(blocker); return; }
     var s = Math.floor(Date.parse($('start').value + 'T00:00:00Z') / 1000);
     var e = Math.floor(Date.parse($('end').value + 'T23:59:59Z') / 1000);
     if (!isFinite(s) || !isFinite(e) || e <= s) { setStatus('Pick a start date before the end date.'); return; }
@@ -1394,6 +1499,8 @@
 
   function findBestSettings() {
     if (!state.inst || !Search) { return; }
+    var blocker = strategyBlocker();
+    if (blocker) { setStatus(blocker); return; }
     var s = Math.floor(Date.parse($('start').value + 'T00:00:00Z') / 1000);
     var e = Math.floor(Date.parse($('end').value + 'T23:59:59Z') / 1000);
     if (!isFinite(s) || !isFinite(e) || e <= s) { setStatus('Pick a start date before the end date.'); return; }
@@ -1417,7 +1524,7 @@
     // Let the status paint before the synchronous search starts.
     setTimeout(function () {
       try {
-        var res = Search.runSearch({ series: series, baseSettings: settings, isOrb: isOrb, startTs: s, endTs: e });
+        var res = Search.runSearch({ series: series, baseSettings: settings, isOrb: isOrb, startTs: s, endTs: e, strategyId: state.strategyId });
         state.searchResult = res;
         renderSearch(res);
         $('search-note').textContent = res.note + ' ' + res.assessment;
@@ -1434,10 +1541,16 @@
   }
 
   function initUI() {
-    fetch('data/backtest/index.json?t=' + Date.now()).then(function (r) {
+    var strategiesP = fetch('data/strategies.json?t=' + Date.now()).then(function (r) {
       if (!r.ok) { throw new Error('HTTP ' + r.status); }
       return r.json();
-    }).then(function (idx) {
+    }).catch(function () { return null; });
+    Promise.all([fetch('data/backtest/index.json?t=' + Date.now()).then(function (r) {
+      if (!r.ok) { throw new Error('HTTP ' + r.status); }
+      return r.json();
+    }), strategiesP]).then(function (both) {
+      var idx = both[0];
+      state.strategies = both[1];
       state.index = idx;
       var sel = $('inst');
       var groups = [['crypto', 'Crypto'], ['stock', 'Stocks'], ['forex', 'Forex']];
@@ -1505,6 +1618,26 @@
       renderDaytrade(idx);
       renderResearch(idx);
       $('reset').title = 'Put back the settings the live bot runs';
+      var spSel = $('strategy-pick');
+      if (spSel) {
+        spSel.addEventListener('change', function () {
+          state.strategyId = spSel.value;
+          var st = currentStrategy();
+          if (st) {
+            var base = state.inst ? state.inst.default_settings : {};
+            base = Object.assign({}, base, strategyDefaults());
+            if (st.engine === 'trend') {
+              var sd0 = strategyDefaults();
+              if (sd0.ma_period != null) { base.entry_ma = sd0.ma_period; }
+              if (sd0.stop_mode === 'pct') { base.stop_value = sd0.stop_value; } else { base.stop_value = sd0.stop_value; }
+            }
+            fillForm(base);
+          } else { updateStrategyUi(); }
+          resetSearch();
+          if (state.inst && !strategyBlocker()) { runBacktest(true); }
+          else if (state.inst) { showStrategyStatus(); setStatus(strategyBlocker()); }
+        });
+      }
       sel.addEventListener('change', function () { if (sel.value) { selectInstrument(sel.value); } });
       var filterEl = $('inst-filter');
       if (filterEl) {
@@ -1516,6 +1649,8 @@
       }
       $('run').addEventListener('click', function () { runBacktest(false); });
       $('reset').addEventListener('click', function () {
+        state.strategyId = defaultStrategyFor(state.inst);
+        populateStrategies(state.strategyId);
         fillForm(state.inst.default_settings);
         showWarnings();
         runBacktest(false);
@@ -1558,6 +1693,7 @@
         setSendResult('');
       });
       $('stop-mode').addEventListener('change', updateStopUnit);
+      if ($('atr-period')) { $('atr-period').addEventListener('input', updateStopUnit); }
       ['start', 'end'].forEach(function (id) { $(id).addEventListener('change', showWarnings); });
       $('zoom-in').addEventListener('click', function () { zoomBy(0.6, 0.5); });
       $('zoom-out').addEventListener('click', function () { zoomBy(1.6, 0.5); });

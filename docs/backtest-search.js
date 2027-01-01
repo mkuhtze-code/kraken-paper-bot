@@ -244,7 +244,7 @@
     var p = normalise(settings, isOrb);
     var keys = isOrb
       ? ['band_candle_minutes', 'stop_mode', 'stop_atr', 'atr_period', 'exit_mode', 'max_band_atr', 'risk_pct', 'slippage']
-      : ['entry_ma', 'exit_ma', 'breakout', 'stop_mode', 'stop_value', 'risk_pct', 'fee', 'slippage', 'slope_lb', 'atr_period'];
+      : ['entry_ma', 'exit_ma', 'breakout', 'stop_mode', 'stop_value', 'risk_pct', 'fee', 'slippage', 'slope_lb', 'atr_period', 'volume_gate', 'volume_lookback', 'volume_factor', 'volume_direction'];
     return keys.map(function (k) { return k + '=' + p[k]; }).join('|');
   }
 
@@ -262,7 +262,7 @@
     return trimNum(s.stop_value, 2) + ' x ATR';
   }
 
-  function fieldSpec(isOrb) {
+  function fieldSpec(isOrb, strategyId) {
     if (isOrb) {
       return [
         { key: 'band', label: 'Band candle size', text: function (s) { return ORB_BAND_LABEL[s.band_candle_minutes] || s.band_candle_minutes + 'm'; } },
@@ -284,12 +284,16 @@
       { key: 'risk', label: 'Risk per trade', text: function (s) { return (Number(s.risk_pct) * 100).toFixed(2) + '%'; } },
       { key: 'fee', label: 'Fee per fill', text: function (s) { return (Number(s.fee) * 100).toFixed(3) + '%'; } },
       { key: 'slip', label: 'Slippage per fill', text: function (s) { return (Number(s.slippage) * 100).toFixed(3) + '%'; } }
-    ];
+    ].concat(strategyId === 'trend-volume-gated' ? [
+      { key: 'volume_lookback', label: 'Volume average (bars)', text: function (s) { return String(s.volume_lookback); } },
+      { key: 'volume_factor', label: 'Volume factor', text: function (s) { return String(s.volume_factor); } },
+      { key: 'volume_direction', label: 'Volume direction agreement', text: function (s) { return s.volume_direction ? 'on' : 'off'; } }
+    ] : []);
   }
 
-  function diffSettings(base, settings, isOrb) {
+  function diffSettings(base, settings, isOrb, strategyId) {
     var out = [];
-    fieldSpec(isOrb).forEach(function (f) {
+    fieldSpec(isOrb, strategyId).forEach(function (f) {
       var from = f.text(base), to = f.text(settings);
       if (from !== to) { out.push({ key: f.key, label: f.label, from: from, to: to }); }
     });
@@ -454,9 +458,10 @@
     return out;
   }
 
-  function buildSpace(baseSettings, isOrb) {
+  function buildSpace(baseSettings, isOrb, strategyId) {
     var b = normalise(baseSettings, isOrb);
     var dims = [];
+    if (!isOrb && strategyId === 'trend-volume-gated') { b.volume_gate = true; }
     if (isOrb) {
       dims.push({ key: 'band_candle_minutes', label: 'Band candle size',
         values: withBase([15, 60, 240], b.band_candle_minutes),
@@ -496,8 +501,19 @@
           s.stop_mode = v.mode;
           s.stop_value = v.value;
         } });
+      if (strategyId === 'trend-volume-gated') {
+        dims.push({ key: 'volume_lookback', label: 'Volume average (bars)',
+          values: withBase([10, 20, 50], b.volume_lookback),
+          apply: function (s, v) { s.volume_gate = true; s.volume_lookback = v; } });
+        dims.push({ key: 'volume_factor', label: 'Volume factor',
+          values: withBase([1.0, 1.2, 1.5], b.volume_factor),
+          apply: function (s, v) { s.volume_gate = true; s.volume_factor = v; } });
+        dims.push({ key: 'volume_direction', label: 'Volume direction agreement',
+          values: [false, true],
+          apply: function (s, v) { s.volume_gate = true; s.volume_direction = !!v; } });
+      }
     }
-    return { dims: dims, isOrb: isOrb, base: b };
+    return { dims: dims, isOrb: isOrb, base: b, strategyId: strategyId || null };
   }
 
   function dimValues(dim) {
@@ -767,6 +783,9 @@
     if (!BT) { throw new Error('backtest engine is not loaded'); }
     var isOrb = !!opts.isOrb;
     var base = normalise(opts.baseSettings, isOrb);
+    var strategyId = opts.strategyId || null;
+    if (!isOrb && strategyId === 'trend-volume-gated') { base.volume_gate = true; }
+    else if (!isOrb && strategyId === 'trend-breakout') { base.volume_gate = false; }
     var sliceCount = (opts.slices === undefined || opts.slices === null) ? WALK_SLICES : Math.max(1, Math.floor(Number(opts.slices)));
     var periodInfo = buildPeriods(opts.startTs, opts.endTs, sliceCount);
     var split = periodInfo.split;
@@ -788,7 +807,7 @@
       return isOrb ? BT.simulateOrb(series || opts.series, settings, a, b)
         : BT.simulate(series || opts.series, settings, a, b);
     };
-    var space = buildSpace(base, isOrb);
+    var space = buildSpace(base, isOrb, strategyId);
     var spaceInfo = describeSpace(space);
     var fields = spaceInfo.fields.map(function (f) { return f.label; });
     var baseKey = settingsKey(base, isOrb);
@@ -823,7 +842,7 @@
       var key = settingsKey(s, isOrb);
       if (seen[key]) { return null; }
       var train = evaluate(s, tunePeriod);
-      var changes = diffSettings(base, s, isOrb);
+      var changes = diffSettings(base, s, isOrb, strategyId);
       var entry = { settings: s, key: key, train: train, changes: changes,
         changesText: changesText(changes) };
       seen[key] = entry;

@@ -33,6 +33,11 @@
       <select id="inst" class="input picker-select"></select>
       <p class="small muted picker-hint" id="inst-count"></p>
     </div>
+    <div class="field picker">
+      <label class="field-label" for="strategy-pick">Strategy</label>
+      <select id="strategy-pick" class="input picker-select"></select>
+      <p class="small muted picker-hint" id="strategy-status" role="status"></p>
+    </div>
     <div class="row2">
       <label class="field">
         <span class="field-label">From (UTC date)</span>
@@ -66,11 +71,21 @@
         <input id="breakout" class="input" type="number" inputmode="numeric" min="2" max="400" step="1">
       </label>
       <label class="field">
+        <span class="field-label">Slope lookback (bars)</span>
+        <input id="slope-lb" class="input" type="number" inputmode="numeric" min="1" max="60" step="1">
+      </label>
+    </div>
+    <div class="row2">
+      <label class="field">
         <span class="field-label">Stop type</span>
         <select id="stop-mode" class="input">
           <option value="pct">Percent below entry</option>
-          <option value="atr">ATR multiple (ATR 14)</option>
+          <option value="atr">ATR multiple</option>
         </select>
+      </label>
+      <label class="field">
+        <span class="field-label">ATR period (bars)</span>
+        <input id="atr-period" class="input" type="number" inputmode="numeric" min="2" max="100" step="1">
       </label>
     </div>
     <label class="field">
@@ -78,6 +93,26 @@
       <input id="stop-value" class="input" type="number" inputmode="decimal" min="0.0001" step="0.1">
     </label>
     <p class="small muted" id="stop-hint"></p>
+    <div id="volume-settings" class="hidden">
+      <div class="row2">
+        <label class="field">
+          <span class="field-label">Volume average (bars)</span>
+          <input id="volume-lookback" class="input" type="number" inputmode="numeric" min="2" max="400" step="1">
+        </label>
+        <label class="field">
+          <span class="field-label">Volume factor</span>
+          <input id="volume-factor" class="input" type="number" inputmode="decimal" min="1" max="5" step="0.1">
+        </label>
+      </div>
+      <label class="field">
+        <span class="field-label">Volume direction agreement</span>
+        <select id="volume-direction" class="input">
+          <option value="off">Off</option>
+          <option value="on">On</option>
+        </select>
+      </label>
+      <p class="small muted">Entry fires only when the signal candle's volume is above its rolling average times the factor.</p>
+    </div>
     <div class="row2">
       <label class="field">
         <span class="field-label">Risk per trade (%)</span>

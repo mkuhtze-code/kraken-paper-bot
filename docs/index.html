@@ -308,6 +308,7 @@
           <label>Name<input id="bot-edit-name" type="text" maxlength="60"></label>
           <label>Asset<select id="bot-edit-symbol"></select></label>
           <label>Timeframe<select id="bot-edit-timeframe"></select></label>
+          <label>Strategy<select id="bot-edit-strategy"></select></label>
           <label>Starting money ($)<input id="bot-edit-wallet" type="number" inputmode="decimal" min="1" step="100"></label>
           <label>Run for (days)<input id="bot-edit-duration" type="number" inputmode="decimal" min="0.25" step="0.25" placeholder="No limit"></label>
           <label>Total loss cap ($)<input id="bot-edit-cap" type="number" inputmode="decimal" min="1" step="50" placeholder="No cap"></label>
@@ -318,6 +319,8 @@
           <label>Slippage mode<select id="bot-edit-slippage-mode"><option value="none">None (1.55 bps default)</option><option value="measured">Measured per symbol ($10k p90)</option></select></label>
         </div>
         <p class="small muted" id="bot-edit-symbol-note"></p>
+        <p class="small muted" id="bot-edit-strategy-status"></p>
+        <div id="bot-edit-strategy-settings" class="formgrid"></div>
         <p class="small muted">Saving runs the history search for this rule, asset and timeframe. A candidate is assigned only if a thorough joint search beats your current settings on walk-forward unseen slices and the unseen newest 30% of history.</p>
         <div id="bot-auto-tune" class="auto-tune-note small"></div>
         <button id="bot-save-settings" class="btn primary" type="button">Save changes</button>
@@ -385,6 +388,7 @@
         <label>Market<select id="new-market"><option value="crypto">Crypto</option><option value="forex">Forex</option><option value="stock">Stocks</option></select></label>
         <label>Asset<select id="new-symbol"></select></label>
         <label>Timeframe<select id="new-timeframe"></select></label>
+        <label>Strategy<select id="new-strategy"></select></label>
         <label>Starting money ($)<input id="new-wallet" type="number" inputmode="decimal" min="1" step="100" value="10000"></label>
         <label>Run for (days)<input id="new-duration" type="number" inputmode="decimal" min="0.25" step="0.25" placeholder="No limit"></label>
         <label>Total loss cap ($)<input id="new-cap" type="number" inputmode="decimal" min="1" step="50" placeholder="No cap"></label>
@@ -395,6 +399,8 @@
         <label>Slippage mode<select id="new-slippage-mode"><option value="none">None (1.55 bps default)</option><option value="measured">Measured per symbol ($10k p90)</option></select></label>
       </div>
       <p class="small muted" id="new-asset-note"></p>
+      <p class="small muted" id="new-strategy-status"></p>
+      <div id="new-strategy-settings" class="formgrid"></div>
       <p class="small muted">Create bot first runs the history search for this rule, asset and timeframe with your fees and slippage. Tuned settings are saved only if a thorough joint search beats your values on walk-forward unseen slices and the unseen newest 30% of history.</p>
       <button id="create-bot-btn" class="btn primary" type="button">Create bot</button>
       <div id="create-result" class="refresh-result small" role="status" aria-live="polite"></div>

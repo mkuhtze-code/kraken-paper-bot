@@ -159,6 +159,27 @@ def apply_auto_tune(p, assigned):
             if v is not None:
                 out["max_band_atr"] = v
                 parts.append(f"max band {v:g} ATR")
+    elif strategy == "daytrade":
+        for key, lo, hi, label in (("filter_ma", 2, 400, "4h filter avg"), ("filter_slope_lb", 1, 60, "4h slope"),
+                                   ("pullback", 1, 10, "pullback candles"), ("breakout", 2, 400, "breakout lookback"),
+                                   ("confirm_candles", 1, 5, "confirmation closes")):
+            if key in assigned:
+                v = _auto_tune_int(assigned.get(key), lo, hi)
+                if v is not None:
+                    out[key] = v
+                    parts.append(f"{label} {v}")
+        if assigned.get("stop_mode") in ("atr",):
+            out["stop_mode"] = "atr"
+        if "stop_value" in assigned:
+            v = _auto_tune_float(assigned.get("stop_value"), 0.1, 10.0)
+            if v is not None:
+                out["stop_value"] = v
+                parts.append(f"stop {v:g} x ATR")
+        if "atr_period" in assigned:
+            v = _auto_tune_int(assigned.get("atr_period"), 2, 100)
+            if v is not None:
+                out["atr_period"] = v
+                parts.append(f"ATR period {v}")
     elif strategy == "trend":
         for key, lo, hi, label in (("ma_period", 2, 400, "fast avg"), ("breakout", 2, 400, "lookback"),
                                    ("slope_lb", 1, 60, "slope lookback")):
@@ -189,6 +210,22 @@ def apply_auto_tune(p, assigned):
             if v is not None:
                 out["atr_period"] = v
                 parts.append(f"ATR period {v}")
+        if isinstance(assigned.get("volume_gate"), bool):
+            out["volume_gate"] = assigned["volume_gate"]
+            if assigned["volume_gate"]:
+                parts.append("volume gate on")
+        if "volume_lookback" in assigned:
+            v = _auto_tune_int(assigned.get("volume_lookback"), 2, 400)
+            if v is not None:
+                out["volume_lookback"] = v
+                parts.append(f"volume lookback {v}")
+        if "volume_factor" in assigned:
+            v = _auto_tune_float(assigned.get("volume_factor"), 1.0, 5.0)
+            if v is not None:
+                out["volume_factor"] = v
+                parts.append(f"volume factor {v:g}")
+        if isinstance(assigned.get("volume_direction"), bool):
+            out["volume_direction"] = assigned["volume_direction"]
     if not parts:
         return p
     base_label = str(out.get("label") or "").strip().rstrip(".")

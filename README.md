@@ -67,6 +67,8 @@ stopped bot stays stopped until restarted from its dashboard page.
 | Cross-sectional momentum test and verdict (REJECT) | [`docs/CROSS_SECTIONAL.md`](docs/CROSS_SECTIONAL.md) |
 | Funding carry and open interest test and verdict (REJECT) | [`docs/FUNDING_CARRY.md`](docs/FUNDING_CARRY.md) |
 | Execution and liquidity edge test on real order-flow data and verdict (REJECT) | [`docs/EXECUTION_EDGE.md`](docs/EXECUTION_EDGE.md) |
+| Strategy library (named strategies, settings, honest status) | [`docs/STRATEGY_LIBRARY.md`](docs/STRATEGY_LIBRARY.md) |
+| Rule settings reference (backtest page and live bots) | [`docs/RULE_SETTINGS.md`](docs/RULE_SETTINGS.md) |
 | Bot list | [`data/bots.json`](data/bots.json) |
 | Bot 1 decision log (starts with the old single-bot log) | [`data/bots/crypto-btc-eth/log.jsonl`](data/bots/crypto-btc-eth/log.jsonl) |
 | Bot 1 saved account state | [`data/bots/crypto-btc-eth/state.json`](data/bots/crypto-btc-eth/state.json) |

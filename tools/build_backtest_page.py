@@ -37,6 +37,7 @@ import bt_engine  # noqa: E402
 import config  # noqa: E402
 import fees  # noqa: E402
 import profiles  # noqa: E402
+import strategies  # noqa: E402
 import registry  # noqa: E402
 import research  # noqa: E402
 
@@ -242,9 +243,12 @@ def instruments_from_registry(bots_reg):
         prefix = "Bot 1: " if bot["id"] == "crypto-btc-eth" else ""
         label = f"{prefix}{bot['name']} ({' + '.join(bot['symbols'])}, {bot['timeframe']})"
         out.append({"id": iid, "label": label, "market": bot["market"], "bot_id": bot["id"],
-                    "profile": bot["profile"], "timeframe": bot["timeframe"], "series": series})
+                    "profile": bot["profile"], "timeframe": bot["timeframe"], "series": series,
+                    "strategy_id": bot.get("strategy_id") or strategies.strategy_for_engine(bot.get("strategy", "trend"))})
     for extra in EXTRA_INSTRUMENTS:
-        out.append(dict(extra))
+        item = dict(extra)
+        item.setdefault("strategy_id", "trend-breakout")
+        out.append(item)
     return out
 
 
@@ -528,6 +532,9 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
                     "from the fixed spread estimate, not real quote history. One trade per pair per day; each "
                     "pair has its own $10,000 wallet.") if is_orb else ""
         market_label = {"crypto": "Crypto", "stock": "Stocks", "forex": "Forex"}.get(inst["market"], inst["market"])
+        page_strategy_id = "orb" if is_orb else "trend-breakout"
+        page_strategy = strategies.get_strategy(page_strategy_id)
+        bot_strategy_id = inst.get("strategy_id") or page_strategy_id
         if inst.get("bot_id"):
             _short = (bot.get("name") if bot else inst["label"])
             menu_label = _short + " · " + tf
@@ -537,7 +544,10 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
             "id": inst["id"], "label": inst["label"], "menu_label": menu_label,
             "market": inst["market"], "market_label": market_label, "bot_id": inst.get("bot_id"),
             "profile": inst["profile"], "profile_label": profile.get("label", inst["profile"]),
-            "strategy": profile.get("strategy", "trend"), "timeframe": tf, "fast": fast,
+            "strategy": profile.get("strategy", "trend"), "strategy_id": page_strategy_id,
+            "bot_strategy_id": bot_strategy_id,
+            "strategy_name": page_strategy["name"], "strategy_status": page_strategy["status"],
+            "strategy_status_line": page_strategy["status_line"], "timeframe": tf, "fast": fast,
             "fee_warning": "" if is_orb else fees.fee_warning_text(tf, fee_key),
             "fee_model": None if is_orb else fm["label"],
             "fee_source": None if is_orb else fm["source"],
@@ -556,8 +566,26 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
                                "bars_in_range": res["stats"]["bars_in_range"]},
         })
 
+    strategies_doc = strategies.doc()
+    page_engines = {"trend-breakout": "trend", "orb": "orb", "buy-hold": "benchmark",
+                    "daytrade": "none", "trend-volume-gated": "none"}
+    page_notes = {"daytrade": "Precomputed on the page; not run by the in-browser engine.",
+                  "trend-volume-gated": "Not run by the page engine: page candle files have no volume column.",
+                  "buy-hold": "Benchmark only: shown beside each rule result, not a trading rule."}
+    index_strategies = []
+    for st in strategies.strategy_list():
+        index_strategies.append({
+            "id": st["id"], "name": st["name"], "engine": st["engine"], "description": st["description"],
+            "markets": st["markets"], "timeframes": st["timeframes"], "status": st["status"],
+            "status_line": st["status_line"], "tested_on": st.get("tested_on", ""),
+            "evidence": st.get("evidence", ""), "settings": st["settings"],
+            "page_engine": page_engines.get(st["id"], "none"),
+            "page_note": page_notes.get(st["id"], ""),
+        })
     index = {
         "format": "btpage-1", "engine_version": bt_engine.ENGINE_VERSION,
+        "strategy_library": {"format": strategies_doc.get("format"), "default_strategy": strategies_doc.get("default_strategy")},
+        "strategies": index_strategies,
         "generated_at": iso(int(time.time())),
         "paper_only": True,
         "how": ("The page runs the rules in your browser on the candle file you pick (same code as bt_engine.py). "
@@ -592,6 +620,7 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
             index["daytrade"] = json.load(fh)
     index["research"] = research_runs()
     if write:
+        strategies.sync_doc_copy(os.path.join(os.path.dirname(out_dir), "strategies.json"))
         for sid, doc in enc.items():
             with open(os.path.join(out_dir, f"{sid}.json"), "w", encoding="utf-8") as fh:
                 json.dump(doc, fh, separators=(",", ":"))

@@ -68,6 +68,8 @@ import shutil
 import time
 
 import daytrade
+import strategies
+from strategies import StrategyError
 from config import (ALLOWED_TIMEFRAMES, BOTS_DIR, DEFAULT_TIMEFRAME, LEVERAGE_CAP_DEFAULT, LEVERAGE_DEFAULT,
                     LEVERAGE_MAX, MARKET_ALIASES, REGISTRY_PATH, RISK_MODE_DEFAULT, RISK_PCT_DEFAULT,
                     RISK_USD_DEFAULT, STARTING_BALANCE, SUPPORTED_SYMBOLS, TIMEFRAME_ORDER, TIMEFRAMES)
@@ -146,13 +148,29 @@ def normalise_bot(raw, index=0):
         raise RegistryError(f"bot {bid}: market must be one of crypto, stock (stocks) or forex")
     name = str(raw.get("name") or bid).strip()
     symbols = [canonical_symbol(market, s) for s in _symbols(raw.get("symbol"))]
-    strategy = str(raw.get("strategy") or "trend").strip().lower()
-    if strategy not in ("trend", "daytrade", "orb"):
-        raise RegistryError(f"bot {bid}: strategy must be 'trend', 'daytrade' or 'orb'")
+    raw_strategy = str(raw.get("strategy") or "trend").strip().lower()
+    raw_sid = str(raw.get("strategy_id") or "").strip().lower()
+    try:
+        if raw_sid:
+            strategy_id = strategies.resolve_id(raw_sid)
+        elif strategies.has_strategy(raw_strategy) and raw_strategy not in strategies.ENGINE_DEFAULT_ID:
+            strategy_id = raw_strategy
+        else:
+            strategy_id = strategies.resolve_id(raw_strategy)
+    except StrategyError as exc:
+        raise RegistryError(f"bot {bid}: {exc}") from exc
+    if strategies.is_benchmark(strategy_id):
+        raise RegistryError(f"bot {bid}: {strategy_id} is a benchmark, not a trading strategy; pick another strategy")
+    strategy = strategies.engine_for(strategy_id)
+    sdef = strategies.get_strategy(strategy_id)
+    if market not in sdef["markets"]:
+        raise RegistryError(f"bot {bid}: strategy {strategy_id!r} works on {', '.join(sdef['markets'])}, not {market}")
     default_tf = "15m" if strategy == "orb" else DEFAULT_TIMEFRAME[market]
     timeframe = str(raw.get("timeframe") or default_tf).strip().lower()
     if timeframe not in TIMEFRAMES:
         raise RegistryError(f"bot {bid}: timeframe must be one of {', '.join(TIMEFRAME_ORDER)}")
+    if timeframe not in sdef["timeframes"]:
+        raise RegistryError(f"bot {bid}: strategy {strategy_id!r} uses timeframe one of {', '.join(sdef['timeframes'])} (got {timeframe})")
     if strategy == "orb":
         if market != "forex":
             raise RegistryError(f"bot {bid}: ORB is for forex bots only")
@@ -235,8 +253,8 @@ def normalise_bot(raw, index=0):
         raise RegistryError(f"bot {bid}: risk_value for risk_mode 'pct' is a fraction of equity (0.01 = 1%); "
                             f"{risk_value:g} is above the 10% maximum")
     # Day trading variants (day mode only; defaults are the current rules).
-    day_entry = str(raw.get("day_entry") or "current").strip().lower()
-    day_exit = str(raw.get("day_exit") or "filter_flip").strip().lower()
+    day_entry = str(raw.get("day_entry") or raw.get("entry_mode") or "current").strip().lower()
+    day_exit = str(raw.get("day_exit") or raw.get("exit_mode") or "filter_flip").strip().lower()
     if strategy == "daytrade":
         if day_entry not in daytrade.ENTRY_MODES:
             raise RegistryError(f"bot {bid}: day_entry must be one of {', '.join(daytrade.ENTRY_MODES)}")
@@ -298,7 +316,7 @@ def normalise_bot(raw, index=0):
         "data_source": source, "timeframe": timeframe,
         "enabled": bool(raw.get("enabled", True)),
         "paused": bool(raw.get("paused", False)), "wallet": wallet,
-        "profile": profile["name"], "strategy": strategy, "leverage": lev,
+        "profile": profile["name"], "strategy": strategy, "strategy_id": strategy_id, "leverage": lev,
         "leverage_max": lev_max, "risk_mode": risk_mode, "risk_value": risk_value,
         "day_entry": day_entry, "day_exit": day_exit,
         "maker_entry": bool(maker_entry), "slippage_mode": slippage_mode,
@@ -320,10 +338,14 @@ def normalise_bot(raw, index=0):
                 clean_tune[key] = str(auto_tune.get(key))[:400]
         assigned = auto_tune.get("assigned")
         if isinstance(assigned, dict):
+            allowed = set(strategies.setting_names(strategy_id))
+            allowed.update(strategies.settings_aliases(strategy_id).values())
             for key, value in assigned.items():
-                if isinstance(value, bool):
+                if str(key) not in allowed:
                     continue
-                if isinstance(value, (int, float)) and value == value:
+                if isinstance(value, bool):
+                    clean_tune["assigned"][str(key)] = value
+                elif isinstance(value, (int, float)) and value == value:
                     clean_tune["assigned"][str(key)] = value
                 elif isinstance(value, str):
                     clean_tune["assigned"][str(key)] = value[:60]
@@ -333,7 +355,10 @@ def normalise_bot(raw, index=0):
     # object). They are kept apart from auto_tune and applied as overrides.
     rule_keys = ("ma_period", "breakout", "slope_lb", "exit_ma", "stop_mode",
                  "stop_value", "atr_period", "band_candle_minutes", "stop_atr",
-                 "exit_mode", "max_band_atr")
+                 "exit_mode", "max_band_atr", "pullback", "filter_ma",
+                 "filter_slope_lb", "confirm_candles", "entry_mode",
+                 "volume_gate", "volume_lookback", "volume_factor",
+                 "volume_direction")
     rule_settings = {}
     src_maps = []
     if isinstance(raw.get("settings"), dict):
@@ -344,9 +369,13 @@ def normalise_bot(raw, index=0):
             if key not in src:
                 continue
             value = src[key]
-            if key in ("stop_mode", "exit_mode"):
+            if key in ("stop_mode", "exit_mode", "entry_mode"):
                 if isinstance(value, str):
                     rule_settings[key] = value.strip().lower()[:30]
+            elif key in ("volume_gate", "volume_direction"):
+                if isinstance(value, bool):
+                    rule_settings[key] = value
+                continue
             elif isinstance(value, bool):
                 continue
             elif isinstance(value, (int, float)) and value == value:
@@ -359,7 +388,15 @@ def normalise_bot(raw, index=0):
                 if num == num:
                     rule_settings[key] = int(num) if num.is_integer() else num
     if rule_settings:
-        bot["rule_settings"] = rule_settings
+        # entry_mode/exit_mode are aliases kept under their strategy schema names.
+        if "entry_mode" in rule_settings:
+            day_entry = rule_settings.pop("entry_mode")
+            bot["day_entry"] = day_entry
+        if "exit_mode" in rule_settings and strategy == "daytrade":
+            day_exit = rule_settings.pop("exit_mode")
+            bot["day_exit"] = day_exit
+        if rule_settings:
+            bot["rule_settings"] = rule_settings
     return bot
 
 
@@ -392,7 +429,7 @@ def save_registry(doc, path=REGISTRY_PATH):
                  "timeframe": bot.get("timeframe") or DEFAULT_TIMEFRAME[bot["market"]],
                  "enabled": bool(bot.get("enabled", True)),
                  "wallet": bot["wallet"], "profile": bot["profile"],
-                 "strategy": bot.get("strategy", "trend"), "leverage": bot.get("leverage", LEVERAGE_DEFAULT),
+                 "strategy": bot.get("strategy", "trend"), "strategy_id": bot.get("strategy_id") or strategies.strategy_for_engine(bot.get("strategy", "trend")), "leverage": bot.get("leverage", LEVERAGE_DEFAULT),
                  "leverage_max": bot.get("leverage_max", LEVERAGE_CAP_DEFAULT),
                  "risk_mode": bot.get("risk_mode", RISK_MODE_DEFAULT),
                  "risk_value": bot.get("risk_value", RISK_PCT_DEFAULT if bot.get("risk_mode", "pct") == "pct" else RISK_USD_DEFAULT),

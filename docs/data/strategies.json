@@ -1,0 +1,396 @@
+{
+ "format": "strategies-1",
+ "engine": "bt_engine.py + docs/backtest-engine.js (trend, volume-gated trend, ORB), daytrade.py (daytrade), profiles.py (live defaults). Buy and hold is the benchmark column, not a trading rule.",
+ "default_strategy": "trend-breakout",
+ "status_values": [
+  "passed on unseen data",
+  "rejected",
+  "not tested yet"
+ ],
+ "strategies": [
+  {
+   "id": "trend-breakout",
+   "name": "Trend breakout",
+   "engine": "trend",
+   "description": "Long only. Buy when the close is above a rising moving average and above the prior N-bar high. Exit on the stop or when the close falls below the exit average. This is the rule every trend bot uses today.",
+   "markets": [
+    "crypto",
+    "stock",
+    "forex"
+   ],
+   "timeframes": [
+    "15m",
+    "1h",
+    "4h",
+    "1d"
+   ],
+   "status": "passed on unseen data",
+   "status_line": "Passed on unseen data on 1d BTC and ETH only; maker-only entry slightly better. 4h and 15m did not pass.",
+   "tested_on": "BTC/USD and ETH/USD daily, 2016-2026, Coinbase Exchange 0.60% taker, measured slippage, next-candle-open fills. 15m universe scan and 4h tests did not pass.",
+   "evidence": "True-fee retest (coinbase 0.60% taker): median money per trade after fees +$190.27 tune, +$123.94 prove, +$17.95 sealed; win rate 42.3% / 52.5% / 43.8%; worst drawdown 17.2% / 5.5% / 4.8%. Maker-only entry: +$195.33 / +$128.28 / +$22.26. Tested setting range: ma_period 10-100, breakout 3-55, slope lookback 1-8, exit average 10-100, stop 1.5-3 x ATR(14). 15m scan top 1/2/3 on eight altcoins at Binance 0.10% taker all lost (top 1 median return -94.8% / -96.4% / -95.5% tune/prove/sealed); 4h files have missing bars and were skipped.",
+   "settings": [
+    {
+     "name": "ma_period",
+     "type": "int",
+     "min": 2,
+     "max": 400,
+     "default": 100,
+     "help": "Moving-average length. The close must be above this average to buy."
+    },
+    {
+     "name": "breakout",
+     "type": "int",
+     "min": 2,
+     "max": 400,
+     "default": 55,
+     "help": "Lookback for the prior high. The close must be above the highest high of the last N bars."
+    },
+    {
+     "name": "slope_lb",
+     "type": "int",
+     "min": 1,
+     "max": 60,
+     "default": 5,
+     "help": "How many bars back to compare the average. Bigger means the average must be rising over a longer stretch."
+    },
+    {
+     "name": "exit_ma",
+     "type": "int",
+     "min": 2,
+     "max": 400,
+     "default": 100,
+     "help": "Exit average. Sell when a close falls below this average."
+    },
+    {
+     "name": "stop_mode",
+     "type": "choice",
+     "values": [
+      "pct",
+      "atr"
+     ],
+     "default": "atr",
+     "help": "Stop type: fixed percent of entry price, or a multiple of ATR."
+    },
+    {
+     "name": "stop_value",
+     "type": "number",
+     "min": 0.0001,
+     "max": 10.0,
+     "default": 3.0,
+     "help": "Stop size. With pct mode it is a fraction (0.05 = 5%); with atr mode it is the ATR multiple. Bigger means fewer stop-outs but smaller positions."
+    },
+    {
+     "name": "atr_period",
+     "type": "int",
+     "min": 2,
+     "max": 100,
+     "default": 14,
+     "help": "ATR length used for the stop and for per-bar range."
+    }
+   ]
+  },
+  {
+   "id": "trend-volume-gated",
+   "name": "Trend breakout with volume gate",
+   "engine": "trend",
+   "description": "The trend breakout rule, but an entry only fires when the signal candle's volume is above its rolling average by a factor, optionally with volume direction agreement. Signal on close, fill at the next candle open plus slippage.",
+   "markets": [
+    "crypto",
+    "stock",
+    "forex"
+   ],
+   "timeframes": [
+    "15m",
+    "1h",
+    "4h",
+    "1d"
+   ],
+   "status": "rejected",
+   "status_line": "Rejected: the volume gate lowered the median in tune and prove; it did not add an edge.",
+   "tested_on": "BTC/ETH/XRP 4h and 1d trend family; volume gate grid lookback 20/50 bars, factor 1.0/1.2/1.5, direction off/on; Coinbase 0.60% taker.",
+   "evidence": "Volume research (trend family, fixed base settings): tune +27.02% gated vs +31.59% without; prove +3.04% vs +5.14%; sealed +1.18% vs +0.88%; win rate unchanged (100% / 66.7% / 66.7% beat fees on both); median worst drawdown 12.0-18.4%. Fast 15m altcoin family lost with every lever. No broad cluster, sealed block not opened per run, no survivor. Data check: page JSON series carry no volume; 15m BTC/ETH/XRP have zero-volume bars; only eight Binance altcoin 15m and BTC/ETH/XRP 4h/1d files had usable volume.",
+   "settings": [
+    {
+     "name": "ma_period",
+     "type": "int",
+     "min": 2,
+     "max": 400,
+     "default": 50,
+     "help": "Moving-average length. The close must be above this average to buy."
+    },
+    {
+     "name": "breakout",
+     "type": "int",
+     "min": 2,
+     "max": 400,
+     "default": 20,
+     "help": "Lookback for the prior high. The close must be above the highest high of the last N bars."
+    },
+    {
+     "name": "slope_lb",
+     "type": "int",
+     "min": 1,
+     "max": 60,
+     "default": 5,
+     "help": "How many bars back to compare the average. Bigger means the average must be rising over a longer stretch."
+    },
+    {
+     "name": "exit_ma",
+     "type": "int",
+     "min": 2,
+     "max": 400,
+     "default": 20,
+     "help": "Exit average. Sell when a close falls below this average."
+    },
+    {
+     "name": "stop_mode",
+     "type": "choice",
+     "values": [
+      "pct",
+      "atr"
+     ],
+     "default": "pct",
+     "help": "Stop type: fixed percent of entry price, or a multiple of ATR."
+    },
+    {
+     "name": "stop_value",
+     "type": "number",
+     "min": 0.0001,
+     "max": 10.0,
+     "default": 0.05,
+     "help": "Stop size. With pct mode it is a fraction (0.05 = 5%); with atr mode it is the ATR multiple. Bigger means fewer stop-outs but smaller positions."
+    },
+    {
+     "name": "atr_period",
+     "type": "int",
+     "min": 2,
+     "max": 100,
+     "default": 14,
+     "help": "ATR length used for the stop and for per-bar range."
+    },
+    {
+     "name": "volume_lookback",
+     "type": "int",
+     "min": 2,
+     "max": 400,
+     "default": 20,
+     "help": "Number of closed bars in the volume average ending at the signal bar."
+    },
+    {
+     "name": "volume_factor",
+     "type": "number",
+     "min": 1.0,
+     "max": 5.0,
+     "default": 1.2,
+     "help": "The signal bar's volume must be above the average times this factor. Bigger means fewer entries."
+    },
+    {
+     "name": "volume_direction",
+     "type": "bool",
+     "default": false,
+     "help": "When on, the signal bar must also have volume above the prior bar and close at or above its open."
+    }
+   ]
+  },
+  {
+   "id": "daytrade",
+   "name": "Daytrade (15m entries, 4h filter)",
+   "engine": "daytrade",
+   "description": "Long and short day trading. A 4h filter (100-bar average rising or falling) sets the allowed side. On 15m, a 3-candle pullback then a fresh 20-bar high or low triggers the trade. Stop 1.5 x ATR(14) or the pullback swing. Exit when the 4h filter flips, or on the tested profit-target, trailing or time exits.",
+   "markets": [
+    "crypto"
+   ],
+   "timeframes": [
+    "15m"
+   ],
+   "status": "rejected",
+   "status_line": "Rejected at true fees: the 15m day rule lost money and drew down more than 25% in all three blocks. Demo only.",
+   "tested_on": "Eight Binance altcoin 15m files, Binance spot 0.10% taker, measured slippage; earlier BTC/ETH/XRP 15m Coinbase study and 48-variant entry/exit search.",
+   "evidence": "True-fee retest: median money per trade after fees -$12.15 tune, -$14.86 prove, -$15.32 sealed; win rate 27.1% / 28.3% / 24.1%; worst drawdown 45% / 45% / 40%. At the old wrong Coinbase fee: -$28.82 / -$34.65 / -$42.06. The 2026 day-trading study found confirm2 + filter_flip positive on BTC (+46.46% taker) and ETH (+82.86%) but negative on XRP (-45.23%) \u2014 a weak edge on two of three coins, demo only. No win-rate lever passed tune and prove at true fees.",
+   "settings": [
+    {
+     "name": "entry_mode",
+     "alias": "day_entry",
+     "type": "choice",
+     "values": [
+      "current",
+      "confirm2",
+      "fresh4h"
+     ],
+     "default": "confirm2",
+     "help": "Entry trigger: current = first pullback breakout; confirm2 = two closes beyond the signal close; fresh4h = first 6 hours after a fresh 4h breakout."
+    },
+    {
+     "name": "exit_mode",
+     "alias": "day_exit",
+     "type": "choice",
+     "values": [
+      "filter_flip",
+      "target_1.5",
+      "target_2",
+      "target_3",
+      "trail_4h",
+      "time_8",
+      "time_16",
+      "time_32"
+     ],
+     "default": "filter_flip",
+     "help": "Exit rule: 4h filter flip, profit target at 1.5/2/3 times the stop, 4h trailing structure, or time exit after 8/16/32 candles."
+    },
+    {
+     "name": "filter_ma",
+     "type": "int",
+     "min": 2,
+     "max": 400,
+     "default": 100,
+     "help": "4h filter moving-average length. Bigger means a slower trend filter."
+    },
+    {
+     "name": "filter_slope_lb",
+     "type": "int",
+     "min": 1,
+     "max": 60,
+     "default": 5,
+     "help": "How many 4h bars back the filter average is compared."
+    },
+    {
+     "name": "breakout",
+     "type": "int",
+     "min": 2,
+     "max": 400,
+     "default": 20,
+     "help": "15m breakout lookback after the pullback."
+    },
+    {
+     "name": "pullback",
+     "type": "int",
+     "min": 1,
+     "max": 10,
+     "default": 3,
+     "help": "Number of 15m candles that must be a pullback before the breakout."
+    },
+    {
+     "name": "stop_value",
+     "type": "number",
+     "min": 0.1,
+     "max": 10.0,
+     "default": 1.5,
+     "help": "Stop multiple of ATR(14). Bigger means fewer stop-outs but smaller positions."
+    },
+    {
+     "name": "atr_period",
+     "type": "int",
+     "min": 2,
+     "max": 100,
+     "default": 14,
+     "help": "ATR length used for the stop."
+    }
+   ]
+  },
+  {
+   "id": "orb",
+   "name": "Forex opening range breakout",
+   "engine": "orb",
+   "description": "Forex only. At the 22:00 UTC day open, take the high and low of the last two 1h candles of the previous day as the band. Enter on the first 15m close outside the band, stop at the other side of the band or an ATR multiple, exit at the day close or a tested target. One trade per pair per day. Cost is a fixed spread estimate plus slippage; no taker fee is charged.",
+   "markets": [
+    "forex"
+   ],
+   "timeframes": [
+    "15m"
+   ],
+   "status": "rejected",
+   "status_line": "Rejected: all 24 tested settings lost money after the fixed spread estimate and slippage.",
+   "tested_on": "EUR/USD, GBP/USD, USD/JPY 15m bid files (HistData.com) over the full history; 24-variant grid plus default.",
+   "evidence": "Default rule median return -72.57% across the three pairs; all 24 tested settings lose money after the fixed spread estimate and 0.05% slippage per fill; the sealed slice is also negative; no proposal and no robustness candidate.",
+   "settings": [
+    {
+     "name": "band_candle_minutes",
+     "type": "choice",
+     "values": [
+      15,
+      60,
+      240
+     ],
+     "default": 60,
+     "help": "Candle size used to build the opening band before the day open."
+    },
+    {
+     "name": "band_candles",
+     "type": "int",
+     "min": 2,
+     "max": 2,
+     "default": 2,
+     "help": "Number of band candles before the day open (fixed at 2)."
+    },
+    {
+     "name": "stop_mode",
+     "type": "choice",
+     "values": [
+      "band",
+      "atr"
+     ],
+     "default": "band",
+     "help": "Stop at the other side of the band, or at an ATR multiple."
+    },
+    {
+     "name": "stop_atr",
+     "type": "number",
+     "min": 0.1,
+     "max": 10.0,
+     "default": 1.5,
+     "help": "ATR multiple when stop_mode is atr. Bigger means fewer stop-outs and smaller positions."
+    },
+    {
+     "name": "atr_period",
+     "type": "int",
+     "min": 2,
+     "max": 100,
+     "default": 14,
+     "help": "ATR length used for the stop and band filter."
+    },
+    {
+     "name": "exit_mode",
+     "type": "choice",
+     "values": [
+      "day_close",
+      "target_1.5",
+      "target_2",
+      "target_3"
+     ],
+     "default": "day_close",
+     "help": "Exit at the day close, or at a profit target of 1.5/2/3 times the stop risk."
+    },
+    {
+     "name": "max_band_atr",
+     "type": "number",
+     "min": 0.5,
+     "max": 50.0,
+     "default": 6.0,
+     "help": "Skip the day when the opening band is wider than this many ATRs."
+    }
+   ]
+  },
+  {
+   "id": "buy-hold",
+   "name": "Buy and hold (benchmark)",
+   "engine": "buy-hold",
+   "description": "Buy at the start of the period and hold to the end. This is the benchmark the page already shows next to every rule; it is not a trading rule and cannot be assigned to a bot.",
+   "markets": [
+    "crypto",
+    "stock",
+    "forex"
+   ],
+   "timeframes": [
+    "15m",
+    "1h",
+    "4h",
+    "1d"
+   ],
+   "status": "not tested yet",
+   "status_line": "Benchmark only: buy at the start and hold. Shown next to every rule; not a trading strategy.",
+   "tested_on": "Shown as the buy-and-hold return in every backtest result.",
+   "evidence": "Benchmark column in the backtest page. In the true-fee retest the benchmark beat the day-rule variants; the 1d trend rule beat holding on the sealed block (trend median +$17.95 per trade; BTC/ETH fell over that block).",
+   "settings": []
+  }
+ ]
+}

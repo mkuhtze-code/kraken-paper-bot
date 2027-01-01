@@ -316,6 +316,65 @@ class DeleteBotTests(unittest.TestCase):
                 self.assertIn(token, doc, f"{token} missing from {name}")
 
 
+class StrategyLibraryUiTests(unittest.TestCase):
+    def test_registry_is_single_source_for_create_edit_backtest_and_docs(self):
+        base = os.path.join(ROOT, "docs")
+        app = open(os.path.join(base, "app.js"), encoding="utf-8").read()
+        bt = open(os.path.join(base, "backtest.js"), encoding="utf-8").read()
+        index = open(os.path.join(base, "index.html"), encoding="utf-8").read()
+        bt_html = open(os.path.join(base, "backtest.html"), encoding="utf-8").read()
+        for js in (app, bt):
+            self.assertIn("data/strategies.json", js)
+        self.assertIn('id="new-strategy"', index)
+        self.assertIn('id="new-strategy-settings"', index)
+        self.assertIn('id="new-strategy-status"', index)
+        self.assertIn('id="bot-edit-strategy"', index)
+        self.assertIn('id="bot-edit-strategy-settings"', index)
+        self.assertIn("function renderStrategyFields", app)
+        self.assertIn("function readStrategyFields", app)
+        self.assertIn("function strategyChoices", app)
+        self.assertIn('id="strategy-pick"', bt_html)
+        self.assertIn('id="strategy-status"', bt_html)
+        self.assertIn("function populateStrategies", bt)
+        self.assertIn("function strategyBlocker", bt)
+        self.assertIn("st.status_line", bt)
+        self.assertIn("status_line", app)
+
+    def test_docs_carry_honest_status_labels(self):
+        lib = open(os.path.join(ROOT, "docs", "STRATEGY_LIBRARY.md"), encoding="utf-8").read()
+        settings = open(os.path.join(ROOT, "docs", "RULE_SETTINGS.md"), encoding="utf-8").read()
+        readme = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
+        for label in ("passed on unseen data", "rejected", "not tested yet"):
+            self.assertIn(label, lib)
+        self.assertIn("Status: rejected", lib.replace("**Status: rejected.**", "Status: rejected"))
+        self.assertIn("passed on unseen data", lib)
+        self.assertIn("docs/STRATEGY_LIBRARY.md", readme)
+        self.assertIn("docs/RULE_SETTINGS.md", readme)
+        for token in ("ma_period", "exit_ma", "breakout", "stop_mode", "stop_value",
+                      "atr_period", "slippage_mode", "fee follows the venue"):
+            self.assertIn(token, settings)
+
+    def test_old_bot_without_strategy_key_keeps_trend_rule(self):
+        bot = new_bot()
+        self.assertEqual(bot["strategy"], "trend")
+        self.assertEqual(bot["strategy_id"], "trend-breakout")
+        js = open(os.path.join(ROOT, "docs", "app.js"), encoding="utf-8").read()
+        self.assertIn('if (eng === "daytrade") return "daytrade";', js)
+        self.assertIn('if (eng === "orb") return "orb";', js)
+        self.assertIn('return (STRATEGY_DOC && STRATEGY_DOC.default_strategy) || "trend-breakout";', js)
+
+    def test_auto_tune_and_search_follow_the_chosen_strategy_only(self):
+        auto = open(os.path.join(ROOT, "docs", "auto-tune.js"), encoding="utf-8").read()
+        search = open(os.path.join(ROOT, "docs", "backtest-search.js"), encoding="utf-8").read()
+        app = open(os.path.join(ROOT, "docs", "app.js"), encoding="utf-8").read()
+        bt = open(os.path.join(ROOT, "docs", "backtest.js"), encoding="utf-8").read()
+        self.assertIn("strategyId", auto)
+        self.assertIn("strategyId", search)
+        self.assertIn("trend-volume-gated", search)
+        self.assertIn("strategyId: sid", app)
+        self.assertIn("strategyId: state.strategyId", bt)
+
+
 if __name__ == "__main__":
     unittest.main()
 

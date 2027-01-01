@@ -130,7 +130,11 @@
       risk_pct: riskFraction(input, d.risk_pct),
       fee: seriesFee(input.market || (input.profile === "crypto" || String(input.profile || "").indexOf("crypto") === 0 ? "crypto" : "")),
       slippage: slippageFor(input, ps, false),
-      starting_balance: wallet
+      starting_balance: wallet,
+      volume_gate: input.strategyId === "trend-volume-gated",
+      volume_lookback: ps.volume_lookback != null ? ps.volume_lookback : 20,
+      volume_factor: ps.volume_factor != null ? ps.volume_factor : 1.2,
+      volume_direction: ps.volume_direction != null ? !!ps.volume_direction : false
     };
     return normalise(raw, false);
   }
@@ -158,6 +162,9 @@
       stop_mode: d.stop_mode, stop_value: d.stop_value, atr_period: d.atr_period, slope_lb: d.slope_lb
     };
     ["ma_period", "exit_ma", "breakout", "stop_mode", "stop_value", "atr_period", "slope_lb"].forEach(function (k) {
+      if (st[k] != null) ps[k] = st[k];
+    });
+    ["volume_gate", "volume_lookback", "volume_factor", "volume_direction"].forEach(function (k) {
       if (st[k] != null) ps[k] = st[k];
     });
     Object.keys(assigned).forEach(function (k) { ps[k] = assigned[k]; });
@@ -202,7 +209,7 @@
 
   /* Only rule fields are assigned. Risk, fee and slippage stay the owner's
      values; the search tests equal or more expensive costs and never raises risk. */
-  function profileOverridesFromCandidate(base, cand, isOrb) {
+  function profileOverridesFromCandidate(base, cand, isOrb, strategyId) {
     base = normalise(base, isOrb);
     cand = normalise(cand, isOrb);
     var out = {};
@@ -225,6 +232,12 @@
       }
       if (cand.atr_period !== base.atr_period) out.atr_period = cand.atr_period;
       if (cand.slope_lb !== base.slope_lb) out.slope_lb = cand.slope_lb;
+      if (strategyId === "trend-volume-gated" || cand.volume_gate || base.volume_gate) {
+        if (!!cand.volume_gate !== !!base.volume_gate) out.volume_gate = !!cand.volume_gate;
+        if (cand.volume_lookback !== base.volume_lookback) out.volume_lookback = cand.volume_lookback;
+        if (cand.volume_factor !== base.volume_factor) out.volume_factor = cand.volume_factor;
+        if (!!cand.volume_direction !== !!base.volume_direction) out.volume_direction = !!cand.volume_direction;
+      }
     }
     return out;
   }
@@ -256,6 +269,10 @@
       }
       if (assigned.atr_period != null) parts.push("ATR period " + assigned.atr_period);
       if (assigned.slope_lb != null) parts.push("Slope lookback " + assigned.slope_lb + " bars");
+      if (assigned.volume_gate != null) parts.push(assigned.volume_gate ? "Volume gate on" : "Volume gate off");
+      if (assigned.volume_lookback != null) parts.push("Volume average " + assigned.volume_lookback + " bars");
+      if (assigned.volume_factor != null) parts.push("Volume factor " + assigned.volume_factor);
+      if (assigned.volume_direction != null) parts.push("Volume direction " + (assigned.volume_direction ? "on" : "off"));
     }
     return parts.join(", ");
   }
@@ -306,14 +323,14 @@
       return keptOutcome();
     }
     if (BTSearch.settingsKey(cand, isOrb) === BTSearch.settingsKey(base, isOrb)) return keptOutcome();
-    var assigned = profileOverridesFromCandidate(base, cand, isOrb);
+    var assigned = profileOverridesFromCandidate(base, cand, isOrb, opts.strategyId);
     if (!Object.keys(assigned).length) return keptOutcome();
     var text = describeAssigned(assigned, cand, isOrb);
     return {
       action: "assigned",
       summary: "Assigned tuned settings: " + text,
       assigned: assigned,
-      changes: BTSearch.diffSettings(base, cand, isOrb),
+      changes: BTSearch.diffSettings(base, cand, isOrb, opts.strategyId),
       verdict: kind || "beat",
       settings: cand,
       baseSettings: base,
@@ -328,9 +345,10 @@
     var result = BTSearch.runSearch({
       series: opts.series, baseSettings: opts.baseSettings, isOrb: !!opts.isOrb,
       startTs: opts.startTs, endTs: opts.endTs, frac: opts.frac,
-      maxCandidates: opts.maxCandidates, validateTop: opts.validateTop, simulate: opts.simulate
+      maxCandidates: opts.maxCandidates, validateTop: opts.validateTop, simulate: opts.simulate,
+      strategyId: opts.strategyId || null
     });
-    return decideAssignment(result, { baseSettings: opts.baseSettings, isOrb: !!opts.isOrb });
+    return decideAssignment(result, { baseSettings: opts.baseSettings, isOrb: !!opts.isOrb, strategyId: opts.strategyId || null });
   }
 
   /* Async helper used around the background worker; resolves to a failed

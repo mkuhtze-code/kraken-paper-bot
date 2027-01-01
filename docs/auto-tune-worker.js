@@ -32,6 +32,7 @@ self.onmessage = function (ev) {
         series: series,
         baseSettings: req.baseSettings,
         isOrb: !!req.isOrb,
+        strategyId: req.strategyId || null,
         startTs: req.startTs,
         endTs: req.endTs
       });

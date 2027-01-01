@@ -1099,7 +1099,9 @@
       else { feeWarn.className = "banner warn hidden"; feeWarn.textContent = ""; }
     }
     var dayMode = b.strategy === "daytrade";
-    $("bot-rules").innerHTML = "<b>Rules:</b> " + esc(b.profile_label) + ". Risk per trade: " + esc(b.risk_note || "") +
+    var stratDef = strategyForBot(b);
+    var stratName = stratDef ? stratDef.name : (b.strategy || "trend");
+    $("bot-rules").innerHTML = "<b>Strategy:</b> " + esc(stratName) + " (" + esc(stratDef ? stratDef.status : "not loaded") + "). <b>Rules:</b> " + esc(b.profile_label) + ". Risk per trade: " + esc(b.risk_note || "") +
       ". Size = risk amount / stop distance; stop distance = 1.5 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further; " +
       "the size is cut to the bot's leverage ceiling (" + Number(b.leverage_max || 5) + "x) and the " + Number(b.liq_gap || 1.6) + "x liquidation gap. " +
       (dayMode ? "Exit when the 4h trend filter flips or the stop is hit. Entry rule: " + esc(b.day_entry || "current") +
@@ -1350,6 +1352,166 @@
     if (base.length < 2) base = "bot-" + base;
     return base.slice(0, 26);
   }
+
+  // ---------------------------------------------------------------------
+  // Strategy library (single source: docs/data/strategies.json, copied from
+  // strategies.json). Create/edit and the bot page read the same list.
+  // ---------------------------------------------------------------------
+  var STRATEGY_DOC = null, STRATEGY_LOADING = null;
+  var SETTING_LABELS = {
+    ma_period: "Entry average (bars)", breakout: "Breakout lookback (bars)", slope_lb: "Slope lookback (bars)",
+    exit_ma: "Exit average (bars)", stop_mode: "Stop type", stop_value: "Stop size",
+    atr_period: "ATR period (bars)", volume_lookback: "Volume average (bars)",
+    volume_factor: "Volume factor", volume_direction: "Volume direction agreement",
+    band_candle_minutes: "Band candle size (minutes)", band_candles: "Band candles",
+    stop_atr: "ATR multiple for stop", exit_mode: "Exit rule", max_band_atr: "Max band width (ATR)",
+    entry_mode: "Entry trigger", filter_ma: "4h filter average (bars)",
+    filter_slope_lb: "4h filter slope lookback (bars)", pullback: "Pullback candles"
+  };
+  function loadStrategyLib() {
+    if (STRATEGY_DOC) return Promise.resolve(STRATEGY_DOC);
+    if (STRATEGY_LOADING) return STRATEGY_LOADING;
+    STRATEGY_LOADING = fetch("data/strategies.json?t=" + Date.now()).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (doc) {
+      STRATEGY_DOC = doc;
+      refreshStrategyForms();
+      return doc;
+    }).catch(function () { return null; });
+    return STRATEGY_LOADING;
+  }
+  function strategyList() { return (STRATEGY_DOC && STRATEGY_DOC.strategies) || []; }
+  function strategyById(id) {
+    var list = strategyList();
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  function strategyEngine(st) { return st ? st.engine : "trend"; }
+  function strategyIdForBot(b) {
+    if (!b) return "trend-breakout";
+    if (b.strategy_id) return b.strategy_id;
+    if (b.settings && b.settings.strategy_id) return b.settings.strategy_id;
+    var eng = b.strategy || "trend";
+    if (eng === "daytrade") return "daytrade";
+    if (eng === "orb") return "orb";
+    return (STRATEGY_DOC && STRATEGY_DOC.default_strategy) || "trend-breakout";
+  }
+  function strategyForBot(b) {
+    var st = strategyById(strategyIdForBot(b));
+    if (st) return st;
+    var eng = (b && b.strategy) || "trend";
+    var list = strategyList();
+    for (var i = 0; i < list.length; i++) if (list[i].engine === eng) return list[i];
+    return null;
+  }
+  function strategyChoices(market) {
+    return strategyList().filter(function (s) {
+      return s.engine !== "buy-hold" && (!market || (s.markets || []).indexOf(market) >= 0);
+    });
+  }
+  function strategyOptionLabel(st) { return st.name + " \u00b7 " + st.status; }
+  function strategyStatusText(st) {
+    if (!st) return "Strategy list is not loaded yet. Reload the page.";
+    return "Status: " + st.status + ". " + (st.status_line || "");
+  }
+  function renderStrategyFields(container, st, values, prefix) {
+    if (!container) return;
+    container.innerHTML = "";
+    if (!st) return;
+    (st.settings || []).forEach(function (x) {
+      var val = values && values[x.name] != null ? values[x.name] : x.default;
+      var row = document.createElement("label");
+      row.title = x.help || "";
+      row.appendChild(document.createTextNode((SETTING_LABELS[x.name] || x.name) + " "));
+      var ctl;
+      if (x.type === "choice") {
+        ctl = document.createElement("select");
+        (x.values || []).forEach(function (v) {
+          var o = document.createElement("option");
+          o.value = String(v); o.textContent = String(v);
+          ctl.appendChild(o);
+        });
+        ctl.value = String(val);
+      } else if (x.type === "bool") {
+        ctl = document.createElement("select");
+        var off = document.createElement("option"); off.value = "off"; off.textContent = "Off";
+        var on = document.createElement("option"); on.value = "on"; on.textContent = "On";
+        ctl.appendChild(off); ctl.appendChild(on);
+        ctl.value = val ? "on" : "off";
+      } else {
+        ctl = document.createElement("input");
+        ctl.type = "number";
+        ctl.inputMode = x.type === "int" ? "numeric" : "decimal";
+        ctl.step = x.type === "int" ? "1" : "0.1";
+        if (x.min != null) ctl.min = String(x.min);
+        if (x.max != null) ctl.max = String(x.max);
+        ctl.value = String(val);
+      }
+      ctl.id = prefix + x.name;
+      ctl.setAttribute("data-setting", x.name);
+      row.appendChild(ctl);
+      container.appendChild(row);
+    });
+  }
+  function readStrategyFields(container, st) {
+    var out = {};
+    if (!container || !st) return out;
+    var schema = {};
+    (st.settings || []).forEach(function (x) { schema[x.name] = x; });
+    container.querySelectorAll("[data-setting]").forEach(function (ctl) {
+      var name = ctl.getAttribute("data-setting");
+      var x = schema[name];
+      if (!x) return;
+      var raw = ctl.value;
+      if (x.type === "choice") { out[name] = raw; return; }
+      if (x.type === "bool") { out[name] = raw === "on"; return; }
+      var n = Number(raw);
+      if (raw === "" || !isFinite(n)) return;
+      out[name] = x.type === "int" ? Math.round(n) : n;
+    });
+    return out;
+  }
+  function fillStrategySelect(sel, choices, keepId) {
+    if (!sel) return;
+    sel.innerHTML = choices.map(function (s) {
+      return '<option value="' + esc(s.id) + '">' + esc(strategyOptionLabel(s)) + "</option>";
+    }).join("");
+    if (keepId && strategyById(keepId) && choices.some(function (s) { return s.id === keepId; })) sel.value = keepId;
+    else if (choices.length) sel.value = choices[0].id;
+  }
+  function refreshStrategyForms() {
+    if ($("new-market")) { populateCreateStrategies(true); }
+    if (currentBotId && lastData) {
+      var bot = (lastData.bots || []).filter(function (x) { return x.id === currentBotId; })[0];
+      if (bot) renderEditStrategy(bot, true);
+    }
+    if (lastData && currentBotId) {
+      var b = (lastData.bots || []).filter(function (x) { return x.id === currentBotId; })[0];
+      if (b && $("bot-rules")) renderBot(lastData, currentBotId);
+    }
+  }
+  function populateCreateStrategies(keep) {
+    var marketSel = $("new-market"), stSel = $("new-strategy");
+    if (!marketSel || !stSel) return;
+    var prev = keep ? stSel.value : "";
+    var choices = strategyChoices(marketSel.value);
+    fillStrategySelect(stSel, choices, prev || "trend-breakout");
+    var st = strategyById(stSel.value);
+    var statusEl = $("new-strategy-status");
+    if (statusEl) statusEl.textContent = strategyStatusText(st);
+    // Keep the chosen strategy's settings; reuse current typed values if keeping the same one.
+    var existing = {};
+    if (keep && st && $("new-strategy-settings")) existing = readStrategyFields($("new-strategy-settings"), st);
+    renderStrategyFields($("new-strategy-settings"), st, existing, "new-rule-");
+    var note = $("new-asset-note");
+    if (note) note.textContent = marketName(marketSel.value) + " \u00b7 " + $("new-symbol").value + " \u00b7 " + tfShort($("new-timeframe").value) + " \u00b7 " + (st ? st.name : "strategy");
+  }
+  function resetRuleValuesForStrategy(strategyId) {
+    var st = strategyById(strategyId);
+    return st || null;
+  }
+
   function fillCreateOptions(keep) {
     var marketSel = $("new-market"), symSel = $("new-symbol"), tfSel = $("new-timeframe");
     if (!marketSel || !symSel || !tfSel) return;
@@ -1361,7 +1523,8 @@
     if (prevSym && info.symbols.indexOf(prevSym) >= 0) symSel.value = prevSym;
     if (prevTf && info.timeframes.indexOf(prevTf) >= 0) tfSel.value = prevTf; else tfSel.value = info.defaultTf;
     var note = $("new-asset-note");
-    if (note) note.textContent = marketName(marketSel.value) + " \u00b7 " + symSel.value + " \u00b7 " + tfShort(tfSel.value) + " \u00b7 trend rule";
+    if (note) note.textContent = marketName(marketSel.value) + " \u00b7 " + symSel.value + " \u00b7 " + tfShort(tfSel.value);
+    populateCreateStrategies(false);
   }
   function readRaw(id) { var el = $(id); return el ? String(el.value == null ? "" : el.value).trim() : ""; }
   function readNum(id) { var raw = readRaw(id); return raw === "" ? NaN : Number(raw); }
@@ -1387,9 +1550,15 @@
     return "";
   }
   function validateCreate() {
+    var sid = readRaw("new-strategy");
+    var stDef = strategyById(sid);
+    if (!stDef) return "Pick a strategy.";
+    var tf = readRaw("new-timeframe");
+    if ((stDef.timeframes || []).indexOf(tf) < 0) return stDef.name + " works on " + stDef.timeframes.join(", ") + " candles, not " + (tf || "that timeframe") + ".";
+    if ((stDef.markets || []).indexOf(readRaw("new-market")) < 0) return stDef.name + " works on " + stDef.markets.join(", ") + " only.";
     return validateCommonFields({
       name: readRaw("new-name"), market: readRaw("new-market"), symbol: readRaw("new-symbol"),
-      timeframe: readRaw("new-timeframe"), checkSymbol: true, strategy: "trend",
+      timeframe: readRaw("new-timeframe"), checkSymbol: true, strategy: strategyEngine(stDef),
       wallet: readNum("new-wallet"), durationRaw: readRaw("new-duration"), capRaw: readRaw("new-cap"),
       riskMode: readRaw("new-risk-mode"), riskValue: readNum("new-risk-value"),
       leverage: readNum("new-leverage"), leverageMax: 5, maxAllowed: 5,
@@ -1435,7 +1604,7 @@
         else finish(lib.failedOutcome(d.error || "worker error"));
       };
       worker.onerror = function (ev) { finish(lib.failedOutcome((ev && ev.message) || "worker error")); };
-      worker.postMessage({ seriesIds: req.seriesIds, baseSettings: req.baseSettings, isOrb: !!req.isOrb, startTs: req.startTs, endTs: req.endTs });
+      worker.postMessage({ seriesIds: req.seriesIds, baseSettings: req.baseSettings, isOrb: !!req.isOrb, strategyId: req.strategyId || null, startTs: req.startTs, endTs: req.endTs });
     });
   }
   function runAutoTuneFor(inputs) {
@@ -1444,6 +1613,9 @@
     return Promise.resolve().then(function () {
       var strategy = inputs.strategy || "trend";
       var prof = inputs.profile || "";
+      var sid = inputs.strategyId || null;
+      var stDef = sid ? strategyById(sid) : null;
+      if (stDef) strategy = strategyEngine(stDef);
       if (strategy === "daytrade" || prof.indexOf("crypto-daytrade") === 0) {
         if (prof === "crypto-daytrade-median") return lib.skippedOutcome("The search was skipped for this fixed paper test, so its settings were not changed.");
         return lib.skippedOutcome("The search was skipped for this day-trade rule, so your values were used.");
@@ -1461,7 +1633,7 @@
         catch (e) { return lib.failedOutcome(e && e.message ? e.message : "bad search settings"); }
         var isOrb = strategy === "orb" || prof === "forex-orb";
         return runAutoTuneWorker({
-          seriesIds: sel.ids, baseSettings: baseSettings, isOrb: isOrb,
+          seriesIds: sel.ids, baseSettings: baseSettings, isOrb: isOrb, strategyId: sid,
           startTs: sel.startTs, endTs: sel.endTs,
           timeoutMs: inputs.timeoutMs || (isOrb ? 120000 : 90000)
         });
@@ -1485,13 +1657,19 @@
     var feeMode = readRaw("new-fee-mode");
     var slippageMode = readRaw("new-slippage-mode");
     var tf = timeframe;
+    var chosenSt = strategyById(readRaw("new-strategy"));
+    var chosenSid = chosenSt ? chosenSt.id : "trend-breakout";
+    var chosenEngine = strategyEngine(chosenSt);
+    var chosenSettings = readStrategyFields($("new-strategy-settings"), chosenSt);
+    if (chosenEngine === "trend" && chosenSid === "trend-volume-gated") chosenSettings.volume_gate = true;
     var source = market === "crypto" ? "kraken" : (market === "stock" ? "yahoo" : (tf === "1d" ? "yahoo" : "histdata"));
-    var profile = market;
+    var profile = chosenEngine === "daytrade" ? "crypto-daytrade" : (chosenEngine === "orb" ? "forex-orb" : market);
     var newRiskValue = riskMode === "pct" ? riskInput / 100 : riskInput;
     var tuneInputs = {
-      market: market, profile: profile, strategy: "trend", symbols: [symbol], timeframe: tf,
+      market: market, profile: profile, strategy: chosenEngine, strategyId: chosenSid,
+      symbols: [symbol], timeframe: tf,
       wallet: wallet, riskMode: riskMode, riskValue: newRiskValue, leverage: leverage, leverageMax: 5,
-      feeMode: feeMode, slippageMode: slippageMode, profileSettings: null
+      feeMode: feeMode, slippageMode: slippageMode, profileSettings: chosenSettings
     };
     tuningCreate = true;
     var btn = $("create-bot-btn");
@@ -1509,10 +1687,12 @@
       while (ids.indexOf(id) >= 0) { id = base.slice(0, 24) + "-" + n; n++; }
       var nowIso = new Date().toISOString().slice(0, 19) + "Z";
       var entry = { id: id, name: name, market: market, symbol: symbol, data_source: source, timeframe: tf,
-        enabled: true, wallet: wallet, profile: profile, strategy: "trend", leverage: leverage, leverage_max: 5,
+        enabled: true, wallet: wallet, profile: profile, strategy: chosenEngine, strategy_id: chosenSid,
+        leverage: leverage, leverage_max: 5,
         risk_mode: riskMode, risk_value: newRiskValue,
         maker_entry: feeMode === "maker", slippage_mode: slippageMode,
         auto_tune: tuneRecordCreate(outcome, nowIso) };
+      Object.keys(chosenSettings).forEach(function (k) { entry[k] = chosenSettings[k]; });
       if (durRaw !== "" && durRaw != null) entry.duration_days = Number(durRaw);
       if (capRaw !== "" && capRaw != null) entry.loss_cap_usd = Number(capRaw);
       r.doc.bots = (r.doc.bots || []).concat([entry]);
@@ -1569,6 +1749,7 @@
     return {
       "bot-edit-name": b.name || "",
       "bot-edit-symbol": (b.symbols || [])[0] || "",
+      "bot-edit-strategy": strategyIdForBot(b),
       "bot-edit-timeframe": b.timeframe || (b.settings && b.settings.timeframe) || "",
       "bot-edit-wallet": b.wallet != null ? b.wallet : b.starting_balance,
       "bot-edit-duration": b.duration_days == null ? "" : b.duration_days,
@@ -1579,6 +1760,49 @@
       "bot-edit-fee-mode": b.maker_entry ? "maker" : "taker",
       "bot-edit-slippage-mode": b.slippage_mode || "none"
     };
+  }
+  function effectiveRuleValues(b, st) {
+    var out = {};
+    var stg = (b && b.settings) || {};
+    ((st && st.settings) || []).forEach(function (x) {
+      var name = x.name;
+      var alias = x.alias;
+      var v = stg[name];
+      if (v == null && alias && stg[alias] != null) v = stg[alias];
+      if (v == null && b && b[name] != null) v = b[name];
+      if (v != null) out[name] = v;
+    });
+    // snapshot may store trend settings under the backtest names
+    if (st && st.engine === "trend") {
+      if (stg.ma_period != null) out.ma_period = stg.ma_period;
+      if (stg.entry_ma != null && stg.ma_period == null) out.ma_period = stg.entry_ma;
+      ["breakout", "slope_lb", "exit_ma", "stop_mode", "stop_value", "atr_period",
+       "volume_gate", "volume_lookback", "volume_factor", "volume_direction"].forEach(function (k) {
+        if (stg[k] != null && out[k] == null) out[k] = stg[k];
+      });
+    }
+    if (st && st.engine === "daytrade") {
+      if (stg.day_entry != null && out.entry_mode == null) out.entry_mode = stg.day_entry;
+      if (stg.day_exit != null && out.exit_mode == null) out.exit_mode = stg.day_exit;
+    }
+    return out;
+  }
+  function renderEditStrategy(b, keepValues) {
+    var sel = $("bot-edit-strategy");
+    if (!sel) return;
+    var oldId = sel.value;
+    var choices = strategyChoices(b.market);
+    fillStrategySelect(sel, choices, keepValues ? oldId : strategyIdForBot(b));
+    var st = strategyById(sel.value);
+    var statusEl = $("bot-edit-strategy-status");
+    if (statusEl) statusEl.textContent = strategyStatusText(st);
+    var vals = {};
+    if (keepValues && oldId === sel.value) {
+      vals = readStrategyFields($("bot-edit-strategy-settings"), strategyById(oldId));
+    } else {
+      vals = effectiveRuleValues(b, st);
+    }
+    renderStrategyFields($("bot-edit-strategy-settings"), st, vals, "bot-edit-rule-");
   }
   function populateEditForm(b) {
     var fresh = currentBotId !== b.id;
@@ -1608,6 +1832,7 @@
         var el = $(id);
         if (el) { el.value = String(vals[id] == null ? "" : vals[id]); el.dataset.dirty = ""; }
       });
+      renderEditStrategy(b, false);
       var delConfirm = $("bot-delete-confirm");
       if (delConfirm) delConfirm.className = "hidden";
       setText("bot-delete-result", "", false);
@@ -1653,17 +1878,27 @@
     var tfChanged = newTf !== oldTf;
     var openPairs = (botNow.open_positions || []).map(function (p) { return p.pair; });
     var newRiskValue = v.riskMode === "pct" ? v.riskValue / 100 : v.riskValue;
+    var editStId = readRaw("bot-edit-strategy") || strategyIdForBot(botNow);
+    var editSt = strategyById(editStId);
+    var editEngine = editSt ? strategyEngine(editSt) : (botNow.strategy || "trend");
+    var editSettings = readStrategyFields($("bot-edit-strategy-settings"), editSt);
+    if (editSt && (editSt.timeframes || []).indexOf(v.timeframe) < 0 && editSt.engine !== "daytrade" && editSt.engine !== "orb") {
+      setText("bot-edit-result", editSt.name + " works on " + editSt.timeframes.join(", ") + " candles, not " + v.timeframe + ".", true); return;
+    }
+    v.strategy = editEngine;
+    if (editSt && editEngine === "trend" && editStId === "trend-volume-gated") editSettings.volume_gate = true;
     var lib = autoLib();
     var tuneInputs = {
       market: botNow.market,
-      profile: botNow.profile || botNow.market,
-      strategy: botNow.strategy || "trend",
+      profile: (editSt && editEngine === "daytrade") ? "crypto-daytrade" : ((editSt && editEngine === "orb") ? "forex-orb" : (botNow.profile || botNow.market)),
+      strategy: editEngine || "trend",
+      strategyId: editSt ? editSt.id : strategyIdForBot(botNow),
+      profileSettings: editSettings,
       symbols: multi ? (botNow.symbols || []) : [newSymbol],
       timeframe: newTf,
       wallet: v.wallet, riskMode: v.riskMode, riskValue: newRiskValue,
       leverage: v.leverage, leverageMax: levMax,
-      feeMode: v.feeMode, slippageMode: v.slippageMode,
-      profileSettings: lib ? lib.profileSettingsForBot(botNow) : null
+      feeMode: v.feeMode, slippageMode: v.slippageMode
     };
     tuningEdit = true;
     var saveBtn = $("bot-save-settings");
@@ -1704,6 +1939,24 @@
       bot.risk_value = newRiskValue;
       bot.leverage = v.leverage;
       bot.maker_entry = v.feeMode === "maker";
+      if (editSt) {
+        var oldSt = strategyById(strategyIdForBot(bot));
+        if (oldSt && oldSt.id !== editSt.id) {
+          // remove rule fields that belong only to the old strategy
+          var keepNames = {};
+          (editSt.settings || []).forEach(function (x) { keepNames[x.name] = true; if (x.alias) keepNames[x.alias] = true; });
+          (oldSt.settings || []).forEach(function (x) {
+            if (!keepNames[x.name]) delete bot[x.name];
+            if (x.alias && !keepNames[x.alias]) delete bot[x.alias];
+          });
+        }
+        bot.strategy_id = editSt.id;
+        bot.strategy = editEngine;
+        if (editEngine === "daytrade") bot.profile = "crypto-daytrade";
+        else if (editEngine === "orb") bot.profile = "forex-orb";
+        else if (bot.profile === "crypto-daytrade" || bot.profile === "forex-orb" || bot.profile === "crypto-daytrade-median") bot.profile = bot.market;
+        Object.keys(editSettings).forEach(function (k) { bot[k] = editSettings[k]; });
+      }
       if (v.slippageMode === "none") delete bot.slippage_mode; else bot.slippage_mode = v.slippageMode;
       var oldTuneSummary = bot.auto_tune && bot.auto_tune.summary ? bot.auto_tune.summary : null;
       if (fmtChangeVal(oldTuneSummary) !== fmtChangeVal(outcome.summary)) {
@@ -1727,6 +1980,9 @@
         local.leverage = bot.leverage; local.maker_entry = !!bot.maker_entry;
         local.slippage_mode = bot.slippage_mode || "none";
         local.auto_tune = bot.auto_tune;
+        local.strategy = bot.strategy;
+        local.strategy_id = bot.strategy_id;
+        local.profile = bot.profile;
         local.settings = local.settings || {};
         local.settings.timeframe = newTf;
         local.settings.leverage = bot.leverage;
@@ -1953,6 +2209,20 @@
     if ($("new-market")) $("new-market").addEventListener("change", function () { fillCreateOptions(false); });
     if ($("new-symbol")) $("new-symbol").addEventListener("change", function () { fillCreateOptions(true); });
     if ($("new-timeframe")) $("new-timeframe").addEventListener("change", function () { fillCreateOptions(true); });
+    if ($("new-strategy")) $("new-strategy").addEventListener("change", function () {
+      var st = strategyById($("new-strategy").value);
+      var statusEl = $("new-strategy-status");
+      if (statusEl) statusEl.textContent = strategyStatusText(st);
+      renderStrategyFields($("new-strategy-settings"), st, {}, "new-rule-");
+      var note = $("new-asset-note");
+      if (note && st) note.textContent = marketName(readRaw("new-market")) + " \u00b7 " + readRaw("new-symbol") + " \u00b7 " + tfShort(readRaw("new-timeframe")) + " \u00b7 " + st.name;
+    });
+    if ($("bot-edit-strategy")) $("bot-edit-strategy").addEventListener("change", function () {
+      if (!lastData || !currentBotId) return;
+      var bot = (lastData.bots || []).filter(function (x) { return x.id === currentBotId; })[0];
+      if (bot) renderEditStrategy(bot, false);
+    });
+    loadStrategyLib();
     if ($("create-bot-btn")) $("create-bot-btn").addEventListener("click", createBotFromForm);
     if ($("bot-save-settings")) $("bot-save-settings").addEventListener("click", saveBotSettings);
     if ($("bot-restart")) $("bot-restart").addEventListener("click", restartBot);
@@ -1961,7 +2231,7 @@
     if ($("bot-delete-cancel-btn")) $("bot-delete-cancel-btn").addEventListener("click", closeDeleteConfirm);
     ["bot-edit-name", "bot-edit-symbol", "bot-edit-timeframe", "bot-edit-wallet", "bot-edit-duration",
      "bot-edit-cap", "bot-edit-risk-mode", "bot-edit-risk-value", "bot-edit-leverage",
-     "bot-edit-fee-mode", "bot-edit-slippage-mode"].forEach(function (id) {
+     "bot-edit-fee-mode", "bot-edit-slippage-mode", "bot-edit-strategy"].forEach(function (id) {
       var el = $(id);
       if (el) el.addEventListener("input", function () { el.dataset.dirty = "1"; });
       if (el) el.addEventListener("change", function () { el.dataset.dirty = "1"; });
