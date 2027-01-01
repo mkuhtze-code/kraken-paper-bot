@@ -56,6 +56,38 @@ def fee_model_for_venue(venue):
     return fee_model_for(DEFAULT_FEE_KEY)
 
 
+# Actual data source of each cached series file. The fee must follow the
+# exchange the candles really came from (docs/FEE_AUDIT.md, 2027-01-01).
+#   * 8 altcoin 15m CSVs: Binance Vision spot USDT pairs (fetch_binance_15m.py,
+#     data/backtest/manifest.json) -> Binance spot 0.10/0.10.
+#   * BTC/ETH/XRP CSVs (15m, 1h, 4h, 1d): Coinbase Exchange (fetch_history.py,
+#     data/backtest/sources.json) -> Coinbase Exchange 0.40/0.60.
+#   * Stocks (Yahoo Finance) and forex (Yahoo daily / HistData 15m): no
+#     exchange fee line exists in the price source; the default 0.10/0.10
+#     Binance/Bybit assumption stays (ORB has its own spread model, fee 0).
+BINANCE_ALT_15M = ("ADAUSD_15.csv", "AVAXUSD_15.csv", "BCHUSD_15.csv", "DOGEUSD_15.csv",
+                   "DOTUSD_15.csv", "LINKUSD_15.csv", "LTCUSD_15.csv", "SOLUSD_15.csv")
+
+
+def venue_for_series(name):
+    """Real venue of a cached candle series file or page series id."""
+    n = str(name or "").replace("\\", "/").split("/")[-1].lower()
+    if n in [f.lower() for f in BINANCE_ALT_15M]:
+        return "binance"
+    if n.startswith(("btc", "eth", "xrp")) and (n.endswith(".csv") or n.endswith(".json") or "-" in n):
+        return "coinbase"
+    if n.startswith(("nvda", "eurusd", "gbpusd", "usdjpy", "aapl", "amzn", "googl", "meta", "msft", "spy")):
+        return "yahoo" if n.endswith(".csv") or n.endswith(".json") else DEFAULT_FEE_KEY
+    if n in ("btc", "eth", "xrp"):
+        return "coinbase"
+    return DEFAULT_FEE_KEY
+
+
+def fee_model_for_series(name):
+    """Fee model of the exchange the cached series really comes from."""
+    return fee_model_for(venue_for_series(name))
+
+
 def round_trip_pct(fee=TAKER_FEE, slippage=SLIPPAGE):
     """Cost of one buy and one sell, in percent of the stake (2 x fee + slippage)."""
     return 2.0 * (float(fee) + float(slippage)) * 100.0
