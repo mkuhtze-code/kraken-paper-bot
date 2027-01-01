@@ -1,21 +1,26 @@
 name: paper-bot
 
 # Runs 24/7 on GitHub Actions (free for public repos).
-# Schedule: every 5 minutes, with a guard inside the run. If the last tick
-# finished less than 10 minutes ago (600 seconds), the run stops before any
-# bot check, so a late burst of scheduled runs does no harm. A tick therefore
-# lands about every 10 to 15 minutes. Ticks never trade a candle twice: each
-# bot records the last closed candle it processed (last_processed_candle).
+# Schedule: every 5 minutes, with no time-based skip. Every dispatched run does
+# the real work for every enabled bot, so a 15m bot acts on a new closed candle
+# at the first tick after that candle closes. Ticks never trade a candle twice:
+# each bot records the last closed candle it processed (last_processed_candle),
+# so a repeated run on the same candle only logs a brief idle skip and touches
+# no trade.
 # The primary ticker is outside GitHub: a free Cloudflare Worker cron
 # (tools/external_tick/) calls this workflow through the dispatch API every 5
 # minutes. This in-repo cron stays as a backup, because GitHub's schedule is
-# best effort and can be late or skip ticks. A doubled tick (for example the
-# Worker and this cron both firing) is safe: it hits the same 10-minute guard
-# below, exits cleanly and touches nothing.
+# best effort and can be late or skip ticks.
+# Overlap safety: the workflow has a concurrency group with
+# cancel-in-progress: false, so a second dispatch waits in the queue for the
+# running tick to finish instead of colliding with it. Each run is short (well
+# inside 5 minutes), so the queue drains quickly and two runs never race on git
+# commits or on the same candle.
 # To pause everything: run this workflow manually with mode = pause
 # (or disable the workflow in the Actions tab). To start again: mode = resume.
 # To pause ONE bot: mode = pause and bot = <bot id> from data/bots.json.
-# The "force" input runs a tick even if one ran in the last 10 minutes.
+# The "force" input is kept for older callers. It has no effect now: every
+# dispatched run does the full check.
 # Optional secret AI_API_KEY (Gemini) turns on AI news notes. Without it the
 # dashboard shows raw headlines and the log says AI is off.
 
@@ -41,18 +46,19 @@ on:
         type: string
         default: ""
       force:
-        description: "Run even if a check ran in the last 10 minutes (true/false)"
+        description: "Kept for older callers. No effect: every dispatch runs the full check."
         type: string
         default: "false"
 
 permissions:
   contents: write
 
-# Only one run at a time. A new run waits instead of overlapping, so two runs
-# can never trade the same candle at the same time. A queued duplicate then
-# meets the guard, sees the fresh last tick and returns cleanly.
+# Only one run at a time. A new dispatch waits in the queue instead of
+# overlapping the running tick, so two runs can never trade the same candle
+# at the same time or race on git commits. A queued run then does the full
+# check too; the last-candle record stops any double trade.
 concurrency:
-  group: paper-bot
+  group: paper-bot-tick
   cancel-in-progress: false
 
 jobs:
@@ -70,35 +76,9 @@ jobs:
         with:
           python-version: "3.12"
 
-      # The 5-minute cron can arrive late or in a burst. This guard reads the
-      # last tick time from the committed dashboard.json and skips the whole
-      # tick when the last one finished less than 10 minutes ago. Pause/resume
-      # and "force" always run.
-      - name: Check if a tick is due
-        id: guard
-        run: |
-          MODE="${{ github.event.inputs.mode }}"
-          FORCE="${{ github.event.inputs.force }}"
-          if [ "$MODE" = "pause" ] || [ "$MODE" = "resume" ] || [ "$FORCE" = "true" ]; then
-            echo "due=true" >> "$GITHUB_OUTPUT"
-            echo "Pause/resume or forced run: tick runs now."
-            exit 0
-          fi
-          set +e
-          python3 runner.py --due-check 600
-          CODE=$?
-          set -e
-          if [ "$CODE" -eq 0 ]; then
-            echo "due=true" >> "$GITHUB_OUTPUT"
-          elif [ "$CODE" -eq 3 ]; then
-            echo "due=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "Guard check failed (exit $CODE); running the tick to be safe."
-            echo "due=true" >> "$GITHUB_OUTPUT"
-          fi
-
+      # No time-based skip: every dispatch runs the real check for every
+      # enabled bot. Pause and resume still come from the mode input.
       - name: Paper check
-        if: steps.guard.outputs.due == 'true'
         env:
           AI_API_KEY: ${{ secrets.AI_API_KEY }}
         run: |
@@ -123,11 +103,9 @@ jobs:
           fi
 
       - name: Update paper test report (read-only on bot state)
-        if: steps.guard.outputs.due == 'true'
         run: python3 tools/paper_test_report.py || true
 
       - name: Commit bot state, logs and dashboard
-        if: steps.guard.outputs.due == 'true'
         run: |
           git config user.name "paper-bot"
           git config user.email "paper-bot@users.noreply.github.com"
