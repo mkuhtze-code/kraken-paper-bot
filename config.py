@@ -13,7 +13,7 @@ CANDLE_INTERVAL = 240
 # candles of its own timeframe: 15 minutes, 1 hour, 4 hours or 1 day.
 # Crypto bots can use all four (Kraken OHLC). Forex bots can use all four: the
 # 15m HistData bid file is resampled to 1h, 4h or 1d. Stock bots use daily
-# candles only. The runner ticks every 5 to 15 minutes, so 15m is the fastest a
+# candles only. The runner ticks every 5 minutes, so 15m is the fastest a
 # bot can use.
 TIMEFRAMES = {"15m": 15, "1h": 60, "4h": 240, "1d": 1440}
 TIMEFRAME_ORDER = ("15m", "1h", "4h", "1d")
@@ -94,11 +94,6 @@ FUNDING_HOURS_PER_YEAR = 365 * 24
 # on the borrowed part (notional minus margin). Shown on the pages as a paper
 # estimate, never as a real funding rate.
 FUNDING_RATE_ANNUAL = 0.08
-
-# Scheduled-run guard (see runner.py --due-check and .github/workflows/bot.yml).
-# The workflow cron runs every 5 minutes; a tick is skipped when the last tick
-# finished less than this many seconds ago, so late bursts do no harm.
-MIN_TICK_INTERVAL_SECONDS = 600
 
 # Rules version. Bump this when the bot-1 rules (strategy.py) change.
 RULES_VERSION = 2

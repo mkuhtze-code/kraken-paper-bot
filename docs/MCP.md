@@ -45,7 +45,7 @@ with the available ids.
 
 | Tool | What it does | Inputs |
 | --- | --- | --- |
-| `paper_bot_tick_now` | Dispatches the `bot.yml` workflow with `mode=run`. By default `force=true` so the 10-minute guard does not skip it. No fee, risk, leverage or strategy setting changes. | `force` (boolean, default `true`) |
+| `paper_bot_tick_now` | Dispatches the `bot.yml` workflow with `mode=run`. Every dispatch runs the full check; `force` is kept for older callers and has no effect. No fee, risk, leverage or strategy setting changes. | `force` (boolean, default `true`) |
 | `paper_bot_pause_bot` | Pauses ONE bot: dispatches `bot.yml` with `mode=pause`, `bot=<bot_id>` and a reason. Returns the bot id and the inputs sent. Does not close an open position. | `bot_id` (required); `reason` (string, max 200, default `"Paused by owner from MCP server"`) |
 | `paper_bot_resume_bot` | Resumes ONE paused bot: dispatches `bot.yml` with `mode=resume` and `bot=<bot_id>`. Returns the bot id and the inputs sent. | `bot_id` (required) |
 | `paper_bot_add_bot` | Adds one bot to `data/bots.json` through the GitHub API, validated against the schema. Refuses unknown fields, duplicate ids, symbols with no data in that market and invalid symbol/timeframe pairs with a clear reason. Never changes fees or existing bots. | `bot` (required object; required fields `id`, `market`, `symbol`; `data_source` is optional and auto-chosen from market and timeframe; other fields take schema defaults) |

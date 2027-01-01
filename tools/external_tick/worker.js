@@ -2,11 +2,11 @@
 //
 // Every 5 minutes this Worker asks GitHub to start the paper-bot workflow
 // (`.github/workflows/bot.yml`) through the workflow_dispatch API. GitHub's own
-// `*/5` cron in bot.yml stays as a backup. The workflow's guard skips a run
-// when the last tick finished less than 10 minutes ago, so a doubled tick (from
-// this Worker, from GitHub's cron, or a manual run) returns cleanly and does
-// nothing. Each bot also records its last processed candle, so a candle can
-// never be traded twice.
+// `*/5` cron in bot.yml stays as a backup. Every dispatched run does the full
+// check (there is no time-based skip); a concurrency queue stops two runs
+// overlapping. Each bot records its last processed candle, so a doubled tick
+// (from this Worker, from GitHub's cron, or a manual run) can never trade a
+// candle twice.
 //
 // What the owner must do (plain steps are in docs/PLATFORM.md):
 //   1. Create a GitHub fine-grained token for the kraken-paper-bot repo only,

@@ -1,5 +1,5 @@
-"""Tests for fast bots (timeframes), fee maths, the scheduled-run guard and the
-360 px dashboard/backtest wording."""
+"""Tests for fast bots (timeframes), fee maths, the 5-minute tick schedule and
+the 360 px dashboard/backtest wording."""
 
 import datetime as dt
 import json
@@ -305,81 +305,74 @@ class FeeMathsTests(unittest.TestCase):
 
 
 class ScheduleGuardTests(unittest.TestCase):
+    """No time-based skip: every dispatch runs the full check, queued one at a time."""
+
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="paperbot-guard-")
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.paths = runner.Paths(self.tmp)
         os.makedirs(os.path.dirname(self.paths.dashboard), exist_ok=True)
 
-    def write_heartbeat(self, ts):
-        with open(self.paths.dashboard, "w", encoding="utf-8") as fh:
-            json.dump({"heartbeat_ts": ts, "generated_at": runner.iso_from_ts(ts), "bots": []}, fh)
-
-    def test_due_when_no_tick_yet(self):
-        due, age = runner.due_for_schedule(self.paths, NOW, 600)
-        self.assertTrue(due)
-        self.assertIsNone(age)
-
-    def test_skips_when_last_tick_is_recent_and_runs_when_old(self):
-        self.write_heartbeat(TS - 5 * 60)
-        self.assertFalse(runner.due_for_schedule(self.paths, NOW, 600)[0])
-        self.write_heartbeat(TS - 9 * 60)
-        self.assertFalse(runner.due_for_schedule(self.paths, NOW, 600)[0])
-        self.write_heartbeat(TS - 10 * 60)
-        due, age = runner.due_for_schedule(self.paths, NOW, 600)
-        self.assertTrue(due)
-        self.assertEqual(age, 600)
-        self.write_heartbeat(TS - 30 * 60)
-        self.assertTrue(runner.due_for_schedule(self.paths, NOW, 600)[0])
-
-    def test_due_check_cli_exit_codes(self):
-        real = runner.Paths
-        with mock.patch.object(runner, "Paths", return_value=self.paths):
-            self.assertEqual(runner.main(["--due-check", "600"]), 0)  # no tick yet -> due
-            self.write_heartbeat(int(dt.datetime.now(dt.timezone.utc).timestamp()) - 120)
-            self.assertEqual(runner.main(["--due-check", "600"]), runner.DUE_SKIP_EXIT)
-        self.assertIs(real, runner.Paths)
-
-    def test_workflow_uses_5_minute_cron_with_guard(self):
+    def test_workflow_has_no_due_skip_and_queues_runs(self):
         path = os.path.join(ROOT, ".github", "workflows", "bot.yml")
         with open(path, encoding="utf-8") as fh:
             text = fh.read()
         self.assertIn('cron: "*/5 * * * *"', text)
         self.assertNotIn('cron: "*/15 * * * *"', text)
-        self.assertIn("runner.py --due-check 600", text)
-        self.assertIn("steps.guard.outputs.due == 'true'", text)
-        self.assertIn("force", text)
-        # Pause/resume and forced runs bypass the guard.
+        # The 10-minute "last tick finished less than N seconds ago" skip is gone.
+        self.assertNotIn("due-check", text)
+        self.assertNotIn("steps.guard", text)
+        self.assertNotIn("outputs.due", text)
+        self.assertIn("python runner.py", text)
+        # Pause and resume still work from a manual dispatch.
         self.assertIn('"$MODE" = "pause"', text)
-        self.assertIn('"$FORCE" = "true"', text)
+        self.assertIn("--resume", text)
+        # A second dispatch waits in the queue instead of colliding with the running tick.
+        self.assertIn("concurrency:", text)
+        self.assertIn("group: paper-bot-tick", text)
+        self.assertIn("cancel-in-progress: false", text)
+        # The old 10-minute guard code is removed from the runner too.
+        self.assertFalse(hasattr(runner, "due_for_schedule"))
+        self.assertFalse(hasattr(runner, "DUE_SKIP_EXIT"))
+        self.assertFalse(hasattr(config, "MIN_TICK_INTERVAL_SECONDS"))
 
-    def test_doubled_tick_returns_cleanly_without_touching_state(self):
+    def test_next_closed_15m_candle_is_processed_on_the_next_5_minute_tick(self):
         paths = make_paths(self.tmp, [fast_bot()])
         k = FakeKraken()
-        bars = uptrend_15m()
-        k.candles_by = {"XRP/USD": bars}
-        k.prices = {"XRP/USD": bars[-1]["c"]}
+        flat = bars_15m([100.0] * 130)
+        k.candles_by = {"XRP/USD": flat}
+        k.prices = {"XRP/USD": flat[-1]["c"]}
         runner.run_once(sources={"kraken": k}, paths=paths, now=NOW, news_opener=OfflineNews())
-        state_path = paths.bot_state("crypto-xrp-15m")
-        with open(state_path, encoding="utf-8") as fh:
-            before = fh.read()
-        # A second (doubled) dispatch 2 minutes later meets the 10-minute guard.
-        later = NOW + dt.timedelta(minutes=2)
-        due, age = runner.due_for_schedule(paths, later, 600)
-        self.assertFalse(due)
-        self.assertEqual(age, 120)
-        with mock.patch.object(runner, "Paths", return_value=paths):
-            with mock.patch.object(runner, "utcnow", return_value=later):
-                self.assertEqual(runner.main(["--due-check", "600"]), runner.DUE_SKIP_EXIT)
-        with open(state_path, encoding="utf-8") as fh:
-            self.assertEqual(fh.read(), before)  # no state touched, no second trade
-        # The job queues doubled runs instead of cancelling, and the queued one stops at the guard.
-        path = os.path.join(ROOT, ".github", "workflows", "bot.yml")
-        with open(path, encoding="utf-8") as fh:
-            wf = fh.read()
-        self.assertIn("group: paper-bot", wf)
-        self.assertIn("cancel-in-progress: false", wf)
-        self.assertIn("Guard check failed", wf)
+        s = json.load(open(paths.bot_state("crypto-xrp-15m")))
+        self.assertNotIn("XRP/USD", s["positions"])
+        self.assertEqual(s["last_processed_candle"]["XRP/USD"], flat[-1]["t"])
+        log_path = paths.bot_log("crypto-xrp-15m")
+        before = len(read_jsonl(log_path))
+        # The 5-minute tick before the next 15m candle closes is idle: one short
+        # skip line, no CANDLE or SIGNAL detail, no trade.
+        runner.run_once(sources={"kraken": k}, paths=paths, now=NOW + dt.timedelta(minutes=5),
+                        news_opener=OfflineNews())
+        idle = read_jsonl(log_path)[before:]
+        skips = [r for r in idle if r["action"] == "SKIP" and "No new closed 15m candle" in r["reason"]]
+        self.assertEqual(len(skips), 1)
+        self.assertFalse(any(r["action"] in ("SIGNAL", "CANDLE", "BUY") for r in idle))
+        s2 = json.load(open(paths.bot_state("crypto-xrp-15m")))
+        self.assertEqual(s2["last_processed_candle"]["XRP/USD"], flat[-1]["t"])
+        # The next 15m candle closes. The very next 5-minute tick must process it.
+        new_bar = {"t": flat[-1]["t"] + STEP_15M, "o": 100.0, "h": 101.2, "l": 100.0, "c": 101.0, "v": 1.0}
+        bars2 = list(flat) + [new_bar]
+        k.candles_by["XRP/USD"] = bars2
+        k.prices["XRP/USD"] = new_bar["c"]
+        before2 = len(read_jsonl(log_path))
+        runner.run_once(sources={"kraken": k}, paths=paths, now=NOW + dt.timedelta(minutes=10),
+                        news_opener=OfflineNews())
+        s3 = json.load(open(paths.bot_state("crypto-xrp-15m")))
+        self.assertEqual(s3["last_processed_candle"]["XRP/USD"], new_bar["t"])
+        self.assertIn("XRP/USD", s3["positions"])
+        self.assertEqual(s3["positions"]["XRP/USD"]["entry_candle"], new_bar["t"])
+        fresh = read_jsonl(log_path)[before2:]
+        self.assertTrue(any(r["action"] == "CANDLE" and r.get("candle_time") for r in fresh))
+        self.assertTrue(any(r["action"] == "BUY" for r in fresh))
 
 
 class GapTests(unittest.TestCase):

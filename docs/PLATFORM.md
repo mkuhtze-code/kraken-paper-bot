@@ -13,7 +13,7 @@ cap)**. The owner can create and edit bots from the phone dashboard or the MCP
 tools.
 
 - Bot list: `data/bots.json`
-- One check: `runner.py` (GitHub Actions: the primary ticker is a free Cloudflare Worker cron that asks GitHub to start the workflow every 5 minutes; GitHub's own 5-minute cron stays as a backup; a guard skips the run when the last tick finished less than 10 minutes ago, so a check lands about every 10 to 15 minutes)
+- One check: `runner.py` (GitHub Actions: the primary ticker is a free Cloudflare Worker cron that asks GitHub to start the workflow every 5 minutes; GitHub's own 5-minute cron stays as a backup. There is no time-based skip: every run checks every enabled bot, one run at a time through a workflow concurrency queue, and each bot's last-candle record stops double trading)
 - Dashboard: `docs/index.html` (GitHub Pages, phone first)
 - Old single-bot guide: `README.md`
 
@@ -47,7 +47,7 @@ tools.
 | `symbol` | One supported symbol, or a list for one bot (bot 1 uses `["BTC/USD", "ETH/USD"]`). Crypto: `BTC/USD`, `ETH/USD`, `XRP/USD`, `SOL/USD`, `ADA/USD`, `DOGE/USD`, `AVAX/USD`, `LINK/USD`, `DOT/USD`, `LTC/USD`, `BCH/USD`. Stock: `NVDA`, `AAPL`, `MSFT`, `AMZN`, `GOOGL`, `META`, `SPY`. Forex: `EUR/USD`, `GBP/USD`, `USD/JPY`. A symbol with no data in that market is refused with a clear reason. |
 | `source_symbol` | Optional, stock or forex only. The ticker used by the data source. By default it is worked out from `symbol`: `NVDA` stays `NVDA`, and `EUR/USD` becomes `EURUSD=X` (`GBP/USD` -> `GBPUSD=X`, `USD/JPY` -> `USDJPY=X`). Add it only if you need a different ticker. |
 | `data_source` | Optional at add/edit time: auto-chosen when left out. `kraken` for crypto (default), `binance` for crypto spot (public market data, no keys), `yahoo` for stock and forex `1d`, `histdata` for forex intraday (`15m`, `1h`, `4h`): 15m bid data from `data/backtest` resampled up to the bot's timeframe. The runner refuses a wrong pairing. |
-| `timeframe` | Optional. Size of the **closed candles** the bot looks at: `15m`, `1h`, `4h` or `1d`. Crypto can use all four. Stock is `1d` only. Forex can use all four (intraday uses `histdata` 15m bid data, resampled to `1h`, `4h` or `1d`). Default when left out: `4h` for crypto, `1d` for stock and forex, so the first four bots keep working as before. The rule follows the timeframe: the bot picks the trend rule that fits the chosen timeframe, with the same rule numbers. `15m` is the fastest the 5 to 15 minute tick can support; this is not high-frequency trading. |
+| `timeframe` | Optional. Size of the **closed candles** the bot looks at: `15m`, `1h`, `4h` or `1d`. Crypto can use all four. Stock is `1d` only. Forex can use all four (intraday uses `histdata` 15m bid data, resampled to `1h`, `4h` or `1d`). Default when left out: `4h` for crypto, `1d` for stock and forex, so the first four bots keep working as before. The rule follows the timeframe: the bot picks the trend rule that fits the chosen timeframe, with the same rule numbers. `15m` is the fastest the 5-minute tick can support; this is not high-frequency trading. |
 | `enabled` | `true` runs the bot. `false` keeps it on the dashboard as OFF and never ticks it. |
 | `wallet` | Paper wallet balance in virtual dollars at the start. |
 | `profile` | Rules profile name: `crypto`, `stock`, `forex`, `crypto-btceth-v2` for bot 1, `crypto-daytrade` for day trading bots, or `crypto-daytrade-median` for the pre-registered median day-rule paper test (`docs/PAPER_TEST_MEDIAN_DAY.md`). When left out it is chosen from the market. |
@@ -275,9 +275,10 @@ cron stays as a backup.)
    Pages -> `paper-bot-tick` -> **Triggers** -> test. Then open the GitHub
    **Actions** tab: a new **paper-bot** run should appear with event
    `workflow_dispatch`. A good answer from the API is HTTP 204 (no content).
-   The workflow guard skips a dispatch that arrives less than 10 minutes after
-   the last tick, so some runs print "Tick not due" and stop cleanly. That is
-   correct and safe.
+   Every dispatch runs the full check; no run is skipped for time. A doubled
+   dispatch (two runs close together) only logs a brief idle skip for a candle
+   already processed, because each bot records its last processed candle and
+   never trades the same candle twice. That is correct and safe.
 4. **Done.** The external ticker is the main tick now. GitHub's own `*/5` cron
    in `.github/workflows/bot.yml` stays as a backup. To stop a ticker, disable
    or delete the cron job, or run `npx wrangler delete`.
@@ -344,16 +345,17 @@ returns a token or a stack trace.
   GitHub workflow_dispatch API for `bot.yml` every 5 minutes. The in-repo
   `*/5 * * * *` cron in `.github/workflows/bot.yml` stays as a backup only.
   Exact setup steps are in the next section.
-- **The guard on every tick:** the run starts with
-  `python3 runner.py --due-check 600`. If the last tick finished less than 10
-  minutes ago (from `docs/data/dashboard.json` `heartbeat_ts`), the run stops
-  cleanly before any bot check and commits nothing. So the external ticker
-  fires every 5 minutes, the guard skips each second dispatch, and a tick lands
-  about every 10 to 15 minutes. Pause/resume runs and manual runs with
-  `force = true` skip the guard. A doubled tick (two dispatches near each
-  other, or the Worker plus GitHub's cron) is safe: only one run works at a
-  time (workflow concurrency group `paper-bot`), and the queued one exits
-  cleanly through the guard.
+- **No time-based skip (5-minute ticks do real work):** every dispatched run
+  checks every enabled bot. A 15m bot acts on a new closed candle at the first
+  tick after that candle closes, so a candle is picked up within 5 minutes of
+  closing. The 10-minute "last tick finished less than N seconds ago" guard was
+  removed. A doubled tick (two dispatches near each other, or the Worker plus
+  GitHub's cron) is still safe in two ways: only one run works at a time (the
+  workflow concurrency group `paper-bot-tick` with `cancel-in-progress:
+  false`, so a second dispatch waits in the queue instead of colliding or
+  racing on commits), and each bot records its last processed candle, so the
+  same closed candle is never traded twice. A check with no new candle logs
+  one short idle skip line and still runs exit checks on the live price.
 - **Gaps are reported honestly:** when a bot wakes after a gap (more than 45
   minutes since its last check), it records the gap in its own state under
   `last_gap` (start, end, seconds, minutes) and logs a `GAP` line. The dashboard
@@ -390,7 +392,7 @@ Details:
 - **ATR** is the 14-bar average true range: the normal size of a bar's move.
   A quiet market gets a tight stop, a jumpy market a wide one, and the position
   size adjusts with it.
-- **Crypto bots run any hour.** Every tick (about every 10 to 15 minutes) they
+- **Crypto bots run any hour.** Every tick (every 5 minutes) they
   check the live price for exits (stop hit) and the trend-break exit on the
   newest closed candle of their timeframe. A buy is checked once per new closed
   candle of that timeframe (15m, 1h, 4h or 1d). Kraken is asked for that
@@ -624,7 +626,7 @@ committed Binance spot 15m files in `data/backtest/`.
   15m bid data resampled in code, so new candles stop at the file end
   (2026-11-13); it is a paper source only. Crypto uses closed candles of its
   own timeframe (15m, 1h, 4h or 1d) plus a live price, so
-  a stop can be checked on each tick (about every 10 to 15 minutes). 15m is the
+  a stop can be checked on each tick (every 5 minutes). 15m is the
   fastest timeframe this runner can support; it is not high-frequency trading.
 
 ## 4. News per bot
@@ -1029,8 +1031,9 @@ stop-out do nothing, a new candle can trade); the stop and size come from the
 15m ATR; changing timeframe resets the last-candle guard and logs it; the
 dashboard snapshot has trades per day, timeframe, fast flag and the fee
 warning; the fee maths (0.231% per round trip, 1.16% for 5 a day, maker entry
-0.216%); the scheduled-run guard (recent tick skips, old tick
-runs, CLI exit codes, the workflow has the 5-minute cron and guard); the
+0.216%); the workflow has the 5-minute cron with no time-based skip and a
+concurrency queue (`paper-bot-tick`, `cancel-in-progress: false`), and the
+next closed 15m candle is processed on the next 5-minute tick; the
 dashboard wording ("No check since HH:MM, the schedule may be delayed", bot
 state on its own line, Refresh now works); the backtest page fee warning and
 maker comparison; and both pages fit 360 px with touch targets of 44 px or
@@ -1089,14 +1092,15 @@ rate, drawdown, buy and hold).
   context. It is not advice and not a signal.
 - **GitHub Actions schedule** is best effort and can be late or skip ticks;
   on 2026-12-29 the `*/15` cron fired once in about 8 hours. The workflow now
-  runs on a   `*/5` cron with a 10-minute guard, so a tick lands about every 10 to
-  15 minutes when GitHub is on time. Because GitHub's schedule skipped almost
-  all runs on 2026-12-29, the primary ticker is now a free Cloudflare Worker
-  cron every 5 minutes (steps in section 1); the in-repo cron is a backup and
-  cron-job.org is a free second option. After 45 minutes without a check the
-  dashboard says "No check since HH:MM, the automatic ticker is not running"
-  and shows the bot state and the last gap separately.
-- **Fast bots are not high-frequency trading.** The runner ticks every 5 to 15
+  runs on a `*/5` cron with no time-based skip, so each run does the full check
+  when GitHub is on time; a concurrency queue stops two runs overlapping. Because
+  GitHub's schedule skipped almost all runs on 2026-12-29, the primary ticker is
+  now a free Cloudflare Worker cron every 5 minutes (steps in section 1); the
+  in-repo cron is a backup and cron-job.org is a free second option. After 45
+  minutes without a check the dashboard says "No check since HH:MM, the
+  automatic ticker is not running" and shows the bot state and the last gap
+  separately.
+- **Fast bots are not high-frequency trading.** The runner ticks every 5
   minutes, so 15m candles are the fastest supported. A 15m or 1h bot trades the
   same rules more often, and costs of about 0.231% of the stake per round trip
   (0.10% maker / 0.10% taker plus 1.55 bps measured slippage per fill; about

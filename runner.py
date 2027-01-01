@@ -39,7 +39,7 @@ from config import (AI_MAX_HEADLINES_PER_CALL, BOTS_DIR, DASHBOARD_PATH, FEE_SOU
                     LEGACY_BOT_ID, LEGACY_LOG, LEGACY_STATE, LEVERAGE_CAP_DEFAULT, LEVERAGE_MAX, LEVERAGE_WARN,
                     LIQ_GAP, RISK_USD_DEFAULT, SLIPPAGE, SLIPPAGE_BY_SYMBOL_BPS, SLIPPAGE_SOURCE,
                     TAKER_FEE, MAKER_FEE, MAKER_FILL_CANDLES,
-                    MAX_TOTAL_DRAWDOWN_PCT, MIN_TICK_INTERVAL_SECONDS,
+                    MAX_TOTAL_DRAWDOWN_PCT,
                     NEWS_MAX_ITEMS_STORED, NEWS_MIN_MINUTES_BETWEEN_FETCHES, PAUSED_FILE,
                     REGISTRY_PATH, RULES_NAME, RULES_VERSION, STARTING_BALANCE,
                     WAKE_GAP_MINUTES)
@@ -50,7 +50,6 @@ from profiles import get_profile, stop_description
 ROOT = os.path.dirname(os.path.abspath(__file__))
 LOG_TAIL = 10
 DAILY_MARKETS = ("stock", "forex")
-DUE_SKIP_EXIT = 3  # exit code of --due-check when the last tick was too recent
 
 
 class Paths:
@@ -706,9 +705,10 @@ def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, price
             "above_ma": entry_chk.get("above_ma"), "fresh_high": entry_chk.get("fresh_high"),
             "ma_rising": entry_chk.get("ma_rising"), "as_of": now_iso,
         }
-        rec.add(symbol, "check", "CANDLE",
-                f"Latest closed {tf} candle ({candle_time}) closed at {price_text(bot, last['c'])}. Live price {price_text(bot, price)}.",
-                candle_time=candle_time)
+        if state["last_processed_candle"].get(symbol) != last["t"]:
+            rec.add(symbol, "check", "CANDLE",
+                    f"Latest closed {tf} candle ({candle_time}) closed at {price_text(bot, last['c'])}. Live price {price_text(bot, price)}.",
+                    candle_time=candle_time)
     else:
         last, candle_time, exit_chk, entry_chk = None, None, None, None
 
@@ -742,15 +742,17 @@ def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, price
 
     # 2) entry check: only on a NEW closed candle
     if last is None:
-        rec.add(symbol, "skip", "SKIP", "No candle data this run, so entry rules cannot be checked. Will retry next run (15 minutes).")
+        rec.add(symbol, "skip", "SKIP", "No candle data this run, so entry rules cannot be checked. Will retry next run.")
+        return
+    if state["last_processed_candle"].get(symbol) == last["t"]:
+        # The 5-minute check with no new candle stays quiet: one short line, no
+        # CANDLE or SIGNAL detail. Exits above still ran on the live price.
+        rec.add(symbol, "skip", "SKIP",
+                f"No new closed {tf} candle since the last check (last closed: {candle_time}). "
+                f"Exits still run; entry waits for the next closed {tf} candle.")
         return
     rec.add(symbol, "check", "SIGNAL", entry_chk["reason"], candle_time=candle_time,
             close=last["c"], ma=entry_chk.get("ma"), prior_high=entry_chk.get("prior_high"))
-    if state["last_processed_candle"].get(symbol) == last["t"]:
-        rec.add(symbol, "skip", "SKIP",
-                f"No new closed {tf} candle since the last check (last closed: {candle_time}). "
-                f"Each candle is evaluated once, so a rerun cannot repeat a trade.")
-        return
     state["last_processed_candle"][symbol] = last["t"]
     _try_entry(state, bot, profile, symbol, price, last["t"], candle_time, entry_chk, rec, now_iso, prices, bool(pos), ts)
 
@@ -868,9 +870,10 @@ def _tick_symbol_day(state, bot, profile, symbol, source, rec, now_iso, prices, 
         "swing_high": (entry_chk.get("trigger") or {}).get("swing_high"),
         "strategy": "daytrade",
     }
-    rec.add(symbol, "check", "CANDLE",
-            f"Latest closed 15m candle ({candle_time}) closed at {price_text(bot, last['c'])}. "
-            f"Live price {price_text(bot, price)}. {flt['reason']}", candle_time=candle_time)
+    if state["last_processed_candle"].get(symbol) != last["t"]:
+        rec.add(symbol, "check", "CANDLE",
+                f"Latest closed 15m candle ({candle_time}) closed at {price_text(bot, last['c'])}. "
+                f"Live price {price_text(bot, price)}. {flt['reason']}", candle_time=candle_time)
 
     # 1) a waiting maker limit order gets filled or cancelled
     if not state["positions"].get(symbol):
@@ -921,14 +924,15 @@ def _tick_symbol_day(state, bot, profile, symbol, source, rec, now_iso, prices, 
                     f"4h filter: {flt['reason']} No exit.")
 
     # 3) entry check: only on a NEW closed 15m candle
+    if state["last_processed_candle"].get(symbol) == last["t"]:
+        # Idle 5-minute check: one short line, no CANDLE or SIGNAL detail.
+        rec.add(symbol, "skip", "SKIP",
+                f"No new closed {tf} candle since the last check (last closed: {candle_time}). "
+                f"Exits still run; entry waits for the next closed {tf} candle.")
+        return
     rec.add(symbol, "check", "SIGNAL", entry_chk["reason"], candle_time=candle_time,
             close=last["c"], ma=flt.get("ma"), prior_high=entry_chk.get("prior_high"),
             prior_low=entry_chk.get("prior_low"))
-    if state["last_processed_candle"].get(symbol) == last["t"]:
-        rec.add(symbol, "skip", "SKIP",
-                f"No new closed {tf} candle since the last check (last closed: {candle_time}). "
-                f"Each candle is evaluated once, so a rerun cannot repeat a trade.")
-        return
     state["last_processed_candle"][symbol] = last["t"]
     if state["positions"].get(symbol):
         rec.add(symbol, "skip", "SKIP", f"Already in a position in {symbol}. One position per pair, so no new entry.")
@@ -1787,32 +1791,6 @@ def run_once(sources=None, paths=None, now=None, ai_client=None, news_opener=Non
     return records
 
 
-def last_tick_ts(paths):
-    """Finish time of the last tick that wrote the dashboard, or 0."""
-    doc = _read_json(paths.dashboard) or {}
-    ts = int(doc.get("heartbeat_ts") or 0)
-    if not ts:
-        for b in doc.get("bots") or []:
-            lc = b.get("last_check") or {}
-            ts = max(ts, int(lc.get("ts") or 0))
-    return ts
-
-
-def due_for_schedule(paths, now=None, min_seconds=MIN_TICK_INTERVAL_SECONDS):
-    """(due, age_seconds) for a scheduled run.
-
-    A tick is due when no tick ran yet, or the last tick finished at least
-    min_seconds ago. The workflow cron runs every 5 minutes; this guard makes a
-    late burst of runs harmless (they stop before any bot check).
-    """
-    now = now or utcnow()
-    last = last_tick_ts(paths)
-    if not last:
-        return True, None
-    age = int(now.timestamp()) - last
-    return age >= int(min_seconds), age
-
-
 def set_pause(paths, paused, reason="", bot_id=None, now=None):
     """Global kill switch (bot_id None) or one bot's pause switch."""
     paths = paths or Paths()
@@ -1866,18 +1844,7 @@ def main(argv=None):
     parser.add_argument("--bot", default=None, help="bot id for --pause / --resume (default: all bots, global switch)")
     parser.add_argument("--reason", default="", help="reason shown on the dashboard when pausing")
     parser.add_argument("--list", action="store_true", help="print the bots in data/bots.json")
-    parser.add_argument("--due-check", type=int, default=None, metavar="SECONDS",
-                        help="scheduled-run guard: exit 0 if a tick is due, 3 if the last tick finished less than SECONDS ago")
     args = parser.parse_args(argv)
-    if args.due_check is not None:
-        due, age = due_for_schedule(Paths(), min_seconds=args.due_check)
-        if due:
-            when = "never" if age is None else f"{age} seconds ago (minimum {args.due_check})"
-            print(f"Tick due: last tick was {when}.")
-            return 0
-        print(f"Tick not due: last tick finished {age} seconds ago (minimum {args.due_check}). "
-              f"Skipping this run; no bot state is touched.")
-        return DUE_SKIP_EXIT
     if args.list:
         for b in registry_module.load_registry(Paths().registry)["bots"]:
             print(f"{b['id']:<16} {b['name']:<18} {b['market']:<6} {','.join(b['symbols']):<16} {b['data_source']:<7} "

@@ -77,9 +77,9 @@ stopped bot stays stopped until restarted from its dashboard page.
   writes use the GitHub Contents API with a fine-grained token kept only in the
   browser's `localStorage`. Trade size is still chosen by the bot from the
   existing risk rules.
-- The workflow wakes every 5 minutes, but a guard skips the run when the last
-  tick finished less than 10 minutes ago. A tick therefore lands about every 10
-  to 15 minutes. `runner.py` ticks every enabled bot on each tick. Each bot has
+- The workflow wakes every 5 minutes and every run does the real check (no
+  time-based skip). A second run waits in a concurrency queue instead of
+  overlapping. `runner.py` ticks every enabled bot on each tick. Each bot has
   `data/bots/<id>/state.json` (cash, positions, trades, equity history),
   `data/bots/<id>/log.jsonl` and `data/bots/<id>/news.json`.
 - A bot never trades the same candle twice; reruns log a skip. Each bot checks
@@ -105,9 +105,10 @@ stopped bot stays stopped until restarted from its dashboard page.
 
 ## What it does
 
-1. The workflow wakes every 5 minutes. A guard skips the run when the last
-   tick finished less than 10 minutes ago, so one check (`runner.py`) lands
-   about every 10 to 15 minutes for every enabled bot in `data/bots.json`.
+1. The workflow wakes every 5 minutes. Every run does the full check (no
+   time-based skip), so `runner.py` checks every enabled bot in `data/bots.json`
+   on every 5-minute tick. One run at a time: a second dispatch waits in the
+   workflow concurrency queue.
 2. **Crypto bots** ask Kraken's public API for the live price (Ticker) and
    closed candles of their own timeframe (OHLC: 15m, 1h, 4h or 1d). No API key
    is used. **Stock and forex bots** read Yahoo Finance daily candles and use
@@ -198,7 +199,7 @@ than a 4h stop. Change the one field, commit, and the next tick uses it:
 
 | Timeframe | A buy can happen | Most candles a day | Notes |
 | --- | --- | ---: | --- |
-| `15m` | once per closed 15-minute candle | 96 | Fastest. Crypto and forex. A tick lands every 10 to 15 minutes, so a 15m candle is checked about once or twice. |
+| `15m` | once per closed 15-minute candle | 96 | Fastest. Crypto and forex. A tick lands every 5 minutes, so a new 15m candle is picked up at the first tick after it closes. |
 | `1h` | once per closed 1-hour candle | 24 | Crypto and forex. |
 | `4h` | once per closed 4-hour candle | 6 | Default for crypto bots (bot 1 and Crypto XRP today). Forex allowed. |
 | `1d` | once per closed daily candle | 1 on market days | Default for stock and forex bots. Stock is daily only. |
@@ -210,7 +211,7 @@ not fire.
 - "Most" is a ceiling, not a promise. The buy rules are the same. On 15m
 candles the 100-bar average covers about 25 hours and the 55-bar high about 14
 hours.
-- **Not high-frequency trading.** The runner ticks every 5 to 15 minutes (free
+- **Not high-frequency trading.** The runner ticks every 5 minutes (free
 GitHub Actions), so 15m candles are the fastest this can support. A crypto
 stop is checked on each tick against the live price; a trend-break exit is
 checked on the newest closed candle.
@@ -467,15 +468,14 @@ How to read this:
   workflow_dispatch API for [`bot.yml`](.github/workflows/bot.yml) every 5
   minutes. The in-repo cron `*/5 * * * *` stays as a **backup** only. Setup
   steps are in [`docs/PLATFORM.md`](docs/PLATFORM.md) (section 1).
-- **Guard and doubled ticks:** every run starts with
-  `python3 runner.py --due-check 600`. If the last tick finished less than 10
-  minutes ago (`docs/data/dashboard.json` `heartbeat_ts`), the run stops
-  cleanly before any bot check and commits nothing. So the 5-minute ticker
-  gives a tick about every 10 to 15 minutes, and a doubled tick (two dispatches
-  near each other, or the Worker plus GitHub's cron) returns cleanly. The
-  workflow also runs one job at a time. The guard is skipped for pause/resume
-  and for a manual run with `force = true`. GitHub's free tier for public repos
-  is enough.
+- **No time-based skip and doubled ticks:** every dispatched run does the full
+  check for every enabled bot. A second run waits in the workflow concurrency
+  queue (group `paper-bot-tick`, `cancel-in-progress: false`), so two runs
+  never overlap or race on commits. A doubled tick (two dispatches near each
+  other, or the Worker plus GitHub's cron) is still safe because each bot
+  records its last processed candle and never trades the same candle twice; a
+  check with no new candle logs one short idle line. GitHub's free tier for
+  public repos is enough.
 - **Gaps:** when a bot wakes after more than 45 minutes without a check, it
   records the gap (start, end, length) in its state and log and shows it on the
   page. It only takes new entries from the newest closed candle: missed trades
@@ -517,9 +517,8 @@ This is the **primary** ticker, because GitHub's own schedule skipped almost
 all runs on 2026-12-29. The plain-word steps are also in
 [`docs/PLATFORM.md`](docs/PLATFORM.md) (section 1). Both options only ask
 GitHub to start the same **paper-bot** workflow (`workflow_dispatch`). They
-cannot trade, touch money or skip the guard: a run that arrives while the last
-tick is less than 10 minutes old stops cleanly, and a bot never trades the same
-candle twice.
+cannot trade or touch money. Every dispatch runs the full check, one run at a
+time through the workflow queue, and a bot never trades the same candle twice.
 
 **What you must create first:** a GitHub **fine-grained personal access token**
 for this repo only, with **Repository permissions -> Actions: Read and write**
@@ -567,8 +566,8 @@ Cloudflare's free plan covers this. Test it once by waiting for the next
 6. **Request body:** `{"ref":"main"}`
 7. Save, run **Test run** once and check the GitHub **Actions** tab for a new
    **paper-bot** run (event: `workflow_dispatch`). A good dispatch answers
-   HTTP 204 (no content). Some runs say "Tick not due" and stop cleanly; that
-   is the guard and it is correct.
+   HTTP 204 (no content). Every dispatch runs the full check; a check with no
+   new candle logs one short idle line and does nothing else.
 
 To stop either ticker: delete/disable the cron job or run
 `npx wrangler delete`. GitHub's own `*/5` cron in `bot.yml` stays as a backup.
@@ -748,7 +747,7 @@ candles and settings.
 | `news.py` | Free RSS feeds per bot, headline parsing and symbol filtering. |
 | `ai.py` | Optional Gemini note from new headlines (off without `AI_API_KEY`). |
 | `ledger.py` | Paper account: cash, long and short positions (day trading only), leverage, margin, borrowing, liquidation price, funding estimate, fees, trades, equity, drawdown. |
-| `runner.py` | Multi-bot check, pause/resume (global or one bot), migration, dashboard JSON export, `--due-check` guard for scheduled runs. |
+| `runner.py` | Multi-bot check, pause/resume (global or one bot), migration, dashboard JSON export. |
 | `fees.py` | Fee maths: 0.231% taker round trip, 0.216% maker-entry round trip, 1.16% for 5 round trips a day, entry/exit cost helpers, trades per day, fast-bot fee warning text with rate source. |
 | `backtest.py` | Backtest of bot 1's rules (full range or `--split`). |
 | `bt_engine.py` | Backtest engine for the page and tests: calls `rules.py`, same fills as the backtest tool. |
@@ -760,10 +759,10 @@ candles and settings.
 | `tools/fetch_execution_data.py` | Downloads a bounded Binance USDT-M order-flow sample in memory and writes compact summaries to `data/execution/` (manifest, hourly cost, touch fills, cascade events, 2023 top-of-book calibration). Raw archives are never committed. |
 | `tools/execution_edge_report.py` | Runs the four execution edge tests (maker-first entry, cascade reversion, spread capture, time-of-day gate) on `data/execution/`, logs every setting to `data/execution/results.json` and writes `docs/EXECUTION_EDGE.md`. |
 | `.github/workflows/execution.yml` | Manual-only workflow: fetches the execution sample, rebuilds the report, runs tests and commits the compact data and report. Never touches a live bot. |
-| `.github/workflows/bot.yml` | Scheduled workflow (`*/5` cron with a 10-minute guard): ticks all bots, commits state, logs and dashboard. |
+| `.github/workflows/bot.yml` | Scheduled workflow (`*/5` cron, no time-based skip, concurrency queue): ticks all bots, commits state, logs and dashboard. |
 | `tools/external_tick/` | Primary free Cloudflare Worker cron that asks GitHub to start the tick every 5 minutes. See `docs/PLATFORM.md` for setup. |
 | `.github/workflows/backtest.yml` | Manual workflow: refreshes backtest data and page files, runs tests and results, commits `data/backtest` and `docs/data/backtest`. |
-| `tests/` | 190 unit tests (strategy, ledger, runner, Kraken client, backtest, platform, backtest page, timeframes, fees, schedule guard, phone pages, day trading rules, loss calculator maths, leverage ceiling and rejection, liquidation gap, maker fill/cancel, exit and entry variants, day trading backtest table). |
+| `tests/` | 190 unit tests (strategy, ledger, runner, Kraken client, backtest, platform, backtest page, timeframes, fees, 5-minute schedule, phone pages, day trading rules, loss calculator maths, leverage ceiling and rejection, liquidation gap, maker fill/cancel, exit and entry variants, day trading backtest table). |
 | `docs/` | Static phone dashboard and backtest page (GitHub Pages), `docs/STRATEGY_REVIEW.md`, `docs/PLATFORM.md`, `docs/DAYTRADING_BACKTEST.md`. |
 | `data/bots/<id>/` | Per-bot state, decision log and news. |
 | `data/state.json`, `data/log.jsonl` | Old single-bot files, frozen after the move into bot 1 (kept as a record). |

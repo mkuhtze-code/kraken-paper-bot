@@ -1015,7 +1015,7 @@
         : "Hard stop " + esc(st.stop) + ", exit when a candle closes below the " + esc(st.exit_ma) +
         "-bar average. This bot is long only. Leverage " + Number(b.leverage || 1) + "x (ceiling " + Number(b.leverage_max || 5) + "x). ") +
       (st.daily_only ? "Daily candles only: acts on a new trading day." :
-        "Checked every 5 to 15 minutes on closed " + esc(tfName(st.timeframe)) + " candles; an entry is checked once per closed candle.") +
+        "Checked every 5 minutes on closed " + esc(tfName(st.timeframe)) + " candles; an entry is checked once per closed candle.") +
       " Entry: " + esc(b.entry_mode_label || (b.maker_entry ? "maker entry" : "taker entry")) +
       ". Round trip cost (fee plus slippage): " + (st.round_trip_cost_pct == null ? "\u2014" : Number(st.round_trip_cost_pct).toFixed(3) + "%") +
       ". Fee model: " + esc(feeSourceLine(b)) + " Data source: " + esc(b.data_source) + ".";
@@ -1425,7 +1425,7 @@
       r.doc.bots = (r.doc.bots || []).concat([entry]);
       return writeRegistry(r.doc, r.sha, "bot: add " + id + " from dashboard");
     }).then(function () {
-      setText("create-result", "Created " + name + ". " + outcome.summary + " It starts on the next check (5 to 15 minutes).", false);
+      setText("create-result", "Created " + name + ". " + outcome.summary + " It starts on the next check (within 5 minutes).", false);
     }).catch(function (e) {
       setText("create-result", "Could not create the bot: " + (e && e.message ? e.message : "unknown error"), true);
     }).then(function () {

@@ -442,7 +442,7 @@
       <p>Paper trading only. No real orders, no broker keys, no real money can move. Leverage, liquidation prices and funding are paper estimates (funding: 8% a year on the borrowed part). News and AI notes are shown for reading only and never change a buy or sell decision. Not financial advice. No profit is promised.</p>
 
       <h2>Data</h2>
-      <p>The workflow writes docs/data/dashboard.json every 5 minutes. The auto-ticker guard makes a tick land about every 10 to 15 minutes. <span id="updated"></span></p>
+      <p>The workflow writes docs/data/dashboard.json every 5 minutes. Each tick checks every enabled bot, and each bot trades a closed candle only once. <span id="updated"></span></p>
 
       <h2>Bot control</h2>
       <p>Make a fine-grained GitHub token at github.com/settings/personal-access-tokens/new for this repo only with Contents: Read and write (and Metadata: Read-only), then paste it in Settings. It stays in this browser only and is never saved in the repo.</p>
@@ -495,6 +495,6 @@
 <script src="backtest-engine.js?v=3"></script>
 <script src="backtest-search.js?v=2"></script>
 <script src="auto-tune.js?v=2"></script>
-<script src="app.js?v=26"></script>
+<script src="app.js?v=27"></script>
 </body>
 </html>
