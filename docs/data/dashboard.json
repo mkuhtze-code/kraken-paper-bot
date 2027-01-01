@@ -1,6 +1,6 @@
 {
- "generated_at": "2027-01-01T16:20:48Z",
- "heartbeat_ts": 1798820448,
+ "generated_at": "2027-01-01T16:25:46Z",
+ "heartbeat_ts": 1798820746,
  "paper_only": true,
  "last_gap": {
   "start": "2027-01-01T08:10:20Z",
@@ -36,7 +36,7 @@
   {
    "run_started_at": "2026-12-30T19:08:08Z",
    "run_start_equity": 10000.0,
-   "elapsed_days": 1.88,
+   "elapsed_days": 1.89,
    "equity": 10000.0,
    "return_pct": 0.0,
    "profit_factor": null,
@@ -51,7 +51,7 @@
    "fees_pct_of_start": 0.0,
    "slippage_usd": 0.0,
    "slippage_pct_of_start": 0.0,
-   "days_without_trade": 1.88,
+   "days_without_trade": 1.89,
    "grade": "ok",
    "grade_label": "OK",
    "reason": "OK: no closed trades yet after 1.9 days; not enough record to grade.",
@@ -112,7 +112,7 @@
   {
    "run_started_at": "2026-12-30T19:08:08Z",
    "run_start_equity": 10000.0,
-   "elapsed_days": 1.88,
+   "elapsed_days": 1.89,
    "equity": 10000.0,
    "return_pct": 0.0,
    "profit_factor": null,
@@ -127,7 +127,7 @@
    "fees_pct_of_start": 0.0,
    "slippage_usd": 0.0,
    "slippage_pct_of_start": 0.0,
-   "days_without_trade": 1.88,
+   "days_without_trade": 1.89,
    "grade": "ok",
    "grade_label": "OK",
    "reason": "OK: no closed trades yet after 1.9 days; not enough record to grade.",
@@ -226,7 +226,7 @@
   {
    "run_started_at": "2026-12-30T19:08:08Z",
    "run_start_equity": 10000.0,
-   "elapsed_days": 1.88,
+   "elapsed_days": 1.89,
    "equity": 10000.0,
    "return_pct": 0.0,
    "profit_factor": null,
@@ -241,7 +241,7 @@
    "fees_pct_of_start": 0.0,
    "slippage_usd": 0.0,
    "slippage_pct_of_start": 0.0,
-   "days_without_trade": 1.88,
+   "days_without_trade": 1.89,
    "grade": "ok",
    "grade_label": "OK",
    "reason": "OK: no closed trades yet after 1.9 days; not enough record to grade.",
@@ -664,6 +664,11 @@
    "ts": 1798820448,
    "t": "2027-01-01T16:20:48Z",
    "e": 70000.0
+  },
+  {
+   "ts": 1798820746,
+   "t": "2027-01-01T16:25:46Z",
+   "e": 70000.0
   }
  ],
  "feed": [],
@@ -785,8 +790,8 @@
    "entries_blocked_by_drawdown": false,
    "rules_version": 2,
    "last_check": {
-    "time": "2027-01-01T16:20:48Z",
-    "ts": 1798820448,
+    "time": "2027-01-01T16:25:46Z",
+    "ts": 1798820746,
     "ok": true,
     "errors": []
    },
@@ -805,7 +810,7 @@
    "recent_trades": [],
    "market_checks": [
     {
-     "price": 0.74946,
+     "price": 0.74981,
      "candle_time": "2027-01-01T16:00:00Z",
      "close": 0.74895,
      "timeframe": "15m",
@@ -815,7 +820,7 @@
      "above_ma": true,
      "fresh_high": false,
      "ma_rising": true,
-     "as_of": "2027-01-01T16:20:48Z",
+     "as_of": "2027-01-01T16:25:46Z",
      "pair": "XRP/USD"
     }
    ],
@@ -1169,6 +1174,11 @@
      "t": "2027-01-01T16:20:48Z",
      "ts": 1798820448,
      "e": 10000.0
+    },
+    {
+     "t": "2027-01-01T16:25:46Z",
+     "ts": 1798820746,
+     "e": 10000.0
     }
    ],
    "price_history": {
@@ -1442,6 +1452,11 @@
       "t": "2027-01-01T16:20:48Z",
       "ts": 1798820448,
       "p": 0.74946
+     },
+     {
+      "t": "2027-01-01T16:25:46Z",
+      "ts": 1798820746,
+      "p": 0.74981
      }
     ]
    },
@@ -1576,47 +1591,6 @@
      "ts": "2027-01-01T16:15:48Z",
      "run": "2027-01-01T16:15:48Z",
      "bot": "crypto-xrp",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "START",
-     "reason": "Paper check started 2027-01-01T16:15:48Z UTC. PAPER ONLY: no real orders, no keys. Bot: Crypto XRP (crypto-xrp). Market: crypto. Symbols: XRP/USD. Data source: kraken. Timeframe: 15m closed candles. Strategy: trend (long only). Leverage: 1x (paper, bot ceiling 5x, hard max 50x). Risk per trade: 1% of equity (1% of equity $10,000.00 = $100.00). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.80% fee. Day entry rule: current. Day exit rule: filter_flip. Run: no time limit, no loss cap. Fee model: Kraken Pro spot Tier 1: 0.40% maker / 0.80% taker for data_source kraken (Kraken Pro spot Tier 1 0.40% maker / 0.80% taker (kraken.com/pro/fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. Auto-tuned: fast avg 75, exit avg 75, stop 6 x ATR. The stop distance comes from each trade's own range (6 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Slippage mode: measured. Entries fill at the next candle open after the signal candle."
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "crypto-xrp",
-     "pair": "XRP/USD",
-     "kind": "check",
-     "action": "CANDLE",
-     "reason": "Latest closed 15m candle (2027-01-01T16:00:00Z) closed at $0.748950. Live price $0.748440.",
-     "candle_time": "2027-01-01T16:00:00Z"
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "crypto-xrp",
-     "pair": "XRP/USD",
-     "kind": "check",
-     "action": "SIGNAL",
-     "reason": "No entry: close 0.748950 is not a fresh higher high (last 55-bar high is 0.751720).",
-     "candle_time": "2027-01-01T16:00:00Z",
-     "close": 0.74895,
-     "ma": 0.7431698666666667,
-     "prior_high": 0.75172
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "crypto-xrp",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "DONE",
-     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "crypto-xrp",
      "pair": "NEWS",
      "kind": "ai",
      "action": "AI_OFF",
@@ -1661,6 +1635,42 @@
     {
      "ts": "2027-01-01T16:20:48Z",
      "run": "2027-01-01T16:20:48Z",
+     "bot": "crypto-xrp",
+     "pair": "NEWS",
+     "kind": "ai",
+     "action": "AI_OFF",
+     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "crypto-xrp",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "START",
+     "reason": "Paper check started 2027-01-01T16:25:46Z UTC. PAPER ONLY: no real orders, no keys. Bot: Crypto XRP (crypto-xrp). Market: crypto. Symbols: XRP/USD. Data source: kraken. Timeframe: 15m closed candles. Strategy: trend (long only). Leverage: 1x (paper, bot ceiling 5x, hard max 50x). Risk per trade: 1% of equity (1% of equity $10,000.00 = $100.00). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.80% fee. Day entry rule: current. Day exit rule: filter_flip. Run: no time limit, no loss cap. Fee model: Kraken Pro spot Tier 1: 0.40% maker / 0.80% taker for data_source kraken (Kraken Pro spot Tier 1 0.40% maker / 0.80% taker (kraken.com/pro/fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. Auto-tuned: fast avg 75, exit avg 75, stop 6 x ATR. The stop distance comes from each trade's own range (6 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Slippage mode: measured. Entries fill at the next candle open after the signal candle."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "crypto-xrp",
+     "pair": "XRP/USD",
+     "kind": "skip",
+     "action": "SKIP",
+     "reason": "No new closed 15m candle since the last check (last closed: 2027-01-01T16:00:00Z). Exits still run; entry waits for the next closed 15m candle."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "crypto-xrp",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "DONE",
+     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
      "bot": "crypto-xrp",
      "pair": "NEWS",
      "kind": "ai",
@@ -1786,7 +1796,7 @@
    "scorecard": {
     "run_started_at": "2026-12-30T19:08:08Z",
     "run_start_equity": 10000.0,
-    "elapsed_days": 1.88,
+    "elapsed_days": 1.89,
     "equity": 10000.0,
     "return_pct": 0.0,
     "profit_factor": null,
@@ -1801,7 +1811,7 @@
     "fees_pct_of_start": 0.0,
     "slippage_usd": 0.0,
     "slippage_pct_of_start": 0.0,
-    "days_without_trade": 1.88,
+    "days_without_trade": 1.89,
     "grade": "ok",
     "grade_label": "OK",
     "reason": "OK: no closed trades yet after 1.9 days; not enough record to grade.",
@@ -1833,8 +1843,8 @@
    "entries_blocked_by_drawdown": false,
    "rules_version": 2,
    "last_check": {
-    "time": "2027-01-01T16:20:48Z",
-    "ts": 1798820448,
+    "time": "2027-01-01T16:25:46Z",
+    "ts": 1798820746,
     "ok": true,
     "errors": []
    },
@@ -1862,7 +1872,7 @@
      "above_ma": false,
      "fresh_high": false,
      "ma_rising": false,
-     "as_of": "2027-01-01T16:20:48Z",
+     "as_of": "2027-01-01T16:25:46Z",
      "pair": "EUR/USD"
     }
    ],
@@ -2216,6 +2226,11 @@
      "t": "2027-01-01T16:20:48Z",
      "ts": 1798820448,
      "e": 10000.0
+    },
+    {
+     "t": "2027-01-01T16:25:46Z",
+     "ts": 1798820746,
+     "e": 10000.0
     }
    ],
    "price_history": {
@@ -2489,6 +2504,11 @@
       "t": "2027-01-01T16:20:48Z",
       "ts": 1798820448,
       "p": 1.059714913368225
+     },
+     {
+      "t": "2027-01-01T16:25:46Z",
+      "ts": 1798820746,
+      "p": 1.059714913368225
      }
     ]
    },
@@ -2608,43 +2628,6 @@
    },
    "recent_log": [
     {
-     "ts": "2027-01-01T16:10:46Z",
-     "run": "2027-01-01T16:10:46Z",
-     "bot": "forex-eurusd",
-     "pair": "NEWS",
-     "kind": "ai",
-     "action": "AI_OFF",
-     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "forex-eurusd",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "START",
-     "reason": "Paper check started 2027-01-01T16:15:48Z UTC. PAPER ONLY: no real orders, no keys. Bot: Forex EUR/USD (forex-eurusd). Market: forex. Symbols: EUR/USD. Data source: yahoo. Timeframe: 1d closed candles. Strategy: trend (long only). Leverage: 1x (paper, bot ceiling 5x, hard max 50x). Risk per trade: 1% of equity (1% of equity $10,000.00 = $100.00). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.10% fee. Day entry rule: current. Day exit rule: filter_flip. Run: no time limit, no loss cap. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker for data_source yahoo (Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: forex: 1d, 50-bar avg, 20-bar high, 2.5 x ATR(14) stop, exit below 50-bar avg. The stop distance comes from each trade's own range (2.5 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Slippage mode: none. Entries fill at the next candle open after the signal candle."
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "forex-eurusd",
-     "pair": "EUR/USD",
-     "kind": "skip",
-     "action": "SKIP",
-     "reason": "No new trading day for EUR/USD since the last check (last closed daily candle: 2026-12-31). This is a forex bot: it acts on a fresh daily candle only, on market days, and stays still otherwise.",
-     "candle_time": "2026-12-31"
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "forex-eurusd",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "DONE",
-     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
-    },
-    {
      "ts": "2027-01-01T16:15:48Z",
      "run": "2027-01-01T16:15:48Z",
      "bot": "forex-eurusd",
@@ -2693,6 +2676,43 @@
     {
      "ts": "2027-01-01T16:20:48Z",
      "run": "2027-01-01T16:20:48Z",
+     "bot": "forex-eurusd",
+     "pair": "NEWS",
+     "kind": "ai",
+     "action": "AI_OFF",
+     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "forex-eurusd",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "START",
+     "reason": "Paper check started 2027-01-01T16:25:46Z UTC. PAPER ONLY: no real orders, no keys. Bot: Forex EUR/USD (forex-eurusd). Market: forex. Symbols: EUR/USD. Data source: yahoo. Timeframe: 1d closed candles. Strategy: trend (long only). Leverage: 1x (paper, bot ceiling 5x, hard max 50x). Risk per trade: 1% of equity (1% of equity $10,000.00 = $100.00). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.10% fee. Day entry rule: current. Day exit rule: filter_flip. Run: no time limit, no loss cap. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker for data_source yahoo (Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: forex: 1d, 50-bar avg, 20-bar high, 2.5 x ATR(14) stop, exit below 50-bar avg. The stop distance comes from each trade's own range (2.5 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Slippage mode: none. Entries fill at the next candle open after the signal candle."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "forex-eurusd",
+     "pair": "EUR/USD",
+     "kind": "skip",
+     "action": "SKIP",
+     "reason": "No new trading day for EUR/USD since the last check (last closed daily candle: 2026-12-31). This is a forex bot: it acts on a fresh daily candle only, on market days, and stays still otherwise.",
+     "candle_time": "2026-12-31"
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "forex-eurusd",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "DONE",
+     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
      "bot": "forex-eurusd",
      "pair": "NEWS",
      "kind": "ai",
@@ -2799,7 +2819,7 @@
    "run_start_equity": 10000.0,
    "run_ends_at": "2027-01-01T19:08:08Z",
    "run_ends_ts": 1798830488,
-   "time_left_seconds": 10040,
+   "time_left_seconds": 9742,
    "loss_cap_used_usd": 0.0,
    "loss_cap_remaining_usd": 500.0,
    "pending_orders": [],
@@ -2813,7 +2833,7 @@
    "scorecard": {
     "run_started_at": "2026-12-30T19:08:08Z",
     "run_start_equity": 10000.0,
-    "elapsed_days": 1.88,
+    "elapsed_days": 1.89,
     "equity": 10000.0,
     "return_pct": 0.0,
     "profit_factor": null,
@@ -2828,7 +2848,7 @@
     "fees_pct_of_start": 0.0,
     "slippage_usd": 0.0,
     "slippage_pct_of_start": 0.0,
-    "days_without_trade": 1.88,
+    "days_without_trade": 1.89,
     "grade": "ok",
     "grade_label": "OK",
     "reason": "OK: no closed trades yet after 1.9 days; not enough record to grade.",
@@ -2860,8 +2880,8 @@
    "entries_blocked_by_drawdown": false,
    "rules_version": 2,
    "last_check": {
-    "time": "2027-01-01T16:20:48Z",
-    "ts": 1798820448,
+    "time": "2027-01-01T16:25:46Z",
+    "ts": 1798820746,
     "ok": true,
     "errors": []
    },
@@ -2880,7 +2900,7 @@
    "recent_trades": [],
    "market_checks": [
     {
-     "price": 0.74946,
+     "price": 0.74981,
      "candle_time": "2027-01-01T16:00:00Z",
      "close": 0.74895,
      "timeframe": "15m",
@@ -2890,7 +2910,7 @@
      "above_ma": true,
      "fresh_high": false,
      "ma_rising": false,
-     "as_of": "2027-01-01T16:20:48Z",
+     "as_of": "2027-01-01T16:25:46Z",
      "pair": "XRP/USD"
     }
    ],
@@ -3229,6 +3249,11 @@
      "t": "2027-01-01T16:20:48Z",
      "ts": 1798820448,
      "e": 10000.0
+    },
+    {
+     "t": "2027-01-01T16:25:46Z",
+     "ts": 1798820746,
+     "e": 10000.0
     }
    ],
    "price_history": {
@@ -3502,6 +3527,11 @@
       "t": "2027-01-01T16:20:48Z",
       "ts": 1798820448,
       "p": 0.74946
+     },
+     {
+      "t": "2027-01-01T16:25:46Z",
+      "ts": 1798820746,
+      "p": 0.74981
      }
     ]
    },
@@ -3624,47 +3654,6 @@
      "ts": "2027-01-01T16:15:48Z",
      "run": "2027-01-01T16:15:48Z",
      "bot": "crypto-xrp-15m",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "START",
-     "reason": "Paper check started 2027-01-01T16:15:48Z UTC. PAPER ONLY: no real orders, no keys. Bot: Crypto XRP 15m (crypto-xrp-15m). Market: crypto. Symbols: XRP/USD. Data source: kraken. Timeframe: 15m closed candles. Strategy: trend (long only). Leverage: 1x (paper, bot ceiling 5x, hard max 50x). Risk per trade: 1% of equity (1% of equity $10,000.00 = $100.00). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.80% fee. Day entry rule: current. Day exit rule: filter_flip. Run: run for 2 day(s), loss cap $500. Fee model: Kraken Pro spot Tier 1: 0.40% maker / 0.80% taker for data_source kraken (Kraken Pro spot Tier 1 0.40% maker / 0.80% taker (kraken.com/pro/fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. The stop distance comes from each trade's own range (3 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Slippage mode: measured. Entries fill at the next candle open after the signal candle."
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "crypto-xrp-15m",
-     "pair": "XRP/USD",
-     "kind": "check",
-     "action": "CANDLE",
-     "reason": "Latest closed 15m candle (2027-01-01T16:00:00Z) closed at $0.748950. Live price $0.748440.",
-     "candle_time": "2027-01-01T16:00:00Z"
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "crypto-xrp-15m",
-     "pair": "XRP/USD",
-     "kind": "check",
-     "action": "SIGNAL",
-     "reason": "No entry: close 0.748950 is not a fresh higher high (last 55-bar high is 0.751720); 100-bar average 0.741984 is not rising (was 0.742310 5 bars ago).",
-     "candle_time": "2027-01-01T16:00:00Z",
-     "close": 0.74895,
-     "ma": 0.7419837,
-     "prior_high": 0.75172
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "crypto-xrp-15m",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "DONE",
-     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "crypto-xrp-15m",
      "pair": "NEWS",
      "kind": "ai",
      "action": "AI_OFF",
@@ -3709,6 +3698,42 @@
     {
      "ts": "2027-01-01T16:20:48Z",
      "run": "2027-01-01T16:20:48Z",
+     "bot": "crypto-xrp-15m",
+     "pair": "NEWS",
+     "kind": "ai",
+     "action": "AI_OFF",
+     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "crypto-xrp-15m",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "START",
+     "reason": "Paper check started 2027-01-01T16:25:46Z UTC. PAPER ONLY: no real orders, no keys. Bot: Crypto XRP 15m (crypto-xrp-15m). Market: crypto. Symbols: XRP/USD. Data source: kraken. Timeframe: 15m closed candles. Strategy: trend (long only). Leverage: 1x (paper, bot ceiling 5x, hard max 50x). Risk per trade: 1% of equity (1% of equity $10,000.00 = $100.00). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.80% fee. Day entry rule: current. Day exit rule: filter_flip. Run: run for 2 day(s), loss cap $500. Fee model: Kraken Pro spot Tier 1: 0.40% maker / 0.80% taker for data_source kraken (Kraken Pro spot Tier 1 0.40% maker / 0.80% taker (kraken.com/pro/fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. The stop distance comes from each trade's own range (3 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Slippage mode: measured. Entries fill at the next candle open after the signal candle."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "crypto-xrp-15m",
+     "pair": "XRP/USD",
+     "kind": "skip",
+     "action": "SKIP",
+     "reason": "No new closed 15m candle since the last check (last closed: 2027-01-01T16:00:00Z). Exits still run; entry waits for the next closed 15m candle."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "crypto-xrp-15m",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "DONE",
+     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
      "bot": "crypto-xrp-15m",
      "pair": "NEWS",
      "kind": "ai",
@@ -3779,28 +3804,28 @@
     "kind": "example",
     "pair": "BTC/USD",
     "side": "long",
-    "entry": 49120.6,
-    "stop": 48824.896428571425,
-    "stop_distance": 295.7035714285739,
-    "stop_distance_pct": 0.6019950314706537,
+    "entry": 49126.9,
+    "stop": 48826.7,
+    "stop_distance": 300.20000000000437,
+    "stop_distance_pct": 0.6110705133033112,
     "risk_mode": "usd",
     "risk_setting": 250.0,
     "risk_amount": 250.0,
     "risk_planned": 250.0,
     "risk_pct": 2.5,
-    "qty": 0.23163857,
-    "notional": 11378.225541541999,
-    "margin": 5689.112770770999,
+    "qty": 0.23066373,
+    "notional": 11331.793997337001,
+    "margin": 5665.896998668501,
     "leverage_used": 2.0,
     "leverage_set": 2.0,
     "leverage_max": 50.0,
-    "liquidation_price": 24560.3,
+    "liquidation_price": 24563.45,
     "liq_distance_pct": 50.0,
-    "liq_gap": 83.05716390690414,
-    "round_trip_fee": 181.50363784523512,
-    "entry_fee": 91.025804332336,
+    "liq_gap": 81.8236175882733,
+    "round_trip_fee": 180.75474194342402,
+    "entry_fee": 90.65435197869601,
     "fee_mode": "taker",
-    "funding_est_per_day": 1.246928826470356,
+    "funding_est_per_day": 1.2418404380643289,
     "funding_rate_annual_pct": 8.0
    },
    "risk_mode": "usd",
@@ -3856,7 +3881,7 @@
    "scorecard": {
     "run_started_at": "2026-12-30T19:08:08Z",
     "run_start_equity": 10000.0,
-    "elapsed_days": 1.88,
+    "elapsed_days": 1.89,
     "equity": 10000.0,
     "return_pct": 0.0,
     "profit_factor": null,
@@ -3871,7 +3896,7 @@
     "fees_pct_of_start": 0.0,
     "slippage_usd": 0.0,
     "slippage_pct_of_start": 0.0,
-    "days_without_trade": 1.88,
+    "days_without_trade": 1.89,
     "grade": "ok",
     "grade_label": "OK",
     "reason": "OK: no closed trades yet after 1.9 days; not enough record to grade.",
@@ -3903,8 +3928,8 @@
    "entries_blocked_by_drawdown": false,
    "rules_version": 2,
    "last_check": {
-    "time": "2027-01-01T16:20:48Z",
-    "ts": 1798820448,
+    "time": "2027-01-01T16:25:46Z",
+    "ts": 1798820746,
     "ok": true,
     "errors": []
    },
@@ -3923,7 +3948,7 @@
    "recent_trades": [],
    "market_checks": [
     {
-     "price": 49120.6,
+     "price": 49126.9,
      "candle_time": "2027-01-01T16:00:00Z",
      "close": 49106.9,
      "timeframe": "15m",
@@ -3932,7 +3957,7 @@
      "prior_high": 49597.2,
      "prior_low": 48345.5,
      "atr": 197.13571428571595,
-     "as_of": "2027-01-01T16:20:48Z",
+     "as_of": "2027-01-01T16:25:46Z",
      "above_ma": true,
      "fresh_high": false,
      "ma_rising": true,
@@ -4274,6 +4299,11 @@
      "t": "2027-01-01T16:20:48Z",
      "ts": 1798820448,
      "e": 10000.0
+    },
+    {
+     "t": "2027-01-01T16:25:46Z",
+     "ts": 1798820746,
+     "e": 10000.0
     }
    ],
    "price_history": {
@@ -4547,6 +4577,11 @@
       "t": "2027-01-01T16:20:48Z",
       "ts": 1798820448,
       "p": 49120.6
+     },
+     {
+      "t": "2027-01-01T16:25:46Z",
+      "ts": 1798820746,
+      "p": 49126.9
      }
     ]
    },
@@ -4669,48 +4704,6 @@
      "ts": "2027-01-01T16:15:48Z",
      "run": "2027-01-01T16:15:48Z",
      "bot": "crypto-btc-day",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "START",
-     "reason": "Paper check started 2027-01-01T16:15:48Z UTC. PAPER ONLY: no real orders, no keys. Bot: Crypto BTC Day (crypto-btc-day). Market: crypto. Symbols: BTC/USD. Data source: kraken. Timeframe: 15m closed candles. Strategy: daytrade (15m entries with a 4h trend filter; long AND short). Leverage: 2x (paper, bot ceiling 50x, hard max 50x). Risk per trade: $250.00 ($250.00 per trade (dollar risk)). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.80% fee. Day entry rule: confirm2. Day exit rule: filter_flip. Run: no time limit, no loss cap. Fee model: Kraken Pro spot Tier 1: 0.40% maker / 0.80% taker for data_source kraken (Kraken Pro spot Tier 1 0.40% maker / 0.80% taker (kraken.com/pro/fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: crypto day trading: 15m entries, 4h trend filter (100-bar average, rising/falling over 5 bars), 3-candle pullback then fresh 20-bar high/low, 1.5 x ATR(14) stop, exit when the 4h filter flips. The stop distance comes from each trade's own range (1.5 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Slippage mode: measured. Entries fill at the next candle open after the signal candle."
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "crypto-btc-day",
-     "pair": "BTC/USD",
-     "kind": "check",
-     "action": "CANDLE",
-     "reason": "Latest closed 15m candle (2027-01-01T16:00:00Z) closed at $49,106.90. Live price $49,055.30. 4h filter UP: close 49,036.80 is above the 100-bar average 47,493.30, and the average is rising (was 47,271.03 5 bars ago).",
-     "candle_time": "2027-01-01T16:00:00Z"
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "crypto-btc-day",
-     "pair": "BTC/USD",
-     "kind": "check",
-     "action": "SIGNAL",
-     "reason": "4h filter UP: close 49,036.80 is above the 100-bar average 47,493.30, and the average is rising (was 47,271.03 5 bars ago). No long entry: no 15m trigger (need a 3-candle pullback and a close above the 20-bar high 49,597.20; close is 49,106.90). Shorts are not allowed against the 4h filter.",
-     "candle_time": "2027-01-01T16:00:00Z",
-     "close": 49106.9,
-     "ma": 47493.297999999995,
-     "prior_high": 49597.2,
-     "prior_low": 48345.5
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "crypto-btc-day",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "DONE",
-     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "crypto-btc-day",
      "pair": "NEWS",
      "kind": "ai",
      "action": "AI_OFF",
@@ -4755,6 +4748,42 @@
     {
      "ts": "2027-01-01T16:20:48Z",
      "run": "2027-01-01T16:20:48Z",
+     "bot": "crypto-btc-day",
+     "pair": "NEWS",
+     "kind": "ai",
+     "action": "AI_OFF",
+     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "crypto-btc-day",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "START",
+     "reason": "Paper check started 2027-01-01T16:25:46Z UTC. PAPER ONLY: no real orders, no keys. Bot: Crypto BTC Day (crypto-btc-day). Market: crypto. Symbols: BTC/USD. Data source: kraken. Timeframe: 15m closed candles. Strategy: daytrade (15m entries with a 4h trend filter; long AND short). Leverage: 2x (paper, bot ceiling 50x, hard max 50x). Risk per trade: $250.00 ($250.00 per trade (dollar risk)). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.80% fee. Day entry rule: confirm2. Day exit rule: filter_flip. Run: no time limit, no loss cap. Fee model: Kraken Pro spot Tier 1: 0.40% maker / 0.80% taker for data_source kraken (Kraken Pro spot Tier 1 0.40% maker / 0.80% taker (kraken.com/pro/fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: crypto day trading: 15m entries, 4h trend filter (100-bar average, rising/falling over 5 bars), 3-candle pullback then fresh 20-bar high/low, 1.5 x ATR(14) stop, exit when the 4h filter flips. The stop distance comes from each trade's own range (1.5 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Slippage mode: measured. Entries fill at the next candle open after the signal candle."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "crypto-btc-day",
+     "pair": "BTC/USD",
+     "kind": "skip",
+     "action": "SKIP",
+     "reason": "No new closed 15m candle since the last check (last closed: 2027-01-01T16:00:00Z). Exits still run; entry waits for the next closed 15m candle."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "crypto-btc-day",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "DONE",
+     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
      "bot": "crypto-btc-day",
      "pair": "NEWS",
      "kind": "ai",
@@ -4922,8 +4951,8 @@
    "entries_blocked_by_drawdown": false,
    "rules_version": 2,
    "last_check": {
-    "time": "2027-01-01T16:20:48Z",
-    "ts": 1798820448,
+    "time": "2027-01-01T16:25:46Z",
+    "ts": 1798820746,
     "ok": true,
     "errors": []
    },
@@ -4942,7 +4971,7 @@
    "recent_trades": [],
    "market_checks": [
     {
-     "price": 60.88,
+     "price": 60.91,
      "candle_time": "2027-01-01T16:00:00Z",
      "close": 60.72,
      "timeframe": "15m",
@@ -4952,7 +4981,7 @@
      "above_ma": true,
      "fresh_high": false,
      "ma_rising": false,
-     "as_of": "2027-01-01T16:20:48Z",
+     "as_of": "2027-01-01T16:25:46Z",
      "pair": "SOL/USD"
     }
    ],
@@ -5225,6 +5254,11 @@
     {
      "t": "2027-01-01T16:20:48Z",
      "ts": 1798820448,
+     "e": 10000.0
+    },
+    {
+     "t": "2027-01-01T16:25:46Z",
+     "ts": 1798820746,
      "e": 10000.0
     }
    ],
@@ -5499,6 +5533,11 @@
       "t": "2027-01-01T16:20:48Z",
       "ts": 1798820448,
       "p": 60.88
+     },
+     {
+      "t": "2027-01-01T16:25:46Z",
+      "ts": 1798820746,
+      "p": 60.91
      }
     ]
    },
@@ -5628,47 +5667,6 @@
      "ts": "2027-01-01T16:15:48Z",
      "run": "2027-01-01T16:15:48Z",
      "bot": "new-bot-crypto",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "START",
-     "reason": "Paper check started 2027-01-01T16:15:48Z UTC. PAPER ONLY: no real orders, no keys. Bot: New bot crypto (new-bot-crypto). Market: crypto. Symbols: SOL/USD. Data source: kraken. Timeframe: 15m closed candles. Strategy: trend (long only). Leverage: 5x (paper, bot ceiling 5x, hard max 50x). Risk per trade: 2% of equity (2% of equity $10,000.00 = $200.00). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.80% fee. Day entry rule: current. Day exit rule: filter_flip. Run: no time limit, no loss cap. Fee model: Kraken Pro spot Tier 1: 0.40% maker / 0.80% taker for data_source kraken (Kraken Pro spot Tier 1 0.40% maker / 0.80% taker (kraken.com/pro/fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. The stop distance comes from each trade's own range (3 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Slippage mode: measured. Entries fill at the next candle open after the signal candle."
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "new-bot-crypto",
-     "pair": "SOL/USD",
-     "kind": "check",
-     "action": "CANDLE",
-     "reason": "Latest closed 15m candle (2027-01-01T16:00:00Z) closed at $60.72. Live price $60.68.",
-     "candle_time": "2027-01-01T16:00:00Z"
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "new-bot-crypto",
-     "pair": "SOL/USD",
-     "kind": "check",
-     "action": "SIGNAL",
-     "reason": "No entry: close 60.72 is not a fresh higher high (last 55-bar high is 61.12); 100-bar average 60.01 is not rising (was 60.08 5 bars ago).",
-     "candle_time": "2027-01-01T16:00:00Z",
-     "close": 60.72,
-     "ma": 60.0101,
-     "prior_high": 61.12
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "new-bot-crypto",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "DONE",
-     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "new-bot-crypto",
      "pair": "NEWS",
      "kind": "ai",
      "action": "AI_OFF",
@@ -5713,6 +5711,42 @@
     {
      "ts": "2027-01-01T16:20:48Z",
      "run": "2027-01-01T16:20:48Z",
+     "bot": "new-bot-crypto",
+     "pair": "NEWS",
+     "kind": "ai",
+     "action": "AI_OFF",
+     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "new-bot-crypto",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "START",
+     "reason": "Paper check started 2027-01-01T16:25:46Z UTC. PAPER ONLY: no real orders, no keys. Bot: New bot crypto (new-bot-crypto). Market: crypto. Symbols: SOL/USD. Data source: kraken. Timeframe: 15m closed candles. Strategy: trend (long only). Leverage: 5x (paper, bot ceiling 5x, hard max 50x). Risk per trade: 2% of equity (2% of equity $10,000.00 = $200.00). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.80% fee. Day entry rule: current. Day exit rule: filter_flip. Run: no time limit, no loss cap. Fee model: Kraken Pro spot Tier 1: 0.40% maker / 0.80% taker for data_source kraken (Kraken Pro spot Tier 1 0.40% maker / 0.80% taker (kraken.com/pro/fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. The stop distance comes from each trade's own range (3 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Slippage mode: measured. Entries fill at the next candle open after the signal candle."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "new-bot-crypto",
+     "pair": "SOL/USD",
+     "kind": "skip",
+     "action": "SKIP",
+     "reason": "No new closed 15m candle since the last check (last closed: 2027-01-01T16:00:00Z). Exits still run; entry waits for the next closed 15m candle."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "new-bot-crypto",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "DONE",
+     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
      "bot": "new-bot-crypto",
      "pair": "NEWS",
      "kind": "ai",
@@ -5880,8 +5914,8 @@
    "entries_blocked_by_drawdown": false,
    "rules_version": 2,
    "last_check": {
-    "time": "2027-01-01T16:20:48Z",
-    "ts": 1798820448,
+    "time": "2027-01-01T16:25:46Z",
+    "ts": 1798820746,
     "ok": true,
     "errors": []
    },
@@ -5893,7 +5927,7 @@
    "recent_trades": [],
    "market_checks": [
     {
-     "price": 49120.6,
+     "price": 49126.9,
      "candle_time": "2027-01-01T16:00:00Z",
      "close": 49106.9,
      "timeframe": "15m",
@@ -5903,7 +5937,7 @@
      "above_ma": true,
      "fresh_high": false,
      "ma_rising": false,
-     "as_of": "2027-01-01T16:20:48Z",
+     "as_of": "2027-01-01T16:25:46Z",
      "pair": "BTC/USD"
     }
    ],
@@ -6076,6 +6110,11 @@
     {
      "t": "2027-01-01T16:20:48Z",
      "ts": 1798820448,
+     "e": 10000.0
+    },
+    {
+     "t": "2027-01-01T16:25:46Z",
+     "ts": 1798820746,
      "e": 10000.0
     }
    ],
@@ -6250,6 +6289,11 @@
       "t": "2027-01-01T16:20:48Z",
       "ts": 1798820448,
       "p": 49120.6
+     },
+     {
+      "t": "2027-01-01T16:25:46Z",
+      "ts": 1798820746,
+      "p": 49126.9
      }
     ]
    },
@@ -6372,47 +6416,6 @@
      "ts": "2027-01-01T16:15:48Z",
      "run": "2027-01-01T16:15:48Z",
      "bot": "demo-fast-btc",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "START",
-     "reason": "Paper check started 2027-01-01T16:15:48Z UTC. PAPER ONLY: no real orders, no keys. Bot: Demo Fast BTC 15m (demo-fast-btc). Market: crypto. Symbols: BTC/USD. Data source: kraken. Timeframe: 15m closed candles. Strategy: trend (long only). Leverage: 1x (paper, bot ceiling 5x, hard max 50x). Risk per trade: 1% of equity (1% of equity $10,000.00 = $100.00). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.80% fee. Day entry rule: current. Day exit rule: filter_flip. Run: no time limit, no loss cap. Fee model: Kraken Pro spot Tier 1: 0.40% maker / 0.80% taker for data_source kraken (Kraken Pro spot Tier 1 0.40% maker / 0.80% taker (kraken.com/pro/fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. Auto-tuned: fast avg 10, lookback 3, slope lookback 2, exit avg 10, stop 2 x ATR, ATR period 14. The stop distance comes from each trade's own range (2 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Slippage mode: measured. Entries fill at the next candle open after the signal candle."
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "demo-fast-btc",
-     "pair": "BTC/USD",
-     "kind": "check",
-     "action": "CANDLE",
-     "reason": "Latest closed 15m candle (2027-01-01T16:00:00Z) closed at $49,106.90. Live price $49,055.30.",
-     "candle_time": "2027-01-01T16:00:00Z"
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "demo-fast-btc",
-     "pair": "BTC/USD",
-     "kind": "check",
-     "action": "SIGNAL",
-     "reason": "No entry: close 49,106.90 is not a fresh higher high (last 3-bar high is 49,118.80); 10-bar average 49,065.88 is not rising (was 49,144.40 2 bars ago).",
-     "candle_time": "2027-01-01T16:00:00Z",
-     "close": 49106.9,
-     "ma": 49065.88,
-     "prior_high": 49118.8
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "demo-fast-btc",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "DONE",
-     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "demo-fast-btc",
      "pair": "NEWS",
      "kind": "ai",
      "action": "AI_OFF",
@@ -6457,6 +6460,42 @@
     {
      "ts": "2027-01-01T16:20:48Z",
      "run": "2027-01-01T16:20:48Z",
+     "bot": "demo-fast-btc",
+     "pair": "NEWS",
+     "kind": "ai",
+     "action": "AI_OFF",
+     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "demo-fast-btc",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "START",
+     "reason": "Paper check started 2027-01-01T16:25:46Z UTC. PAPER ONLY: no real orders, no keys. Bot: Demo Fast BTC 15m (demo-fast-btc). Market: crypto. Symbols: BTC/USD. Data source: kraken. Timeframe: 15m closed candles. Strategy: trend (long only). Leverage: 1x (paper, bot ceiling 5x, hard max 50x). Risk per trade: 1% of equity (1% of equity $10,000.00 = $100.00). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.80% fee. Day entry rule: current. Day exit rule: filter_flip. Run: no time limit, no loss cap. Fee model: Kraken Pro spot Tier 1: 0.40% maker / 0.80% taker for data_source kraken (Kraken Pro spot Tier 1 0.40% maker / 0.80% taker (kraken.com/pro/fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. Auto-tuned: fast avg 10, lookback 3, slope lookback 2, exit avg 10, stop 2 x ATR, ATR period 14. The stop distance comes from each trade's own range (2 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Slippage mode: measured. Entries fill at the next candle open after the signal candle."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "demo-fast-btc",
+     "pair": "BTC/USD",
+     "kind": "skip",
+     "action": "SKIP",
+     "reason": "No new closed 15m candle since the last check (last closed: 2027-01-01T16:00:00Z). Exits still run; entry waits for the next closed 15m candle."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "demo-fast-btc",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "DONE",
+     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
      "bot": "demo-fast-btc",
      "pair": "NEWS",
      "kind": "ai",
@@ -6617,8 +6656,8 @@
    "entries_blocked_by_drawdown": false,
    "rules_version": 2,
    "last_check": {
-    "time": "2027-01-01T16:20:48Z",
-    "ts": 1798820448,
+    "time": "2027-01-01T16:25:46Z",
+    "ts": 1798820746,
     "ok": true,
     "errors": []
    },
@@ -6630,7 +6669,7 @@
    "recent_trades": [],
    "market_checks": [
     {
-     "price": 1619.06,
+     "price": 1618.36,
      "candle_time": "2027-01-01T16:00:00Z",
      "close": 1618.72,
      "timeframe": "15m",
@@ -6640,7 +6679,7 @@
      "above_ma": true,
      "fresh_high": false,
      "ma_rising": false,
-     "as_of": "2027-01-01T16:20:48Z",
+     "as_of": "2027-01-01T16:25:46Z",
      "pair": "ETH/USD"
     }
    ],
@@ -6778,6 +6817,11 @@
     {
      "t": "2027-01-01T16:20:48Z",
      "ts": 1798820448,
+     "e": 10000.0
+    },
+    {
+     "t": "2027-01-01T16:25:46Z",
+     "ts": 1798820746,
      "e": 10000.0
     }
    ],
@@ -6917,6 +6961,11 @@
       "t": "2027-01-01T16:20:48Z",
       "ts": 1798820448,
       "p": 1619.06
+     },
+     {
+      "t": "2027-01-01T16:25:46Z",
+      "ts": 1798820746,
+      "p": 1618.36
      }
     ]
    },
@@ -6935,6 +6984,38 @@
     "win_rate_pct": null
    },
    "news": [
+    {
+     "title": "Ethereum (ETH) Price Prediction: MACD Repeats Historical Bullish Setup That Triggered 65% ETH Rally - Brave New Coin",
+     "link": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxPMEJjUTNZY0RxWkNJdW1ZWkRQS0VPdUxoVGtraW5tOEwtN25WOUFSZ1J6VlowdEpnVzU1T2YyMXlnYXNvQmI4N3I4V3U1N2tLeUdZNWRveG4wbkdkd2c5NDFxdXZhWHk2bWVTdHlHdmxLWFBJWGk5NjQ5Z20zN2Z2NW5qeFpLTmRjWE9xUlgzeUE3S2NuSUVGdlVaMlYzbHlzQndkWTNfc193alpFWTJsUG9WZDBIdXNEbEgtcFpwYmtwQWItZjA5YQ?oc=5",
+     "published": "Tue, 29 Dec 2026 05:01:10 GMT",
+     "source": "Brave New Coin",
+     "matched": "ETH/USD",
+     "first_seen": "2027-01-01T16:25:46Z"
+    },
+    {
+     "title": "Kyobo Life completes stablecoin insurance payout tests on Solana and Ethereum - PrimeXBT",
+     "link": "https://news.google.com/rss/articles/CBMipgFBVV95cUxNcDZybHVITFgtLUsxYlo2dWFiOXlGU2ZmSmJGaS0xMy1QZ3BhRkJXWk0tV0w1WWhPd3RHdkRLdkpSaVNuM0J4T1FMdHFvU0FMSEg5WFIwNXJ6Z0VpdFhRdFFuSlhkeDVKS1FkRDF1dzM5cHV6X1h5cFR6aURhRS0tY1lZRVlqYTVWVC1iVHlBTVRYME1uZWJVOFNRYVVKb19QSWotcUF3?oc=5",
+     "published": "Mon, 28 Dec 2026 08:02:36 GMT",
+     "source": "PrimeXBT",
+     "matched": "ETH/USD",
+     "first_seen": "2027-01-01T16:25:46Z"
+    },
+    {
+     "title": "Ethereum price today: ETH live in USD with chart - Siam Blockchain",
+     "link": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE5OQWNocmM0MzB1SVU1VnpGeUIwd19KX1V4QjVwRGpQZXRTSW5YZTUzeDhqdTZXTUVoWHk0VVJHZHFhR2M1bjljMENyOHNQY1FxcUl4alUycGFJUlJBY2c?oc=5",
+     "published": "Fri, 01 Jan 2027 01:24:36 GMT",
+     "source": "Siam Blockchain",
+     "matched": "ETH/USD",
+     "first_seen": "2027-01-01T16:25:46Z"
+    },
+    {
+     "title": "Is Ethereum Benefiting More From Ripple\u2019s $3.17B Stablecoin Than XRP? - CryptoRank",
+     "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxQRjdPeHlJem1oTFo3UWlyRHJmYzlVYkFWa2dzNEdDNjlzNklLM0FSNFVWOVBRWFR4OWw5YjA2YlY0TnlRVGlKV3pGQ19CNm1JUUxKVHFjV2U0Rmltb2dJc1F6NFQ0TG1McXowM3U5emlucVF3a0Z4Vk1tNEl4TXMtUkNMZ20weGVuZ0thYjFwWkpLaGRJTnNvSHJpUXJHRGxfX2JCMVpjZw?oc=5",
+     "published": "Mon, 28 Dec 2026 23:38:48 GMT",
+     "source": "CryptoRank",
+     "matched": "ETH/USD",
+     "first_seen": "2027-01-01T16:25:46Z"
+    },
     {
      "title": "ETH at $1,590? $11.9 Million in Shorts to Be Wiped Out - TradingView",
      "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPR3NtOEkzZzVXWFFDelMyd1NCUzNScmotVVhrbW1EczIxbkZ3SU01NWlDT1NJWmJVeDlaNWxXUWJEVWFENlIyX0Y4b1RydFNWN1BPN0g0TFJUUkJMX2ZWN0hLSGZ0cnZJYmtnRW54UlFwRWpPNGR4cHRSS2FmUGVDc3N6TnotNU5Na2I0Qk9sbExJcFBjYVJibi00VDFINTE1Q1NnNW9hN3dyN1FlckE?oc=5",
@@ -6998,41 +7079,9 @@
      "source": "Cryptonews.net",
      "matched": "ETH/USD",
      "first_seen": "2027-01-01T15:20:46Z"
-    },
-    {
-     "title": "Ethereum futures open interest falls to $19.52 billion as ETH-denominated positions near a one-year low - PrimeXBT",
-     "link": "https://news.google.com/rss/articles/CBMixwFBVV95cUxPNG1qN2U3TXN1N29FRm9zQ0FyVzBxU3dPWVN6N0Q2b1ZURnlGY2p3bjE1SjJSa1EwOUxVOVYtNVdNb3owWWVyUHk3QncwQ01LejVJaWc4elFReEJibDctOElKX3hTUGV2M1hpQldwNGJDRHdRWVk1MmMxNGxwdXJWMVl3eVhtNjJLdkRsSnB2SDQzTGVWOWVCejNqcjh5dDBPVnNqTE9uWUNqODVjaFRyNjhrTS0xcm5NYWlaM3ByaWdkbjlManY0?oc=5",
-     "published": "Fri, 01 Jan 2027 09:02:09 GMT",
-     "source": "PrimeXBT",
-     "matched": "ETH/USD",
-     "first_seen": "2027-01-01T15:20:46Z"
-    },
-    {
-     "title": "Bitcoin vs. Ethereum vs. XRP: What $100 Invested Every New Year Since 2018 Is Worth Today",
-     "link": "https://www.ccn.com/news/crypto/bitcoin-ethereum-xrp-100-invested-new-year-since-2018-today/?.tsrc=rss",
-     "published": "Fri, 01 Jan 2027 09:32:16 +0000",
-     "source": "",
-     "matched": "ETH/USD",
-     "first_seen": "2027-01-01T15:20:46Z"
-    },
-    {
-     "title": "Ethereum Lost 46% in 2026. Whales Are Now Buying the Wreckage",
-     "link": "https://beincrypto.com/ethereum-whales-buying-2026-price-drop/?utm_source=yahoo&utm_medium=syndication&.tsrc=rss",
-     "published": "Fri, 01 Jan 2027 08:15:24 +0000",
-     "source": "",
-     "matched": "ETH/USD",
-     "first_seen": "2027-01-01T15:20:46Z"
-    },
-    {
-     "title": "Bitcoin and Ethereum in January 2027: 4 Dates to Watch",
-     "link": "https://beincrypto.com/january-2027-dates-bitcoin-ethereum/?utm_source=yahoo&utm_medium=syndication&.tsrc=rss",
-     "published": "Fri, 01 Jan 2027 05:57:55 +0000",
-     "source": "",
-     "matched": "ETH/USD",
-     "first_seen": "2027-01-01T15:20:46Z"
     }
    ],
-   "news_updated_at": "2027-01-01T16:01:03Z",
+   "news_updated_at": "2027-01-01T16:25:46Z",
    "ai": {
     "note": "",
     "at": "",
@@ -7042,56 +7091,6 @@
     "enabled": false
    },
    "recent_log": [
-    {
-     "ts": "2027-01-01T16:10:46Z",
-     "run": "2027-01-01T16:10:46Z",
-     "bot": "eth",
-     "pair": "NEWS",
-     "kind": "ai",
-     "action": "AI_OFF",
-     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "eth",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "START",
-     "reason": "Paper check started 2027-01-01T16:15:48Z UTC. PAPER ONLY: no real orders, no keys. Bot: ETH (eth). Market: crypto. Symbols: ETH/USD. Data source: kraken. Timeframe: 15m closed candles. Strategy: trend (long only). Leverage: 5x (paper, bot ceiling 5x, hard max 50x). Risk per trade: 10% of equity (10% of equity $10,000.00 = $1,000.00). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.80% fee. Day entry rule: current. Day exit rule: filter_flip. Run: no time limit, no loss cap. Fee model: Kraken Pro spot Tier 1: 0.40% maker / 0.80% taker for data_source kraken (Kraken Pro spot Tier 1 0.40% maker / 0.80% taker (kraken.com/pro/fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. The stop distance comes from each trade's own range (3 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Slippage mode: measured. Entries fill at the next candle open after the signal candle."
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "eth",
-     "pair": "ETH/USD",
-     "kind": "check",
-     "action": "CANDLE",
-     "reason": "Latest closed 15m candle (2027-01-01T16:00:00Z) closed at $1,618.72. Live price $1,617.06.",
-     "candle_time": "2027-01-01T16:00:00Z"
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "eth",
-     "pair": "ETH/USD",
-     "kind": "check",
-     "action": "SIGNAL",
-     "reason": "No entry: close 1,618.72 is not a fresh higher high (last 55-bar high is 1,624.66); 100-bar average 1,598.86 is not rising (was 1,599.97 5 bars ago).",
-     "candle_time": "2027-01-01T16:00:00Z",
-     "close": 1618.72,
-     "ma": 1598.8552,
-     "prior_high": 1624.66
-    },
-    {
-     "ts": "2027-01-01T16:15:48Z",
-     "run": "2027-01-01T16:15:48Z",
-     "bot": "eth",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "DONE",
-     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
-    },
     {
      "ts": "2027-01-01T16:15:48Z",
      "run": "2027-01-01T16:15:48Z",
@@ -7131,6 +7130,51 @@
     {
      "ts": "2027-01-01T16:20:48Z",
      "run": "2027-01-01T16:20:48Z",
+     "bot": "eth",
+     "pair": "NEWS",
+     "kind": "ai",
+     "action": "AI_OFF",
+     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "eth",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "START",
+     "reason": "Paper check started 2027-01-01T16:25:46Z UTC. PAPER ONLY: no real orders, no keys. Bot: ETH (eth). Market: crypto. Symbols: ETH/USD. Data source: kraken. Timeframe: 15m closed candles. Strategy: trend (long only). Leverage: 5x (paper, bot ceiling 5x, hard max 50x). Risk per trade: 10% of equity (10% of equity $10,000.00 = $1,000.00). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.80% fee. Day entry rule: current. Day exit rule: filter_flip. Run: no time limit, no loss cap. Fee model: Kraken Pro spot Tier 1: 0.40% maker / 0.80% taker for data_source kraken (Kraken Pro spot Tier 1 0.40% maker / 0.80% taker (kraken.com/pro/fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. The stop distance comes from each trade's own range (3 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Slippage mode: measured. Entries fill at the next candle open after the signal candle."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "eth",
+     "pair": "ETH/USD",
+     "kind": "skip",
+     "action": "SKIP",
+     "reason": "No new closed 15m candle since the last check (last closed: 2027-01-01T16:00:00Z). Exits still run; entry waits for the next closed 15m candle."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "eth",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "DONE",
+     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
+     "bot": "eth",
+     "pair": "NEWS",
+     "kind": "news",
+     "action": "NEWS",
+     "reason": "4 new headline(s) about ETH/USD; newest 4 stored, rest dropped (matched 100 of 120 fetched): \"Ethereum (ETH) Price Prediction: MACD Repeats Historical Bullish Setup That Triggered 65% ETH Rally - Brave New Coin\"; \"Kyobo Life completes stablecoin insurance payout tests on Solana and Ethereum - PrimeXBT\"; \"Ethereum price today: ETH live in USD with chart - Siam Blockchain\"; \"Is Ethereum Benefiting More From Ripple\u2019s $3.17B Stablecoin Than XRP? - CryptoRank\""
+    },
+    {
+     "ts": "2027-01-01T16:25:46Z",
+     "run": "2027-01-01T16:25:46Z",
      "bot": "eth",
      "pair": "NEWS",
      "kind": "ai",
