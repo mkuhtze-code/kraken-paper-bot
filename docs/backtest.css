@@ -184,6 +184,51 @@ table.cmp td.small { font-size: 11px; }
   line-height: 42px;
   text-align: center;
 }
+.send-bot {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 0 8px;
+  font-size: 13px;
+  line-height: 42px;
+  text-align: center;
+  border-color: #2f6fc4;
+  color: #cfe2ff;
+}
+
+/* Send settings to a paper bot */
+.send-bots { display: grid; gap: 8px; margin: 10px 0; }
+.send-bot-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 12px;
+  background: var(--card2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.send-bot-row.disabled { opacity: 0.78; }
+.send-bot-row input { width: 20px; height: 20px; margin: 2px 0 0; flex: 0 0 auto; }
+.send-bot-info { display: block; min-width: 0; }
+.send-bot-info strong { display: block; font-size: 15px; overflow-wrap: anywhere; }
+.send-bot-info .small { display: block; margin-top: 2px; overflow-wrap: anywhere; }
+.send-settings {
+  margin: 8px 0;
+  padding: 10px 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.4;
+  background: var(--card2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.send-result { margin: 10px 0 0; overflow-wrap: anywhere; }
+.send-result.ok { color: var(--up, #3fb950); }
+.send-result.bad { color: var(--down, #ff6b61); }
 
 /* Day trading taker vs maker table (precomputed). Scrolls sideways on a phone. */
 .dt-pair { margin: 14px 0 4px; font-size: 15px; color: var(--text); }

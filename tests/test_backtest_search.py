@@ -43,7 +43,7 @@ class SearchPanelUITests(unittest.TestCase):
         # The search script loads after the engine and before the page code.
         eng = html.index("backtest-engine.js?v=3")
         search = html.index("backtest-search.js?v=2")
-        page = html.index("backtest.js?v=14")
+        page = html.index("backtest.js?v=15")
         self.assertLess(eng, search)
         self.assertLess(search, page)
 

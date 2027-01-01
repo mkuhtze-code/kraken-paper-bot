@@ -8,6 +8,11 @@
       simulate = BT.simulate, fmtPrice = BT._fmtPrice,
       normaliseOrbParams = BT.normaliseOrbParams, simulateOrb = BT.simulateOrb;
   var Search = global.BTSearch;
+  var Send = global.BacktestSend;
+  var SEND_REPO = 'mkuhtze-code/kraken-paper-bot';
+  var SEND_BRANCH = 'main';
+  var SEND_REGISTRY_URL = 'https://api.github.com/repos/' + SEND_REPO + '/contents/data/bots.json';
+  var sendReqSeq = 0;
 
   // =========================================================================
   // Page
@@ -16,9 +21,9 @@
   var COL = { bg: '#131a22', grid: '#263240', text: '#e6edf3', muted: '#8b98a5', up: '#3fb950', down: '#ff6b61',
               fast: '#58a6ff', slow: '#e3b341', stop: '#ff6b61', entry: '#3fb950', exit: '#ff9f1c', accent: '#58a6ff' };
   var state = {
-    index: null, inst: null, seriesDocs: {}, seriesData: {}, result: null,
+    index: null, inst: null, seriesDocs: {}, seriesData: {}, result: null, settings: null,
     primary: 0, view: null, compare: [], crosshair: null, loading: 0, loadInfo: null,
-    searchResult: null
+    searchResult: null, send: null
   };
 
   function el(tag, cls, text) {
@@ -1039,6 +1044,257 @@
     try { $('run').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* older browsers */ }
   }
 
+  function currentSearchSummary() {
+    var res = state.searchResult;
+    if (!res) { return ''; }
+    var bits = [];
+    if (res.verdict && res.verdict.text) { bits.push(res.verdict.text); }
+    bits.push('(' + (res.tried != null ? res.tried : '?') + ' settings tried, ' + ((res.periods || []).length) + ' unseen periods).');
+    return bits.join(' ');
+  }
+
+  // ---------------- send settings to a live paper bot ----------------
+  function sendToken() {
+    try {
+      var t = global.localStorage.getItem(Send ? Send.TOKEN_KEY : 'paperbot_github_token');
+      return t && t.trim() ? t.trim() : '';
+    } catch (e) { return ''; }
+  }
+  function b64encodeUtf8(text) {
+    var bytes = new TextEncoder().encode(String(text));
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) { bin += String.fromCharCode(bytes[i]); }
+    return btoa(bin);
+  }
+  function b64decodeUtf8(b64) {
+    var bin = atob(String(b64).replace(/\s/g, ''));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) { bytes[i] = bin.charCodeAt(i); }
+    return new TextDecoder().decode(bytes);
+  }
+  function ghSendHeaders(token) {
+    return { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' };
+  }
+  function ghSendError(status, text) {
+    if (status === 401) { return 'GitHub rejected the token (401). Save a valid GitHub token on the dashboard first.'; }
+    if (status === 403) { return 'GitHub refused the write (403). Save a GitHub token with repo access on the dashboard first.'; }
+    if (status === 404) { return 'GitHub could not find data/bots.json or the token cannot see the repo (404). Save a valid token on the dashboard first.'; }
+    if (status === 409) { return 'The bot file changed while sending. Nothing was changed here; try again.'; }
+    return 'GitHub error ' + status + (text ? ': ' + String(text).slice(0, 140) : '');
+  }
+  function readSendRegistry(token) {
+    return fetch(SEND_REGISTRY_URL + '?ref=' + SEND_BRANCH + '&t=' + Date.now(), {
+      cache: 'no-store', headers: ghSendHeaders(token)
+    }).then(function (r) {
+      if (!r.ok) { return r.text().then(function (t) { throw new Error(ghSendError(r.status, t)); }); }
+      return r.json();
+    }).then(function (j) {
+      if (!j || !j.content) { throw new Error('GitHub did not return data/bots.json.'); }
+      var doc = JSON.parse(b64decodeUtf8(j.content));
+      if (!doc || !Array.isArray(doc.bots)) { throw new Error('data/bots.json has no bot list.'); }
+      return { doc: doc, sha: j.sha };
+    });
+  }
+  function writeSendRegistry(token, doc, sha, message) {
+    var body = {
+      message: message,
+      content: b64encodeUtf8(JSON.stringify(doc, null, 2) + '\n'),
+      branch: SEND_BRANCH
+    };
+    if (sha) { body.sha = sha; }
+    return fetch(SEND_REGISTRY_URL, {
+      method: 'PUT', cache: 'no-store', headers: ghSendHeaders(token), body: JSON.stringify(body)
+    }).then(function (r) {
+      if (!r.ok) { return r.text().then(function (t) { throw new Error(ghSendError(r.status, t)); }); }
+      return r.json();
+    });
+  }
+  function setSendResult(text, cls) {
+    var e = $('send-result');
+    if (!e) { return; }
+    e.textContent = text || '';
+    e.className = 'small send-result' + (cls ? ' ' + cls : '');
+  }
+  function sendShow(id, show) {
+    var e = $(id);
+    if (e) { e.classList.toggle('hidden', !show); }
+  }
+  function botMetaText(b) {
+    var syms = (b.symbols || []).join(', ') || 'no symbol';
+    return b.market + ' \u00b7 ' + syms + ' \u00b7 ' + b.timeframe + ' \u00b7 profile ' + b.profile + ' \u00b7 ' + (b.enabled ? 'Enabled' : 'Disabled');
+  }
+  function renderSendBots(list) {
+    var box = $('send-bots');
+    box.textContent = '';
+    list.forEach(function (b) {
+      var lab = el('label', 'send-bot-row' + (b.enabled ? '' : ' disabled'));
+      var radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'send-bot';
+      radio.value = b.id;
+      radio.addEventListener('change', function () {
+        if (!state.send) { return; }
+        state.send.selectedId = b.id;
+        $('send-continue').disabled = false;
+      });
+      var info = el('span', 'send-bot-info');
+      info.appendChild(el('strong', null, b.name));
+      info.appendChild(el('span', 'small muted', botMetaText(b)));
+      lab.appendChild(radio);
+      lab.appendChild(info);
+      box.appendChild(lab);
+    });
+  }
+
+  function openSendToBot(settings, opts) {
+    opts = opts || {};
+    var card = $('send-card');
+    if (!card || !state.inst) { return; }
+    card.classList.remove('hidden');
+    sendShow('send-pick', true);
+    sendShow('send-confirm', false);
+    setSendResult('');
+    $('send-continue').disabled = true;
+    $('send-back').disabled = false;
+    $('send-write').disabled = false;
+    $('send-bots').textContent = '';
+    $('send-note').textContent = '';
+    var run = Send ? Send.runInfoFromInstrument(state.inst) : null;
+    state.send = {
+      req: ++sendReqSeq, settings: settings, opts: opts, run: run,
+      isOrb: !!(run && run.isOrb), selectedId: null, selectedBot: null,
+      eligible: [], dashboardBots: [], registry: null, plan: null
+    };
+    $('send-source').textContent = 'From: ' + (opts.sourceLabel || 'backtest settings') + '. This changes a live paper bot. It is a paper account only. No real money.';
+    try { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* older browsers */ }
+    if (!Send) {
+      sendShow('send-pick', false);
+      setSendResult('Send to a bot is not loaded. Reload the page.', 'bad');
+      return;
+    }
+    var token = sendToken();
+    if (!token) {
+      sendShow('send-pick', false);
+      setSendResult(Send.MISSING_TOKEN_MESSAGE, 'bad');
+      return;
+    }
+    var req = state.send.req;
+    $('send-note').textContent = 'Loading your bots\u2026';
+    fetch('data/dashboard.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) { throw new Error('HTTP ' + r.status); }
+      return r.json();
+    }).then(function (d) {
+      if (!state.send || state.send.req !== req) { return; }
+      var bots = (d && d.bots) || [];
+      var elig = Send.eligibleBots(bots, run);
+      state.send.dashboardBots = bots;
+      state.send.eligible = elig;
+      renderSendBots(elig);
+      if (!elig.length) {
+        $('send-note').textContent = 'No bot matches this run (' + run.market + ', ' + run.timeframe + ', ' + (run.isOrb ? 'ORB' : 'trend') + ' rules). Only matching trend or ORB bots are offered; day-trade bots and crypto-day-median are never offered.';
+      } else {
+        $('send-note').textContent = 'Pick a bot to change. Only ' + (run.isOrb ? 'ORB' : 'trend') + ' bots on ' + run.market + ' ' + run.timeframe + ' are offered. Disabled bots are shown with their status.';
+      }
+    }).catch(function (err) {
+      if (!state.send || state.send.req !== req) { return; }
+      setSendResult('Could not load the bot list: ' + err.message, 'bad');
+    });
+  }
+
+  function sendContinue() {
+    var s = state.send;
+    if (!s || !s.selectedId) { return; }
+    var chosen = s.eligible.filter(function (b) { return b.id === s.selectedId; })[0];
+    if (!chosen) { return; }
+    var token = sendToken();
+    if (!token) { setSendResult(Send.MISSING_TOKEN_MESSAGE, 'bad'); return; }
+    var req = s.req;
+    $('send-continue').disabled = true;
+    $('send-write').disabled = true;
+    setSendResult('Checking the bot file on GitHub\u2026');
+    readSendRegistry(token).then(function (reg) {
+      if (!state.send || state.send.req !== req) { return; }
+      var dashBot = s.dashboardBots.filter(function (b) { return b && b.id === chosen.id; })[0] || chosen;
+      var regBot = (reg.doc.bots || []).filter(function (b) { return b && b.id === chosen.id; })[0];
+      if (!regBot) { throw new Error(chosen.name + ' is not in data/bots.json.'); }
+      var merged = Object.assign({}, dashBot, regBot);
+      var plan = Send.planSend(merged, s.settings, {
+        isOrb: s.isOrb, run: s.run,
+        searchSummary: s.opts.searchSummary || '',
+        verdict: s.opts.verdict || 'backtest'
+      });
+      s.registry = { doc: reg.doc, sha: reg.sha, regBot: regBot };
+      s.plan = plan;
+      s.selectedBot = chosen;
+      if (!plan.ok) {
+        setSendResult(plan.reason || 'These settings cannot be sent to this bot.', 'bad');
+        sendShow('send-pick', true);
+        sendShow('send-confirm', false);
+        $('send-continue').disabled = false;
+        return;
+      }
+      $('send-confirm-title').textContent = 'Send these settings to ' + chosen.name + '?';
+      $('send-confirm-note').textContent = "This changes a live paper bot (" + chosen.name + "). It is a paper account only. No real money. The bot will use the new rule settings on its next run. Risk, fee mode and slippage stay at the bot's current values and never get looser.";
+      var lines = Send.assignmentLines(plan);
+      var text = 'Bot: ' + chosen.name + ' (' + chosen.id + ')\n' +
+        'Market/timeframe: ' + chosen.market + ' ' + chosen.timeframe + '\n' +
+        'Rules written to auto_tune.assigned:\n' + lines.map(function (l) { return '  ' + l; }).join('\n') + '\n' +
+        'Plain meaning: ' + (plan.assignedText || plan.changedText);
+      if (plan.costNotes.length) {
+        text += "\n\nKept at the bot's current values:\n" + plan.costNotes.map(function (n) { return '  ' + n; }).join('\n');
+      }
+      $('send-confirm-settings').textContent = text;
+      $('send-confirm-costs').textContent = plan.costNotes.length
+        ? plan.costNotes.join(' ')
+        : "Risk, fee mode and slippage stay at the bot's current values (never looser).";
+      sendShow('send-pick', false);
+      sendShow('send-confirm', true);
+      $('send-write').disabled = false;
+      setSendResult('');
+      try { $('send-card').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* older browsers */ }
+    }).catch(function (err) {
+      if (!state.send || state.send.req !== req) { return; }
+      setSendResult('Could not prepare the send: ' + err.message, 'bad');
+      $('send-continue').disabled = false;
+      $('send-write').disabled = true;
+    });
+  }
+
+  function sendWrite() {
+    var s = state.send;
+    if (!s || !s.plan || !s.plan.ok || !s.registry || !s.selectedBot) { return; }
+    var token = sendToken();
+    if (!token) { setSendResult(Send.MISSING_TOKEN_MESSAGE, 'bad'); return; }
+    var req = s.req;
+    var plan = s.plan;
+    var chosen = s.selectedBot;
+    $('send-write').disabled = true;
+    $('send-back').disabled = true;
+    var applied = Send.applyPlanToDoc(s.registry.doc, chosen.id, plan);
+    if (!applied.ok) {
+      setSendResult(applied.reason || 'This bot cannot be changed from the backtest page.', 'bad');
+      $('send-write').disabled = false;
+      $('send-back').disabled = false;
+      return;
+    }
+    setSendResult('Writing to ' + chosen.name + '\u2026');
+    writeSendRegistry(token, applied.doc, s.registry.sha, 'backtest: send rule settings to ' + chosen.id).then(function () {
+      if (!state.send || state.send.req !== req) { return; }
+      sendShow('send-pick', false);
+      sendShow('send-confirm', false);
+      var msg = 'Settings sent to ' + chosen.name + '. Changed fields: ' + (plan.changedText || 'none') + '.';
+      if (plan.costNotes.length) { msg += ' ' + plan.costNotes.join(' '); }
+      msg += ' The bot will use them on its next run.';
+      setSendResult(msg, 'ok');
+      $('send-back').disabled = false;
+    }).catch(function (err) {
+      if (!state.send || state.send.req !== req) { return; }
+      setSendResult('Could not send settings: ' + err.message, 'bad');
+      $('send-write').disabled = false;
+      $('send-back').disabled = false;
+    });
+  }
+
   function searchMetricText(m) {
     if (!m) { return 'n/a'; }
     var pf = m.profit_factor === null || m.profit_factor === undefined ? 'n/a' : Number(m.profit_factor).toFixed(2);
@@ -1095,11 +1351,24 @@
         tdS.appendChild(el('div', 'small muted', row.changesText));
         if (row.train.reject) { tdS.appendChild(el('div', 'small muted', 'In sample: rejected (' + row.train.reject + ')')); }
         if (row.test.reject) { tdS.appendChild(el('div', 'small muted', 'Out of sample: rejected (' + row.test.reject + ')')); }
+        var actions = el('div', 'search-actions');
         var btn = el('button', 'btn use-settings', 'Use these settings');
         btn.type = 'button';
         btn.setAttribute('aria-label', 'Use these settings from ' + row.label + ' in the form');
         btn.addEventListener('click', function () { useSearchSettings(row); });
-        tdS.appendChild(btn);
+        actions.appendChild(btn);
+        var sbtn = el('button', 'btn send-bot', 'Send to a bot');
+        sbtn.type = 'button';
+        sbtn.setAttribute('aria-label', 'Send settings from ' + row.label + ' to a live paper bot');
+        sbtn.addEventListener('click', function () {
+          openSendToBot(row.settings, {
+            sourceLabel: row.label + ' from the best settings search',
+            searchSummary: currentSearchSummary(),
+            verdict: state.searchResult && state.searchResult.verdict ? state.searchResult.verdict.kind : 'backtest'
+          });
+        });
+        actions.appendChild(sbtn);
+        tdS.appendChild(actions);
       }
       tr.appendChild(tdS);
       tr.appendChild(el('td', 'search-metrics', searchMetricText(row.train)));
@@ -1181,6 +1450,40 @@
       $('add-compare').addEventListener('click', addToCompare);
       $('clear-compare').addEventListener('click', function () { state.compare = []; renderCompare(); });
       $('find-best').addEventListener('click', findBestSettings);
+      if ($('send-result-bot')) {
+        $('send-result-bot').addEventListener('click', function () {
+          if (!state.settings || !state.result || !state.result.stats) {
+            setSendResult('Run a backtest first, then press Send to a bot.', 'bad');
+            var card = $('send-card');
+            if (card) { card.classList.remove('hidden'); }
+            return;
+          }
+          var st = state.result.stats;
+          var summary = 'Backtest result: ' + fmtPct(st.total_return_pct, 1) + ' total return, ' + st.trades + ' trades, worst stretch ' + fmtNum(st.max_drawdown_pct, 1) + '%';
+          if (st.first_bar_t && st.last_bar_t) { summary += ' (' + isoDay(st.first_bar_t) + ' to ' + isoDay(st.last_bar_t) + ')'; }
+          openSendToBot(state.settings, {
+            sourceLabel: 'the main backtest result',
+            searchSummary: summary + '.',
+            verdict: 'backtest'
+          });
+        });
+      }
+      $('send-continue').addEventListener('click', sendContinue);
+      $('send-write').addEventListener('click', sendWrite);
+      $('send-back').addEventListener('click', function () {
+        sendShow('send-confirm', false);
+        sendShow('send-pick', true);
+        if (state.send) { $('send-continue').disabled = !state.send.selectedId; }
+        $('send-write').disabled = false;
+        $('send-back').disabled = false;
+        setSendResult('');
+      });
+      $('send-cancel').addEventListener('click', function () {
+        var card = $('send-card');
+        if (card) { card.classList.add('hidden'); }
+        state.send = null;
+        setSendResult('');
+      });
       $('stop-mode').addEventListener('change', updateStopUnit);
       ['start', 'end'].forEach(function (id) { $(id).addEventListener('change', showWarnings); });
       $('zoom-in').addEventListener('click', function () { zoomBy(0.6, 0.5); });

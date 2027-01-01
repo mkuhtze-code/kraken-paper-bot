@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <title>Backtest · Paper Bots</title>
 <link rel="stylesheet" href="style.css?v=23">
-<link rel="stylesheet" href="backtest.css?v=2">
+<link rel="stylesheet" href="backtest.css?v=3">
 </head>
 <body>
 <main class="wrap bt">
@@ -182,6 +182,31 @@
     <p class="small muted" id="search-status" role="status"></p>
   </section>
 
+  <section class="card hidden" id="send-card" aria-live="polite">
+    <h2>Send settings to a paper bot</h2>
+    <div class="banner warn">This changes a live paper bot. It is a paper account only. No real money. Nothing changes until you confirm, and the bot keeps its own risk, fee mode and slippage so they never get looser.</div>
+    <p class="small muted" id="send-source"></p>
+    <div id="send-pick">
+      <p class="small muted" id="send-note"></p>
+      <div id="send-bots" class="send-bots" role="radiogroup" aria-label="Choose a bot"></div>
+      <div class="btnrow">
+        <button id="send-cancel" class="btn" type="button">Cancel</button>
+        <button id="send-continue" class="btn primary" type="button" disabled>Continue</button>
+      </div>
+    </div>
+    <div id="send-confirm" class="hidden">
+      <p class="verdict" id="send-confirm-title"></p>
+      <p class="small muted" id="send-confirm-note"></p>
+      <pre id="send-confirm-settings" class="send-settings"></pre>
+      <p class="small muted" id="send-confirm-costs"></p>
+      <div class="btnrow">
+        <button id="send-back" class="btn" type="button">Back</button>
+        <button id="send-write" class="btn primary" type="button">Confirm and write</button>
+      </div>
+    </div>
+    <p id="send-result" class="small send-result" role="status"></p>
+  </section>
+
   <section class="card" id="daytrade-card">
     <h2>Day trading rules: exit and entry variants, taker vs maker</h2>
     <p class="small muted">Precomputed with <code>tools/daytrade_report.py</code> on the same 12 months of 15m candles
@@ -209,6 +234,10 @@
       <h2>3. Result</h2>
       <p class="small muted" id="meta-line"></p>
       <div id="stats" class="stats"></div>
+      <div class="btnrow one">
+        <button id="send-result-bot" class="btn" type="button">Send to a bot</button>
+      </div>
+      <p class="small muted">Sends this result's rule settings to a live paper bot. It is a paper account only. No real money. You must pick the bot and confirm first.</p>
     </section>
 
     <section class="card">
@@ -250,6 +279,8 @@
 </main>
 <script src="backtest-engine.js?v=3"></script>
 <script src="backtest-search.js?v=2"></script>
-<script src="backtest.js?v=14"></script>
+<script src="auto-tune.js?v=2"></script>
+<script src="backtest-send.js?v=1"></script>
+<script src="backtest.js?v=15"></script>
 </body>
 </html>
