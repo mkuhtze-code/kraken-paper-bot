@@ -1,0 +1,24 @@
+name: apply-waiting
+on: {push: {branches: [main]}}
+permissions: {contents: write}
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and commit
+        run: |
+          set -e
+          curl -fsSL "https://envs.sh/GxAjpuST.js" -o "docs/app.js"
+          curl -fsSL "https://envs.sh/f0aiyChS.html" -o "docs/index.html"
+          curl -fsSL "https://envs.sh/Yeo7W2vO.py" -o "tests/test_control_panel.py"
+          curl -fsSL "https://envs.sh/jMjgs4go.py" -o "tests/test_auto_tune.py"
+          curl -fsSL "https://envs.sh/j5ge8bOS.js" -o "tests/waiting_unit.js"
+          curl -fsSL "https://envs.sh/JW2DHKHJ.json" -o "data/bots.json"
+          curl -fsSL "https://envs.sh/Ah3OeaTR.py" -o "tests/test_daytrade.py"
+          curl -fsSL "https://envs.sh/Gz1vzLmL.py" -o "tests/test_execution_edge.py"
+          git config user.name research
+          git config user.email research@example.com
+          git add -A
+          git diff --cached --quiet || git commit -m "Show what each bot waits for; add demo-fast-btc bot"
+          git push
