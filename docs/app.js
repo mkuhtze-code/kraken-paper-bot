@@ -719,7 +719,10 @@
   };
 
   function getToken() { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } }
-  function saveTokenValue(value) { try { if (value) localStorage.setItem(TOKEN_KEY, value); else localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+  function saveTokenValue(value) {
+    try { if (value) localStorage.setItem(TOKEN_KEY, value); else localStorage.removeItem(TOKEN_KEY); return true; }
+    catch (e) { return false; }
+  }
   function b64encode(text) { return btoa(unescape(encodeURIComponent(text))); }
   function b64decode(text) {
     var bin = atob(String(text || "").replace(/\s/g, ""));
@@ -731,12 +734,16 @@
   function ghHeaders(needAuth) {
     var h = { "Accept": "application/vnd.github+json", "Content-Type": "application/json" };
     var tok = getToken();
-    if (needAuth && !tok) throw new Error(TOKEN_HELP);
+    if (needAuth && !tok) throw new Error(TOKEN_HELP + " [No token saved in this browser.]");
     if (tok) h.Authorization = "Bearer " + tok;
     return h;
   }
+  function ghErrorDetail(res, j) {
+    var msg = j && j.message ? String(j.message) : "";
+    return "HTTP " + res.status + (msg ? " " + msg : "");
+  }
   function ghErrorMessage(res, j) {
-    if (res.status === 401 || res.status === 403 || res.status === 404) return TOKEN_HELP;
+    if (res.status === 401 || res.status === 403 || res.status === 404) return TOKEN_HELP + " [" + ghErrorDetail(res, j) + "]";
     if (res.status === 409) return "data/bots.json changed in the meantime. Try again.";
     return (j && j.message) || ("GitHub HTTP " + res.status);
   }
@@ -1171,16 +1178,65 @@
       setText("bot-edit-result", "Could not restart: " + (e && e.message ? e.message : "unknown error"), true);
     });
   }
+  function ghTestCall(url, token) {
+    return fetch(url, {
+      cache: "no-store",
+      headers: { "Accept": "application/vnd.github+json", "Authorization": "Bearer " + token }
+    }).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (j) {
+        return { ok: res.ok, status: res.status, data: j };
+      });
+    }).catch(function (e) {
+      return { ok: false, status: 0, data: null, netError: (e && e.message) ? e.message : "network error" };
+    });
+  }
+  function ghTestFailure(label, r) {
+    if (!r.status) return label + " failed: " + (r.netError || "network error") + ".";
+    var msg = r.data && r.data.message ? String(r.data.message) : "";
+    return label + " failed: HTTP " + r.status + (msg ? " (" + msg + ")" : "") + ".";
+  }
+  function testTokenNow() {
+    var tok = getToken();
+    if (!tok) {
+      setText("token-test-result", "No token saved in this browser. Tap Save token first, then Test token.", true);
+      return;
+    }
+    setText("token-test-result", "Checking token...", false);
+    Promise.all([
+      ghTestCall("https://api.github.com/user", tok),
+      ghTestCall("https://api.github.com/repos/" + GH_REPO, tok)
+    ]).then(function (r) {
+      var user = r[0], repo = r[1];
+      var parts = [];
+      var bad = false;
+      if (user.ok && user.data && user.data.login) parts.push("Account: " + user.data.login + ".");
+      else { parts.push(ghTestFailure("Account check", user)); bad = true; }
+      if (repo.ok && repo.data) {
+        var push = !!(repo.data.permissions && repo.data.permissions.push);
+        parts.push("Repo visible: yes. Push (write) access: " + (push ? "yes" : "no") + ".");
+        if (!push) bad = true;
+      } else { parts.push(ghTestFailure("Repo check", repo)); bad = true; }
+      setText("token-test-result", parts.join(" "), bad);
+    });
+  }
   function initControl() {
     var tokEl = $("gh-token");
     if (tokEl) tokEl.value = getToken();
     if ($("save-token")) $("save-token").addEventListener("click", function () {
       var v = ($("gh-token").value || "").trim();
-      saveTokenValue(v);
+      if (!saveTokenValue(v)) {
+        setText("token-result", "This browser refused to store the token. Allow site data for this page, then save again.", true);
+        return;
+      }
       setText("token-result", v ? "Token saved in this browser only." : "No token saved.", false);
     });
+    if ($("test-token")) $("test-token").addEventListener("click", testTokenNow);
     if ($("clear-token")) $("clear-token").addEventListener("click", function () {
-      saveTokenValue(""); if ($("gh-token")) $("gh-token").value = "";
+      if (!saveTokenValue("")) {
+        setText("token-result", "This browser refused to clear the token. It may still be stored.", true);
+        return;
+      }
+      if ($("gh-token")) $("gh-token").value = "";
       setText("token-result", "Token cleared from this browser.", false);
     });
     if ($("new-market")) $("new-market").addEventListener("change", function () { fillCreateOptions(false); });
