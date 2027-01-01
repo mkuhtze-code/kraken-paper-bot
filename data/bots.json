@@ -55,8 +55,27 @@
       "profile": "crypto",
       "leverage": 1,
       "maker_entry": false,
-      "duration_days": 2,
-      "loss_cap_usd": 500
+      "loss_cap_usd": 100,
+      "risk_mode": "pct",
+      "risk_value": 0.01,
+      "strategy_id": "trend-breakout",
+      "strategy": "trend",
+      "ma_period": 100,
+      "breakout": 55,
+      "slope_lb": 5,
+      "exit_ma": 100,
+      "stop_mode": "atr",
+      "stop_value": 3,
+      "atr_period": 14,
+      "slippage_mode": "measured",
+      "auto_tune": {
+        "source": "dashboard-auto-tune",
+        "at": "2027-01-01T19:48:08Z",
+        "action": "kept",
+        "summary": "Kept your settings, nothing beat them on unseen data.",
+        "assigned": {},
+        "verdict": "keep"
+      }
     },
     {
       "id": "crypto-btc-day",
