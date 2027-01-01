@@ -112,6 +112,10 @@ class Portfolio:
         trail_pct = p.get("trail_pct")
         use_regime = p.get("regime", False)
         bar_seconds = p.get("bar_seconds", BARS_4H)
+        volume_gate = bool(p.get("volume_gate", False))
+        volume_lookback = int(p.get("volume_lookback", 20))
+        volume_factor = float(p.get("volume_factor", 1.0))
+        volume_direction = bool(p.get("volume_direction", False))
         fee_rate = float(p.get("fee", FEE))  # per-series fee model (Coinbase 0.60% for page data)
         bars_by_pair = self.data["bars"]
         regime_by_pair = self.data.get("regime") if use_regime else None
@@ -215,7 +219,20 @@ class Portfolio:
                         ma_now = sma_at(closes, i, entry_ma)
                         ma_prev = sma_at(closes, i - slope_lb, entry_ma)
                         prior_high = max(b["h"] for b in bars[i - breakout:i])
-                        if ma_now is not None and ma_prev is not None and \
+                        vol_ok = True
+                        if volume_gate:
+                            vol_ok = False
+                            if i + 1 >= volume_lookback:
+                                vols = [b.get("v") for b in bars[i - volume_lookback + 1:i + 1]]
+                                if all(v is not None and float(v) >= 0 for v in vols):
+                                    avg = sum(float(v) for v in vols) / volume_lookback
+                                    cur = float(vols[-1])
+                                    if avg > 0 and cur > 0 and cur > avg * volume_factor:
+                                        vol_ok = True
+                                        if volume_direction:
+                                            prev = float(vols[-2]) if i >= 1 else 0.0
+                                            vol_ok = prev > 0 and cur > prev and bars[i]["c"] >= bars[i]["o"]
+                        if vol_ok and ma_now is not None and ma_prev is not None and \
                                 closes[i] > ma_now and closes[i] > prior_high and ma_now > ma_prev:
                             a = atr_at(bars, i, p.get("atr_period", 14)) if stop_mode == "atr" else None
                             pending[pair] = {"atr": a}
@@ -449,7 +466,79 @@ def run_window(data, name, start_ts, end_ts, verbose=True):
     return results, bh
 
 
+def volume_check(bars):
+    """Check whether a series has usable volume. Never fills or invents volume."""
+    n = len(bars)
+    missing = zero = negative = 0
+    usable = 0
+    for b in bars:
+        v = b.get("v")
+        if v is None:
+            missing += 1
+            continue
+        try:
+            fv = float(v)
+        except (TypeError, ValueError):
+            missing += 1
+            continue
+        if not math.isfinite(fv):
+            missing += 1
+        elif fv < 0:
+            negative += 1
+        elif fv == 0:
+            zero += 1
+        else:
+            usable += 1
+    ok = n > 0 and missing == 0 and negative == 0 and zero == 0 and usable == n and usable >= 2
+    if n == 0:
+        note = "no bars"
+    elif missing:
+        note = f"volume missing on {missing} of {n} bars; series skipped, never filled with a guess"
+    elif negative:
+        note = f"volume negative on {negative} of {n} bars; series skipped"
+    elif zero:
+        note = f"volume zero on {zero} of {n} bars; series skipped, volume is never filled with a guess"
+    else:
+        note = "volume present on every bar"
+    return {"bars": n, "usable": bool(ok), "missing": missing, "zero": zero, "negative": negative,
+            "positive": usable, "note": note}
+
+
+def print_volume_check():
+    """Print the volume data check for every series file the research harness can read."""
+    import glob
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    import bt_engine
+    print(f"{'series':<34}{'bars':>7}{'usable':>8}{'missing':>8}{'zero':>7}{'neg':>5}  note")
+    for path in sorted(glob.glob(os.path.join(DATA_DIR, "*.csv"))):
+        name = "data/backtest/" + os.path.basename(path)
+        pair, _, mins = os.path.basename(path)[:-4].partition("_")
+        try:
+            bars = load_csv(pair, mins) if mins.isdigit() else []
+        except Exception as exc:  # noqa: BLE001
+            print(f"{name:<34}{'?':>7}{'no':>8}{'':>8}{'':>7}{'':>5}  unreadable: {exc}")
+            continue
+        c = volume_check(bars)
+        print(f"{name:<34}{c['bars']:>7}{('yes' if c['usable'] else 'no'):>8}{c['missing']:>8}{c['zero']:>7}{c['negative']:>5}  {c['note']}")
+    for path in sorted(glob.glob(os.path.join(ROOT, "docs", "data", "backtest", "*.json"))):
+        base = os.path.basename(path)
+        if base == "index.json":
+            continue
+        name = "docs/data/backtest/" + base
+        try:
+            bars = bt_engine.decode_file(path)["bars"]
+        except Exception as exc:  # noqa: BLE001
+            print(f"{name:<34}{'?':>7}{'no':>8}{'':>8}{'':>7}{'':>5}  unreadable: {exc}")
+            continue
+        c = volume_check(bars)
+        print(f"{name:<34}{c['bars']:>7}{('yes' if c['usable'] else 'no'):>8}{c['missing']:>8}{c['zero']:>7}{c['negative']:>5}  {c['note']}")
+    return 0
+
+
 def main(argv):
+    if "--volume-check" in argv:
+        return print_volume_check()
     mode = argv[1] if len(argv) > 1 else "both"
     data = build_data()
     prepare_regime(data)

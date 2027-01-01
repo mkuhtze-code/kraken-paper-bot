@@ -57,6 +57,7 @@ stopped bot stays stopped until restarted from its dashboard page.
 | Strategy review (why v2) | [`docs/STRATEGY_REVIEW.md`](docs/STRATEGY_REVIEW.md) |
 | Strategy research (what works by market) | [`docs/STRATEGY_RESEARCH.md`](docs/STRATEGY_RESEARCH.md) |
 | Strategy playbook (how to test and promote) | [`docs/STRATEGY_PLAYBOOK.md`](docs/STRATEGY_PLAYBOOK.md) |
+| Volume confirmation research (volume gate test) | [`docs/VOLUME_SIGNAL.md`](docs/VOLUME_SIGNAL.md) |
 | Forex opening range breakout test and verdict (REJECT) | [`docs/FOREX_ORB.md`](docs/FOREX_ORB.md) |
 | Cross-sectional momentum test and verdict (REJECT) | [`docs/CROSS_SECTIONAL.md`](docs/CROSS_SECTIONAL.md) |
 | Funding carry and open interest test and verdict (REJECT) | [`docs/FUNDING_CARRY.md`](docs/FUNDING_CARRY.md) |

@@ -118,5 +118,99 @@ class SimulatorFillTests(unittest.TestCase):
         self.assertGreaterEqual(res["equity"], 0.0)
 
 
+class VolumeGateTests(unittest.TestCase):
+    """Volume confirmation: signal bar volume above its rolling average by a factor."""
+
+    def make_bars(self, last_vol=200.0, prev_vol=100.0, future_vol=1e9, close_above_open=True):
+        bars = series(T0, [100.0 + i for i in range(1, 131)])
+        for b in bars[:-2]:
+            b["v"] = 100.0
+        bars[-2]["v"] = prev_vol
+        bars[-1]["v"] = last_vol
+        if not close_above_open:
+            bars[-1]["o"] = bars[-1]["c"] + 1.0
+        bars.append({"t": bars[-1]["t"] + STEP, "o": 260.0, "h": 261.0, "l": 259.0,
+                     "c": 260.0, "v": future_vol})
+        return bars
+
+    def run_bt(self, bars, **extra):
+        import bt_engine
+        params = {"entry_ma": 100, "exit_ma": 100, "breakout": 55, "stop_mode": "pct",
+                  "stop_value": 0.05, "fee": 0.0, "slippage": 0.0, "starting_balance": 10000.0}
+        params.update(extra)
+        return bt_engine.simulate([{"key": "X", "label": "X", "bars": bars}], params,
+                                  start_ts=bars[0]["t"], end_ts=bars[-1]["t"])
+
+    def test_default_off_has_no_effect(self):
+        bars = self.make_bars(last_vol=110.0)
+        base = self.run_bt(bars)
+        off = self.run_bt(bars, volume_gate=False, volume_lookback=20, volume_factor=1.5)
+        self.assertEqual(len(base["trades"]), 1)
+        self.assertEqual([t["entry_t"] for t in base["trades"]], [t["entry_t"] for t in off["trades"]])
+        self.assertEqual([t["entry_price"] for t in base["trades"]], [t["entry_price"] for t in off["trades"]])
+
+    def test_below_factor_blocks_entry_and_above_factor_allows_it(self):
+        # Volume 110 vs average 100.5 is below 1.2x; 200 vs 105 is above 1.2x.
+        low = self.run_bt(self.make_bars(last_vol=110.0), volume_gate=True, volume_lookback=20, volume_factor=1.2)
+        high = self.run_bt(self.make_bars(last_vol=200.0), volume_gate=True, volume_lookback=20, volume_factor=1.2)
+        self.assertEqual(len(low["trades"]), 0)
+        self.assertEqual(len(high["trades"]), 1)
+
+    def test_direction_agreement_needs_higher_volume_and_up_close(self):
+        up = self.make_bars(last_vol=200.0, prev_vol=100.0)
+        down = self.make_bars(last_vol=200.0, prev_vol=500.0)
+        # Make the high-volume previous bar not a signal itself (close below the prior high).
+        down[-3].update({"o": 225.0, "h": 225.1, "l": 224.9, "c": 225.0})
+        red = self.make_bars(last_vol=200.0, prev_vol=100.0, close_above_open=False)
+        kw = dict(volume_gate=True, volume_lookback=20, volume_factor=1.0, volume_direction=True)
+        self.assertEqual(len(self.run_bt(up, **kw)["trades"]), 1)
+        self.assertEqual(len(self.run_bt(down, **kw)["trades"]), 0)
+        self.assertEqual(len(self.run_bt(red, **kw)["trades"]), 0)
+
+    def test_no_lookahead_future_volume_is_ignored(self):
+        bars = self.make_bars(last_vol=110.0, future_vol=1e12)
+        res = self.run_bt(bars, volume_gate=True, volume_lookback=20, volume_factor=1.2)
+        self.assertEqual(len(res["trades"]), 0)
+
+    def test_volume_check_reports_missing_and_zero_without_filling(self):
+        import bt_engine
+        ok = bt_engine.volume_check([{"t": 1, "o": 1, "h": 1, "l": 1, "c": 1, "v": 5},
+                                     {"t": 2, "o": 1, "h": 1, "l": 1, "c": 1, "v": 6}])
+        self.assertTrue(ok["usable"])
+        zero = bt_engine.volume_check([{"t": 1, "o": 1, "h": 1, "l": 1, "c": 1, "v": 5},
+                                       {"t": 2, "o": 1, "h": 1, "l": 1, "c": 1, "v": 0}])
+        self.assertFalse(zero["usable"])
+        self.assertEqual(zero["zero"], 1)
+        missing = bt_engine.volume_check([{"t": 1, "o": 1, "h": 1, "l": 1, "c": 1}])
+        self.assertFalse(missing["usable"])
+        self.assertEqual(missing["missing"], 1)
+        self.assertNotIn("v", missing)
+
+    def test_js_engine_matches_python_with_volume_gate(self):
+        import json
+        import subprocess
+        bars = self.make_bars(last_vol=200.0)
+        py = self.run_bt(bars, volume_gate=True, volume_lookback=20, volume_factor=1.2)
+        js_code = (
+            "const BT=require('./docs/backtest-engine.js');"
+            "const req=JSON.parse(require('fs').readFileSync(0,'utf8'));"
+            "const r=BT.simulate([{key:'X',label:'X',bars:req.bars}],req.params,req.start,req.end);"
+            "process.stdout.write(JSON.stringify({trades:r.trades.length," +
+            "prices:r.trades.map(t=>t.entry_price), entries:r.trades.map(t=>t.entry_t)}));"
+        )
+        params = {"entry_ma": 100, "exit_ma": 100, "breakout": 55, "stop_mode": "pct",
+                  "stop_value": 0.05, "fee": 0.0, "slippage": 0.0, "starting_balance": 10000.0,
+                  "volume_gate": True, "volume_lookback": 20, "volume_factor": 1.2}
+        payload = json.dumps({"bars": bars, "params": params, "start": bars[0]["t"], "end": bars[-1]["t"]})
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        out = subprocess.run(["node", "-e", js_code], input=payload, capture_output=True, text=True,
+                             cwd=root, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        js = json.loads(out.stdout)
+        self.assertEqual(js["trades"], len(py["trades"]))
+        self.assertEqual(js["prices"], [t["entry_price"] for t in py["trades"]])
+        self.assertEqual(js["entries"], [t["entry_t"] for t in py["trades"]])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -18,14 +18,66 @@
   var DEFAULT_PARAMS = {
     entry_ma: 100, breakout: 55, slope_lb: 5, exit_ma: 100,
     stop_mode: 'pct', stop_value: 0.05, atr_period: 14,
-    risk_pct: 0.01, fee: 0.0010, slippage: 0.000155, starting_balance: 10000.0
+    risk_pct: 0.01, fee: 0.0010, slippage: 0.000155, starting_balance: 10000.0,
+    // Volume confirmation gate (research only, default OFF).
+    volume_gate: false, volume_lookback: 20, volume_factor: 1.0, volume_direction: false
   };
   var LIMITS = {
     entry_ma: [2, 400], exit_ma: [2, 400], breakout: [2, 400], slope_lb: [1, 60],
     stop_value: [0.0001, 50.0], atr_period: [2, 100], risk_pct: [0.0001, MAX_RISK_PCT],
-    fee: [0.0, 0.05], slippage: [0.0, 0.05], starting_balance: [10.0, 10000000.0]
+    fee: [0.0, 0.05], slippage: [0.0, 0.05], starting_balance: [10.0, 10000000.0],
+    volume_lookback: [2, 400], volume_factor: [1.0, 5.0]
   };
-  var INT_KEYS = { entry_ma: 1, exit_ma: 1, breakout: 1, slope_lb: 1, atr_period: 1 };
+  var INT_KEYS = { entry_ma: 1, exit_ma: 1, breakout: 1, slope_lb: 1, atr_period: 1, volume_lookback: 1 };
+
+  function asBool(value) {
+    if (typeof value === 'boolean') { return value; }
+    if (typeof value === 'string') { return ['1', 'true', 'yes', 'on'].indexOf(value.trim().toLowerCase()) >= 0; }
+    return !!value;
+  }
+
+  // Same as bt_engine.volume_check: never fills or invents volume.
+  function volumeCheck(bars) {
+    var n = bars.length, missing = 0, zero = 0, negative = 0, usable = 0, i;
+    for (i = 0; i < n; i++) {
+      var v = bars[i].v;
+      if (v === undefined || v === null || !isFinite(Number(v))) { missing++; continue; }
+      var fv = Number(v);
+      if (fv < 0) { negative++; } else if (fv === 0) { zero++; } else { usable++; }
+    }
+    var ok = n > 0 && missing === 0 && negative === 0 && zero === 0 && usable === n && usable >= 2;
+    var note;
+    if (!n) { note = 'no bars'; }
+    else if (missing) { note = 'volume missing on ' + missing + ' of ' + n + ' bars; series skipped, volume is never filled with a guess'; }
+    else if (negative) { note = 'volume negative on ' + negative + ' of ' + n + ' bars; series skipped'; }
+    else if (zero) { note = 'volume zero on ' + zero + ' of ' + n + ' bars; series skipped, volume is never filled with a guess'; }
+    else { note = 'volume present on every bar'; }
+    return { bars: n, usable: ok, missing: missing, zero: zero, negative: negative, positive: usable,
+             first_t: n ? bars[0].t : null, last_t: n ? bars[n - 1].t : null, note: note };
+  }
+
+  // Same as bt_engine.volume_signal_ok: no lookahead (bars closed at or before i only).
+  function volumeSignalOk(bars, i, lookback, factor, direction) {
+    lookback = Math.round(Number(lookback));
+    if (i + 1 < lookback || i < 0 || i >= bars.length) { return false; }
+    var sum = 0, vols = [], k;
+    for (k = i - lookback + 1; k <= i; k++) {
+      var v = bars[k].v;
+      if (v === undefined || v === null) { return false; }
+      var fv = Number(v);
+      if (!isFinite(fv) || fv < 0) { return false; }
+      vols.push(fv);
+      sum += fv;
+    }
+    var avg = sum / lookback;
+    var cur = vols[vols.length - 1];
+    if (avg <= 0 || cur <= 0 || cur <= avg * Number(factor)) { return false; }
+    if (direction) {
+      if (i < 1 || vols[vols.length - 2] <= 0 || cur <= vols[vols.length - 2]) { return false; }
+      if (bars[i].c < bars[i].o) { return false; }
+    }
+    return true;
+  }
 
   function normaliseParams(params) {
     var p = {};
@@ -46,6 +98,8 @@
       v = Math.min(Math.max(v, LIMITS[k][0]), LIMITS[k][1]);
       out[k] = v;
     }
+    out.volume_gate = asBool(p.volume_gate);
+    out.volume_direction = asBool(p.volume_direction);
     out.stop_mode = String(p.stop_mode || 'pct');
     if (out.stop_mode !== 'pct' && out.stop_mode !== 'atr') { throw new Error('stop_mode must be pct or atr'); }
     if (out.stop_mode === 'pct' && out.stop_value >= 1.0) { out.stop_value = 0.5; }
@@ -388,7 +442,8 @@
         }
 
         if (!pos && !pending[key2] && idx >= Math.max(p.entry_ma + p.slope_lb, p.breakout + 1)) {
-          if (sig.entryOk[idx] && idx + 1 < bars2.length) {
+          var volOk = !p.volume_gate || volumeSignalOk(bars2, idx, p.volume_lookback, p.volume_factor, p.volume_direction);
+          if (sig.entryOk[idx] && volOk && idx + 1 < bars2.length) {
             // Signal on this closed candle; the entry fills at the next
             // candle's open (with slippage), never at this close.
             var entryReason = 'Trend up: close ' + fmtPrice(bar.c) + ' is above the ' + rp.ma_period +
@@ -922,7 +977,8 @@
     ORB_DAY_START_UTC: ORB_DAY_START_UTC,
     DEFAULT_PARAMS: DEFAULT_PARAMS, normaliseParams: normaliseParams, ruleProfile: ruleProfile,
     decodeSeries: decodeSeries, simulate: simulate, evaluateEntry: evaluateEntry, evaluateExit: evaluateExit,
-    stopFor: stopFor, atrAt: atrAt, smaAt: smaAt, minCandles: minCandles, _fmtPrice: fmtPrice
+    stopFor: stopFor, atrAt: atrAt, smaAt: smaAt, minCandles: minCandles, _fmtPrice: fmtPrice,
+    volumeCheck: volumeCheck, volumeSignalOk: volumeSignalOk
   };
   global.BT = BT;
   if (typeof module !== 'undefined' && module.exports) { module.exports = BT; }

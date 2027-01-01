@@ -43,6 +43,9 @@ DEFAULT_PARAMS = {
     "entry_ma": 100, "breakout": 55, "slope_lb": 5, "exit_ma": 100,
     "stop_mode": "pct", "stop_value": 0.05, "atr_period": 14,
     "risk_pct": 0.01, "fee": 0.0010, "slippage": 0.000155, "starting_balance": 10000.0,
+    # Volume confirmation gate (research only, default OFF): an entry also
+    # needs the signal candle's volume above the rolling average by a factor.
+    "volume_gate": False, "volume_lookback": 20, "volume_factor": 1.0, "volume_direction": False,
 }
 
 PARAM_LIMITS = {
@@ -50,11 +53,98 @@ PARAM_LIMITS = {
     "entry_ma": (2, 400), "exit_ma": (2, 400), "breakout": (2, 400), "slope_lb": (1, 60),
     "stop_value": (0.0001, 50.0), "atr_period": (2, 100), "risk_pct": (0.0001, MAX_RISK_PCT),
     "fee": (0.0, 0.05), "slippage": (0.0, 0.05), "starting_balance": (10.0, 10_000_000.0),
+    "volume_lookback": (2, 400), "volume_factor": (1.0, 5.0),
 }
 
 
 class ParamError(ValueError):
     """A backtest setting is outside what the page allows."""
+
+
+def _as_bool(value):
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in ("1", "true", "yes", "on")
+    return bool(value)
+
+
+def volume_check(bars):
+    """Check whether a series has usable volume. Never fills or invents volume.
+
+    Usable means every bar has a numeric volume and enough of them are above
+    zero (the gate needs a positive rolling average and positive signal-bar
+    volume). Returns counts, first/last timestamp and a plain note.
+    """
+    n = len(bars)
+    missing = zero = negative = 0
+    usable = 0
+    for b in bars:
+        v = b.get("v")
+        if v is None or (isinstance(v, float) and not math.isfinite(v)):
+            missing += 1
+            continue
+        try:
+            fv = float(v)
+        except (TypeError, ValueError):
+            missing += 1
+            continue
+        if fv < 0:
+            negative += 1
+        elif fv == 0:
+            zero += 1
+        else:
+            usable += 1
+    ok = n > 0 and missing == 0 and negative == 0 and zero == 0 and usable == n and usable >= 2
+    if n == 0:
+        note = "no bars"
+    elif missing:
+        note = f"volume missing on {missing} of {n} bars; series skipped, volume is never filled with a guess"
+    elif negative:
+        note = f"volume negative on {negative} of {n} bars; series skipped"
+    elif zero:
+        note = f"volume zero on {zero} of {n} bars; series skipped, volume is never filled with a guess"
+    else:
+        note = "volume present on every bar"
+    return {"bars": n, "usable": bool(ok), "missing": missing, "zero": zero, "negative": negative,
+            "positive": usable, "first_t": bars[0]["t"] if bars else None,
+            "last_t": bars[-1]["t"] if bars else None, "note": note}
+
+
+def volume_signal_ok(bars, i, lookback, factor, direction=False):
+    """Volume confirmation for a signal on closed bar i (no lookahead).
+
+    Rule: the signal bar's volume must be greater than the simple average of
+    the last `lookback` closed bars ending at the signal bar times `factor`.
+    With direction=True the signal bar must also show more volume than the
+    previous bar and close at or above its open (price agrees with volume).
+    Only bars closed at or before the signal bar are read.
+    """
+    lookback = int(lookback)
+    if i + 1 < lookback or i < 0 or i >= len(bars):
+        return False
+    vols = []
+    for b in bars[i - lookback + 1:i + 1]:
+        v = b.get("v")
+        if v is None:
+            return False
+        try:
+            fv = float(v)
+        except (TypeError, ValueError):
+            return False
+        if not math.isfinite(fv) or fv < 0:
+            return False
+        vols.append(fv)
+    avg = sum(vols) / lookback
+    cur = vols[-1]
+    if avg <= 0 or cur <= 0 or cur <= avg * float(factor):
+        return False
+    if direction:
+        if i < 1 or vols[-2] <= 0 or cur <= vols[-2]:
+            return False
+        if bars[i]["c"] < bars[i]["o"]:
+            return False
+    return True
 
 
 def normalise_params(params=None):
@@ -69,12 +159,15 @@ def normalise_params(params=None):
             raise ParamError(f"{name} must be a number") from exc
         if not math.isfinite(v):
             raise ParamError(f"{name} must be a finite number")
-        if name in ("entry_ma", "exit_ma", "breakout", "slope_lb", "atr_period"):
+        if name in ("entry_ma", "exit_ma", "breakout", "slope_lb", "atr_period", "volume_lookback"):
             v = int(round(v))
         v = min(max(v, lo), hi)
         out[name] = v
     out["slope_lb"] = int(out["slope_lb"])
     out["atr_period"] = int(out["atr_period"])
+    out["volume_lookback"] = int(out["volume_lookback"])
+    out["volume_gate"] = _as_bool(p.get("volume_gate"))
+    out["volume_direction"] = _as_bool(p.get("volume_direction"))
     out["stop_mode"] = str(p.get("stop_mode") or "pct")
     if out["stop_mode"] not in ("pct", "atr"):
         raise ParamError("stop_mode must be 'pct' or 'atr'")
@@ -231,7 +324,9 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
 
             if pos is None and key not in pending and i >= max(p["entry_ma"] + p["slope_lb"], p["breakout"] + 1):
                 ev = rules.evaluate_entry(win, rp)
-                if ev["ok"] and i + 1 < len(bars):
+                vol_ok = (not p["volume_gate"] or volume_signal_ok(
+                    bars, i, p["volume_lookback"], p["volume_factor"], p["volume_direction"]))
+                if ev["ok"] and vol_ok and i + 1 < len(bars):
                     # Signal on this closed candle; the entry fills at the next
                     # candle's open (with slippage), never at this close.
                     pending[key] = {"atr": ev["atr"], "reason": ev["reason"], "signal_t": t}
