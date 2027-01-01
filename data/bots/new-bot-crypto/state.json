@@ -74,6 +74,12 @@
    "ts": 1798808145,
    "e": 10000.0,
    "c": 10000.0
+  },
+  {
+   "t": "2027-01-01T13:01:05Z",
+   "ts": 1798808465,
+   "e": 10000.0,
+   "c": 10000.0
   }
  ],
  "fees_paid": 0.0,
@@ -82,36 +88,36 @@
  "peak_equity": 10000.0,
  "max_drawdown_pct": 0.0,
  "last_processed_candle": {
-  "SOL/USD": 1798806600
+  "SOL/USD": 1798807500
  },
  "market": {
   "SOL/USD": {
-   "price": 60.57,
-   "candle_time": "2027-01-01T12:30:00Z",
-   "close": 60.75,
+   "price": 60.65,
+   "candle_time": "2027-01-01T12:45:00Z",
+   "close": 60.65,
    "timeframe": "15m",
-   "ma": 60.2011,
+   "ma": 60.194399999999995,
    "prior_high": 60.99,
-   "atr": 0.18999999999999975,
+   "atr": 0.20499999999999982,
    "above_ma": true,
    "fresh_high": false,
    "ma_rising": false,
-   "as_of": "2027-01-01T12:55:45Z"
+   "as_of": "2027-01-01T13:01:05Z"
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-01T12:55:45Z",
-  "ts": 1798808145,
+  "time": "2027-01-01T13:01:05Z",
+  "ts": 1798808465,
   "ok": true,
   "errors": []
  },
  "profile": "crypto",
  "timeframe": "15m",
  "stopped": false,
- "run_started_at": "2027-01-01T08:10:20Z",
- "run_started_ts": 1798791020,
+ "run_started_at": "2027-01-01T13:01:05Z",
+ "run_started_ts": 1798808465,
  "run_start_equity": 10000.0,
  "config": {
   "name": "New bot crypto",
@@ -126,7 +132,7 @@
   "risk_value": 0.02,
   "leverage": 5,
   "maker_entry": false,
-  "slippage_mode": "none",
+  "slippage_mode": "measured",
   "market": "crypto",
   "data_source": "kraken",
   "profile": "crypto"
@@ -187,10 +193,22 @@
     "t": "2027-01-01T12:55:45Z",
     "ts": 1798808145,
     "p": 60.57
+   },
+   {
+    "t": "2027-01-01T13:01:05Z",
+    "ts": 1798808465,
+    "p": 60.65
    }
   ]
  },
- "config_changes": [],
+ "config_changes": [
+  {
+   "time": "2027-01-01T13:01:05Z",
+   "field": "slippage_mode",
+   "old": "none",
+   "new": "measured"
+  }
+ ],
  "last_gap": {
   "start": "2027-01-01T08:10:20Z",
   "end": "2027-01-01T11:41:57Z",
@@ -198,5 +216,9 @@
   "end_ts": 1798803717,
   "seconds": 12697,
   "minutes": 211
- }
+ },
+ "stop_kind": "",
+ "stop_reason": "",
+ "stopped_at": "",
+ "last_restart_token": "2027-01-01T12:58:08.675Z-466668"
 }
