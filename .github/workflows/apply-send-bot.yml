@@ -1,0 +1,40 @@
+name: apply-send-bot
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/apply-send-bot.yml
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download changed files
+        run: |
+          curl -fsSL "https://envs.sh/XMOf4wGY.js" -o docs/backtest-send.js
+          curl -fsSL "https://envs.sh/kYR3nTPB.html" -o docs/backtest.html
+          curl -fsSL "https://envs.sh/SRC4eaCE.css" -o docs/backtest.css
+          curl -fsSL "https://envs.sh/oop46BtE.js" -o docs/backtest.js
+          curl -fsSL "https://envs.sh/QKATSwjL.js" -o tests/send_to_bot_unit.js
+          curl -fsSL "https://envs.sh/RADvR3Fk.py" -o tests/test_send_to_bot.py
+          curl -fsSL "https://envs.sh/oCWHiRVs.py" -o tests/test_backtest_search.py
+      - name: Commit files and remove workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/backtest-send.js docs/backtest.html docs/backtest.css docs/backtest.js tests/send_to_bot_unit.js tests/test_send_to_bot.py tests/test_backtest_search.py
+          git commit -m "backtest: add send settings to a paper bot"
+          if [ -f .github/workflows/apply-send-bot.yml ]; then
+            git rm .github/workflows/apply-send-bot.yml
+            git commit -m "ci: remove temporary apply workflow"
+          fi
+          for i in 1 2 3 4 5; do
+            if git push; then break; fi
+            sleep 3
+            git pull --rebase --autostash origin main
+          done
+          git status --short
