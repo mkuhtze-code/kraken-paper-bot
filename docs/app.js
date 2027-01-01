@@ -146,6 +146,22 @@
     if (g === "failing") return "grade grade-failing";
     return "grade grade-ok";
   }
+  function winRateInfo(stats) {
+    var s = stats || {};
+    var n = Number(s.closed_trades != null ? s.closed_trades : (s.trades != null ? s.trades : 0));
+    if (!isFinite(n) || n < 0) n = 0;
+    var wr = s.win_rate_pct;
+    if ((wr == null || !isFinite(Number(wr))) && n > 0 && s.wins != null && isFinite(Number(s.wins))) {
+      wr = Number(s.wins) / n * 100;
+    }
+    var tradeWord = n === 1 ? "trade" : "trades";
+    if (n === 0 || wr == null || !isFinite(Number(wr))) {
+      return { text: "\u2014 (" + n + " " + tradeWord + ")", n: n, small: false, hasData: false };
+    }
+    var small = n < 10;
+    return { text: Math.round(Number(wr)) + "% (" + n + " " + tradeWord + ")" + (small ? " \u00b7 small sample" : ""),
+      n: n, small: small, hasData: true };
+  }
   function pfValue(v) {
     if (v === "inf") return "inf";
     if (v == null || v === "n/a") return "n/a";
@@ -208,7 +224,7 @@
       '<div class="grid3 sc-nums">' +
       '<div><span class="label">Return after fees and slippage</span><b class="' + tone(s.return_pct) + '">' + pct(s.return_pct) + '</b></div>' +
       '<div><span class="label">Profit factor</span><b>' + esc(pfValue(s.profit_factor_display != null ? s.profit_factor_display : s.profit_factor)) + '</b></div>' +
-      '<div><span class="label">Win rate</span><b>' + (s.win_rate_pct == null ? "\u2014" : Number(s.win_rate_pct).toFixed(1) + "%") + '</b></div>' +
+      '<div><span class="label">Win rate</span><b>' + esc(winRateInfo({ closed_trades: s.trades, wins: s.wins, win_rate_pct: s.win_rate_pct }).text) + '</b></div>' +
       '<div><span class="label">Closed trades</span><b>' + esc(s.trades == null ? 0 : s.trades) + '</b></div>' +
       '<div><span class="label">Trades per week</span><b>' + Number(s.trades_per_week || 0).toFixed(2) + '</b></div>' +
       '<div><span class="label">Max drawdown</span><b>-' + Number(s.max_drawdown_pct || 0).toFixed(2) + '%</b></div>' +
@@ -417,6 +433,7 @@
       var cls = b.stopped ? "stop" : (!b.enabled ? "off" : (b.paused ? "pause" : "on"));
       var lc = b.last_check;
       var s = b.scorecard || {};
+      var wr = winRateInfo(b.stats);
       var grade = s.grade ? '<span class="' + gradeClass(s.grade) + '">' + esc(s.grade_label || s.grade) + "</span>" : "";
       return '<a class="botcard" href="#/bot/' + encodeURIComponent(b.id) + '">' +
         '<div class="botcard-top">' +
@@ -432,6 +449,7 @@
         '<div><span class="label">Today</span><b class="' + tone(b.today_pnl) + '">' + pct(b.today_pnl_pct) + "</b></div>" +
         "</div>" +
         (b.stopped && b.stop_reason ? '<div class="botcard-stop">' + esc(b.stop_reason) + "</div>" : "") +
+        '<div class="botcard-win"><span class="label">Win rate</span> <b>' + esc(wr.text) + "</b></div>" +
         '<div class="botcard-foot">' + grade + "<span>Last checked " + ago(lc && lc.ts) + (lc && !lc.ok ? " \u00b7 data error" : "") + " \u203a</span></div>" +
         "</a>";
     }).join("") || '<div class="empty">No bots yet.</div>';
@@ -990,7 +1008,7 @@
     var feeModelEl = $("bot-fee-model");
     if (feeModelEl) feeModelEl.textContent = feeSourceLine(b);
     var s = b.stats || {};
-    $("bot-ntrades").textContent = s.closed_trades == null ? "\u2014" : s.closed_trades + (s.win_rate_pct == null ? "" : " \u00b7 " + Math.round(s.win_rate_pct) + "% win");
+    $("bot-ntrades").textContent = s.closed_trades == null ? "\u2014" : s.closed_trades + (s.win_rate_pct == null ? "" : " \u00b7 " + Math.round(s.win_rate_pct) + "% win") + " \u00b7 win rate " + winRateInfo(s).text;
     var st = b.settings || {};
     $("bot-tpd").textContent = b.trades_per_day == null ? "\u2014" : Number(b.trades_per_day).toFixed(2);
     $("bot-tf").textContent = st.timeframe || b.timeframe || "\u2014";

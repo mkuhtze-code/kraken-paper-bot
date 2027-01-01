@@ -318,3 +318,24 @@ class DeleteBotTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WinRateDisplayTests(unittest.TestCase):
+    def test_app_js_has_win_rate_helper_on_bot_cards(self):
+        js = open(os.path.join(ROOT, "docs", "app.js"), encoding="utf-8").read()
+        html = open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8").read()
+        for token in ("function winRateInfo(", "botcard-win", "small sample", " (", "closed_trades"):
+            self.assertIn(token, js, token)
+        self.assertNotIn("app.js?v=28", html)
+        self.assertIn("app.js?v=29", html)
+
+    def test_win_rate_helper_outputs_zero_trades_and_small_sample_count(self):
+        import shutil
+        import subprocess
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node not installed")
+        r = subprocess.run([node, os.path.join(ROOT, "tests", "win_rate_unit.js")],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("win_rate_unit OK", r.stdout)
