@@ -201,7 +201,7 @@
     <div class="btnrow one">
       <button id="find-best" class="btn primary" type="button">Find best settings</button>
     </div>
-    <p class="small muted">Searches all rule fields jointly on the first 70% of these dates, across a compute budget shown on the results card, then checks the top settings across 3 walk-forward unseen slices and the last 30% holdout. Fees, spread and slippage are modelled in every run. It never changes a live bot. &ldquo;Use these settings&rdquo; only fills the form.</p>
+    <p class="small muted">Searches all rule fields jointly on the first 70% of these dates, across a compute budget shown on the results card. A setting counts only if it makes money after fees. The page then checks the top settings across 3 walk-forward unseen slices and the last 30% holdout, and offers one for use only if it passes every unseen test and beats the current settings on both. Fees, spread and slippage are modelled in every run. It never changes a live bot. &ldquo;Use these settings&rdquo; only fills the form.</p>
   </section>
 
   <p id="status" class="small muted status-line" role="status"></p>
@@ -315,9 +315,9 @@
   </footer>
 </main>
 <script src="backtest-engine.js?v=4"></script>
-<script src="backtest-search.js?v=2"></script>
+<script src="backtest-search.js?v=3"></script>
 <script src="auto-tune.js?v=3"></script>
 <script src="backtest-send.js?v=2"></script>
-<script src="backtest.js?v=18"></script>
+<script src="backtest.js?v=19"></script>
 </body>
 </html>

@@ -305,20 +305,25 @@
     var base = normalise(baseRow.settings || opts.baseSettings || {}, isOrb);
     var kind = (search.verdict && search.verdict.kind) || "";
     if (kind === "insufficient") return keptOutcome("Kept your settings: not enough unseen trades to judge.");
+    if (kind !== "beat" || !search.challenger) return keptOutcome();
     var challenger = search.challenger;
     var candRow = null;
     for (var i = 1; i < rows.length; i++) {
-      if (!challenger || !BTSearch || BTSearch.settingsKey(rows[i].settings, isOrb) === challenger) { candRow = rows[i]; break; }
+      if (BTSearch && BTSearch.settingsKey(rows[i].settings, isOrb) === challenger) { candRow = rows[i]; break; }
     }
-    if (!candRow) candRow = rows[1];
+    if (!candRow) return keptOutcome();
     var cand = normalise(candRow.settings || {}, isOrb);
     // Conservative guard: never raise risk or lower modelled fee/slippage.
     if (cand.risk_pct > base.risk_pct + 1e-12 || cand.fee < base.fee - 1e-12 || cand.slippage < base.slippage - 1e-12) {
       return keptOutcome();
     }
     if (!BTSearch || !BTSearch.beatsOnUnseen(candRow.test, baseRow.test).beat) return keptOutcome();
-    // A candidate must also hold across the walk-forward unseen slices, not
-    // only on one holdout block. Older fake rows without folds skip this check.
+    // A candidate must also pass every walk-forward unseen slice and beat the
+    // current settings across them, not only on the holdout block. Older fake
+    // rows without folds skip this check.
+    if (candRow.slices && candRow.slices.length && candRow.slices.some(function (s) { return !s || s.reject; })) {
+      return keptOutcome();
+    }
     if (candRow.folds && baseRow.folds && !BTSearch.beatsOnUnseen(candRow.folds, baseRow.folds).beat) {
       return keptOutcome();
     }

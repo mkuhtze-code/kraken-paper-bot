@@ -42,8 +42,8 @@ class SearchPanelUITests(unittest.TestCase):
             self.assertIn(token, html, token)
         # The search script loads after the engine and before the page code.
         eng = html.index("backtest-engine.js?v=4")
-        search = html.index("backtest-search.js?v=2")
-        page = html.index("backtest.js?v=18")
+        search = html.index("backtest-search.js?v=3")
+        page = html.index("backtest.js?v=19")
         self.assertLess(eng, search)
         self.assertLess(search, page)
 
@@ -51,12 +51,17 @@ class SearchPanelUITests(unittest.TestCase):
         js = self.read("backtest-search.js")
         for token in ("SPLIT_FRAC = 0.7", "MIN_TRADES = 10", "MAX_CANDIDATES = 144",
                       "SEED = 20270101", "WALK_SLICES = 3", "VALIDATE_TOP = 6",
-                      "Current settings win on unseen data, keep them.",
+                      "No setting made money after fees on unseen data.",
+                      "No searched setting passed every unseen test.",
                       "beats current settings out of sample by ",
                       "Not enough trades out of sample to judge",
                       "too few trades", "profit factor not defined",
-                      "median result per trade", "profit factor", "worst stretch",
-                      "walk-forward slices", "median result per trade and the whole curve",
+                      "profit factor ", "is not above 1",
+                      "total return after fees is not above 0",
+                      "median trade after fees is not above 0",
+                      "Buy and hold did better",
+                      "profit factor", "worst stretch",
+                      "walk-forward slices", "whole curve", "Not offered:", "Offered:",
                       "Fields varied jointly", "No live bot or paper test was changed."):
             self.assertIn(token, js, token)
         # The engine (with fees, spread and slippage) is the only way a run is judged.

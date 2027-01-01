@@ -1470,24 +1470,27 @@
         tdS.appendChild(el('div', 'small muted', row.changesText));
         if (row.train.reject) { tdS.appendChild(el('div', 'small muted', 'In sample: rejected (' + row.train.reject + ')')); }
         if (row.test.reject) { tdS.appendChild(el('div', 'small muted', 'Out of sample: rejected (' + row.test.reject + ')')); }
-        var actions = el('div', 'search-actions');
-        var btn = el('button', 'btn use-settings', 'Use these settings');
-        btn.type = 'button';
-        btn.setAttribute('aria-label', 'Use these settings from ' + row.label + ' in the form');
-        btn.addEventListener('click', function () { useSearchSettings(row); });
-        actions.appendChild(btn);
-        var sbtn = el('button', 'btn send-bot', 'Send to a bot');
-        sbtn.type = 'button';
-        sbtn.setAttribute('aria-label', 'Send settings from ' + row.label + ' to a live paper bot');
-        sbtn.addEventListener('click', function () {
-          openSendToBot(row.settings, {
-            sourceLabel: row.label + ' from the best settings search',
-            searchSummary: currentSearchSummary(),
-            verdict: state.searchResult && state.searchResult.verdict ? state.searchResult.verdict.kind : 'backtest'
+        if (row.status) { tdS.appendChild(el('div', 'small muted search-status-line', row.status)); }
+        if (row.use) {
+          var actions = el('div', 'search-actions');
+          var btn = el('button', 'btn use-settings', 'Use these settings');
+          btn.type = 'button';
+          btn.setAttribute('aria-label', 'Use these settings from ' + row.label + ' in the form');
+          btn.addEventListener('click', function () { useSearchSettings(row); });
+          actions.appendChild(btn);
+          var sbtn = el('button', 'btn send-bot', 'Send to a bot');
+          sbtn.type = 'button';
+          sbtn.setAttribute('aria-label', 'Send settings from ' + row.label + ' to a live paper bot');
+          sbtn.addEventListener('click', function () {
+            openSendToBot(row.settings, {
+              sourceLabel: row.label + ' from the best settings search',
+              searchSummary: currentSearchSummary(),
+              verdict: state.searchResult && state.searchResult.verdict ? state.searchResult.verdict.kind : 'backtest'
+            });
           });
-        });
-        actions.appendChild(sbtn);
-        tdS.appendChild(actions);
+          actions.appendChild(sbtn);
+          tdS.appendChild(actions);
+        }
       }
       tr.appendChild(tdS);
       tr.appendChild(el('td', 'search-metrics', searchMetricText(row.train)));
@@ -1530,9 +1533,10 @@
         renderSearch(res);
         $('search-note').textContent = res.note + ' ' + res.assessment;
         $('search-status').textContent = 'Done. ' + res.tried + ' settings tried on the tune block' +
-          (res.rejected_train ? '; ' + res.rejected_train + ' rejected for too few trades or no profit factor' : '') +
+          (res.rejected_train ? '; ' + res.rejected_train + ' rejected for too few trades or for not making money after fees' : '') +
           '. Top ' + Math.max(0, res.rows.length - 1) + ' checked on ' + (res.periods || []).length +
-          ' unseen periods. Compute budget ' + res.cap + ' settings, fixed seed ' + (res.budget ? res.budget.seed : '') + '.';
+          ' unseen periods. ' + (res.challenger ? 'One setting is offered for use.' : 'No setting is offered for use.') +
+          ' Compute budget ' + res.cap + ' settings, fixed seed ' + (res.budget ? res.budget.seed : '') + '.';
         try { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err2) { /* older browsers */ }
       } catch (err) {
         $('search-verdict').textContent = 'Search failed: ' + err.message;

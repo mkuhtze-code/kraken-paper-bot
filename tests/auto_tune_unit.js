@@ -52,8 +52,8 @@ function fakeResult(trades, medianPct, pf, dd, ret) {
     }
   };
 }
-function summary(trades, medianPct, pf, dd) {
-  return BS.summariseResult(fakeResult(trades, medianPct, pf, dd, 5));
+function summary(trades, medianPct, pf, dd, ret) {
+  return BS.summariseResult(fakeResult(trades, medianPct, pf, dd, ret === undefined ? 5 : ret));
 }
 function baseSettings() {
   return AT.buildSearchSettings({
@@ -90,7 +90,7 @@ async function main() {
   await test('assign: candidate that beats current settings on unseen is assigned', function () {
     const base = baseSettings();
     const cand = Object.assign({}, base, { entry_ma: 75, stop_mode: 'atr', stop_value: 1.5 });
-    const out = AT.decideAssignment(fakeSearch(base, cand, summary(20, 0.5, 1.2, 10), summary(20, 0.8, 1.2, 10)), { baseSettings: base });
+    const out = AT.decideAssignment(fakeSearch(base, cand, summary(20, 0.5, 1.2, 10, 5), summary(20, 0.8, 1.2, 10, 7)), { baseSettings: base });
     assert.strictEqual(out.action, 'assigned');
     assert.strictEqual(out.assigned.ma_period, 75);
     assert.strictEqual(out.assigned.stop_mode, 'atr');
@@ -110,7 +110,7 @@ async function main() {
   await test('keep: candidate that wins tune block but not unseen block is not assigned', function () {
     const base = baseSettings();
     const cand = Object.assign({}, base, { entry_ma: 75 });
-    const out = AT.decideAssignment(fakeSearch(base, cand, summary(20, 0.5, 1.2, 10), summary(20, 0.4, 1.2, 10), 'beat'), { baseSettings: base });
+    const out = AT.decideAssignment(fakeSearch(base, cand, summary(20, 0.5, 1.2, 10, 5), summary(20, 0.4, 1.2, 10, 4), 'beat'), { baseSettings: base });
     assert.strictEqual(out.action, 'kept');
     assert.deepStrictEqual(out.assigned, {});
     assert.strictEqual(out.summary, 'Kept your settings, nothing beat them on unseen data.');
@@ -120,9 +120,9 @@ async function main() {
   await test('keep: candidate must also hold across walk-forward unseen slices', function () {
     const base = baseSettings();
     const cand = Object.assign({}, base, { entry_ma: 75 });
-    const search = fakeSearch(base, cand, summary(20, 0.5, 1.2, 10), summary(20, 0.8, 1.2, 10));
-    search.rows[0].folds = summary(30, 0.6, 1.2, 10);
-    search.rows[1].folds = summary(30, 0.4, 1.2, 10);
+    const search = fakeSearch(base, cand, summary(20, 0.5, 1.2, 10, 5), summary(20, 0.8, 1.2, 10, 7));
+    search.rows[0].folds = summary(30, 0.6, 1.2, 10, 5);
+    search.rows[1].folds = summary(30, 0.4, 1.2, 10, 3);
     const out = AT.decideAssignment(search, { baseSettings: base });
     assert.strictEqual(out.action, 'kept');
     assert.strictEqual(out.summary, 'Kept your settings, nothing beat them on unseen data.');
@@ -131,7 +131,7 @@ async function main() {
   await test('assign: slope lookback is mapped and described', function () {
     const base = baseSettings();
     const cand = Object.assign({}, base, { slope_lb: 10 });
-    const out = AT.decideAssignment(fakeSearch(base, cand, summary(20, 0.5, 1.2, 10), summary(20, 0.8, 1.2, 10)), { baseSettings: base });
+    const out = AT.decideAssignment(fakeSearch(base, cand, summary(20, 0.5, 1.2, 10, 5), summary(20, 0.8, 1.2, 10, 7)), { baseSettings: base });
     assert.strictEqual(out.action, 'assigned');
     assert.strictEqual(out.assigned.slope_lb, 10);
     assert.ok(out.summary.indexOf('Slope lookback 10 bars') >= 0, out.summary);
@@ -151,7 +151,7 @@ async function main() {
   await test('guard: looser risk, fee or slippage is rejected even with better unseen metrics', function () {
     const base = baseSettings();
     base.risk_pct = 0.005;
-    const better = summary(20, 0.9, 1.5, 8);
+    const better = summary(20, 0.9, 1.5, 8, 7);
     const baseTest = summary(20, 0.5, 1.2, 10);
     const higherRisk = Object.assign({}, base, { entry_ma: 75, risk_pct: 0.009 });
     assert.strictEqual(AT.decideAssignment(fakeSearch(base, higherRisk, baseTest, better), { baseSettings: base }).action, 'kept');
@@ -164,7 +164,7 @@ async function main() {
   await test('kept settings: candidate with higher stress fee may win and only rule fields are assigned', function () {
     const base = baseSettings();
     const cand = Object.assign({}, base, { entry_ma: 75, fee: 0.008 }); // more expensive than Coinbase 0.60%
-    const out = AT.decideAssignment(fakeSearch(base, cand, summary(20, 0.5, 1.2, 10), summary(20, 0.8, 1.2, 10)), { baseSettings: base });
+    const out = AT.decideAssignment(fakeSearch(base, cand, summary(20, 0.5, 1.2, 10, 5), summary(20, 0.8, 1.2, 10, 7)), { baseSettings: base });
     assert.strictEqual(out.action, 'assigned');
     assert.deepStrictEqual(Object.keys(out.assigned), ['ma_period']);
     assert.strictEqual(out.assigned.ma_period, 75);
@@ -181,7 +181,7 @@ async function main() {
     const search = {
       rows: [
         { isBase: true, label: 'Current settings', settings: base, test: summary(20, 0.5, 1.2, 10) },
-        { label: 'Candidate 1', settings: cand, test: summary(20, 0.8, 1.2, 10) }
+        { label: 'Candidate 1', settings: cand, test: summary(20, 0.8, 1.2, 10, 7) }
       ],
       challenger: BS.settingsKey(cand, true),
       verdict: { kind: 'beat' }

@@ -42,7 +42,7 @@ class AutoTuneUiAndUnitTests(unittest.TestCase):
         worker = read("docs/auto-tune-worker.js")
         # Script order: engine, search, auto-tune, app.
         engine = html.index("backtest-engine.js?v=4")
-        search = html.index("backtest-search.js?v=2")
+        search = html.index("backtest-search.js?v=3")
         auto = html.index("auto-tune.js?v=3")
         app = html.index("app.js?v=31")
         self.assertLess(engine, search)
@@ -72,7 +72,7 @@ class AutoTuneUiAndUnitTests(unittest.TestCase):
             else:
                 self.assertIn(token, html + "\n" + js, token)
         self.assertIn("importScripts", worker)
-        self.assertIn("backtest-search.js?v=2", worker)
+        self.assertIn("backtest-search.js?v=3", worker)
         self.assertIn("auto-tune.js?v=3", worker)
         self.assertIn("AutoTune.runSearchAndDecide", worker)
         self.assertIn("auto-tune-worker.js?v=2", js)

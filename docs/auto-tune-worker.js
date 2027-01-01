@@ -2,7 +2,7 @@
    runs the same thorough backtest parameter search as the Backtest page, then
    returns the assign-or-keep decision. The page terminates this worker on
    timeout. */
-importScripts("backtest-engine.js?v=4", "backtest-search.js?v=2", "auto-tune.js?v=3");
+importScripts("backtest-engine.js?v=4", "backtest-search.js?v=3", "auto-tune.js?v=3");
 
 self.onmessage = function (ev) {
   var req = ev.data || {};

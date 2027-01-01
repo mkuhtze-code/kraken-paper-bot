@@ -124,7 +124,7 @@ test('blocked planSend: protected bot, day-trade bot, wrong run and wrong rule t
 test('planSend trend: rule overrides, backtest-to-bot record and search summary kept', function () {
   const bot = byId('crypto-xrp');
   const cand = trendCandidate({ entry_ma: 50, exit_ma: 80, breakout: 40, slope_lb: 7, atr_period: 10, stop_mode: 'atr', stop_value: 1.5 });
-  const searchSummary = 'Current settings win on unseen data. (144 settings tried, 4 unseen periods).';
+  const searchSummary = 'No searched setting passed every unseen test. (144 settings tried, 4 unseen periods).';
   const plan = S.planSend(bot, cand, {
     isOrb: false, run: { market: 'crypto', timeframe: '4h', strategy: 'trend' },
     searchSummary: searchSummary, nowIso: '2027-01-01T00:00:00Z'

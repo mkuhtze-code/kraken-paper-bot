@@ -36,7 +36,7 @@ function metric(over) {
   return m;
 }
 
-function fakeResult(trades, medianPct, pf, dd, ret, pnlPerTrade) {
+function fakeResult(trades, medianPct, pf, dd, ret, pnlPerTrade, buyHold) {
   const list = [];
   const pnl = pnlPerTrade === undefined ? 10 : pnlPerTrade;
   for (let i = 0; i < trades; i++) {
@@ -47,6 +47,7 @@ function fakeResult(trades, medianPct, pf, dd, ret, pnlPerTrade) {
     stats: { trades: trades, wins: Math.floor(trades / 2), losses: Math.ceil(trades / 2),
       win_rate_pct: 50, total_return_pct: ret, final_equity: 10000, cagr_pct: 1,
       max_drawdown_pct: dd, fees_paid: 1, profit_factor: pf, bars_in_range: 100,
+      buy_hold_pct: buyHold === undefined ? null : buyHold,
       biggest_wins: [], biggest_losses: [] }
   };
 }
@@ -100,47 +101,62 @@ test('reject: a missing profit factor (no losing trades) is rejected', function 
   assert.ok(r && r.indexOf('profit factor not defined') >= 0, r);
 });
 
+test('reject: a setting must make money after fees on that block', function () {
+  let r = BS.rejectReason(metric({ profit_factor: 0.0, total_return_pct: -100, median_trade_pct: -1.5 }));
+  assert.ok(r && r.indexOf('profit factor 0.00 is not above 1') >= 0, r);
+  r = BS.rejectReason(metric({ profit_factor: 0.9, total_return_pct: -2, median_trade_pct: 1.2 }));
+  assert.ok(r && r.indexOf('profit factor 0.90 is not above 1') >= 0, r);
+  r = BS.rejectReason(metric({ profit_factor: 1.2, total_return_pct: 0, median_trade_pct: 0.5 }));
+  assert.ok(r && r.indexOf('total return after fees is not above 0') >= 0, r);
+  r = BS.rejectReason(metric({ profit_factor: 1.2, total_return_pct: 5, median_trade_pct: 0 }));
+  assert.ok(r && r.indexOf('median trade after fees is not above 0') >= 0, r);
+  assert.strictEqual(BS.rejectReason(metric({ profit_factor: 1.01, total_return_pct: 0.01, median_trade_pct: 0.01 })), null);
+});
+
 // ---------- ranking ----------
 
-test('ranking: median result per trade first, then profit factor, drawdown, return, trades', function () {
-  const a = { id: 'a', metrics: metric({ median_trade_pct: 2.0, profit_factor: 1.1, max_drawdown_pct: 20, trades: 30 }) };
-  const b = { id: 'b', metrics: metric({ median_trade_pct: 1.0, profit_factor: 9.0, max_drawdown_pct: 1, trades: 90 }) };
-  const c = { id: 'c', metrics: metric({ median_trade_pct: 2.0, profit_factor: 1.5, max_drawdown_pct: 25, trades: 30 }) };
-  const d = { id: 'd', metrics: metric({ median_trade_pct: 1.0, profit_factor: 9.0, max_drawdown_pct: 1, trades: 10 }) };
+test('ranking: total return first, then profit factor, drawdown, trades; median is not a key', function () {
+  const a = { id: 'a', metrics: metric({ median_trade_pct: 2.0, profit_factor: 1.1, max_drawdown_pct: 20, total_return_pct: 5, trades: 30 }) };
+  const b = { id: 'b', metrics: metric({ median_trade_pct: 1.0, profit_factor: 9.0, max_drawdown_pct: 1, total_return_pct: 5, trades: 90 }) };
+  const c = { id: 'c', metrics: metric({ median_trade_pct: 0.1, profit_factor: 1.5, max_drawdown_pct: 25, total_return_pct: 7, trades: 30 }) };
+  const d = { id: 'd', metrics: metric({ median_trade_pct: 1.0, profit_factor: 9.0, max_drawdown_pct: 1, total_return_pct: 5, trades: 10 }) };
   const ranked = BS.rankCandidates([b, d, a, c]).map(function (x) { return x.id; });
-  assert.deepStrictEqual(ranked, ['c', 'a', 'b', 'd']);
+  assert.deepStrictEqual(ranked, ['c', 'b', 'd', 'a']);
 
-  const e = { id: 'e', metrics: metric({ median_trade_pct: 2.0, profit_factor: 1.5, max_drawdown_pct: 5, trades: 30 }) };
-  const f = { id: 'f', metrics: metric({ median_trade_pct: 2.0, profit_factor: 1.5, max_drawdown_pct: 15, trades: 30 }) };
+  const e = { id: 'e', metrics: metric({ median_trade_pct: 2.0, profit_factor: 1.5, max_drawdown_pct: 5, total_return_pct: 5, trades: 30 }) };
+  const f = { id: 'f', metrics: metric({ median_trade_pct: 2.0, profit_factor: 1.5, max_drawdown_pct: 15, total_return_pct: 5, trades: 30 }) };
   assert.deepStrictEqual(BS.rankCandidates([f, e]).map(function (x) { return x.id; }), ['e', 'f']);
 
-  const g = { id: 'g', metrics: metric({ median_trade_pct: 2.0, profit_factor: 1.5, max_drawdown_pct: 5, trades: 50 }) };
-  const h = { id: 'h', metrics: metric({ median_trade_pct: 2.0, profit_factor: 1.5, max_drawdown_pct: 5, trades: 20 }) };
+  const g = { id: 'g', metrics: metric({ median_trade_pct: 2.0, profit_factor: 1.5, max_drawdown_pct: 5, total_return_pct: 5, trades: 50 }) };
+  const h = { id: 'h', metrics: metric({ median_trade_pct: 2.0, profit_factor: 1.5, max_drawdown_pct: 5, total_return_pct: 5, trades: 20 }) };
   assert.deepStrictEqual(BS.rankCandidates([h, g]).map(function (x) { return x.id; }), ['g', 'h']);
 });
 
-test('ranking: rejected candidates are left out', function () {
+test('ranking: rejected candidates are left out, including a better median with profit factor below 1', function () {
   const good = { id: 'good', metrics: metric({ median_trade_pct: 1.0 }) };
   const tooFew = { id: 'few', metrics: metric({ trades: 4, median_trade_pct: 9.0 }) };
   const noPf = { id: 'nopf', metrics: metric({ profit_factor: null, median_trade_pct: 8.0 }) };
-  const ranked = BS.rankCandidates([tooFew, noPf, good]);
+  const losingBetterMedian = { id: 'lose', metrics: metric({ median_trade_pct: 5.0, profit_factor: 0.0, total_return_pct: -100, max_drawdown_pct: 100 }) };
+  const ranked = BS.rankCandidates([losingBetterMedian, tooFew, noPf, good]);
   assert.deepStrictEqual(ranked.map(function (x) { return x.id; }), ['good']);
+  assert.ok(losingBetterMedian.metrics.reject.indexOf('profit factor 0.00 is not above 1') >= 0, losingBetterMedian.metrics.reject);
 });
 
 // ---------- out-of-sample beat ----------
 
-test('beatsOnUnseen: higher median, at least the same profit factor and curve, no deeper stretch', function () {
+test('beatsOnUnseen: better whole curve and no deeper stretch wins even with a lower median', function () {
   const base = metric({ median_trade_pct: 0.5, profit_factor: 1.2, max_drawdown_pct: 10, trades: 30, total_return_pct: 5 });
-  const win = metric({ median_trade_pct: 0.8, profit_factor: 1.2, max_drawdown_pct: 10, trades: 20, total_return_pct: 5 });
+  const win = metric({ median_trade_pct: 0.3, profit_factor: 1.3, max_drawdown_pct: 8, trades: 20, total_return_pct: 7 });
   const b = BS.beatsOnUnseen(win, base);
   assert.strictEqual(b.beat, true);
-  assert.ok(Math.abs(b.delta_median - 0.3) < 1e-12);
+  assert.ok(Math.abs(b.delta_return - 2) < 1e-12);
+  assert.ok(Math.abs(b.delta_median + 0.2) < 1e-12);
 
-  assert.strictEqual(BS.beatsOnUnseen(metric({ median_trade_pct: 0.5 }), base).beat, false);
-  assert.strictEqual(BS.beatsOnUnseen(metric({ median_trade_pct: 0.9, profit_factor: 1.1 }), base).beat, false);
-  assert.strictEqual(BS.beatsOnUnseen(metric({ median_trade_pct: 0.9, max_drawdown_pct: 12 }), base).beat, false);
-  assert.strictEqual(BS.beatsOnUnseen(metric({ median_trade_pct: 0.9, total_return_pct: 4 }), base).beat, false);
-  assert.strictEqual(BS.beatsOnUnseen(metric({ median_trade_pct: 0.9, reject: 'too few trades: 3 (need 10)', trades: 3 }), base).beat, false);
+  assert.strictEqual(BS.beatsOnUnseen(metric({ median_trade_pct: 0.5, total_return_pct: 4 }), base).beat, false);
+  assert.strictEqual(BS.beatsOnUnseen(metric({ median_trade_pct: 0.9, total_return_pct: 7, profit_factor: 1.1 }), base).beat, false);
+  assert.strictEqual(BS.beatsOnUnseen(metric({ median_trade_pct: 0.9, total_return_pct: 7, max_drawdown_pct: 12 }), base).beat, false);
+  assert.strictEqual(BS.beatsOnUnseen(metric({ median_trade_pct: 0.9, total_return_pct: 4, profit_factor: 1.3 }), base).beat, false);
+  assert.strictEqual(BS.beatsOnUnseen(metric({ median_trade_pct: 0.9, total_return_pct: 7, reject: 'too few trades: 3 (need 10)', trades: 3 }), base).beat, false);
 });
 
 test('beatsOnUnseen: cannot judge when current settings have too few unseen trades', function () {
@@ -272,14 +288,19 @@ function fakeSearch(opts) {
     const holdout = isHoldout(startTs, endTs);
     calls.push({ settings: settings, isTune: tune, isHoldout: holdout, startTs: startTs, endTs: endTs });
     const cand = isMultiField(settings);
+    if (opts.allLose) {
+      return fakeResult(25, -1.5, 0.0, 100, -100, -10, -46);
+    }
     if (opts.tooFew && settings.entry_ma === 75) {
       return fakeResult(4, 5.0, 2.0, 3, 1);
     }
     if (cand) {
       if (opts.candFailsFolds && !tune && !holdout) { return fakeResult(15, 0.1, 0.9, 20, -5); }
-      if (opts.candFailsTest && holdout) { return fakeResult(25, 0.2, 1.0, 15, -1); }
+      if (opts.candFailsOneSlice && !tune && !holdout && startTs > 7000) { return fakeResult(15, -0.1, 0.8, 25, -4); }
+      if (opts.candFailsTest && holdout) { return fakeResult(25, 0.2, 0.5, 15, -5, -10, -46); }
       return tune ? fakeResult(40, 2.0, 1.5, 8, 20) : fakeResult(25, 1.5, 1.3, 9, 12);
     }
+    if (opts.baseLosesTest && holdout) { return fakeResult(25, -1.5, 0.15, 90, -9.31, -10, -46); }
     if (opts.baseTooFewTest && holdout) { return fakeResult(5, 0.8, 1.1, 12, 2); }
     return tune ? fakeResult(30, 1.0, 1.2, 10, 5) : fakeResult(20, 0.8, 1.1, 12, 3);
   };
@@ -325,18 +346,25 @@ test('search: fixed seed gives the same settings and verdict on the same bot', f
   assert.strictEqual(key(a.res), key(b.res));
 });
 
-test('search: verdict names the candidate, the gain per trade and the unseen trade count', function () {
+test('search: verdict names the offered setting, the total-return gain and the unseen trade count', function () {
   const out = fakeSearch({ maxCandidates: 30, validateTop: 2 });
   const res = out.res;
   assert.strictEqual(res.verdict.kind, 'beat');
-  assert.ok(/^Candidate \d+ beats current settings out of sample by \+0\.70 points per trade, with 25 trades\.$/.test(res.verdict.text),
+  assert.ok(/^Tune setting \d+ beats current settings out of sample by \+9\.00% total return \(\+12\.00% vs \+3\.00%\), with 25 trades\.$/.test(res.verdict.text),
     res.verdict.text);
   assert.ok(res.challenger, 'challenger key missing');
   assert.strictEqual(res.rows[0].label, 'Current settings');
   const ch = res.rows.find(function (r) { return r.key === res.challenger; });
   assert.ok(ch && !ch.isBase);
   assert.strictEqual(ch.test.median_trade_pct, 1.5);
-  assert.ok(res.verdictDetail.indexOf('walk-forward unseen slices') >= 0, res.verdictDetail);
+  assert.strictEqual(ch.use, true);
+  assert.ok(ch.status.indexOf('Offered:') === 0, ch.status);
+  res.rows.slice(1).forEach(function (r) {
+    assert.ok(r.label.indexOf('Candidate 1') < 0, 'losing or tested rows must not be called Candidate 1');
+    assert.ok(r.test && typeof r.test.total_return_pct === 'number');
+    assert.ok(r.status.indexOf('Offered:') === 0 || r.status.indexOf('Not offered:') === 0, r.status);
+  });
+  assert.ok(res.verdictDetail.indexOf('walk-forward slices') >= 0, res.verdictDetail);
 });
 
 test('search: tunes only on the train block; unseen slices and holdout run after tuning', function () {
@@ -359,18 +387,58 @@ test('search: budget is hard on the tune block', function () {
   assert.ok(out.calls.filter(function (c) { return c.isTune; }).length <= 1 + 3);
 });
 
-test('search: candidate that wins on tune but fails the newest holdout keeps the current settings', function () {
+test('search: challenger that fails the newest holdout is not offered and no row has use buttons', function () {
   const out = fakeSearch({ maxCandidates: 30, candFailsTest: true });
   assert.strictEqual(out.res.verdict.kind, 'keep');
-  assert.strictEqual(out.res.verdict.text, 'Current settings win on unseen data, keep them.');
-  assert.ok(out.res.verdictDetail.indexOf('did not hold on the newest 30% holdout') >= 0, out.res.verdictDetail);
+  assert.ok(out.res.verdict.text.indexOf('No searched setting passed every unseen test') === 0, out.res.verdict.text);
+  assert.strictEqual(out.res.challenger, null);
+  out.res.rows.forEach(function (r) { assert.notStrictEqual(r.use, true, 'row offered: ' + r.label); });
+  const candRow = out.res.rows.find(function (r) { return !r.isBase; });
+  assert.ok(candRow && candRow.status.indexOf('Not offered:') === 0, candRow && candRow.status);
+  assert.ok(candRow.status.indexOf('newest 30% holdout') >= 0, candRow.status);
+});
+
+test('search: setting that fails one walk-forward slice is rejected even if pooled folds look good', function () {
+  const out = fakeSearch({ maxCandidates: 30, candFailsOneSlice: true });
+  assert.strictEqual(out.res.challenger, null);
+  const candRow = out.res.rows.find(function (r) { return !r.isBase; });
+  assert.ok(candRow && candRow.status.indexOf('Failed walk-forward slice') >= 0, candRow && candRow.status);
 });
 
 test('search: candidate that fails the walk-forward slices is rejected, not chosen on the best fold', function () {
   const out = fakeSearch({ maxCandidates: 30, candFailsFolds: true });
   assert.strictEqual(out.res.verdict.kind, 'keep');
-  assert.ok(out.res.verdictDetail.indexOf('walk-forward unseen slices') >= 0, out.res.verdictDetail);
   assert.strictEqual(out.res.challenger, null);
+  const candRow = out.res.rows.find(function (r) { return !r.isBase; });
+  assert.ok(candRow && candRow.status.indexOf('Failed walk-forward slice') >= 0, candRow && candRow.status);
+});
+
+test('search: block where every setting loses says nothing passed and offers no candidate', function () {
+  const out = fakeSearch({ maxCandidates: 30, allLose: true, validateTop: 2 });
+  const res = out.res;
+  assert.strictEqual(res.verdict.kind, 'none');
+  assert.ok(res.verdict.text.indexOf('No setting made money after fees on unseen data.') === 0, res.verdict.text);
+  assert.ok(res.verdict.text.indexOf('Current settings also lost money') >= 0, res.verdict.text);
+  assert.ok(res.verdict.text.indexOf('-100.00%') >= 0, res.verdict.text);
+  assert.ok(res.verdict.text.indexOf('Buy and hold did better') >= 0, res.verdict.text);
+  assert.strictEqual(res.challenger, null);
+  assert.strictEqual(res.rows.length, 1);
+  res.rows.forEach(function (r) { assert.notStrictEqual(r.use, true); });
+  assert.ok(res.assessment.indexOf('No setting made money after fees on unseen data') >= 0, res.assessment);
+});
+
+test('search: losing current settings are never described as the winner', function () {
+  const out = fakeSearch({ maxCandidates: 30, baseLosesTest: true, candFailsTest: true });
+  const res = out.res;
+  assert.strictEqual(res.verdict.kind, 'none');
+  assert.ok(res.verdict.text.indexOf('No setting made money after fees on unseen data.') === 0, res.verdict.text);
+  assert.ok(res.verdict.text.indexOf('Current settings also lost money') >= 0, res.verdict.text);
+  assert.ok(res.verdict.text.indexOf('-9.31%') >= 0, res.verdict.text);
+  assert.ok(res.verdict.text.indexOf('The current settings did better than buy and hold') >= 0, res.verdict.text);
+  assert.ok(!/win on unseen|keep them/i.test(res.verdict.text), res.verdict.text);
+  assert.ok(!/win on unseen/i.test(res.verdictDetail), res.verdictDetail);
+  assert.strictEqual(res.challenger, null);
+  res.rows.forEach(function (r) { assert.notStrictEqual(r.use, true); });
 });
 
 test('search: too few unseen trades says so and keeps current settings', function () {

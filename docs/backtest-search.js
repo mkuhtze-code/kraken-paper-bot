@@ -10,15 +10,18 @@
  *   3. runs a deterministic staged method with a fixed seed and a compute
  *      budget: a coarse joint sample over the whole space (Latin-hypercube
  *      style), then a finer zoom around the best regions and pairwise mixes,
- *   4. ranks by the median result per trade and the whole equity curve
- *      (profit factor, worst drawdown, total return, trade count), never by
- *      one top trade, and rejects any setting with too few trades,
- *   5. checks the top settings on several unseen periods: 3 walk-forward
- *      slices of the newest 30% (each judged after all older history) plus the
- *      whole newest 30% holdout, judging the median result per trade and the
- *      whole curve across those periods, not the best fold,
- *   6. keeps the current settings unless a candidate beats them on both the
- *      walk-forward slices and the holdout with fees included.
+ *   4. counts a setting only if it makes money after fees on that block
+ *      (profit factor above 1, total return above 0, median trade above 0)
+ *      and rejects the rest with the exact test it failed,
+ *   5. ranks passing settings on the whole curve: total return after fees
+ *      first, then profit factor, the shallower worst drawdown, and more
+ *      trades. The median trade is shown but is never the ranking key,
+ *   6. checks the top tune settings on several unseen periods: 3
+ *      walk-forward slices of the newest 30% (each judged after all older
+ *      history) plus the whole newest 30% holdout,
+ *   7. offers a challenger for use only when it passes the tests on every
+ *      walk-forward slice and on the holdout, and beats the current settings
+ *      on both. A losing current setting is never called the winner.
  *
  * Costs are modelled in every run by the same engine (fee, spread, slippage).
  * Risk, fee and slippage stay at the form values or a more conservative value,
@@ -101,8 +104,18 @@
     if (!(m.trades >= MIN_TRADES)) {
       return 'too few trades: ' + (m.trades || 0) + ' (need ' + MIN_TRADES + ')';
     }
-    if (m.profit_factor === null || m.profit_factor === undefined || !isFinite(m.profit_factor)) {
+    var pf = m.profit_factor;
+    if (pf === null || pf === undefined || !isFinite(pf)) {
       return 'profit factor not defined (no losing trades)';
+    }
+    if (!(pf > 1)) {
+      return 'profit factor ' + Number(pf).toFixed(2) + ' is not above 1 (does not make money after fees)';
+    }
+    if (!(Number(m.total_return_pct) > 0)) {
+      return 'total return after fees is not above 0 (' + Number(m.total_return_pct).toFixed(2) + '%)';
+    }
+    if (!(Number(m.median_trade_pct) > 0)) {
+      return 'median trade after fees is not above 0 (' + Number(m.median_trade_pct).toFixed(2) + '%)';
     }
     return null;
   }
@@ -123,6 +136,7 @@
       max_drawdown_pct: Number(st.max_drawdown_pct) || 0,
       total_return_pct: Number(st.total_return_pct) || 0,
       win_rate_pct: (st.win_rate_pct === undefined) ? null : st.win_rate_pct,
+      buy_hold_pct: (st.buy_hold_pct === undefined || st.buy_hold_pct === null) ? null : Number(st.buy_hold_pct),
       fees_paid: Number(st.fees_paid) || 0,
       gross_profit: gp,
       gross_loss: gl
@@ -169,16 +183,15 @@
     return out;
   }
 
-  // Ranking tuple, best first: median result per trade, profit factor, worst
-  // stretch (smaller drawdown wins), total return, then trade count. One big
-  // trade can never lift a setting to the top.
+  // Ranking tuple, best first: total return after fees, profit factor, worst
+  // stretch (smaller drawdown wins), then trade count. Median result per trade
+  // is shown but never used as a ranking key.
   function compareMetrics(a, b) {
-    if (a.median_trade_pct !== b.median_trade_pct) { return b.median_trade_pct - a.median_trade_pct; }
+    if (a.total_return_pct !== b.total_return_pct) { return b.total_return_pct - a.total_return_pct; }
     var pa = (a.profit_factor === null || a.profit_factor === undefined) ? -Infinity : a.profit_factor;
     var pb = (b.profit_factor === null || b.profit_factor === undefined) ? -Infinity : b.profit_factor;
     if (pa !== pb) { return pb - pa; }
     if (a.max_drawdown_pct !== b.max_drawdown_pct) { return a.max_drawdown_pct - b.max_drawdown_pct; }
-    if (a.total_return_pct !== b.total_return_pct) { return b.total_return_pct - a.total_return_pct; }
     return b.trades - a.trades;
   }
 
@@ -202,21 +215,20 @@
   }
 
   // Does the candidate beat the current settings on unseen data? It must pass
-  // the reject rules, have a higher median result per trade, profit factor at
-  // least as good, no deeper worst stretch and at least the same whole-curve
-  // return.
+  // the money-after-fees reject rules, have profit factor at least as good, no
+  // deeper worst stretch and at least the same whole-curve return. The median
+  // trade is not a ranking key.
   function beatsOnUnseen(cand, base) {
-    if (!cand) { return { beat: false, reason: 'no candidate', delta_median: null }; }
-    if (cand.reject) { return { beat: false, reason: 'candidate rejected: ' + cand.reject, delta_median: null }; }
+    if (!cand) { return { beat: false, reason: 'no candidate', delta_return: null, delta_median: null }; }
+    if (cand.reject) { return { beat: false, reason: 'setting rejected: ' + cand.reject, delta_return: null, delta_median: null }; }
     if (!base || !(base.trades >= MIN_TRADES)) {
       return { beat: false, reason: 'not enough current-setting trades out of sample (' +
-        ((base && base.trades) || 0) + ' < ' + MIN_TRADES + ')', delta_median: null };
+        ((base && base.trades) || 0) + ' < ' + MIN_TRADES + ')', delta_return: null, delta_median: null };
     }
     if (base.profit_factor === null || base.profit_factor === undefined) {
-      return { beat: false, reason: 'current-setting profit factor is not defined out of sample', delta_median: null };
+      return { beat: false, reason: 'current-setting profit factor is not defined out of sample', delta_return: null, delta_median: null };
     }
     var reasons = [];
-    if (!(cand.median_trade_pct > base.median_trade_pct)) { reasons.push('median result per trade is not higher'); }
     if (!(cand.profit_factor !== null && cand.profit_factor !== undefined && cand.profit_factor >= base.profit_factor)) {
       reasons.push('profit factor is lower');
     }
@@ -225,6 +237,7 @@
     return {
       beat: reasons.length === 0,
       reason: reasons.length ? reasons.join('; ') : 'beats current settings on unseen data',
+      delta_return: cand.total_return_pct - base.total_return_pct,
       delta_median: cand.median_trade_pct - base.median_trade_pct
     };
   }
@@ -919,81 +932,150 @@
     shortlist.forEach(function (e, i) {
       var val = evaluatePeriods(e.settings);
       rows.push({
-        id: 'Candidate ' + (i + 1), label: 'Candidate ' + (i + 1), key: e.key,
+        id: 'Tune setting ' + (i + 1), label: 'Tune setting ' + (i + 1), key: e.key,
         settings: e.settings, changes: e.changes, changesText: e.changesText,
         train: e.train, folds: val.folds, slices: val.slices, test: val.test,
-        isBase: false, use: true
+        isBase: false, use: false, status: ''
       });
     });
 
-    // Pick the challenger on the tune block and the walk-forward slices, never
-    // on the holdout. The holdout is used once for the final verdict.
-    var beatFoldRows = [];
+    function sliceFailure(row) {
+      var list = row.slices || [];
+      if (!list.length) { return 'no walk-forward slice result'; }
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].reject) {
+          return 'Failed walk-forward slice ' + (i + 1) + ' of ' + list.length + ': ' + list[i].reject;
+        }
+      }
+      return null;
+    }
+    function rowFailure(row) {
+      if (row.train.reject) { return 'Failed tune block: ' + row.train.reject; }
+      if (row.folds.reject) { return 'Failed walk-forward slices: ' + row.folds.reject; }
+      var sf = sliceFailure(row);
+      if (sf) { return sf; }
+      if (row.test.reject) { return 'Failed newest 30% holdout: ' + row.test.reject; }
+      if (!(baseTrain.reject || betterThan(row.train, baseTrain))) {
+        return 'Did not beat current settings on the tune block';
+      }
+      var fb = beatsOnUnseen(row.folds, baseRow.folds);
+      if (!fb.beat) { return 'Failed walk-forward slices against current settings: ' + fb.reason; }
+      var tb = beatsOnUnseen(row.test, baseRow.test);
+      if (!tb.beat) { return 'Failed newest 30% holdout against current settings: ' + tb.reason; }
+      return null;
+    }
+
+    // A setting is offered only if it passes every money-after-fees test on
+    // every walk-forward slice and on the newest 30% holdout, and beats the
+    // current settings on both.
+    var qualifying = [];
     rows.forEach(function (row) {
       if (row.isBase) { return; }
-      var tuneOk = baseTrain.reject || betterThan(row.train, baseTrain);
-      var fold = beatsOnUnseen(row.folds, baseRow.folds);
-      if (tuneOk && fold.beat) { beatFoldRows.push(row); }
+      var fail = rowFailure(row);
+      if (!fail) { qualifying.push(row); }
+      else { row.status = 'Not offered: ' + fail; }
     });
     var challengerRow = null;
-    if (beatFoldRows.length) {
-      var foldRanked = rankCandidates(beatFoldRows.map(function (r) {
+    if (qualifying.length) {
+      var foldRanked = rankCandidates(qualifying.map(function (r) {
         return { id: r.id, key: r.key, metrics: r.folds, row: r };
       }));
       if (foldRanked.length) { challengerRow = foldRanked[0].row; }
     }
+    if (challengerRow) {
+      challengerRow.use = true;
+      challengerRow.status = 'Offered: passed every unseen test on all walk-forward slices and the holdout, and beat current settings on both.';
+    }
+    rows.forEach(function (row) {
+      if (row.isBase || row === challengerRow || row.status) { return; }
+      row.status = 'Not offered: passed the unseen tests, but another setting ranked higher.';
+    });
     var challenger = challengerRow ? challengerRow.key : null;
     var rejectedTrain = Object.keys(seen).map(function (k) { return seen[k]; })
       .filter(function (e) { return !e.isBase && e.train.reject; }).length;
 
     var verdict;
     var verdictDetail = '';
-    var baseLoses = baseVal.test.total_return_pct <= 0 ||
-      (baseVal.test.profit_factor !== null && baseVal.test.profit_factor < 1) || baseVal.test.median_trade_pct <= 0;
-    var baseNote = baseLoses ? (' Current settings did not pass on the newest 30% holdout after costs (' +
-      fmtSignedPts(baseVal.test.total_return_pct) + '% total, median trade ' + fmtSignedPts(baseVal.test.median_trade_pct) +
-      '%, profit factor ' + (baseVal.test.profit_factor === null ? 'n/a' : baseVal.test.profit_factor.toFixed(2)) +
-      '). Keep them rather than fit the past.') : '';
-    if (!(baseVal.test.trades >= MIN_TRADES)) {
+    var btest = baseVal.test;
+    var basePasses = !btest.reject;
+    var baseLoses = Number(btest.total_return_pct) <= 0 || Number(btest.median_trade_pct) <= 0 ||
+      (btest.profit_factor !== null && btest.profit_factor !== undefined && btest.profit_factor < 1);
+    var baseNumbers = 'total return ' + fmtSignedPts(btest.total_return_pct) + '%, median trade ' +
+      fmtSignedPts(btest.median_trade_pct) + '%, profit factor ' +
+      (btest.profit_factor === null || btest.profit_factor === undefined ? 'n/a' : Number(btest.profit_factor).toFixed(2)) +
+      ', worst stretch ' + Number(btest.max_drawdown_pct || 0).toFixed(1) + '%, ' + btest.trades + ' trades';
+    var bh = btest.buy_hold_pct;
+    var buyHoldText;
+    if (bh === null || bh === undefined || !isFinite(Number(bh))) {
+      buyHoldText = 'Buy and hold could not be compared on this data.';
+    } else if (btest.total_return_pct > Number(bh)) {
+      buyHoldText = 'The current settings did better than buy and hold on the same unseen data (' +
+        fmtSignedPts(btest.total_return_pct) + '% vs ' + fmtSignedPts(Number(bh)) + '%).';
+    } else if (btest.total_return_pct < Number(bh)) {
+      buyHoldText = 'Buy and hold did better than the current settings on the same unseen data (' +
+        fmtSignedPts(Number(bh)) + '% vs ' + fmtSignedPts(btest.total_return_pct) + '%).';
+    } else {
+      buyHoldText = 'The current settings matched buy and hold on the same unseen data (' +
+        fmtSignedPts(btest.total_return_pct) + '%).';
+    }
+    if (!(btest.trades >= MIN_TRADES)) {
       verdict = { kind: 'insufficient',
-        text: 'Not enough trades out of sample to judge (' + baseVal.test.trades + ' trades; need ' + MIN_TRADES + '). Keep current settings.' };
+        text: 'Not enough trades out of sample to judge (' + btest.trades + ' trades; need ' + MIN_TRADES + '). Keep current settings.' };
     } else if (!challengerRow) {
-      verdict = { kind: 'keep', text: 'Current settings win on unseen data, keep them.' };
-      if (!shortlist.length) {
-        verdictDetail = 'No searched setting beat the current settings on the tune block across ' + tried + ' settings.' + baseNote;
+      if (basePasses) {
+        verdict = { kind: 'keep',
+          text: 'No searched setting passed every unseen test. The current settings passed on unseen data, so keep them.' };
+        verdictDetail = 'Current settings on the newest 30% holdout after costs: ' + baseNumbers + '. ' + buyHoldText +
+          ' None of the ' + shortlist.length + ' tune-passed settings passed every walk-forward slice and the holdout and beat the current settings on both.';
       } else {
-        verdictDetail = 'None of the top ' + shortlist.length + ' tune settings held up across the ' + periodInfo.slices.length +
-          ' walk-forward unseen slices (judged on the median result per trade and the whole curve, not the best slice).' + baseNote;
+        verdict = { kind: 'none',
+          text: 'No setting made money after fees on unseen data. ' +
+            (shortlist.length ? '' : 'None of the ' + tried + ' settings tried made money after fees on the tune block, so none was checked out of sample. ') +
+            'Current settings also ' + (baseLoses ? 'lost money' : 'failed the unseen tests') + ': ' + baseNumbers + '. ' + buyHoldText };
+        verdictDetail = shortlist.length
+          ? 'None of the ' + shortlist.length + ' tune-passed settings passed every walk-forward slice and the holdout and beat the current settings on both.'
+          : 'None of the ' + tried + ' settings tried on the tune block made money after fees there, so no setting was checked out of sample.';
       }
     } else {
       var beat = beatsOnUnseen(challengerRow.test, baseRow.test);
       if (beat.beat) {
         verdict = { kind: 'beat',
-          text: challengerRow.label + ' beats current settings out of sample by ' + fmtSignedPts(beat.delta_median) +
-            ' points per trade, with ' + challengerRow.test.trades + ' trades.' };
-        verdictDetail = 'It also beat the current settings on the tune block and across the ' + periodInfo.slices.length +
-          ' walk-forward unseen slices (median result per trade and the whole curve).';
+          text: challengerRow.label + ' beats current settings out of sample by ' + fmtSignedPts(beat.delta_return) +
+            '% total return (' + fmtSignedPts(challengerRow.test.total_return_pct) + '% vs ' +
+            fmtSignedPts(baseRow.test.total_return_pct) + '%), with ' + challengerRow.test.trades + ' trades.' };
+        verdictDetail = 'It passed every unseen test on all ' + periodInfo.slices.length +
+          ' walk-forward slices and the newest 30% holdout, and beat the current settings on both (whole curve, fees included).';
       } else {
-        verdict = { kind: 'keep', text: 'Current settings win on unseen data, keep them.' };
-        verdictDetail = 'The tune-block and walk-forward pick (' + challengerRow.label + ') did not hold on the newest 30% holdout: ' +
-          beat.reason + '.' + baseNote;
+        challengerRow.use = false;
+        challengerRow.status = 'Not offered: ' + beat.reason;
+        verdict = { kind: basePasses ? 'keep' : 'none',
+          text: basePasses
+            ? 'No searched setting passed every unseen test. The current settings passed on unseen data, so keep them.'
+            : 'No setting made money after fees on unseen data. Current settings also ' +
+              (baseLoses ? 'lost money' : 'failed the unseen tests') + ': ' + baseNumbers + '. ' + buyHoldText,
+          detail: '' };
+        verdictDetail = 'The tune-block and walk-forward pick (' + challengerRow.label + ') failed the newest 30% holdout: ' +
+          beat.reason + '.';
       }
     }
 
     var assessment;
     if (verdict.kind === 'beat') {
-      assessment = 'A joint search over all rule fields found a setting that beat the current settings on the walk-forward unseen slices and the newest 30% holdout.';
+      assessment = 'A joint search over all rule fields found a setting that passed every unseen test and beat the current settings on the walk-forward slices and the newest 30% holdout.';
     } else if (verdict.kind === 'insufficient') {
       assessment = 'There are too few trades out of sample to judge these settings. More settings would not fix a short sample.';
+    } else if (verdict.kind === 'none') {
+      assessment = 'Searched ' + tried + ' settings across ' + fields.length + ' rule fields jointly, then checked the top ' +
+        shortlist.length + ' on ' + periodInfo.periods.length + ' unseen periods. No setting made money after fees on unseen data, so no candidate was offered.';
     } else {
       assessment = 'Searched ' + tried + ' settings across ' + fields.length + ' rule fields jointly, then checked the top ' +
-        shortlist.length + ' on ' + periodInfo.periods.length + ' unseen periods. No setting beat the current settings on unseen data, so keep them.';
+        shortlist.length + ' on ' + periodInfo.periods.length + ' unseen periods. No searched setting beat the current settings on unseen data, so keep them.';
     }
 
     var note = 'Fee, spread and slippage are modelled in every run by the same engine. ' +
       'Fields varied jointly: ' + spaceInfo.fields.map(function (f) { return f.label + ' (' + f.range + ')'; }).join('; ') + '. ' +
       'Risk per trade, fee and slippage stayed at your values (never higher risk, never cheaper costs). ' +
-      'A setting needs at least ' + MIN_TRADES + ' trades in a block to count. ' +
+      'A setting needs at least ' + MIN_TRADES + ' trades in a block and must make money after fees there (profit factor above 1, total return above 0, median trade above 0). ' +
       'Unseen validation: ' + periodInfo.slices.length + ' walk-forward slices across the newest 30% (each judged after all older history) plus the whole newest 30% holdout. ' +
       'Fixed seed ' + SEED + '. No live bot or paper test was changed.';
 
