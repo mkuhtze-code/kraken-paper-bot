@@ -8,6 +8,7 @@ check the first run report, the docs and the workflow.
 """
 
 import csv
+import datetime as dt
 import glob
 import json
 import os
@@ -300,7 +301,7 @@ class ResearchCliTests(unittest.TestCase):
             self.assertIsNotNone(sealed)
             self.assertEqual(sealed["variants_tried"], 7, "the variants tried must be printed beside the sealed result")
             self.assertEqual(sealed["settings"], run["proposal"]["settings"])
-            self.assertEqual(sealed["opened_at"][:4], "2026")
+            self.assertEqual(sealed["opened_at"][:4], dt.datetime.now(dt.timezone.utc).strftime("%Y"))
             self.assertIn("score", sealed)
             self.assertEqual(sealed["beats_fees"], sealed["score"] > 0)
             self.assertEqual(sealed["beats_hold"], sealed["score"] > sealed["hold_median"])
