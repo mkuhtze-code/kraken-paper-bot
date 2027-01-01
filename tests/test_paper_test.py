@@ -78,7 +78,11 @@ class RegistryAndProfileTests(unittest.TestCase):
         bot = registry.normalise_bot({"id": "b-bin", "market": "crypto", "symbol": "XRP/USD",
                                       "data_source": "binance", "timeframe": "15m"})
         self.assertEqual(bot["data_source"], "binance")
-        self.assertEqual(bot["slippage_mode"], "none")
+        # Crypto bots now default to measured per-symbol slippage (adds cost only).
+        self.assertEqual(bot["slippage_mode"], "measured")
+        explicit_none = registry.normalise_bot({"id": "b-bin2", "market": "crypto", "symbol": "XRP/USD",
+                                                "data_source": "binance", "timeframe": "15m", "slippage_mode": "none"})
+        self.assertEqual(explicit_none["slippage_mode"], "none")
         with self.assertRaises(registry.RegistryError):
             registry.normalise_bot({"id": "bad", "market": "stock", "symbol": "NVDA",
                                     "data_source": "binance", "timeframe": "1d"})

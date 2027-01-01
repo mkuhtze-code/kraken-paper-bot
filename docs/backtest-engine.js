@@ -12,7 +12,7 @@
   // =========================================================================
   // Engine (keep in step with bt_engine.py and rules.py)
   // =========================================================================
-  var ENGINE_VERSION = 1;
+  var ENGINE_VERSION = 2; // v2: entries fill at the next candle's open after the signal candle
   var MAX_RISK_PCT = 0.01;
 
   var DEFAULT_PARAMS = {
@@ -298,6 +298,7 @@
 
     var cash = startBalance;
     var positions = {};
+    var pending = {}; // key -> entry signal waiting for the next candle's open
     var trades = [];
     var lastClose = {};
     var curve = [];
@@ -320,9 +321,32 @@
         if (idx === undefined) { continue; }
         var bars2 = pr.bars;
         var bar = bars2[idx];
+        var sig = signals[key2];
+
+        // 1) a signal from the previous candle fills at THIS candle's open.
+        var pend = pending[key2];
+        if (pend && !positions[key2]) {
+          delete pending[key2];
+          var entryP = bar.o * (1.0 + slip);
+          var stopPend = stopFor(rp, entryP, pend.atr);
+          if (stopPend !== null) {
+            var stopFillP = stopPend * (1.0 - slip);
+            var lossP = (entryP - stopFillP) + entryP * fee + stopFillP * fee;
+            var eqP = equityValue();
+            var qtyP = Math.floor((eqP * risk / lossP) * 1e8) / 1e8;
+            var maxQtyP = Math.floor((cash / (entryP * (1.0 + fee))) * 1e8) / 1e8;
+            qtyP = Math.min(qtyP, maxQtyP);
+            if (qtyP > 0) {
+              var costP = qtyP * entryP;
+              var entryFeeP = costP * fee;
+              cash -= costP + entryFeeP;
+              positions[key2] = { qty: qtyP, entry_price: entryP, entry_fee: entryFeeP, stop: stopPend,
+                                  entry_time: t, entry_i: idx, bars: 0, entry_reason: pend.reason };
+            }
+          }
+        }
         lastClose[key2] = bar.c;
         totalSlots++;
-        var sig = signals[key2];
 
         var pos = positions[key2];
         if (pos) {
@@ -363,29 +387,15 @@
           }
         }
 
-        if (!pos && idx >= Math.max(p.entry_ma + p.slope_lb, p.breakout + 1)) {
-          if (sig.entryOk[idx]) {
-            var price = bar.c * (1.0 + slip);
-            var stopNew = stopFor(rp, price, sig.atr[idx]);
-            if (stopNew !== null) {
-              var stopFill = stopNew * (1.0 - slip);
-              var lossPerCoin = (price - stopFill) + price * fee + stopFill * fee;
-              var eqNow = equityValue();
-              var qty = Math.floor((eqNow * risk / lossPerCoin) * 1e8) / 1e8;
-              var maxQty = Math.floor((cash / (price * (1.0 + fee))) * 1e8) / 1e8;
-              qty = Math.min(qty, maxQty);
-              if (qty > 0) {
-                var cost = qty * price;
-                var entryFee = cost * fee;
-                cash -= cost + entryFee;
-                var entryReason = 'Trend up: close ' + fmtPrice(bar.c) + ' is above the ' + rp.ma_period +
-                  '-bar average ' + fmtPrice(sig.entryMa[idx]) + '; fresh ' + rp.breakout +
-                  '-bar higher high (beat the ' + fmtPrice(sig.priorHigh[idx]) + ' high of the last ' + rp.breakout +
-                  ' candles); ' + rp.ma_period + '-bar average is rising. BUY signal.';
-                positions[key2] = { qty: qty, entry_price: price, entry_fee: entryFee, stop: stopNew,
-                                    entry_time: t, entry_i: idx, bars: 0, entry_reason: entryReason };
-              }
-            }
+        if (!pos && !pending[key2] && idx >= Math.max(p.entry_ma + p.slope_lb, p.breakout + 1)) {
+          if (sig.entryOk[idx] && idx + 1 < bars2.length) {
+            // Signal on this closed candle; the entry fills at the next
+            // candle's open (with slippage), never at this close.
+            var entryReason = 'Trend up: close ' + fmtPrice(bar.c) + ' is above the ' + rp.ma_period +
+              '-bar average ' + fmtPrice(sig.entryMa[idx]) + '; fresh ' + rp.breakout +
+              '-bar higher high (beat the ' + fmtPrice(sig.priorHigh[idx]) + ' high of the last ' + rp.breakout +
+              ' candles); ' + rp.ma_period + '-bar average is rising. BUY signal.';
+            pending[key2] = { atr: sig.atr[idx], reason: entryReason, signal_t: t };
           }
         }
       }

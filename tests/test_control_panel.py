@@ -66,6 +66,16 @@ def make_paths(tmp, *bots):
 
 
 class CreateWithNewFieldsTests(unittest.TestCase):
+    def test_delete_removes_the_bot_at_once_and_refetches_until_the_next_tick(self):
+        js = open(os.path.join(ROOT, "docs", "app.js"), encoding="utf-8").read()
+        self.assertIn("paperbot_deleted_ids", js)
+        self.assertIn("function markDeleted(", js)
+        self.assertIn("function filterDeletedBots(", js)
+        self.assertIn("markDeleted(bid);", js)
+        self.assertIn("load();", js)
+        self.assertIn("Fee model: ", js)
+        self.assertIn("prices from ", js)
+
     def test_new_bot_with_risk_leverage_fee_and_slippage_fields(self):
         bot = new_bot()
         self.assertEqual(bot["risk_mode"], "usd")

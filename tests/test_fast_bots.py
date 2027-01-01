@@ -155,12 +155,18 @@ class TimeframeTests(unittest.TestCase):
         self.assertEqual(fast["settings"]["timeframe"], "15m")
         self.assertEqual(fast["settings"]["candle_minutes"], 15)
         self.assertTrue(fast["settings"]["fast"])
-        self.assertIn("0.231%", fast["fee_warning"])
-        self.assertIn("1.16%", fast["fee_warning"])
-        self.assertIn("0.10%", fast["fee_warning"])
+        # XRP/USD is priced by Kraken, so the fee is Kraken Pro Tier 1:
+        # 0.40% maker / 0.80% taker plus measured 1.55 bps slippage.
+        self.assertIn("1.631%", fast["fee_warning"])
+        self.assertIn("8.16%", fast["fee_warning"])
+        self.assertIn("0.80%", fast["fee_warning"])
+        self.assertIn("Kraken", fast["fee_warning"])
         self.assertGreaterEqual(fast["trades_per_day"], 0.0)
-        self.assertEqual(fast["fee_warning"], fees.fee_warning_text("15m"))
-        self.assertAlmostEqual(fast["settings"]["round_trip_cost_pct"], 0.231, places=6)
+        self.assertEqual(fast["fee_warning"], fees.fee_warning_text("15m", "kraken"))
+        self.assertAlmostEqual(fast["settings"]["round_trip_cost_pct"], 1.631, places=6)
+        self.assertEqual(fast["fee_model"], "0.40% maker / 0.80% taker")
+        self.assertIn("Kraken", fast["fee_source"])
+        self.assertEqual(fast["slippage_mode"], "measured")
         slow = bots["crypto-xrp"]
         self.assertEqual(slow["timeframe"], "4h")
         self.assertFalse(slow["settings"]["fast"])
@@ -211,7 +217,13 @@ class FastBotRunnerTests(unittest.TestCase):
         # The stop and the size come from the 15m ATR, with the 1% risk cap kept.
         p = profiles.get_profile("crypto", "crypto", "15m")
         atr15 = rules.atr(bars, p["atr_period"])
-        self.assertAlmostEqual(pos["stop_price"], bars[-1]["c"] - p["stop_value"] * atr15, places=9)
+        # Entries now fill at the next candle open (live price at the first tick
+        # after the close) with measured XRP slippage 1.55 bps on the entry fill.
+        slip = 1.55 / 10000.0
+        entry_fill = bars[-1]["c"] * (1.0 + slip)
+        self.assertAlmostEqual(pos["entry_price"], entry_fill, places=9)
+        self.assertAlmostEqual(pos["entry_slippage_usd"], pos["qty"] * entry_fill * slip, places=9)
+        self.assertAlmostEqual(pos["stop_price"], entry_fill - p["stop_value"] * atr15, places=9)
         self.assertLessEqual(pos["risk_pct_of_equity"], 1.0 + 1e-9)
         self.assertGreater(pos["risk_pct_of_equity"], 0.90)
         # Reruns on the same closed 15m candle (a late burst of ticks) do nothing.
@@ -273,6 +285,18 @@ class FeeMathsTests(unittest.TestCase):
         self.assertEqual(config.SLIPPAGE, 0.000155)
         self.assertEqual(config.MAKER_FEE, 0.0010)
         self.assertEqual(config.SLIPPAGE, 0.000155)
+
+    def test_fee_model_by_data_source(self):
+        k = fees.fee_model_for("kraken")
+        self.assertEqual((k["maker_fee"], k["taker_fee"]), (0.0040, 0.0080))
+        b = fees.fee_model_for("binance")
+        self.assertEqual((b["maker_fee"], b["taker_fee"]), (0.0010, 0.0010))
+        c = fees.fee_model_for_venue("Coinbase Exchange public candles API")
+        self.assertEqual((c["maker_fee"], c["taker_fee"]), (0.0040, 0.0060))
+        # Kraken round trip: 2 x (0.80% + 0.0155%) = 1.631%; maker entry 1.2155%.
+        self.assertAlmostEqual(fees.source_round_trip_pct("kraken"), 1.631, places=9)
+        self.assertAlmostEqual(fees.source_round_trip_pct("kraken", maker_entry=True), 1.2155, places=9)
+        self.assertIn("Kraken", fees.fee_warning_text("15m", "kraken"))
 
     def test_round_trip_and_five_round_trips_a_day(self):
         self.assertAlmostEqual(fees.round_trip_pct(), 0.231, places=9)         # 2 x (0.10% + 0.0155%)
@@ -527,7 +551,7 @@ class PhonePagesTests(unittest.TestCase):
         html = self.read("backtest.html")
         self.assertIn('id="fee-warn"', html)
         self.assertIn('id="fee-note"', html)
-        self.assertIn("use maker fee 0.10% to compare", js.lower())
+        self.assertIn("use maker fee", js.lower())
         self.assertIn("for comparison only", js)
         self.assertIn("Trades a day", js)
         self.assertIn("range_note", js)

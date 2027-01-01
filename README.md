@@ -160,14 +160,17 @@ that is about 18% of the account in the coin, always less than the cash held.
 - **Trend break:** a 4-hour candle closes below the 100-bar average. Sell at the
   live price on the next check.
 
-**Fees (owner-approved paper cost model, 2026-12-30):** **0.10% maker and
-0.10% taker**, from the Binance / Bybit spot small-account rate in
-`docs/DAILY_PROFIT_FEASIBILITY.md`, plus measured slippage from
-`docs/EXECUTION_EDGE.md` (1.55 bps per fill where no per-symbol line exists;
-BTC 0.30, ETH 0.75, XRP 1.55, SOL 1.32 bps). A round trip is about **0.231%**
-of the stake; a filled **maker entry** (limit at the signal price, 0.10%) is
-about **0.216%** because there is no entry slippage. Bot 1 stays on taker. No
-rule logic changed. See **Maker entries** below.
+**Fees (owner-approved paper cost model, 2026-12-30; fee source per venue
+2027-01-01):** the fee now matches the exchange the prices come from.
+Kraken-priced bots pay Kraken Pro Tier 1 **0.40% maker / 0.80% taker**
+(kraken.com/pro/fees, read 2026-12-30); Binance/Bybit-priced bots pay
+**0.10% maker / 0.10% taker**; crypto backtest candles (Coinbase Exchange)
+pay **0.40% maker / 0.60% taker**. See `docs/DAILY_PROFIT_FEASIBILITY.md`.
+Measured slippage is applied on every entry and exit fill
+(`docs/EXECUTION_EDGE.md`: BTC 0.30, ETH 0.75, XRP 1.55, SOL 1.32 bps; 1.55
+bps where no line exists) and is the default for crypto bots. Entries fill at
+the **next candle's open** after the signal candle. Bot 1 stays on taker.
+Numbers look worse on purpose. See **Maker entries** below.
 
 **Kill switches**
 
@@ -420,7 +423,7 @@ a different venue from Kraken (the live bot reads Kraken): both are USD spot
 markets, prices track closely but are not identical. A summary of the old
 2026 Kraken backtest is kept at `data/backtest/results_kraken_2026_v1.json`.
 
-Costs on every test: **0.10% taker fee plus measured slippage (1.55 bps by default) per fill** (owner-approved paper cost model; source `docs/DAILY_PROFIT_FEASIBILITY.md` and `docs/EXECUTION_EDGE.md`). One
+Costs on every test: **the fee of the series data venue** (Coinbase Exchange 0.60% taker for crypto candles; 0.10% default for Yahoo/HistData) **plus measured slippage (1.55 bps by default) per fill** (source `docs/DAILY_PROFIT_FEASIBILITY.md` and `docs/EXECUTION_EDGE.md`). Entries fill at the **next candle's open** after the signal candle. One
 shared $10,000 account, both pairs, long only, risk 1% at the stop. The 25%
 drawdown kill switch is not simulated in the backtest (it needs an owner reset
 and would stop a 10-year test for good); it is live in the bot.

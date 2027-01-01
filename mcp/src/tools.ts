@@ -836,9 +836,9 @@ function registerActTools(server: McpServer, github: GitHubClient, repo: string)
     {
       title: "Tick paper bots now",
       description:
-        "Ask GitHub Actions to run the paper-bot workflow now with mode=run. By default force=true so the 10-minute guard does not skip it. No fee, risk, leverage or strategy setting changes. Use paper_bot_pause_bot or paper_bot_resume_bot for one bot.",
+        "Ask GitHub Actions to run the paper-bot workflow now with mode=run. Every dispatch runs the full check; the force input is kept for older callers and has no effect. No fee, risk, leverage or strategy setting changes. Use paper_bot_pause_bot or paper_bot_resume_bot for one bot.",
       inputSchema: z.strictObject({
-        force: z.boolean().default(true).describe("Run even if a tick finished in the last 10 minutes (default true)"),
+        force: z.boolean().default(true).describe("Kept for compatibility; every dispatch runs a full tick now (default true)"),
         response_format: ResponseFormatSchema,
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },

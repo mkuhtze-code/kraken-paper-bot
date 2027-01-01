@@ -163,7 +163,7 @@ async function main() {
 
   await test('kept settings: candidate with higher stress fee may win and only rule fields are assigned', function () {
     const base = baseSettings();
-    const cand = Object.assign({}, base, { entry_ma: 75, fee: 0.002 });
+    const cand = Object.assign({}, base, { entry_ma: 75, fee: 0.008 }); // more expensive than Coinbase 0.60%
     const out = AT.decideAssignment(fakeSearch(base, cand, summary(20, 0.5, 1.2, 10), summary(20, 0.8, 1.2, 10)), { baseSettings: base });
     assert.strictEqual(out.action, 'assigned');
     assert.deepStrictEqual(Object.keys(out.assigned), ['ma_period']);
@@ -262,12 +262,12 @@ async function main() {
     assert.strictEqual(base.stop_value, 1.5);
     assert.strictEqual(base.risk_pct, 0.005);
     assert.ok(Math.abs(base.slippage - 0.00003) < 1e-12, String(base.slippage)); // BTC measured 0.30 bps
-    assert.strictEqual(base.fee, 0.001);
+    assert.strictEqual(base.fee, 0.006); // Coinbase Exchange taker rate for crypto backtest candles
   });
 
-  await test('build baseline mirrors create form fees and measured slippage', function () {
+  await test('build baseline mirrors series-venue fees and measured slippage', function () {
     const btc = baseSettings();
-    assert.strictEqual(btc.fee, 0.001);
+    assert.strictEqual(btc.fee, 0.006); // crypto search uses the Coinbase Exchange series fee
     assert.strictEqual(btc.slippage, 0.000155);
     assert.strictEqual(btc.entry_ma, 100);
     assert.strictEqual(btc.breakout, 55);
@@ -285,6 +285,7 @@ async function main() {
     });
     assert.strictEqual(stock.entry_ma, 50);
     assert.strictEqual(stock.breakout, 20);
+    assert.strictEqual(stock.fee, 0.001); // no venue line for Yahoo candles -> 0.10% default
     assert.strictEqual(stock.slippage, 0.000155); // no measured line -> conservative default
   });
 

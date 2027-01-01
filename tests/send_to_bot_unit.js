@@ -184,6 +184,13 @@ test('keep existing auto-tune overrides and apply only to the chosen bot', funct
   assert.strictEqual(applied.doc.bots[0].auto_tune, applied.bot.auto_tune);
 });
 
+test('fee baseline matches the exchange the bot prices come from', function () {
+  assert.strictEqual(S.botFee(byId('crypto-xrp'), false), 0.008);   // Kraken Pro 0.80% taker
+  assert.strictEqual(S.botFee(byId('crypto-day-median'), false), 0.001); // Binance spot 0.10% taker
+  assert.strictEqual(S.botFee(byId('stock-nvda'), false), 0.001);
+  assert.strictEqual(S.botFee(byId('forex-orb'), true), 0);
+});
+
 test('applyPlanToDoc refuses protected and day-trade bots', function () {
   const plan = { ok: true, record: { source: 'backtest-to-bot', assigned: { ma_period: 50 } } };
   const doc = { bots: [{ id: 'crypto-day-median', profile: 'crypto-daytrade-median' }, { id: 'crypto-btc-day', profile: 'crypto-daytrade' }] };
@@ -199,7 +206,7 @@ test('no loosening: higher risk and cheaper fee or slippage are kept at bot valu
   assert.strictEqual(plan.ok, true);
   assert.deepStrictEqual(plan.overrides, { ma_period: 50 });
   assert.strictEqual(plan.baseline.risk_pct, 0.005);
-  assert.strictEqual(plan.baseline.fee, 0.001);
+  assert.strictEqual(plan.baseline.fee, 0.008); // crypto-xrp prices come from Kraken: 0.80% taker
   assert.strictEqual(plan.baseline.slippage, 0.000155);
   assert.ok(plan.costNotes.some(function (n) { return n.indexOf('risk per trade') >= 0 && n.indexOf('0.5%') >= 0 && n.indexOf('1%') >= 0; }), plan.costNotes.join(' '));
   assert.ok(plan.costNotes.some(function (n) { return n.indexOf('fee per fill') >= 0 && n.indexOf('0.05%') >= 0; }), plan.costNotes.join(' '));

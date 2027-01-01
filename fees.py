@@ -18,10 +18,42 @@ exit is still a market order (taker fee plus slippage). A maker fill is not
 guaranteed: the limit only fills if a later candle trades through it.
 """
 
-from config import FEE_SOURCE, MAKER_FEE, SLIPPAGE, SLIPPAGE_SOURCE, TAKER_FEE
+from config import (DEFAULT_FEE_KEY, FEE_MODELS, FEE_SOURCE, MAKER_FEE, SLIPPAGE,
+                    SLIPPAGE_SOURCE, TAKER_FEE)
 
 FAST_TIMEFRAMES = ("15m", "1h")
 FAST_ROUND_TRIPS_PER_DAY = 5
+
+# Data source -> fee model key. Kraken prices pay Kraken Pro rates; Binance
+# spot data pays Binance spot rates; Coinbase Exchange series (the backtest
+# page and research data) pay Coinbase Exchange rates; Yahoo and HistData
+# keep the default (Binance/Bybit 0.10%/0.10%) assumption.
+DATA_SOURCE_FEES = {"kraken": "kraken", "binance": "binance", "bybit": "bybit", "coinbase": "coinbase"}
+
+
+def fee_model_for(source):
+    """Fee model dict for a data source or venue name."""
+    key = str(source or "").strip().lower()
+    key = DATA_SOURCE_FEES.get(key, DEFAULT_FEE_KEY if key in ("", "yahoo", "histdata") else key)
+    if key not in FEE_MODELS:
+        key = DEFAULT_FEE_KEY
+    m = dict(FEE_MODELS[key])
+    m["key"] = key
+    return m
+
+
+def fee_model_for_venue(venue):
+    """Fee model for a backtest data venue label (for example 'Coinbase Exchange')."""
+    v = str(venue or "").lower()
+    if "kraken" in v:
+        return fee_model_for("kraken")
+    if "coinbase" in v:
+        return fee_model_for("coinbase")
+    if "bybit" in v:
+        return fee_model_for("bybit")
+    if "binance" in v:
+        return fee_model_for("binance")
+    return fee_model_for(DEFAULT_FEE_KEY)
 
 
 def round_trip_pct(fee=TAKER_FEE, slippage=SLIPPAGE):
@@ -29,31 +61,39 @@ def round_trip_pct(fee=TAKER_FEE, slippage=SLIPPAGE):
     return 2.0 * (float(fee) + float(slippage)) * 100.0
 
 
+def source_round_trip_pct(source, maker_entry=False, slippage=SLIPPAGE):
+    """Round trip cost in percent for a data source's fee model."""
+    m = fee_model_for(source)
+    if maker_entry:
+        return (m["maker_fee"] + m["taker_fee"] + float(slippage)) * 100.0
+    return round_trip_pct(m["taker_fee"], slippage)
+
+
 def daily_cost_pct(round_trips_per_day, fee=TAKER_FEE, slippage=SLIPPAGE):
     """Cost of N round trips in one day, in percent of the stake."""
     return round_trip_pct(fee, slippage) * float(round_trips_per_day)
 
 
-def maker_round_trip_pct(slippage=SLIPPAGE, taker=TAKER_FEE):
+def maker_round_trip_pct(slippage=SLIPPAGE, taker=TAKER_FEE, maker=MAKER_FEE):
     """One round trip with a maker entry (limit, no entry slip) and a taker exit."""
-    return (float(MAKER_FEE) + float(taker)) * 100.0 + float(slippage) * 100.0
+    return (float(maker) + float(taker)) * 100.0 + float(slippage) * 100.0
 
 
-def entry_cost_pct(maker_entry=False, slippage=SLIPPAGE):
+def entry_cost_pct(maker_entry=False, slippage=SLIPPAGE, maker=MAKER_FEE, taker=TAKER_FEE):
     """Cost of one entry fill in percent of the notional."""
     if maker_entry:
-        return float(MAKER_FEE) * 100.0
-    return (float(TAKER_FEE) + float(slippage)) * 100.0
+        return float(maker) * 100.0
+    return (float(taker) + float(slippage)) * 100.0
 
 
-def exit_cost_pct(maker_entry=False, slippage=SLIPPAGE):
+def exit_cost_pct(maker_entry=False, slippage=SLIPPAGE, taker=TAKER_FEE):
     """Cost of one exit fill in percent of the notional (always taker + slip)."""
-    return (float(TAKER_FEE) + float(slippage)) * 100.0
+    return (float(taker) + float(slippage)) * 100.0
 
 
-def round_trip_for(maker_entry=False, slippage=SLIPPAGE):
+def round_trip_for(maker_entry=False, slippage=SLIPPAGE, maker=MAKER_FEE, taker=TAKER_FEE):
     """Round trip cost in percent for the entry mode a bot uses."""
-    return entry_cost_pct(maker_entry, slippage) + exit_cost_pct(maker_entry, slippage)
+    return entry_cost_pct(maker_entry, slippage, maker, taker) + exit_cost_pct(maker_entry, slippage, taker)
 
 
 def trades_per_day(trades, first_ts, now_ts):
@@ -64,26 +104,34 @@ def trades_per_day(trades, first_ts, now_ts):
     return float(trades) / days
 
 
-def fee_warning_text(timeframe):
+def fee_warning_text(timeframe, source=None):
     """Plain fee warning for fast bots (15m, 1h). Empty string for slower bots."""
     if timeframe not in FAST_TIMEFRAMES:
         return ""
-    rt = round_trip_pct()
-    five = daily_cost_pct(FAST_ROUND_TRIPS_PER_DAY)
-    return (f"Fast bot ({timeframe} candles): {TAKER_FEE * 100:.2f}% taker fee per fill plus "
+    m = fee_model_for(source)
+    maker, taker = m["maker_fee"], m["taker_fee"]
+    rt = round_trip_pct(taker)
+    five = daily_cost_pct(FAST_ROUND_TRIPS_PER_DAY, taker)
+    return (f"Fast bot ({timeframe} candles): {taker * 100:.2f}% taker fee per fill plus "
             f"{SLIPPAGE * 10000:.2f} bps ({SLIPPAGE * 100:.4f}%) measured slippage per fill "
             f"= about {rt:.3f}% of the stake per round trip (buy and sell). "
             f"{FAST_ROUND_TRIPS_PER_DAY} round trips a day costs about {five:.2f}% of the stake a day. "
-            f"Fee source: {FEE_SOURCE}. Slippage source: {SLIPPAGE_SOURCE}. "
-            f"A maker entry (limit order) cuts the round trip to about {maker_round_trip_pct():.3f}% if it fills. "
+            f"Fee model: {m['label']}: {maker * 100:.2f}% maker / {taker * 100:.2f}% taker. "
+            f"Fee source: {m['source']}. Slippage source: {SLIPPAGE_SOURCE}. "
+            f"A maker entry (limit order) cuts the round trip to about "
+            f"{maker_round_trip_pct(taker=taker, maker=maker):.3f}% if it fills. "
             f"A fast bot can trade many times a day; fees can eat the account.")
 
 
-def maker_note_text():
-    """Plain maker-entry explanation. The default stays taker 0.40%."""
-    return (f"Maker entry mode: a limit order at the signal price pays {MAKER_FEE * 100:.2f}% on entry "
-            f"and the exit still pays taker {TAKER_FEE * 100:.2f}% plus measured slippage, so a round trip "
-            f"costs about {maker_round_trip_pct():.3f}% of the stake instead of {round_trip_pct():.3f}%. "
+def maker_note_text(source=None):
+    """Plain maker-entry explanation for the fee model of a data source."""
+    m = fee_model_for(source)
+    maker, taker = m["maker_fee"], m["taker_fee"]
+    return (f"Maker entry mode: a limit order at the signal price pays {maker * 100:.2f}% on entry "
+            f"and the exit still pays taker {taker * 100:.2f}% plus measured slippage, so a round trip "
+            f"costs about {maker_round_trip_pct(taker=taker, maker=maker):.3f}% of the stake instead of "
+            f"{round_trip_pct(taker):.3f}%. "
             f"A maker fill is not guaranteed: the limit only fills if a later candle trades through it "
             f"within 3 candles, otherwise it is cancelled. Existing bots keep the taker default. "
-            f"Fee source: {FEE_SOURCE}. Slippage source: {SLIPPAGE_SOURCE}.")
+            f"Fee model: {m['label']}: {maker * 100:.2f}% maker / {taker * 100:.2f}% taker. "
+            f"Fee source: {m['source']}. Slippage source: {SLIPPAGE_SOURCE}.")

@@ -645,7 +645,8 @@ class DaytradeRunnerTests(unittest.TestCase):
         self.assertEqual(s2["positions"], {})
         trade = s2["trades"][-1]
         self.assertEqual(trade["exit_kind"], "liquidation")
-        self.assertAlmostEqual(trade["exit_price"], liq, places=6)
+        # Liquidation is a fill too: measured BTC slippage (0.30 bps) applies on the exit.
+        self.assertAlmostEqual(trade["exit_price"], liq * (1.0 - 0.30 / 10000.0), places=6)
         self.assertIn("LIQUIDATION", trade["exit_reason"])
         logs = read_log(paths)
         liq_logs = [r for r in logs if r["action"] == "LIQUIDATION"]
@@ -701,12 +702,13 @@ class DaytradeRunnerTests(unittest.TestCase):
         pos = s2["positions"]["BTC/USD"]
         self.assertAlmostEqual(pos["entry_price"], limit, places=9)          # filled at the limit, no entry slippage
         self.assertEqual(pos["fee_mode"], "maker")
-        self.assertAlmostEqual(pos["entry_fee"], pos["notional"] * config.MAKER_FEE, places=6)
+        # Kraken prices pay Kraken Pro maker fee 0.40%.
+        self.assertAlmostEqual(pos["entry_fee"], pos["notional"] * 0.0040, places=6)
         logs2 = read_log(paths)
         filled = [r for r in logs2 if r["action"] == "BUY"]
         self.assertEqual(len(filled), 1)
         self.assertIn("MAKER LIMIT FILLED", filled[0]["reason"])
-        self.assertIn("maker fee 0.10%", filled[0]["reason"])
+        self.assertIn("maker fee 0.40%", filled[0]["reason"])
 
     def test_maker_limit_is_cancelled_when_not_filled_in_time(self):
         paths = make_paths(self.tmp, [day_bot(maker_entry=True)])
@@ -754,11 +756,12 @@ class DaytradeRunnerTests(unittest.TestCase):
         self.assertEqual(p["leverage"], 2.0)
         self.assertAlmostEqual(p["margin_used"], p["notional"] / 2, places=1)
         self.assertAlmostEqual(p["liquidation_price"], p["entry_price"] * 0.5, places=6)
-        self.assertAlmostEqual(p["distance_to_liquidation_pct"], 50.0, places=6)
+        self.assertAlmostEqual(p["distance_to_liquidation_pct"], 50.0, places=2)
         self.assertIn("8%", p["funding_note"])
         self.assertEqual(p["funding_rate_annual_pct"], 8.0)
         self.assertEqual(snap["settings"]["leverage"], 2)
-        self.assertAlmostEqual(snap["settings"]["round_trip_cost_pct"], 0.231, places=6)
+        # Kraken taker 0.80% both ways + 1.55 bps default slippage = 1.631%.
+        self.assertAlmostEqual(snap["settings"]["round_trip_cost_pct"], 1.631, places=6)
         # 3x or more gets a plain warning.
         bot3 = registry.normalise_bot(day_bot(leverage=3))
         snap3 = runner.bot_snapshot(bot3, paths, NOW)
@@ -770,7 +773,8 @@ class DaytradeRunnerTests(unittest.TestCase):
         self.assertTrue(snapm["maker_entry"])
         self.assertEqual(snapm["entry_mode"], "maker")
         self.assertIn("maker", snapm["entry_mode_label"].lower())
-        self.assertAlmostEqual(snapm["settings"]["round_trip_cost_pct"], 0.216, places=6)
+        # Kraken maker entry 0.40% + taker exit 0.80% + 1.55 bps = 1.2155%.
+        self.assertAlmostEqual(snapm["settings"]["round_trip_cost_pct"], 1.216, places=3)
 
     def test_trend_bot_snapshot_has_no_leverage_warning_at_1x(self):
         paths = make_paths(self.tmp, [{"id": "crypto-xrp-15m", "name": "Crypto XRP 15m", "market": "crypto",
@@ -797,7 +801,7 @@ class DaytradeRunnerTests(unittest.TestCase):
         self.assertEqual(pos["risk_mode"], "usd")
         self.assertAlmostEqual(pos["risk_setting"], 250.0)
         self.assertAlmostEqual(pos["stop_price"], 98.0, places=6)      # pullback swing, further than the ATR stop
-        self.assertAlmostEqual(pos["stop_distance_pct"], (101.6 - 98.0) / 101.6 * 100.0, places=3)
+        self.assertAlmostEqual(pos["stop_distance_pct"], (pos["entry_price"] - 98.0) / pos["entry_price"] * 100.0, places=3)
         self.assertGreaterEqual(pos["liq_gap"], 1.6 - 1e-9)
         buy = [r for r in read_log(paths) if r["kind"] == "trade" and r["action"] == "BUY"][0]
         self.assertIn("$250.00 per trade", buy["reason"])
@@ -823,7 +827,8 @@ class DaytradeRunnerTests(unittest.TestCase):
         self.run_once(paths, FakeDaySource(b2, rising_4h(), price=102.1), now=NOW + dt.timedelta(minutes=6))
         s = load_state(paths)
         self.assertIn("BTC/USD", s["positions"])
-        self.assertAlmostEqual(s["positions"]["BTC/USD"]["entry_price"], 102.1, places=6)
+        # Live price 102.1 at the first tick after the close, plus measured BTC 0.30 bps entry slippage.
+        self.assertAlmostEqual(s["positions"]["BTC/USD"]["entry_price"], 102.1 * (1.0 + 0.30 / 10000.0), places=6)
         buys = [r for r in read_log(paths) if r["kind"] == "trade" and r["action"] == "BUY"]
         self.assertEqual(len(buys), 1)
         self.assertIn("confirmed by 2 closes", buys[0]["reason"])

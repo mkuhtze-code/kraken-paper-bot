@@ -15,6 +15,28 @@
   var SLIPPAGE_BY_SYMBOL_BPS = { "BTC/USD": 0.30, "ETH/USD": 0.75, "XRP/USD": 1.55, "SOL/USD": 1.32 };
   var DEFAULT_SLIPPAGE = 0.000155;
   var FEE = 0.0010;
+  // Fee per fill by price source / data venue (docs/DAILY_PROFIT_FEASIBILITY.md
+  // Part A, read 2026-12-30). Crypto backtest candles are Coinbase Exchange
+  // data, so a crypto search uses Coinbase Exchange 0.60% taker (never the
+  // cheaper Binance rate). Stock and forex series keep the 0.10% default;
+  // ORB has no taker fee.
+  var FEE_BY_SOURCE = { kraken: 0.0080, coinbase: 0.0060, binance: 0.0010, bybit: 0.0010 };
+  var FEE_LABELS = {
+    kraken: "Kraken Pro spot Tier 1 0.40% maker / 0.80% taker",
+    coinbase: "Coinbase Exchange 0.40% maker / 0.60% taker (backtest candles)",
+    binance: "Binance / Bybit spot Regular User 0.10% maker / 0.10% taker (default where no venue line exists)"
+  };
+  function feeForSource(source) {
+    var s = String(source || "").toLowerCase();
+    if (FEE_BY_SOURCE[s] != null) return FEE_BY_SOURCE[s];
+    if (s.indexOf("kraken") >= 0) return FEE_BY_SOURCE.kraken;
+    if (s.indexOf("coinbase") >= 0) return FEE_BY_SOURCE.coinbase;
+    return FEE;
+  }
+  function seriesFee(market) {
+    // The backtest page's crypto candles come from Coinbase Exchange.
+    return String(market || "").toLowerCase() === "crypto" ? FEE_BY_SOURCE.coinbase : FEE;
+  }
   var MIN_KEPT = "Kept your settings, nothing beat them on unseen data.";
 
   var TREND_DEFAULTS = {
@@ -106,7 +128,7 @@
       atr_period: ps.atr_period != null ? ps.atr_period : d.atr_period,
       slope_lb: ps.slope_lb != null ? ps.slope_lb : d.slope_lb,
       risk_pct: riskFraction(input, d.risk_pct),
-      fee: FEE,
+      fee: seriesFee(input.market || (input.profile === "crypto" || String(input.profile || "").indexOf("crypto") === 0 ? "crypto" : "")),
       slippage: slippageFor(input, ps, false),
       starting_balance: wallet
     };
@@ -361,6 +383,10 @@
   var API = {
     DEFAULT_SLIPPAGE: DEFAULT_SLIPPAGE,
     FEE: FEE,
+    FEE_BY_SOURCE: FEE_BY_SOURCE,
+    FEE_LABELS: FEE_LABELS,
+    feeForSource: feeForSource,
+    seriesFee: seriesFee,
     TREND_DEFAULTS: TREND_DEFAULTS,
     PROFILE_DEFAULTS: PROFILE_DEFAULTS,
     ORB_DEFAULTS: ORB_DEFAULTS,

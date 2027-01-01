@@ -41,9 +41,9 @@ class SearchPanelUITests(unittest.TestCase):
                       "Fees, spread and slippage are modelled in every run"):
             self.assertIn(token, html, token)
         # The search script loads after the engine and before the page code.
-        eng = html.index("backtest-engine.js?v=3")
+        eng = html.index("backtest-engine.js?v=4")
         search = html.index("backtest-search.js?v=2")
-        page = html.index("backtest.js?v=15")
+        page = html.index("backtest.js?v=16")
         self.assertLess(eng, search)
         self.assertLess(search, page)
 

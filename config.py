@@ -39,10 +39,37 @@ STARTING_BALANCE = 10000.0
 # Binance and Bybit spot Regular User is 0.10% maker / 0.10% taker.
 # Taker: a market order that takes liquidity. Maker: a limit order that rests
 # in the book. Paper bots use TAKER unless the bot has "maker_entry": true.
-MAKER_FEE = 0.0010  # 0.10 percent, limit orders that rest in the book
-TAKER_FEE = 0.0010  # 0.10 percent, market orders that take liquidity
+MAKER_FEE = 0.0010  # 0.10 percent, limit orders that rest in the book (default)
+TAKER_FEE = 0.0010  # 0.10 percent, market orders that take liquidity (default)
 FEE_SOURCE = ("Binance / Bybit spot Regular User 0.10% maker / 0.10% taker "
               "(docs/DAILY_PROFIT_FEASIBILITY.md, read 2026-12-30)")
+
+# Fee model per price source / data venue (owner-approved accuracy fix).
+# The fee must match the exchange the prices come from. Rates and sources are
+# from docs/DAILY_PROFIT_FEASIBILITY.md Part A (read 2026-12-30).
+FEE_MODELS = {
+    "kraken": {
+        "label": "Kraken Pro spot Tier 1", "maker_fee": 0.0040, "taker_fee": 0.0080,
+        "source": ("Kraken Pro spot Tier 1 0.40% maker / 0.80% taker "
+                   "(kraken.com/pro/fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)"),
+    },
+    "coinbase": {
+        "label": "Coinbase Exchange ($0K-$10K tier)", "maker_fee": 0.0040, "taker_fee": 0.0060,
+        "source": ("Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker "
+                   "(help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)"),
+    },
+    "binance": {
+        "label": "Binance spot Regular User", "maker_fee": 0.0010, "taker_fee": 0.0010,
+        "source": ("Binance spot Regular User 0.10% maker / 0.10% taker "
+                   "(binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)"),
+    },
+    "bybit": {
+        "label": "Bybit spot Regular User", "maker_fee": 0.0010, "taker_fee": 0.0010,
+        "source": ("Bybit spot Regular User 0.10% maker / 0.10% taker "
+                   "(bybit.com/en/fee/spot, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)"),
+    },
+}
+DEFAULT_FEE_KEY = "binance"  # 0.10% / 0.10% default where no venue line exists (Yahoo, HistData)
 
 # Slippage per fill: measured level from docs/EXECUTION_EDGE.md ($10k p90):
 # BTC 0.30 bps, ETH 0.75 bps, XRP 1.55 bps, SOL 1.32 bps. 1.55 bps (the

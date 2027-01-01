@@ -37,10 +37,11 @@ Each bot entry has:
   day_exit      day trading only, optional: "filter_flip" (default),
                 "target_1.5", "target_2", "target_3", "trail_4h", "time_8",
                 "time_16" or "time_32".
-  slippage_mode optional "none" (default, existing bots) or "measured".
+  slippage_mode optional "measured" (default for crypto bots) or "none".
                 "measured" applies the measured $10k p90 slippage per fill from
                 docs/EXECUTION_EDGE.md by symbol (BTC 0.30, ETH 0.75, XRP 1.55,
-                SOL 1.32 bps; 1.55 bps when no line exists) and logs it.
+                SOL 1.32 bps; 1.55 bps when no line exists) and logs it. Stock
+                and forex bots and scorecard-exempt test bots default to "none".
   maker_entry   optional true/false, default false (taker). true = entry as a
                 limit order at the signal price (maker fee 0.10%), filled only
                 if a later candle trades through it, otherwise cancelled.
@@ -248,7 +249,8 @@ def normalise_bot(raw, index=0):
     maker_entry = raw.get("maker_entry", False)
     if not isinstance(maker_entry, bool):
         raise RegistryError(f"bot {bid}: maker_entry must be true or false")
-    slippage_mode = str(raw.get("slippage_mode") or "none").strip().lower()
+    slip_default = "measured" if (market == "crypto" and not raw.get("scorecard_exempt", False)) else "none"
+    slippage_mode = str(raw.get("slippage_mode") or slip_default).strip().lower()
     if slippage_mode not in ("none", "measured"):
         raise RegistryError(f"bot {bid}: slippage_mode must be 'none' or 'measured'")
     # Optional run limits. None means no limit / no cap (the old bots keep None).

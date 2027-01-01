@@ -266,11 +266,17 @@ def live_settings(bot_entry, profile_name, market=None, timeframe=None):
             "starting_balance": wallet, "leverage": float((bot_entry or {}).get("leverage", 1)),
             "leverage_max": 1.0, "fee": 0.0,
         }
+    # Fee matches the data venue of the candle series (Coinbase Exchange for
+    # crypto: 0.40% maker / 0.60% taker; 0.10%/0.10% default elsewhere).
+    fee_key = (bot_entry or {}).get("data_source") or ""
+    if str(fee_key).lower() not in ("kraken", "binance", "bybit", "coinbase"):
+        fee_key = "coinbase" if market == "crypto" else "binance"
+    model = fees.fee_model_for(fee_key)
     return {
         "entry_ma": profile["ma_period"], "exit_ma": profile["exit_ma"], "breakout": profile["breakout"],
         "slope_lb": profile["slope_lb"], "atr_period": profile["atr_period"],
         "stop_mode": profile["stop_mode"], "stop_value": profile["stop_value"],
-        "risk_pct": profile["risk_pct"], "fee": config.TAKER_FEE, "slippage": config.SLIPPAGE,
+        "risk_pct": profile["risk_pct"], "fee": model["taker_fee"], "slippage": config.SLIPPAGE,
         "starting_balance": wallet,
     }
 
@@ -376,6 +382,18 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
         tf = inst["timeframe"]
         settings = live_settings(bot, inst["profile"], inst["market"], tf)
         profile = profiles.get_profile(inst["profile"], inst["market"], tf)
+        # Fee model of the series venue (Coinbase Exchange for crypto candles;\n        # default 0.10%/0.10% for Yahoo/HistData; ORB has no taker fee).
+        venue0 = series_meta[inst["series"][0]].get("venue", "")
+        v0 = str(venue0).lower()
+        fee_key = "kraken" if "kraken" in v0 else ("coinbase" if "coinbase" in v0 else ("bybit" if "bybit" in v0 else ("binance" if "binance" in v0 else fees.DEFAULT_FEE_KEY)))
+        fm = fees.fee_model_for(fee_key)
+        is_orb_inst = profile.get("strategy") == "orb"
+        fee_taker = 0.0 if is_orb_inst else fm["taker_fee"]
+        fee_maker = 0.0 if is_orb_inst else fm["maker_fee"]
+        settings["fee"] = fee_taker
+        inst_costs = dict(cost_info, fee=fee_taker, maker_fee=fee_maker,
+                          round_trip_taker_pct=round(fees.round_trip_pct(fee_taker), 2),
+                          round_trip_maker_pct=round(fees.maker_round_trip_pct(taker=fee_taker, maker=fee_maker), 2))
         ser = [decoded[s] for s in inst["series"]]
         start_ts = min(series_meta[s]["start_ts"] for s in inst["series"])
         last_bar = max(b["t"] for x in ser for b in x["bars"])
@@ -400,11 +418,14 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
             "id": inst["id"], "label": inst["label"], "market": inst["market"], "bot_id": inst.get("bot_id"),
             "profile": inst["profile"], "profile_label": profile.get("label", inst["profile"]),
             "strategy": profile.get("strategy", "trend"), "timeframe": tf, "fast": fast,
-            "fee_warning": "" if is_orb else fees.fee_warning_text(tf),
+            "fee_warning": "" if is_orb else fees.fee_warning_text(tf, fee_key),
+            "fee_model": None if is_orb else fm["label"],
+            "fee_source": None if is_orb else fm["source"],
+            "fee_label": None if is_orb else (fm["label"] + " " + format(fee_maker * 100, ".2f") + "% maker / " + format(fee_taker * 100, ".2f") + "% taker"),
             "fee_range_note": " ".join(range_notes), "orb_note": orb_note,
             "day_open_utc": "22:00 UTC" if is_orb else None,
             "day_open_nz": "about 11:00 NZ in summer (NZDT), 10:00 NZ in winter (NZST)" if is_orb else None,
-            "costs": dict(cost_info, maker_note="" if is_orb else (fees.maker_note_text() if fast else "")),
+            "costs": dict(inst_costs, maker_note="" if is_orb else (fees.maker_note_text(fee_key) if fast else "")),
             "symbols": [SERIES[s]["symbol"] for s in inst["series"]], "series": inst["series"],
             "default_settings": settings,
             "range": {"start_ts": start_ts, "end_ts": end_ts,

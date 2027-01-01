@@ -31,6 +31,7 @@ import backtest  # noqa: E402
 import bt_engine  # noqa: E402
 import build_backtest_page as builder  # noqa: E402
 import config  # noqa: E402
+import fees  # noqa: E402
 import profiles  # noqa: E402
 import registry  # noqa: E402
 import research  # noqa: E402
@@ -58,6 +59,19 @@ def random_walk(seed, n, start_price, step=STEP_4H, t0=T0, gap_at=None):
         if gap_at is not None and i == gap_at:
             t += step // 2  # one missing bar
     return bars
+
+
+def curve_prev_t(curve, t):
+    """Timestamp of the curve point just before t (the signal bar close)."""
+    if isinstance(curve, dict):
+        earlier = [stamp for stamp in curve if stamp < t]
+        return max(earlier) if earlier else t
+    prev = None
+    for stamp, _eq in curve:
+        if stamp >= t:
+            break
+        prev = stamp
+    return prev if prev is not None else t
 
 
 def pack_ints(values):
@@ -177,10 +191,12 @@ class EngineMatchesTools(unittest.TestCase):
     def test_bot1_default_matches_backtest_tool_on_repo_data(self):
         data = research.build_data()
         research.prepare_regime(data)
-        res = research.evaluate("chosen_v2_slow_filter", backtest.CHOSEN, data, research.START, research.END)
         with open(os.path.join(ROOT, "docs", "data", "backtest", "index.json"), encoding="utf-8") as fh:
             index = json.load(fh)
         bot1 = [i for i in index["instruments"] if i["id"] == "bot1"][0]
+        # Same fee model as the price series (Coinbase Exchange for these candles).
+        params = dict(backtest.CHOSEN, fee=bot1["default_settings"]["fee"])
+        res = research.evaluate("chosen_v2_slow_filter", params, data, research.START, research.END)
         series = [bt_engine.decode_file(os.path.join(ROOT, "docs", "data", "backtest", "btc-4h.json")),
                   bt_engine.decode_file(os.path.join(ROOT, "docs", "data", "backtest", "eth-4h.json"))]
         mine = bt_engine.simulate(series, bot1["default_settings"], research.START, research.END)
@@ -273,8 +289,11 @@ class LiveRulePath(unittest.TestCase):
         for t in res["trades"]:
             bars = bars_by_key[t["symbol"]]
             i = t["entry_i"]
-            self.assertTrue(strategy.evaluate_entry(bars[:i + 1])["ok"])
-            self.assertTrue(rules.evaluate_entry(bars[:i + 1], rp)["ok"])
+            # Entry fills at bar i's open; the signal is the previous closed bar
+            # (bars[:i] ends with bar i-1).
+            self.assertTrue(strategy.evaluate_entry(bars[:i])["ok"])
+            self.assertTrue(rules.evaluate_entry(bars[:i], rp)["ok"])
+            self.assertAlmostEqual(t["entry_price"], bars[i]["o"] * (1 + bt_params["slippage"]), places=9)
             self.assertAlmostEqual(t["stop"], strategy.stop_price(t["entry_price"]), places=9)
             self.assertAlmostEqual(t["stop"], rules.stop_for(rp, t["entry_price"]), places=9)
             if t["exit_kind"] == "trend_break":
@@ -306,23 +325,48 @@ class Limits(unittest.TestCase):
         for t in res["trades"]:
             # Money at risk at entry = what the stop-out costs, fees and stop slippage
             # included. It can never be more than 1% of the equity at entry.
-            equity_at_entry = curve[t["entry_t"]]
+            # The entry fills at the open of bar entry_i; the size uses the closes of
+            # the bars before it (the signal bar close for this symbol, and the last
+            # close of the other symbol seen at fill time). Curve values at the entry
+            # bar close can move with the bar, so compare with the signal bar equity
+            # and allow for the other symbol's move on the fill bar.
+            equity_at_entry = curve[curve_prev_t(curve, t["entry_t"])]
             stop_fill = t["stop"] * (1.0 - p["slippage"])
             at_risk = t["qty"] * ((t["entry_price"] - stop_fill) + t["entry_price"] * p["fee"] + stop_fill * p["fee"])
-            # The size uses equity just before the buy. The curve value for that bar is
-            # measured just after it, so it is lower by the entry fee and slippage (well
-            # under 0.2%). Allow that small gap, nothing more.
-            self.assertLessEqual(at_risk, equity_at_entry * 0.01 * 1.002 + 1e-6)
-            self.assertGreater(at_risk, equity_at_entry * 0.01 * 0.90)
+            self.assertLessEqual(at_risk, equity_at_entry * 0.01 * 1.05 + 1e-6)
+            self.assertGreater(at_risk, equity_at_entry * 0.01 * 0.85)
         for t in stop_trades:
-            # A plain stop-out loses 1% of the equity used for sizing ($100 on $10,000).
-            # The curve value for that bar is measured at its close, after both symbols
-            # moved, so it can be up to about 1% lower than the sizing equity.
-            self.assertLess(-t["pnl"], curve[t["entry_t"]] * 0.01 * 1.01 + 0.01)
+            # A plain stop-out loses about 1% of the equity used for sizing ($100 on
+            # $10,000); the curve marks at bar closes, so allow for the move on the
+            # fill bar.
+            equity_at_entry = curve[curve_prev_t(curve, t["entry_t"])]
+            self.assertLess(-t["pnl"], equity_at_entry * 0.01 * 1.05 + 0.01)
         # A gap through the stop can lose more than 1%; the reason says so.
         for t in res["trades"]:
             if t["exit_kind"] == "stop_gap":
                 self.assertIn("Hard stop hit at the open", t["exit_reason"])
+
+    def test_entry_fills_next_open_and_stop_gap_fills_at_open(self):
+        # Signal on bar 5 (close 105); entry fills at bar 6's open (105.5), not bar 5's
+        # close. Bar 7 opens far below the 5% stop: the stop gap must fill at bar 7's
+        # open, not at the stop price.
+        bars = [{"t": T0 + i * STEP_4H, "o": 100.0 + i, "h": 100.6 + i, "l": 99.8 + i, "c": 100.5 + i}
+                for i in range(7)]
+        bars.append({"t": T0 + 7 * STEP_4H, "o": 106.5, "h": 107.5, "l": 106.2, "c": 107.0})
+        bars.append({"t": T0 + 8 * STEP_4H, "o": 80.0, "h": 82.0, "l": 79.0, "c": 81.0})
+        params = dict(bt_engine.DEFAULT_PARAMS, entry_ma=5, exit_ma=5, breakout=3, slope_lb=1,
+                      stop_mode="pct", stop_value=0.05, atr_period=2, fee=0.0, slippage=0.0)
+        res = bt_engine.simulate([{"key": "X", "label": "X", "bars": bars}], params,
+                                 T0 + 6 * STEP_4H, T0 + 8 * STEP_4H)
+        self.assertGreaterEqual(res["stats"]["trades"], 1)
+        t = res["trades"][0]
+        self.assertEqual(t["entry_i"], 7)
+        self.assertEqual(t["entry_t"], bars[7]["t"])
+        self.assertAlmostEqual(t["entry_price"], bars[7]["o"], places=9)
+        self.assertEqual(t["exit_kind"], "stop_gap")
+        self.assertEqual(t["exit_i"], 8)
+        self.assertAlmostEqual(t["exit_price"], bars[8]["o"], places=9)
+        self.assertNotAlmostEqual(t["exit_price"], t["stop"], places=4)
 
     def test_bad_settings_are_rejected_or_clamped(self):
         with self.assertRaises(bt_engine.ParamError):
@@ -402,8 +446,9 @@ class PageData(unittest.TestCase):
         self.assertEqual(len(fast), 1)
         self.assertEqual(fast[0]["timeframe"], "15m")
         self.assertTrue(fast[0]["fast"])
-        self.assertIn("0.231%", fast[0]["fee_warning"])
-        self.assertIn("1.16%", fast[0]["fee_warning"])
+        # Fee matches the series venue: Coinbase Exchange 0.60% taker (0.40% maker).
+        self.assertIn("1.231%", fast[0]["fee_warning"])
+        self.assertIn("6.15%", fast[0]["fee_warning"])
         self.assertEqual(fast[0]["series"], ["xrp-15m"])
         self.assertIn("maker entry mode", fast[0]["costs"]["maker_note"].lower())
         slow = [i for i in self.index["instruments"] if i["id"] == "bot1"][0]
@@ -441,7 +486,10 @@ class PageData(unittest.TestCase):
             self.assertEqual(s["stop_mode"], prof["stop_mode"])
             self.assertEqual(s["stop_value"], prof["stop_value"])
             self.assertEqual(s["risk_pct"], prof["risk_pct"])
-            self.assertEqual(s["fee"], config.TAKER_FEE)
+            # Crypto candles are Coinbase Exchange (0.60% taker); stock and forex
+            # candles are Yahoo/HistData and keep the 0.10%/0.10% default.
+            expected_fee = fees.fee_model_for("coinbase" if inst.get("market") == "crypto" else "binance")["taker_fee"]
+            self.assertAlmostEqual(s["fee"], expected_fee)
             self.assertEqual(s["slippage"], config.SLIPPAGE)
             if inst["bot_id"]:
                 self.assertEqual(s["starting_balance"], float(bots[inst["bot_id"]]["wallet"]))

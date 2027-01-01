@@ -63,7 +63,7 @@ tools.
 | `day_exit` | Day trading only, optional: `filter_flip` (default, the only live exit). The other tested exits (`target_1.5`, `target_2`, `target_3`, `trail_4h`, `time_8`, `time_16`, `time_32`) are backtest-only and rejected in `data/bots.json`. |
 | `note` | Optional short label shown under the bot name (plain words), for example "demonstration only, loses to fees". |
 | `maker_entry` | Optional `true` or `false`, default `false` (taker entry 0.10%). `true` places the entry as a limit order at the signal price (maker fee 0.10%), filled only if a later candle trades through it within 3 candles, otherwise cancelled. |
-| `slippage_mode` | Optional `none` (default, existing bots unchanged) or `measured`. `measured` applies the measured $10k p90 slippage per fill from `docs/EXECUTION_EDGE.md` by symbol (BTC 0.30 bps, ETH 0.75 bps, XRP 1.55 bps, SOL 1.32 bps; 1.55 bps where no line exists), logs it on every trade and stores `slippage_usd` and `slippage_bps` on the trade. |
+| `slippage_mode` | Optional `measured` (default for crypto bots) or `none`. `measured` applies the measured $10k p90 slippage per fill from `docs/EXECUTION_EDGE.md` by symbol (BTC 0.30 bps, ETH 0.75 bps, XRP 1.55 bps, SOL 1.32 bps; 1.55 bps where no line exists) on every entry and exit fill, logs it on every trade and stores `slippage_usd` and `slippage_bps` on the trade. Stock/forex bots and scorecard-exempt test bots default to `none`. |
 | `scorecard_exempt` | Optional `true` or `false`, default `false`. `true` marks a bot that is part of a **running pre-registered fixed test** (currently `crypto-day-median`, 28 days). It still gets the full scorecard every tick, but the automatic pause rules do not stop it during its test. See "Scorecard and automatic pause rules" below. |
 
 3. Commit. The next scheduled run starts the new bot with its own
@@ -105,7 +105,10 @@ few changes under **Last changes**. This covers dashboard edits, MCP edits and
 hand edits to `data/bots.json`.
 
 **Delete bot:** the bot page has a two-step **Delete this bot** button: tap
-once to see what will be lost, then confirm. Delete removes the bot from
+once to see what will be lost, then confirm. A successful delete removes the
+bot from the page list at once and re-fetches the list; this browser remembers
+the deleted id and keeps it out of the still-stale dashboard file until the
+next tick lands, then clears the marker (the tick stays the long-term source). Delete removes the bot from
 `data/bots.json` (so it leaves the dashboard and the MCP list) and moves its
 state, trade record, log, news and any open trade record to
 `data/deleted/<id>-<timestamp>/` (UTC stamp, for example
@@ -196,18 +199,35 @@ do **not** stop it during the test, because an early stop would break the
 test. It still stops on time or on its own loss cap. Disabled bots are not
 auto-paused (they are already off).
 
-### Paper cost model (owner-approved 2026-12-30)
+### Paper cost model (owner-approved 2026-12-30; fee source per venue 2027-01-01)
 
-- **Maker fee: 0.10% and taker fee: 0.10%.** Source: Binance / Bybit spot
-  Regular User small-account rate recorded in
-  `docs/DAILY_PROFIT_FEASIBILITY.md` (read 2026-12-30).
-- **Slippage: 1.55 bps (0.0155%) per fill** where no per-symbol line exists;
-  measured $10k p90 values in `docs/EXECUTION_EDGE.md`: BTC 0.30, ETH 0.75,
-  XRP 1.55, SOL 1.32 bps. ORB keeps its 5 bps FX assumption and no taker fee.
-- Round trip: taker both ways about **0.231%** of the stake; a filled maker
-  entry about **0.216%**; 5 fast round trips a day about **1.16%**. The bot
-  page shows the rate, the round trip cost and both sources. No rule logic
-  changed.
+- **The fee must match the exchange the prices come from.** The fee model is
+  picked from each bot's `data_source` (and, on the backtest page, from the
+  venue of the candle series):
+  - `kraken` prices: **Kraken Pro spot Tier 1, 0.40% maker / 0.80% taker**
+    ([kraken.com/pro/fees](https://www.kraken.com/pro/fees), read 2026-12-30;
+    `docs/DAILY_PROFIT_FEASIBILITY.md` Part A). Taker round trip 1.60%.
+  - `binance` prices: **Binance spot Regular User, 0.10% maker / 0.10% taker**
+    (binance.com/en/fee/schedule, read 2026-12-30). Bybit spot is the same
+    0.10% / 0.10% (bybit.com/en/fee/spot, read 2026-12-30).
+  - Backtest series: crypto candles are **Coinbase Exchange** data, so they
+    use **Coinbase Exchange $0K-$10K, 0.40% maker / 0.60% taker**
+    (help.coinbase.com Exchange fees, read 2026-12-30). Stock and forex series
+    (Yahoo Finance, HistData) keep the 0.10% / 0.10% default assumption.
+  - FX ORB keeps no taker fee (fixed spread estimate + 5 bps slippage).
+- **Slippage: measured per symbol, default for crypto bots.** BTC 0.30, ETH
+  0.75, XRP 1.55, SOL 1.32 bps; 1.55 bps where no line exists (measured $10k
+  p90 values in `docs/EXECUTION_EDGE.md`). It is applied to every entry and
+  exit fill when `slippage_mode` is `measured`, and a crypto bot without the
+  field now defaults to `measured`. Scorecard-exempt test bots keep their own
+  settings (the `crypto-day-median` test keeps its own rules and fees).
+- **Fill price: the next candle's open after the signal candle.** The backtest
+  page, the Python engine and the live runner use the same rule: a signal on a
+  closed candle fills at the open of the next candle (with the existing
+  slippage). A candle that opens through the stop still fills at the open, not
+  at the stop price. Paper and backtest numbers get worse; that is expected.
+- **The bot page and dashboard show the fee model, fee source and slippage.**
+  Existing trade history is not rewritten; new fills use the new rules.
 
 Other useful commands (run from the repo root):
 
@@ -790,7 +810,7 @@ Nothing on this page can place an order or move paper money.
 | Entry lookback (bars) | A buy also needs a close above the highest high of this many bars before it. | 55 (crypto), 20 (stock, forex) |
 | Stop type and size | The hard stop, set at entry and never moved: a percent below entry, or a multiple of ATR(14). | bot 1: 5%; crypto: 3 x ATR; stock: 3 x ATR; forex: 2.5 x ATR |
 | Risk per trade (%) | How much of the bot's equity the stop may cost. Capped at 1%, same as live. | 1% |
-| Fee and slippage per fill (%) | Costs charged on every buy and sell. | 0.10% and 0.0155% (measured slip) |
+| Fee and slippage per fill (%) | Costs charged on every buy and sell fill. The default fee matches the data venue (Coinbase Exchange for crypto backtest candles: 0.40% maker / 0.60% taker; 0.10% for the others). Slippage is measured per symbol (BTC 0.30, ETH 0.75, XRP 1.55, SOL 1.32 bps; 1.55 default). | 0.60% / 0.0155% on Coinbase crypto, 0.10% / 0.0155% default |
 
 Fixed, same as live: the average slope check uses 5 bars, ATR uses 14 bars,
 long only, no leverage in this interactive backtest, one position per symbol.

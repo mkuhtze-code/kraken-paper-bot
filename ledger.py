@@ -254,7 +254,7 @@ def size_position(equity, entry_price, stop, fee_rate=TAKER_FEE, risk_pct=RISK_P
 
 def open_position(state, pair, price, time_iso, candle_ts, reason, fee_rate=TAKER_FEE, risk_pct=RISK_PCT,
                   exit_slippage=0.0, stop=None, side="long", leverage=1.0, fee_mode="taker", ts=None,
-                  risk_mode="pct", risk_value=None, leverage_max=None):
+                  risk_mode="pct", risk_value=None, leverage_max=None, exit_fee_rate=None):
     """Open a paper position (long or short). Returns (position_or_None, message).
 
     stop is the hard stop price from the bot's rules (fixed percent, ATR or
@@ -290,7 +290,8 @@ def open_position(state, pair, price, time_iso, candle_ts, reason, fee_rate=TAKE
         risk_value = risk_pct
     calc = calc_trade(equity, state["cash"], price, stop, fee_rate=fee_rate, side=side, leverage=lev,
                       leverage_max=leverage_max, risk_mode=risk_mode, risk_value=risk_value,
-                      exit_slippage=exit_slippage, exit_fee_rate=TAKER_FEE)
+                      exit_slippage=exit_slippage,
+                      exit_fee_rate=TAKER_FEE if exit_fee_rate is None else exit_fee_rate)
     if calc["skip"]:
         return None, f"Refused: {calc['reason']}"
     qty, notional, margin = calc["qty"], calc["notional"], calc["margin"]

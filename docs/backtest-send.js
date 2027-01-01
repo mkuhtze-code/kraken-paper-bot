@@ -25,6 +25,26 @@
   var SLIPPAGE_BY_SYMBOL_BPS = { "BTC/USD": 0.30, "ETH/USD": 0.75, "XRP/USD": 1.55, "SOL/USD": 1.32 };
   var DEFAULT_SLIPPAGE = 0.000155;
   var TREND_FEE = 0.0010;
+  var FEE_BY_SOURCE = { kraken: 0.0080, coinbase: 0.0060, binance: 0.0010, bybit: 0.0010 };
+  var FEE_LABELS = {
+    kraken: "Kraken Pro spot Tier 1 0.40% maker / 0.80% taker",
+    coinbase: "Coinbase Exchange 0.40% maker / 0.60% taker",
+    binance: "Binance / Bybit spot Regular User 0.10% maker / 0.10% taker"
+  };
+  // The fee a bot actually pays must match the exchange its prices come from.
+  function botFee(bot, isOrb) {
+    if (isOrb) { return 0; }
+    var st = (bot && bot.settings) || {};
+    var ds = String((bot && bot.data_source) || st.data_source || "").toLowerCase();
+    if (FEE_BY_SOURCE[ds] != null) { return FEE_BY_SOURCE[ds]; }
+    if (st.taker_fee_pct != null && isFinite(Number(st.taker_fee_pct))) {
+      return Number(st.taker_fee_pct) / 100;
+    }
+    var label = String((bot && bot.fee_source) || st.fee_source || (bot && bot.fee_model) || "").toLowerCase();
+    if (label.indexOf("kraken") >= 0) { return FEE_BY_SOURCE.kraken; }
+    if (label.indexOf("coinbase") >= 0) { return FEE_BY_SOURCE.coinbase; }
+    return TREND_FEE;
+  }
 
   function num(v, fallback) {
     var n = Number(v);
@@ -127,13 +147,13 @@
     }
     var risk = riskMode === "usd" ? riskValue / wallet : riskValue;
     if (!isFinite(risk) || risk <= 0) { risk = 0.01; }
-    var fee = isOrb ? 0 : TREND_FEE;
+    var fee = botFee(bot, isOrb);
     var slippage;
     if (isOrb) {
       var ps = AutoTune && AutoTune.profileSettingsForBot ? AutoTune.profileSettingsForBot(bot) : {};
       slippage = num(ps && ps.slippage, (AutoTune && AutoTune.ORB_DEFAULTS && AutoTune.ORB_DEFAULTS.slippage) || 0.0005);
     } else {
-      var slipMode = (bot && bot.slippage_mode) || st.slippage_mode || "none";
+      var slipMode = (bot && bot.slippage_mode) || st.slippage_mode || "measured";
       if (slipMode === "measured") {
         var map = st.slippage_by_symbol_bps || SLIPPAGE_BY_SYMBOL_BPS;
         var syms = botSymbols(bot);
@@ -315,6 +335,9 @@
     displayBot: displayBot,
     eligibleBots: eligibleBots,
     botCostBaseline: botCostBaseline,
+    botFee: botFee,
+    FEE_BY_SOURCE: FEE_BY_SOURCE,
+    FEE_LABELS: FEE_LABELS,
     planSend: planSend,
     applyPlanToDoc: applyPlanToDoc,
     assignmentLines: assignmentLines,

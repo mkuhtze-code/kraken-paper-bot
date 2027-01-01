@@ -82,8 +82,9 @@
   }
 
   // Fast bots (15m, 1h): the fee warning with the worked maths, and a labelled
-  // maker-fee comparison. The default fee is the 0.10% / 0.10% paper rate
-  // plus the measured slippage from docs/EXECUTION_EDGE.md.
+  // maker-fee comparison. The fee matches the data venue of the candle series
+  // (Coinbase Exchange for crypto: 0.40% maker / 0.60% taker; 0.10%/0.10%
+  // default where no venue line exists) plus the measured slippage.
   function showFeeWarning() {
     var box = $('fee-warn');
     if (!box) { return; }
@@ -96,7 +97,7 @@
     var costs = inst.costs || {};
     if (costs.maker_note) {
       box.appendChild(el('div', 'small', costs.maker_note));
-      var btn = el('button', 'btn', 'Use maker fee 0.10% to compare');
+      var btn = el('button', 'btn', 'Use maker fee ' + (costs.maker_fee * 100).toFixed(2) + '% to compare');
       btn.type = 'button';
       btn.id = 'maker-fee';
       btn.addEventListener('click', function () {
@@ -275,7 +276,15 @@
     $('fee').value = +(settings.fee * 100).toFixed(4);
     $('slip').value = +(settings.slippage * 100).toFixed(4);
     var feeNote = $('fee-note');
-    if (feeNote) { feeNote.textContent = ''; }
+    if (feeNote) {
+      var inst = state.inst || {};
+      var costs = inst.costs || {};
+      var srcParts = [];
+      if (inst.fee_label) srcParts.push('Fee model: ' + inst.fee_label + ' (' + (Number(costs.fee) * 100).toFixed(2) + '% taker / ' + (Number(costs.maker_fee) * 100).toFixed(2) + '% maker per fill).');
+      if (inst.fee_source) srcParts.push('Source: ' + inst.fee_source + '.');
+      srcParts.push('The fee matches the data venue of these candles.');
+      feeNote.textContent = srcParts.join(' ');
+    }
     updateStopUnit();
   }
 
@@ -455,9 +464,13 @@
         (res.params.risk_pct * 100).toFixed(2) + '% of the pair wallet to the stop (size follows stop distance, 1x cap) · ' +
         'one trade per pair per day; no re-entry after a stop · 25% kill switch not simulated.';
     } else {
+      var instFee = state.inst || {};
       note.textContent = 'Start ' + fmtMoney(res.params.starting_balance) + ' per bot · fee ' +
         (res.params.fee * 100).toFixed(2) + '% and slippage ' + (res.params.slippage * 100).toFixed(2) +
-        '% on every fill · risk ' + (res.params.risk_pct * 100).toFixed(2) + '% of equity per trade (cap 1%) · ' +
+        '% on every fill' + (instFee.fee_label ? ' (' + instFee.fee_label + ')' : '') +
+        ' · entry fills at the next candle\u2019s open after the signal candle · risk ' +
+        (res.params.risk_pct * 100).toFixed(2) + '% of equity per trade (cap 1%) · ' +
+        (instFee.fee_source ? 'fee source: ' + instFee.fee_source + ' · ' : '') +
         'the 25% drawdown kill switch is not simulated.';
     }
     box.appendChild(note);

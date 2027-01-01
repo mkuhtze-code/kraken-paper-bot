@@ -13,6 +13,17 @@ Paper research only. No live bot, fee, risk, leverage, workflow or rule was chan
 
 ## Part A. Published fees, perp funding and spread (read 2026-12-30)
 
+> **Applied to the paper bots and backtest page (2027-01-01 update).** The fee
+> now matches the exchange the prices come from. Kraken-priced crypto bots pay
+> Kraken Pro Tier 1 **0.40% maker / 0.80% taker** (kraken.com/pro/fees, read
+> 2026-12-30). Binance/Bybit-priced bots pay **0.10% / 0.10%**. The backtest
+> page's crypto candles are Coinbase Exchange data, so they pay Coinbase
+> Exchange **0.40% maker / 0.60% taker** (help.coinbase.com Exchange fees, read
+> 2026-12-30); stock and forex series keep the 0.10% / 0.10% default. Entries
+> fill at the next candle's open after the signal candle, and crypto bots apply
+> the measured per-symbol slippage by default. The protected
+> `crypto-day-median` test bot keeps its own rules and fees.
+
 ### A1. Spot maker and taker fees, and round-trip cost
 
 Round trip = one entry fee plus one exit fee at the same rate, as a percent of notional. It excludes spread, slippage and funding. The tier shown is the lowest standard tier a small account sits in.

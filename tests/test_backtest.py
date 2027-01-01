@@ -89,8 +89,9 @@ class SimulatorFillTests(unittest.TestCase):
         self.assertGreaterEqual(res["trades"], 1)
         first = res["trade_list"][0]
         self.assertEqual(first["pair"], "BTCUSD")
-        self.assertGreater(first["entry_price"], 229.0)   # bought near the breakout close (+slippage)
-        self.assertLess(first["entry_price"], 232.0)
+        # Bought at the NEXT candle's open after the breakout close (230): the next bar
+        # opens at 234, plus slippage. Never at the signal candle's close.
+        self.assertAlmostEqual(first["entry_price"], 234.0 * (1 + research.SLIP), places=6)
         self.assertEqual(first["exit_kind"], "trend_break")
         self.assertGreater(first["exit_price"], 390.0)
         self.assertGreater(first["pnl"], 0.0)

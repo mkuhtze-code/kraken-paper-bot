@@ -16,7 +16,8 @@ How it is tied to the live rules
 
 How it fills (same as the backtest tool, tools/research.py)
 -----------------------------------------------------------
-  * signal at a closed candle -> buy at that close plus slippage, pay fee
+  * signal at a closed candle -> buy at the NEXT candle's open plus slippage, pay fee
+    (never at the signal candle's close; no next candle means no trade)
   * a candle that opens below the stop fills at the open (stop gap)
   * a candle whose low reaches the stop fills at the stop
   * a candle that closes below the exit average sells at the close, minus slippage
@@ -35,7 +36,7 @@ import math
 
 import rules
 
-ENGINE_VERSION = 1
+ENGINE_VERSION = 2  # v2: entries fill at the next candle's open after the signal candle
 MAX_RISK_PCT = 0.01  # never risk more than 1% of equity per trade
 
 DEFAULT_PARAMS = {
@@ -141,6 +142,7 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
 
     cash = start_balance
     positions = {}
+    pending = {}  # key -> entry signal waiting for the next candle's open
     trades = []
     last_close = {}
     curve = []
@@ -160,6 +162,26 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                 continue
             bars = pr["bars"]
             bar = bars[i]
+            # 1) a signal from the previous candle fills at THIS candle's open.
+            sig = pending.pop(key, None)
+            if sig is not None and key not in positions:
+                price = bar["o"] * (1.0 + slip)
+                stop = rules.stop_for(rp, price, sig["atr"])
+                if stop is not None:
+                    stop_fill = stop * (1.0 - slip)
+                    loss_per_coin = (price - stop_fill) + price * fee + stop_fill * fee
+                    eq = equity()
+                    qty = math.floor((eq * risk / loss_per_coin) * 1e8) / 1e8
+                    max_qty = math.floor((cash / (price * (1.0 + fee))) * 1e8) / 1e8
+                    qty = min(qty, max_qty)
+                    if qty > 0:
+                        cost = qty * price
+                        entry_fee = cost * fee
+                        cash -= cost + entry_fee
+                        positions[key] = {
+                            "qty": qty, "entry_price": price, "entry_fee": entry_fee, "stop": stop,
+                            "entry_time": t, "entry_i": i, "bars": 0, "entry_reason": sig["reason"],
+                        }
             last_close[key] = bar["c"]
             total_slots += 1
             win = bars[max(0, i - W + 1):i + 1]
@@ -207,26 +229,12 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                 else:
                     pos["bars"] += 1
 
-            if pos is None and i >= max(p["entry_ma"] + p["slope_lb"], p["breakout"] + 1):
+            if pos is None and key not in pending and i >= max(p["entry_ma"] + p["slope_lb"], p["breakout"] + 1):
                 ev = rules.evaluate_entry(win, rp)
-                if ev["ok"]:
-                    price = bar["c"] * (1.0 + slip)
-                    stop = rules.stop_for(rp, price, ev["atr"])
-                    if stop is not None:
-                        stop_fill = stop * (1.0 - slip)
-                        loss_per_coin = (price - stop_fill) + price * fee + stop_fill * fee
-                        eq = equity()
-                        qty = math.floor((eq * risk / loss_per_coin) * 1e8) / 1e8
-                        max_qty = math.floor((cash / (price * (1.0 + fee))) * 1e8) / 1e8
-                        qty = min(qty, max_qty)
-                        if qty > 0:
-                            cost = qty * price
-                            entry_fee = cost * fee
-                            cash -= cost + entry_fee
-                            positions[key] = {
-                                "qty": qty, "entry_price": price, "entry_fee": entry_fee, "stop": stop,
-                                "entry_time": t, "entry_i": i, "bars": 0, "entry_reason": ev["reason"],
-                            }
+                if ev["ok"] and i + 1 < len(bars):
+                    # Signal on this closed candle; the entry fills at the next
+                    # candle's open (with slippage), never at this close.
+                    pending[key] = {"atr": ev["atr"], "reason": ev["reason"], "signal_t": t}
         eq = equity()
         peak = max(peak, eq)
         max_dd = max(max_dd, (peak - eq) / peak * 100.0)

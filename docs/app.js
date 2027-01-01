@@ -91,12 +91,18 @@
   }
   function feeSourceLine(b) {
     var st = b.settings || {};
-    var maker = st.maker_fee_pct == null ? 0.10 : st.maker_fee_pct;
-    var taker = st.taker_fee_pct == null ? 0.10 : st.taker_fee_pct;
+    var isKraken = String(b.data_source || "").toLowerCase() === "kraken";
+    var maker = st.maker_fee_pct == null ? (isKraken ? 0.40 : 0.10) : st.maker_fee_pct;
+    var taker = st.taker_fee_pct == null ? (isKraken ? 0.80 : 0.10) : st.taker_fee_pct;
     var slipBps = st.slippage_bps == null ? 1.55 : st.slippage_bps;
-    return "Fee model: " + Number(maker).toFixed(2) + "% maker / " + Number(taker).toFixed(2) + "% taker. " +
-      "Source: " + (b.fee_source || st.fee_source || "Binance / Bybit spot Regular User 0.10% maker / 0.10% taker (docs/DAILY_PROFIT_FEASIBILITY.md)") +
-      ". Slippage: " + Number(slipBps).toFixed(2) + " bps per fill. Source: " +
+    var slipMode = b.slippage_mode || st.slippage_mode || (String(b.market || "").toLowerCase() === "crypto" ? "measured" : "none");
+    var model = b.fee_model || (Number(maker).toFixed(2) + "% maker / " + Number(taker).toFixed(2) + "% taker");
+    var fallbackSource = isKraken
+      ? "Kraken Pro spot Tier 1 0.40% maker / 0.80% taker (kraken.com/pro/fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)"
+      : "Binance / Bybit spot Regular User 0.10% maker / 0.10% taker (docs/DAILY_PROFIT_FEASIBILITY.md, read 2026-12-30)";
+    return "Fee model: " + model + " (prices from " + (b.data_source || "the data source") + "). " +
+      "Source: " + (b.fee_source || st.fee_source || fallbackSource) +
+      ". Slippage: " + (slipMode === "measured" ? Number(slipBps).toFixed(2) + " bps per fill (measured)" : "none (0 bps)") + ". Source: " +
       (b.slippage_source || st.slippage_source || "Measured $10k p90 (docs/EXECUTION_EDGE.md)") + ".";
   }
   function gapText(g) {
@@ -1726,10 +1732,11 @@
       });
       return seq;
     }).then(function () {
+      markDeleted(bid);
       if (lastData) {
         lastData.bots = (lastData.bots || []).filter(function (x) { return x.id !== bid; });
         lastData.scorecards = (lastData.scorecards || []).filter(function (x) { return x.id !== bid; });
-        if (lastData.total && lastData.total.bots != null) lastData.total.bots = Math.max(0, lastData.total.bots - 1);
+        if (lastData.total && lastData.total.bots != null) lastData.total.bots = Math.max(0, lastData.bots.length);
       }
       currentBotId = null;
       location.hash = "#/";
@@ -1738,6 +1745,9 @@
       var homeRes = $("home-result");
       if (homeRes) { homeRes.textContent = msg; homeRes.className = "refresh-result small"; }
       setText("token-result", "Deleted " + b.name + " and archived it to " + archive + "/.", false);
+      // Re-fetch the list now. The deleted bot stays filtered out until a newer
+      // dashboard tick lands; the tick stays the long-term source.
+      load();
     }).catch(function (e) {
       $("bot-delete-btn").disabled = false; $("bot-delete-confirm-btn").disabled = false;
       setText("bot-delete-result", "Could not delete: " + (e && e.message ? e.message : "unknown error"), true);
@@ -2009,8 +2019,45 @@
     previousBotId = bid;
   }
 
+  // Deleted bots stay gone on this browser until the dashboard data catches up
+  // with the next tick: remember id -> delete time (seconds) locally, filter
+  // the bot out of loaded data, and clear the marker once a newer check lands.
+  var DELETED_KEY = "paperbot_deleted_ids";
+  function readDeletedIds() {
+    try { return JSON.parse(localStorage.getItem(DELETED_KEY) || "{}") || {}; } catch (e) { return {}; }
+  }
+  function writeDeletedIds(obj) {
+    try { localStorage.setItem(DELETED_KEY, JSON.stringify(obj || {})); } catch (e) { /* private mode */ }
+  }
+  function markDeleted(botId) {
+    var m = readDeletedIds();
+    m[botId] = Math.floor(Date.now() / 1000);
+    writeDeletedIds(m);
+  }
+  function filterDeletedBots(d) {
+    if (!d || !Array.isArray(d.bots)) return d;
+    var m = readDeletedIds();
+    var ids = Object.keys(m);
+    if (!ids.length) return d;
+    var hb = Number(d.heartbeat_ts) || 0;
+    var lc = latestCheck(d);
+    if (lc && lc.ts && Number(lc.ts) > hb) hb = Number(lc.ts);
+    var changed = false, drop = {};
+    ids.forEach(function (id) {
+      if (hb >= Number(m[id])) { delete m[id]; changed = true; return; }
+      drop[id] = true;
+    });
+    if (changed) writeDeletedIds(m);
+    if (Object.keys(drop).length) {
+      d.bots = d.bots.filter(function (b) { return b && !drop[b.id]; });
+      if (Array.isArray(d.scorecards)) d.scorecards = d.scorecards.filter(function (s) { return s && !drop[s.id]; });
+      if (d.total && d.total.bots != null) d.total.bots = d.bots.length;
+    }
+    return d;
+  }
+
   function render(d) {
-    lastData = d;
+    lastData = filterDeletedBots(d);
     route();
     $("updated").textContent = " Page data from " + (d.generated_at ? d.generated_at.replace("T", " ").replace("Z", " UTC") : "unknown") + ".";
     $("rules").textContent = "Each bot has its own wallet, state, log and rules profile. " + (d.global_paused ? "Global kill switch is ON." : "Global kill switch is off.");

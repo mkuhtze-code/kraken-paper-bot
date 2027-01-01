@@ -112,6 +112,7 @@ class Portfolio:
         trail_pct = p.get("trail_pct")
         use_regime = p.get("regime", False)
         bar_seconds = p.get("bar_seconds", BARS_4H)
+        fee_rate = float(p.get("fee", FEE))  # per-series fee model (Coinbase 0.60% for page data)
         bars_by_pair = self.data["bars"]
         regime_by_pair = self.data.get("regime") if use_regime else None
 
@@ -126,6 +127,7 @@ class Portfolio:
                              if self.start <= b["t"] <= self.end})
         cash = START_BALANCE
         positions = {}
+        pending = {}  # pair -> signal waiting for the next candle's open
         trades = []
         last_close = {}
         curve = []
@@ -146,6 +148,27 @@ class Portfolio:
                 bars = pr["bars"]
                 closes = pr["closes"]
                 bar = bars[i]
+                # A signal from the previous candle fills at THIS candle's open.
+                sig = pending.pop(pair, None)
+                if sig is not None and pair not in positions:
+                    price = bar["o"] * (1.0 + SLIP)
+                    if stop_mode == "atr":
+                        stop = price - stop_value * sig["atr"] if sig["atr"] else None
+                    else:
+                        stop = price * (1.0 - stop_value)
+                    if stop is not None and 0 < stop < price:
+                        stop_fill = stop * (1.0 - SLIP)
+                        loss_per_coin = (price - stop_fill) + price * fee_rate + stop_fill * fee_rate
+                        eq = equity()
+                        qty = math.floor((eq * RISK / loss_per_coin) * 1e8) / 1e8
+                        max_qty = math.floor((cash / (price * (1.0 + fee_rate))) * 1e8) / 1e8
+                        qty = min(qty, max_qty)
+                        if qty > 0:
+                            cost = qty * price
+                            fee = cost * fee_rate
+                            cash -= cost + fee
+                            positions[pair] = {"qty": qty, "entry_price": price, "entry_fee": fee, "stop": stop,
+                                               "peak_close": price, "entry_time": t, "bars": 0}
                 last_close[pair] = bar["c"]
                 total_slots += 1
 
@@ -170,7 +193,7 @@ class Portfolio:
                             exit_price, kind = bar["c"] * (1.0 - SLIP), "regime_exit"
                     if exit_price is not None:
                         proceeds = pos["qty"] * exit_price
-                        fee = proceeds * FEE
+                        fee = proceeds * fee_rate
                         cash += proceeds - fee
                         cost = pos["qty"] * pos["entry_price"]
                         pnl = proceeds - cost - pos["entry_fee"] - fee
@@ -184,35 +207,18 @@ class Portfolio:
                         pos["peak_close"] = max(pos["peak_close"], bar["c"])
                         pos["bars"] += 1
 
-                if pos is None and t <= self.end and i >= max(entry_ma + slope_lb, breakout + 1):
+                if pos is None and pair not in pending and t <= self.end and i >= max(entry_ma + slope_lb, breakout + 1):
                     allowed = True
                     if use_regime and regime_by_pair[pair][i] is not True:
                         allowed = False
-                    if allowed:
+                    if allowed and i + 1 < len(bars):
                         ma_now = sma_at(closes, i, entry_ma)
                         ma_prev = sma_at(closes, i - slope_lb, entry_ma)
                         prior_high = max(b["h"] for b in bars[i - breakout:i])
                         if ma_now is not None and ma_prev is not None and \
                                 closes[i] > ma_now and closes[i] > prior_high and ma_now > ma_prev:
-                            price = bar["c"] * (1.0 + SLIP)
-                            if stop_mode == "atr":
-                                a = atr_at(bars, i, p.get("atr_period", 14))
-                                stop = price - stop_value * a if a else None
-                            else:
-                                stop = price * (1.0 - stop_value)
-                            if stop is not None and 0 < stop < price:
-                                stop_fill = stop * (1.0 - SLIP)
-                                loss_per_coin = (price - stop_fill) + price * FEE + stop_fill * FEE
-                                eq = equity()
-                                qty = math.floor((eq * RISK / loss_per_coin) * 1e8) / 1e8
-                                max_qty = math.floor((cash / (price * (1.0 + FEE))) * 1e8) / 1e8
-                                qty = min(qty, max_qty)
-                                if qty > 0:
-                                    cost = qty * price
-                                    fee = cost * FEE
-                                    cash -= cost + fee
-                                    positions[pair] = {"qty": qty, "entry_price": price, "entry_fee": fee, "stop": stop,
-                                                       "peak_close": price, "entry_time": t, "bars": 0}
+                            a = atr_at(bars, i, p.get("atr_period", 14)) if stop_mode == "atr" else None
+                            pending[pair] = {"atr": a}
             eq = equity()
             peak = max(peak, eq)
             max_dd = max(max_dd, (peak - eq) / peak * 100.0)
@@ -222,7 +228,7 @@ class Portfolio:
             pos = positions.pop(pair)
             exit_price = last_close[pair] * (1.0 - SLIP)
             proceeds = pos["qty"] * exit_price
-            fee = proceeds * FEE
+            fee = proceeds * fee_rate
             cash += proceeds - fee
             cost = pos["qty"] * pos["entry_price"]
             pnl = proceeds - cost - pos["entry_fee"] - fee

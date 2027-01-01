@@ -53,11 +53,11 @@ class SendToBotUiTests(unittest.TestCase):
         ):
             self.assertIn(token, html + "\n" + js, token)
         # Script order: engine, search, auto-tune, send helper, page code.
-        eng = html.index("backtest-engine.js?v=3")
+        eng = html.index("backtest-engine.js?v=4")
         search = html.index("backtest-search.js?v=2")
-        auto = html.index("auto-tune.js?v=2")
-        helper = html.index("backtest-send.js?v=1")
-        page = html.index("backtest.js?v=15")
+        auto = html.index("auto-tune.js?v=3")
+        helper = html.index("backtest-send.js?v=2")
+        page = html.index("backtest.js?v=16")
         self.assertLess(eng, search)
         self.assertLess(search, auto)
         self.assertLess(auto, helper)

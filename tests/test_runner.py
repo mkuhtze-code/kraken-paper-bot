@@ -45,6 +45,14 @@ def daily_bars(closes, last_day=dt.date(2026, 12, 28)):
     return out
 
 
+def next_daily_bar(prev, close=None, open_=None, high=None, low=None):
+    """One more daily candle after `prev`. Entries now fill at this bar's open."""
+    c = prev["c"] if close is None else close
+    o = prev["c"] if open_ is None else open_
+    return {"t": prev["t"] + 86400, "o": o, "h": (max(o, c) * 1.001 if high is None else high),
+            "l": (min(o, c) * 0.999 if low is None else low), "c": c, "v": 1.0}
+
+
 class FakeKraken:
     def __init__(self):
         self.prices = {}
@@ -281,6 +289,11 @@ class RiskTests(RunnerTestCase):
         y.daily_by = {"NVDA": daily_bars([100.0 + i for i in range(1, 71)]),
                       "EUR/USD": daily_bars([1.00 + i * 0.004 for i in range(1, 71)])}
         self.run_bots(paths, {"kraken": k, "yahoo": y})
+        # Stock and forex signals now fill at the NEXT daily candle open.
+        for sym in ("NVDA", "EUR/USD"):
+            bars = list(y.daily_by[sym])
+            y.daily_by[sym] = bars + [next_daily_bar(bars[-1], close=bars[-1]["c"] * 1.01)]
+        self.run_bots(paths, {"kraken": k, "yahoo": y}, now=NOW + dt.timedelta(days=1))
         for bid, wallet in (("crypto-btc-eth", 10000), ("crypto-xrp", 2500), ("stock-nvda", 4000), ("forex-eurusd", 1500)):
             s = json.load(open(paths.bot_state(bid)))
             self.assertEqual(len(s["positions"]), 1, bid)
@@ -295,7 +308,8 @@ class RiskTests(RunnerTestCase):
         # bot 1 keeps its own 5% fixed stop; XRP uses an ATR stop
         s1 = json.load(open(paths.bot_state("crypto-btc-eth")))
         p1 = s1["positions"]["BTC/USD"]
-        self.assertAlmostEqual(p1["stop_price"], 230.0 * 0.95, places=6)
+        self.assertAlmostEqual(p1["stop_price"], p1["entry_price"] * 0.95, places=6)
+        self.assertGreater(p1["entry_price"], 230.0)  # measured 0.30 bps entry slippage added cost
         sx = json.load(open(paths.bot_state("crypto-xrp")))
         px = sx["positions"]["XRP/USD"]
         self.assertNotAlmostEqual(px["stop_price"] / px["entry_price"], 0.95, places=2)
@@ -381,12 +395,27 @@ class DailyTests(RunnerTestCase):
         y.daily_by = {"NVDA": daily_bars([100.0 + i for i in range(1, 71)])}
         self.run_bots(paths, {"yahoo": y})
         s = json.load(open(paths.bot_state("stock-nvda")))
-        self.assertIn("NVDA", s["positions"])
+        # The signal day only queues the entry: no fill at the signal close.
+        self.assertNotIn("NVDA", s["positions"])
+        self.assertIn("NVDA", s.get("pending_entry") or {})
         logs = read_jsonl(paths.bot_log("stock-nvda"))
         self.assertTrue(any(r["action"] == "NEW_DAY" and "New trading day" in r["reason"] for r in logs))
+        self.assertTrue(any(r["action"] == "NEXT_OPEN" for r in logs))
+        self.assertEqual(sum(1 for r in logs if r["action"] == "BUY"), 0)
+        # The next daily candle opens: the entry fills at that open.
+        bars = list(y.daily_by["NVDA"])
+        nxt = next_daily_bar(bars[-1], close=bars[-1]["c"] * 1.01)
+        y.daily_by["NVDA"] = bars + [nxt]
+        later = NOW + dt.timedelta(days=1)
+        self.run_bots(paths, {"yahoo": y}, now=later)
+        s = json.load(open(paths.bot_state("stock-nvda")))
+        self.assertIn("NVDA", s["positions"])
+        self.assertAlmostEqual(s["positions"]["NVDA"]["entry_price"], nxt["o"], places=9)
+        self.assertEqual(s["positions"]["NVDA"]["entry_candle"], nxt["t"])
+        logs = read_jsonl(paths.bot_log("stock-nvda"))
         self.assertEqual(sum(1 for r in logs if r["action"] == "BUY"), 1)
         # same day, later run: nothing happens and the log says why
-        later = NOW + dt.timedelta(hours=3)
+        later = later + dt.timedelta(hours=3)
         self.run_bots(paths, {"yahoo": y}, now=later)
         logs = read_jsonl(paths.bot_log("stock-nvda"))
         self.assertEqual(sum(1 for r in logs if r["action"] == "BUY"), 1)
@@ -395,8 +424,8 @@ class DailyTests(RunnerTestCase):
         # next trading day with a gap down through the stop -> stop exit at the open
         bars = list(y.daily_by["NVDA"])
         stop = s["positions"]["NVDA"]["stop_price"]
-        bars.append({"t": bars[-1]["t"] + 86400, "o": stop * 0.95, "h": stop, "l": stop * 0.9, "c": stop * 0.97, "v": 1.0})
-        y.daily_by["NVDA"] = bars
+        gap_bar = {"t": bars[-1]["t"] + 86400, "o": stop * 0.95, "h": stop, "l": stop * 0.9, "c": stop * 0.97, "v": 1.0}
+        y.daily_by["NVDA"] = bars + [gap_bar]
         self.run_bots(paths, {"yahoo": y}, now=later + dt.timedelta(days=1))
         s = json.load(open(paths.bot_state("stock-nvda")))
         self.assertEqual(s["positions"].get("NVDA"), None)
@@ -416,25 +445,31 @@ class DailyTests(RunnerTestCase):
         y.daily_by = {"NVDA": flat}
         self.run_bots(paths, {"yahoo": y})
         s = json.load(open(paths.bot_state("stock-nvda")))
-        pos = s["positions"]["NVDA"]
-        self.assertEqual(pos["entry_price"], 102.0)
+        self.assertIn("NVDA", s.get("pending_entry") or {})
         bars = list(y.daily_by["NVDA"])
         close = 99.5
-        self.assertGreater(close, pos["stop_price"])
+        # Next daily candle: entry fills at its open (102.0) and the same bar's
+        # close breaks the 50-bar average, so it exits at the close.
         bars.append({"t": bars[-1]["t"] + 86400, "o": 102.0, "h": 102.0, "l": close - 0.1, "c": close, "v": 1.0})
         y.daily_by["NVDA"] = bars
         self.run_bots(paths, {"yahoo": y}, now=NOW + dt.timedelta(days=1))
         s = json.load(open(paths.bot_state("stock-nvda")))
         self.assertNotIn("NVDA", s["positions"])
         self.assertEqual(s["trades"][-1]["exit_kind"], "trend_break")
+        self.assertAlmostEqual(s["trades"][-1]["entry_price"], 102.0, places=9)
 
     def test_forex_bot_uses_its_own_profile_and_reports_no_dollar_sign(self):
         paths = make_paths(self.tmp, [bot("forex-eurusd", "forex", "EUR/USD", "yahoo", "forex")])
         y = FakeYahoo()
         y.daily_by = {"EUR/USD": daily_bars([1.00 + i * 0.004 for i in range(1, 71)])}
         self.run_bots(paths, {"yahoo": y})
+        bars = list(y.daily_by["EUR/USD"])
+        nxt = next_daily_bar(bars[-1], close=bars[-1]["c"] * 1.01)
+        y.daily_by["EUR/USD"] = bars + [nxt]
+        self.run_bots(paths, {"yahoo": y}, now=NOW + dt.timedelta(days=1))
         s = json.load(open(paths.bot_state("forex-eurusd")))
         self.assertIn("EUR/USD", s["positions"])
+        self.assertAlmostEqual(s["positions"]["EUR/USD"]["entry_price"], nxt["o"], places=9)
         logs = read_jsonl(paths.bot_log("forex-eurusd"))
         buy = [r for r in logs if r["action"] == "BUY"][0]
         self.assertIn("Hard stop at 1.", buy["reason"])
@@ -684,6 +719,11 @@ class DashboardTests(RunnerTestCase):
         y = FakeYahoo()
         y.daily_by = {"NVDA": daily_bars([100.0 + i for i in range(1, 71)])}
         self.run_bots(paths, {"kraken": k, "yahoo": y}, opener=RssOpener(["NVDA beats estimates again", "XRP jumps"]))
+        # Stock entry fills on the next daily candle open.
+        bars = list(y.daily_by["NVDA"])
+        y.daily_by["NVDA"] = bars + [next_daily_bar(bars[-1], close=bars[-1]["c"] * 1.01)]
+        self.run_bots(paths, {"kraken": k, "yahoo": y}, now=NOW + dt.timedelta(days=1),
+                      opener=RssOpener(["NVDA beats estimates again", "XRP jumps"]))
         d = json.load(open(paths.dashboard))
         self.assertTrue(d["paper_only"])
         self.assertFalse(d["global_paused"])
@@ -701,6 +741,13 @@ class DashboardTests(RunnerTestCase):
             self.assertTrue(b["last_check"]["ts"])
             self.assertTrue(b["curve"])
             self.assertEqual(len(b["open_positions"]), 2 if b["id"] == "crypto-btc-eth" else 1)
+            if b["market"] == "crypto":
+                self.assertEqual(b["fee_model"], "0.40% maker / 0.80% taker")
+                self.assertIn("Kraken", b["fee_source"])
+                self.assertEqual(b["slippage_mode"], "measured")
+            else:
+                self.assertEqual(b["fee_model"], "0.10% maker / 0.10% taker")
+                self.assertEqual(b["slippage_mode"], "none")
             pos = b["open_positions"][0]
             self.assertGreater(pos["distance_to_stop_pct"], 0)
             self.assertLess(pos["stop_price"], pos["entry_price"])
@@ -721,7 +768,7 @@ class DashboardTests(RunnerTestCase):
         self.assertTrue(stock["settings"]["daily_only"])
         self.assertEqual(stock["market"], "stock")
         self.assertEqual(stock["market_checks"][0]["pair"], "NVDA")
-        self.assertEqual(stock["market_checks"][0]["candle_time"], "2026-12-28")
+        self.assertEqual(stock["market_checks"][0]["candle_time"], "2026-12-29")
 
     def test_today_change_uses_last_point_before_today(self):
         paths = make_paths(self.tmp, [bot("crypto-xrp", "crypto", "XRP/USD", "kraken", "crypto")])
