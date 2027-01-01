@@ -4,49 +4,41 @@
  "mode": "paper",
  "created_at": "2026-12-29T09:43:20Z",
  "starting_balance": 10000.0,
- "cash": 7425.098788955783,
- "positions": {
-  "XRP/USD": {
+ "cash": 9918.974797974746,
+ "positions": {},
+ "trades": [
+  {
+   "id": "XRP/USD|1798822800|2027-01-01T17:15:47Z",
    "pair": "XRP/USD",
    "side": "long",
+   "leverage": 1.0,
+   "leverage_set": 1.0,
+   "liq_gap": null,
+   "round_trip_fee": 40.397698737506104,
    "qty": 3386.68647664,
    "entry_price": 0.75426689325,
    "entry_time": "2027-01-01T17:15:47Z",
-   "entry_candle": 1798822800,
-   "stop_price": 0.7367811789642856,
-   "stop_distance": 0.017485714285714327,
-   "stop_distance_pct": 2.3182396632008517,
    "entry_fee": 20.43572389717633,
-   "risk_amount": 99.999999999757,
-   "risk_planned": 100.0,
-   "risk_mode": "pct",
-   "risk_setting": 0.01,
-   "risk_pct_of_equity": 0.99999999999757,
-   "equity_at_entry": 10000.0,
    "entry_reason": "Trend up: close 0.754550 is above the 75-bar average 0.743642; fresh 55-bar higher high (beat the 0.751720 high of the last 55 candles); 75-bar average is rising. BUY signal.",
-   "last_price": 0.7411,
-   "leverage": 1.0,
-   "leverage_set": 1.0,
-   "leverage_max": 5.0,
-   "notional": 2554.465487147041,
-   "margin": 2554.465487147041,
-   "borrowed": 0.0,
+   "stop_price": 0.7367811789642856,
    "liquidation_price": null,
-   "liq_before_stop": false,
-   "liq_distance_pct": 0.0,
-   "liq_gap": null,
-   "round_trip_fee": 40.397698737506104,
-   "entry_fee_est": 20.43572389717633,
-   "exit_fee_est": 19.961974840329773,
-   "funding_est_per_day": 0.0,
-   "funding_rate_annual": 0.08,
-   "funding_paid": 0.0,
-   "funding_ts": 1798823747,
-   "fee_mode": "taker",
-   "capped_by_leverage": true,
-   "liq_capped": false,
-   "entry_slippage_usd": 0.39594215050779136,
+   "margin": 2554.465487147041,
+   "notional": 2554.465487147041,
+   "risk_amount": 99.999999999757,
+   "exit_price": 0.74231492335,
+   "exit_time": "2027-01-01T21:15:48Z",
+   "exit_kind": "trend_break",
+   "exit_reason": "TREND BREAK EXIT: Trend broken: candle closed at 0.742160, below the 75-bar average 0.745857. Sold at market at $0.742430. Exit fill $0.742315 includes measured slippage 1.55 bps ($0.39).",
+   "exit_fee": 20.111903298540028,
+   "entry_slippage_usd": 0.395942,
+   "exit_slippage_usd": 0.389668,
+   "slippage_usd": 0.78561,
    "slippage_bps": 1.55,
+   "funding": 0.0,
+   "fee_mode": "taker",
+   "fees": 40.54762719571636,
+   "pnl": -81.0252020252544,
+   "pnl_pct": -3.1719043546658963,
    "marks": [
     {
      "t": "2027-01-01T17:15:47Z",
@@ -344,8 +336,7 @@
     }
    ]
   }
- },
- "trades": [],
+ ],
  "entry_keys": [
   "XRP/USD|1798822800"
  ],
@@ -1123,35 +1114,41 @@
    "ts": 1798837845,
    "e": 9934.97,
    "c": 7425.1
+  },
+  {
+   "t": "2027-01-01T21:15:48Z",
+   "ts": 1798838148,
+   "e": 9918.97,
+   "c": 9918.97
   }
  ],
- "fees_paid": 20.43572389717633,
- "realized_pnl": 0.0,
+ "fees_paid": 40.54762719571636,
+ "realized_pnl": -81.0252020252544,
  "peak_equity": 10000.0,
- "max_drawdown_pct": 0.6502786320631276,
+ "max_drawdown_pct": 0.8102520202525375,
  "last_processed_candle": {
-  "XRP/USD": 1798836300
+  "XRP/USD": 1798837200
  },
  "market": {
   "XRP/USD": {
-   "price": 0.7411,
-   "candle_time": "2027-01-01T20:45:00Z",
-   "close": 0.74677,
+   "price": 0.74243,
+   "candle_time": "2027-01-01T21:00:00Z",
+   "close": 0.74216,
    "timeframe": "15m",
-   "ma": 0.7458224,
+   "ma": 0.7458573333333334,
    "prior_high": 0.7548,
-   "atr": 0.0021342857142857157,
-   "above_ma": true,
+   "atr": 0.002461428571428575,
+   "above_ma": false,
    "fresh_high": false,
    "ma_rising": true,
-   "as_of": "2027-01-01T21:10:45Z"
+   "as_of": "2027-01-01T21:15:48Z"
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-01T21:10:45Z",
-  "ts": 1798837845,
+  "time": "2027-01-01T21:15:48Z",
+  "ts": 1798838148,
   "ok": true,
   "errors": []
  },
@@ -1772,6 +1769,11 @@
     "t": "2027-01-01T21:10:45Z",
     "ts": 1798837845,
     "p": 0.7411
+   },
+   {
+    "t": "2027-01-01T21:15:48Z",
+    "ts": 1798838148,
+    "p": 0.74243
    }
   ]
  }
