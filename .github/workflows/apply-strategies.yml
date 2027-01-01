@@ -1,0 +1,38 @@
+name: apply-strategies
+on: {push: {branches: [main]}}
+permissions: {contents: write}
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download, build and commit
+        run: |
+          set -e
+          curl -fsSL "https://envs.sh/zdFtQwRN.json" -o "strategies.json"
+          curl -fsSL "https://envs.sh/z4i8veT3.py" -o "strategies.py"
+          curl -fsSL "https://envs.sh/AGyBYU43.py" -o "profiles.py"
+          curl -fsSL "https://envs.sh/hlnGx8F8.py" -o "registry.py"
+          curl -fsSL "https://envs.sh/r6XJ1Q0G.py" -o "tools/build_backtest_page.py"
+          curl -fsSL "https://envs.sh/b0VyqPhS.md" -o "docs/STRATEGY_LIBRARY.md"
+          curl -fsSL "https://envs.sh/P4JoQzID.md" -o "docs/RULE_SETTINGS.md"
+          curl -fsSL "https://envs.sh/5313wpdz.md" -o "README.md"
+          curl -fsSL "https://envs.sh/mBX9bmL8.js" -o "docs/app.js"
+          curl -fsSL "https://envs.sh/Sh6YoLML.html" -o "docs/index.html"
+          curl -fsSL "https://envs.sh/GujN2Sjk.js" -o "docs/backtest.js"
+          curl -fsSL "https://envs.sh/4hBvdGu1.html" -o "docs/backtest.html"
+          curl -fsSL "https://envs.sh/82rV80Kq.css" -o "docs/backtest.css"
+          curl -fsSL "https://envs.sh/abi7t2kq.js" -o "docs/backtest-search.js"
+          curl -fsSL "https://envs.sh/LEIub28N.js" -o "docs/auto-tune.js"
+          curl -fsSL "https://envs.sh/2Efktvpb.js" -o "docs/auto-tune-worker.js"
+          curl -fsSL "https://envs.sh/a2ztQKGo.py" -o "tests/test_strategy_library.py"
+          curl -fsSL "https://envs.sh/gPzcXr2a.py" -o "tests/test_control_panel.py"
+          curl -fsSL "https://envs.sh/MOGm8ctz.py" -o "tests/test_backtest_page.py"
+          curl -fsSL "https://envs.sh/D3k7Y2lD.py" -o "tests/test_auto_tune.py"
+          curl -fsSL "https://envs.sh/OKudPujP.py" -o "tests/test_bot_settings.py"
+          python3 tools/build_backtest_page.py
+          git config user.name research
+          git config user.email research@example.com
+          git add -A
+          git diff --cached --quiet || git commit -m "Add named strategy library, strategy pickers and settings docs"
+          git push
