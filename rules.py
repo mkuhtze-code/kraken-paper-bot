@@ -64,12 +64,16 @@ def evaluate_entry(candles, p):
     tests on their own: above_ma, fresh_high, ma_rising.
     """
     ma_period, breakout, slope_lb = p["ma_period"], p["breakout"], p["slope_lb"]
+    entry_type = str(p.get("entry_type") or "breakout").strip().lower()
+    if entry_type not in ("breakout", "cross"):
+        entry_type = "breakout"
     n = len(candles)
     need = min_candles(p)
     if n < need:
         return {"ok": False, "reason": f"Not enough history: need {need} closed candles, have {n}.",
                 "close": candles[-1]["c"] if n else None, "ma": None, "prior_high": None,
-                "atr": None, "above_ma": False, "fresh_high": False, "ma_rising": False}
+                "atr": None, "above_ma": False, "fresh_high": False, "ma_rising": False,
+                "crossed": False, "entry_type": entry_type}
 
     closes = [c["c"] for c in candles]
     close = candles[-1]["c"]
@@ -80,25 +84,39 @@ def evaluate_entry(candles, p):
     above_ma = close > ma
     fresh_high = close > prior_high
     ma_rising = ma > ma_prev
-    ok = above_ma and fresh_high and ma_rising
+    prev_ma = sma(closes[:-1], ma_period) if len(closes) > 1 else None
+    crossed = bool(prev_ma is not None and closes[-2] <= prev_ma and close > ma)
+    # Two entry types: breakout (fresh N-bar high, the live default) or cross
+    # (the close crosses from at/below the entry average to above it).
+    ok = above_ma and ma_rising and (crossed if entry_type == "cross" else fresh_high)
 
     p_close, p_ma, p_hi = fmt_price(close), fmt_price(ma), fmt_price(prior_high)
     if ok:
-        reason = (f"Trend up: close {p_close} is above the {ma_period}-bar average {p_ma}; "
-                  f"fresh {breakout}-bar higher high (beat the {p_hi} high of the last {breakout} candles); "
-                  f"{ma_period}-bar average is rising. BUY signal.")
+        if entry_type == "cross":
+            reason = (f"Trend up: close {p_close} crossed above the {ma_period}-bar average {p_ma} "
+                      f"(previous close {fmt_price(closes[-2])} was at or below {fmt_price(prev_ma)}); "
+                      f"{ma_period}-bar average is rising. BUY signal.")
+        else:
+            reason = (f"Trend up: close {p_close} is above the {ma_period}-bar average {p_ma}; "
+                      f"fresh {breakout}-bar higher high (beat the {p_hi} high of the last {breakout} candles); "
+                      f"{ma_period}-bar average is rising. BUY signal.")
     else:
         misses = []
         if not above_ma:
             misses.append(f"close {p_close} is not above the {ma_period}-bar average {p_ma}")
-        if not fresh_high:
+        if entry_type == "cross":
+            if not crossed:
+                misses.append(f"close {p_close} did not cross above the {ma_period}-bar average {p_ma} "
+                              f"(previous close {fmt_price(closes[-2])}, previous average {fmt_price(prev_ma)})")
+        elif not fresh_high:
             misses.append(f"close {p_close} is not a fresh higher high (last {breakout}-bar high is {p_hi})")
         if not ma_rising:
             misses.append(f"{ma_period}-bar average {p_ma} is not rising (was {fmt_price(ma_prev)} {slope_lb} bars ago)")
         reason = "No entry: " + "; ".join(misses) + "."
     return {"ok": ok, "reason": reason, "close": close, "ma": ma, "ma_prev": ma_prev,
             "prior_high": prior_high, "atr": atr(candles, p.get("atr_period", 14)),
-            "above_ma": above_ma, "fresh_high": fresh_high, "ma_rising": ma_rising}
+            "above_ma": above_ma, "fresh_high": fresh_high, "ma_rising": ma_rising,
+            "crossed": crossed, "entry_type": entry_type}
 
 
 def evaluate_exit(candles, p):
