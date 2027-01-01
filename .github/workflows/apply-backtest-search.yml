@@ -24,15 +24,13 @@ jobs:
           curl -fsSL -o /tmp/in/backtest.css https://envs.sh/Ozs765uf.css
           curl -fsSL -o /tmp/in/bt_search_unit.js https://envs.sh/cW39tK89.js
           curl -fsSL -o /tmp/in/test_backtest_search.py https://envs.sh/9qZMjwbH.py
-          cat > /tmp/sums.txt <<'EOF'
-c8d31f075c28a2f8aa664fcd247d3c4b99ec093dc3ccf9ed0ebc70102df2a976  /tmp/in/backtest-engine.js
-31d1c50f58371456432d7c584df45a16224422f2ef62cbb0a20d182a05e0570a  /tmp/in/backtest-search.js
-3cb3792e7e296d9647bcd49c3fb05ce95523e6bb7917c981ea4a1ea6b47edfab  /tmp/in/backtest.js
-9309e1d12208daef4576a94b81d0751ad20bfc110e995a5da4a585557383667e  /tmp/in/backtest.html
-561c538be48159d0c80d4b9579671f5e1c6de0e5fe44256cf94a0c4fb4aa2f4e  /tmp/in/backtest.css
-b5a903f066a3527f3cb480f81e03385a51948b0a2c2c5c5d0373461c282080e7  /tmp/in/bt_search_unit.js
-33fa447e61ede04c65157fa33f3f1a4063175f49c0ede96a99d752123f4b6703  /tmp/in/test_backtest_search.py
-EOF
+          printf '%s  %s\n' c8d31f075c28a2f8aa664fcd247d3c4b99ec093dc3ccf9ed0ebc70102df2a976 /tmp/in/backtest-engine.js > /tmp/sums.txt
+          printf '%s  %s\n' 31d1c50f58371456432d7c584df45a16224422f2ef62cbb0a20d182a05e0570a /tmp/in/backtest-search.js >> /tmp/sums.txt
+          printf '%s  %s\n' 3cb3792e7e296d9647bcd49c3fb05ce95523e6bb7917c981ea4a1ea6b47edfab /tmp/in/backtest.js >> /tmp/sums.txt
+          printf '%s  %s\n' 9309e1d12208daef4576a94b81d0751ad20bfc110e995a5da4a585557383667e /tmp/in/backtest.html >> /tmp/sums.txt
+          printf '%s  %s\n' 561c538be48159d0c80d4b9579671f5e1c6de0e5fe44256cf94a0c4fb4aa2f4e /tmp/in/backtest.css >> /tmp/sums.txt
+          printf '%s  %s\n' b5a903f066a3527f3cb480f81e03385a51948b0a2c2c5c5d0373461c282080e7 /tmp/in/bt_search_unit.js >> /tmp/sums.txt
+          printf '%s  %s\n' 33fa447e61ede04c65157fa33f3f1a4063175f49c0ede96a99d752123f4b6703 /tmp/in/test_backtest_search.py >> /tmp/sums.txt
           sha256sum -c /tmp/sums.txt
           cp /tmp/in/backtest-engine.js docs/backtest-engine.js
           cp /tmp/in/backtest-search.js docs/backtest-search.js
