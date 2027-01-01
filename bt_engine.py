@@ -41,6 +41,7 @@ MAX_RISK_PCT = 0.01  # never risk more than 1% of equity per trade
 
 DEFAULT_PARAMS = {
     "entry_ma": 100, "breakout": 55, "slope_lb": 5, "exit_ma": 100,
+    "entry_type": "breakout",
     "stop_mode": "pct", "stop_value": 0.05, "atr_period": 14,
     "risk_pct": 0.01, "fee": 0.0010, "slippage": 0.000155, "starting_balance": 10000.0,
     # Volume confirmation gate (research only, default OFF): an entry also
@@ -174,6 +175,9 @@ def normalise_params(params=None):
     out["stop_mode"] = str(p.get("stop_mode") or "pct")
     if out["stop_mode"] not in ("pct", "atr"):
         raise ParamError("stop_mode must be 'pct' or 'atr'")
+    out["entry_type"] = str(p.get("entry_type") or "breakout").strip().lower()
+    if out["entry_type"] not in ("breakout", "cross"):
+        raise ParamError("entry_type must be 'breakout' or 'cross'")
     if out["stop_mode"] == "pct" and out["stop_value"] >= 1.0:
         out["stop_value"] = 0.5  # a percent stop of 100% or more is not a stop
     out["risk_pct"] = min(out["risk_pct"], MAX_RISK_PCT)
@@ -185,7 +189,8 @@ def rule_profile(params):
     p = normalise_params(params)
     return {
         "ma_period": p["entry_ma"], "breakout": p["breakout"], "slope_lb": p["slope_lb"],
-        "exit_ma": p["exit_ma"], "stop_mode": p["stop_mode"], "stop_value": p["stop_value"],
+        "exit_ma": p["exit_ma"], "entry_type": p["entry_type"],
+        "stop_mode": p["stop_mode"], "stop_value": p["stop_value"],
         "atr_period": p["atr_period"], "risk_pct": p["risk_pct"],
     }
 
@@ -919,8 +924,15 @@ def decode_series(doc):
         for k in range(0, len(over), 2):
             ts[int(over[k])] = int(over[k + 1])
     cols = {name: unpack(doc[name], n) for name in ("o", "h", "l", "c")}
+    vols = None
+    if doc.get("v"):
+        raw_v = base64.b64decode(doc["v"])
+        vols = list(struct.unpack("<" + "f" * n, raw_v))
     bars = [{"t": ts[i], "o": cols["o"][i] / scale, "h": cols["h"][i] / scale,
              "l": cols["l"][i] / scale, "c": cols["c"][i] / scale} for i in range(n)]
+    if vols is not None:
+        for i in range(n):
+            bars[i]["v"] = vols[i]
     out = {"key": doc["key"], "label": doc["label"], "bars": bars}
     if doc.get("spread_pips") is not None:
         out["spread_pips"] = float(doc["spread_pips"])
