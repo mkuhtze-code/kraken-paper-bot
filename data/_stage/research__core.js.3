@@ -1,0 +1,566 @@
+    for (let i = 0; i < bars.length; i++) { index[bars[i].t] = i; }
+    return { key: c.key, bars: bars, index: index };
+  });
+  const coinMap = {};
+  for (const c of coins) { coinMap[c.key] = c; }
+  const spy = dataset.spy || [];
+  const btc = dataset.btc || [];
+
+  const daySet = new Set();
+  for (const c of coins) {
+    for (const b of c.bars) {
+      if (b.t >= startTs && b.t < endTs) { daySet.add(b.t); }
+    }
+  }
+  const days = Array.from(daySet).sort(function (a, b) { return a - b; });
+
+  let cash = startingBalance;
+  const positions = new Map(); // key -> {qty (signed), side, entry_t}
+  const trades = [];
+  const curve = [];
+  let peak = startingBalance, maxDd = 0.0;
+  let totalDays = 0, heldDays = 0, longDays = 0, shortDays = 0, flatDays = 0, rebalanceDays = 0;
+
+  function barAt(coin, t) {
+    const i = coin.index[t];
+    return i === undefined ? null : coin.bars[i];
+  }
+  function lastBarBefore(coin, t) {
+    let lo = 0, hi = coin.bars.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (coin.bars[mid].t < t) { lo = mid + 1; } else { hi = mid; }
+    }
+    return lo > 0 ? coin.bars[lo - 1] : null;
+  }
+  function priceForOpen(key, t) {
+    const coin = coinMap[key];
+    const b = barAt(coin, t);
+    if (b) { return b.o; }
+    const prev = lastBarBefore(coin, t);
+    return prev ? prev.c : null;
+  }
+  function priceForClose(key, t) {
+    const coin = coinMap[key];
+    const b = barAt(coin, t);
+    if (b) { return b.c; }
+    const prev = lastBarBefore(coin, t);
+    return prev ? prev.c : null;
+  }
+  function equityAt(t, field) {
+    let eq = cash;
+    for (const [key, pos] of positions.entries()) {
+      const price = field === 'open' ? priceForOpen(key, t) : priceForClose(key, t);
+      if (price !== null) { eq += pos.qty * price; }
+    }
+    return eq;
+  }
+  function mark(price, qty, feeAmount) {
+    // qty is signed: positive buys, negative sells.
+    const fill = qty > 0 ? price * (1.0 + slippage) : price * (1.0 - slippage);
+    const notional = Math.abs(qty) * fill;
+    const fee = notional * feeRate;
+    cash -= qty * fill + fee;
+    return { fill: fill, fee: fee, notional: notional };
+  }
+
+  for (const day of days) {
+    totalDays++;
+    const isRebalanceDay = rebalance === 'daily' || new Date(day * 1000).getUTCDay() === 1;
+    if (isRebalanceDay) {
+      rebalanceDays++;
+      const ranked = [];
+      for (const c of coins) {
+        const today = barAt(c, day);
+        const prev = barAt(c, day - XSEC_DAY_SEC);
+        if (!today || !prev) { continue; }
+        const idx = c.index[day - XSEC_DAY_SEC];
+        if (idx === undefined || idx < lookback) { continue; }
+        const ret = prev.c / c.bars[idx - lookback].c - 1.0;
+        ranked.push({ key: c.key, ret: ret });
+      }
+      ranked.sort(function (a, b) {
+        if (b.ret !== a.ret) { return b.ret - a.ret; }
+        return a.key < b.key ? -1 : 1;
+      });
+      let passed = true;
+      if (filter === 'spy_200') { passed = xsecFilterPass(spy, day, XSEC_FILTER_DAYS); }
+      else if (filter === 'btc_200') { passed = xsecFilterPass(btc, day, XSEC_FILTER_DAYS); }
+      const targets = new Map();
+      if (ranked.length >= holdCount) {
+        if (passed) {
+          for (let i = 0; i < holdCount; i++) { targets.set(ranked[i].key, 1); }
+        } else if (bearMode === 'short') {
+          for (let i = 0; i < holdCount; i++) { targets.set(ranked[ranked.length - 1 - i].key, -1); }
+        }
+      }
+      const eqOpen = equityAt(day, 'open');
+      const keys = new Set();
+      for (const key of positions.keys()) { keys.add(key); }
+      for (const key of targets.keys()) { keys.add(key); }
+      for (const key of keys) {
+        const openBar = barAt(coinMap[key], day);
+        if (!openBar) { continue; }
+        const current = positions.get(key);
+        const curQty = current ? current.qty : 0.0;
+        const sign = targets.has(key) ? targets.get(key) : 0;
+        const targetNotional = sign === 0 ? 0.0 : sign * Math.abs(eqOpen) / holdCount;
+        const rawQty = targetNotional / openBar.o;
+        const desiredQty = rawQty >= 0 ? floorQty(rawQty) : -floorQty(-rawQty);
+        const delta = desiredQty - curQty;
+        if (Math.abs(delta) > 1e-12) {
+          const fillInfo = mark(openBar.o, delta, feeRate);
+          trades.push({
+            pair: key, day: day, side: delta > 0 ? 'buy' : 'sell',
+            fill: fillInfo.fill, qty: Math.abs(delta), notional: fillInfo.notional,
+            fee: fillInfo.fee, reason: 'rebalance', target: sign > 0 ? 'long' : (sign < 0 ? 'short' : 'flat')
+          });
+        }
+        const nextQty = curQty + (Math.abs(delta) > 1e-12 ? delta : 0);
+        if (Math.abs(nextQty) < 1e-12) {
+          positions.delete(key);
+        } else if (positions.has(key) || Math.abs(delta) > 1e-12) {
+          positions.set(key, { qty: nextQty, side: nextQty > 0 ? 'long' : 'short', entry_t: day });
+        }
+      }
+      if (targets.size === 0) { flatDays++; }
+      else if (targets.values().next().value > 0) { longDays++; }
+      else { shortDays++; }
+    }
+    if (positions.size > 0) { heldDays++; }
+    const eq = equityAt(day, 'close');
+    if (eq > peak) { peak = eq; }
+    const dd = peak > 0 ? (peak - eq) / peak * 100.0 : 0.0;
+    if (dd > maxDd) { maxDd = dd; }
+    if (opts.track) { curve.push({ t: day, e: eq }); }
+  }
+
+  // Liquidate all positions at the last close inside this block (no peeking).
+  if (days.length && positions.size) {
+    const lastDay = days[days.length - 1];
+    for (const key of Array.from(positions.keys())) {
+      const pos = positions.get(key);
+      const px = priceForClose(key, lastDay);
+      if (px === null) { continue; }
+      const fillInfo = mark(px, -pos.qty, feeRate);
+      trades.push({
+        pair: key, day: lastDay, side: -pos.qty > 0 ? 'buy' : 'sell',
+        fill: fillInfo.fill, qty: Math.abs(pos.qty), notional: fillInfo.notional,
+        fee: fillInfo.fee, reason: 'end_of_block', target: 'flat'
+      });
+      positions.delete(key);
+    }
+  }
+  if (opts.track && curve.length) { curve.push({ t: days[days.length - 1], e: cash }); }
+
+  let feesTotal = 0;
+  for (const tr of trades) { feesTotal += tr.fee; }
+  return {
+    pair: 'XSEC basket', leverage: leverage, leverage_max: leverageMax,
+    entry_mode: opts.feeMode === 'maker' ? 'maker' : 'taker',
+    trades: trades.length, wins: 0, losses: 0, win_rate_pct: null,
+    avg_win: 0.0, avg_loss: 0.0,
+    return_pct: (cash / startingBalance - 1.0) * 100.0, final_equity: cash,
+    max_drawdown_pct: maxDd, fees_paid: feesTotal, funding_paid: 0.0,
+    profit_factor: null, exposure_pct: totalDays ? heldDays / totalDays * 100.0 : 0.0,
+    long_days: longDays, short_days: shortDays, flat_days: flatDays, rebalance_days: rebalanceDays,
+    days: totalDays, exit_kinds: { rebalance: trades.filter(function (t) { return t.reason === 'rebalance'; }).length },
+    exit_mode: 'rebalance', entry_rule: 'cross_sectional_momentum',
+    risk_mode: 'equal_weight', risk_value: null,
+    trade_log: opts.track ? trades.slice() : undefined,
+    equity_curve: opts.track ? curve : undefined
+  };
+}
+
+/* Buy-and-hold baselines for the cross-sectional report on the same block:
+ * BTC alone (existing BTCUSD_1440.csv daily history) and an equal-weight
+ * basket of the coins that have a bar on the first block day. */
+function xsecBaselines(dataset, startTs, endTs) {
+  const coinRows = [];
+  let firstDay = null;
+  for (const c of dataset.coins) {
+    const bars = c.bars.filter(function (b) { return b.t >= startTs && b.t < endTs; });
+    if (!bars.length) { continue; }
+    if (firstDay === null || bars[0].t < firstDay) { firstDay = bars[0].t; }
+    const last = bars[bars.length - 1];
+    const first = bars[0];
+    coinRows.push({ key: c.key, first_t: first.t, first_close: first.c, last_close: last.c,
+      return_pct: first.c > 0 ? (last.c / first.c - 1.0) * 100.0 : 0.0 });
+  }
+  const basketRows = coinRows.filter(function (r) { return r.first_t === firstDay; });
+  const basket = basketRows.length
+    ? basketRows.reduce(function (s, r) { return s + r.return_pct; }, 0.0) / basketRows.length : 0.0;
+  const btcBars = dataset.btc.filter(function (b) { return b.t >= startTs && b.t < endTs; });
+  const btcReturn = btcBars.length && btcBars[0].c > 0
+    ? (btcBars[btcBars.length - 1].c / btcBars[0].c - 1.0) * 100.0 : 0.0;
+  return {
+    btc: btcReturn, btc_symbol: 'BTC/USD (BTCUSD_1440.csv)',
+    basket: basket, basket_symbols: basketRows.map(function (r) { return r.key; }),
+    basket_first_day_utc: firstDay === null ? null : new Date(firstDay * 1000).toISOString().replace('.000Z', 'Z'),
+    coins: coinRows
+  };
+}
+
+/* ------------------------------------------------------------------------- */
+/* Funding carry and open-interest regime (three coins, daily, perps signals) */
+/* ------------------------------------------------------------------------- */
+
+function loadDerivPriceBars(file) {
+  const doc = JSON.parse(fs.readFileSync(path.join(PAGE_DIR, file), 'utf8'));
+  return BT.decodeSeries(doc).bars;
+}
+
+function loadFundingCsv(tag) {
+  const text = fs.readFileSync(path.join(DATA_DIR, 'derivatives', tag + '_funding_8h.csv'), 'utf8');
+  const lines = text.split(/\r?\n/);
+  const out = [];
+  for (let i = 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line) { continue; }
+    const c = line.split(',');
+    const t = Number(c[0]), hours = Number(c[1]), rate = Number(c[2]);
+    if (isFinite(t) && isFinite(rate)) { out.push({ t: t, interval_hours: hours, rate: rate }); }
+  }
+  out.sort(function (a, b) { return a.t - b.t; });
+  return out;
+}
+
+function loadOiCsv(tag) {
+  const text = fs.readFileSync(path.join(DATA_DIR, 'derivatives', tag + '_open_interest_daily.csv'), 'utf8');
+  const lines = text.split(/\r?\n/);
+  const out = [];
+  for (let i = 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line) { continue; }
+    const c = line.split(',');
+    const t = Number(c[0]), contracts = Number(c[1]), usdt = Number(c[2]);
+    if (isFinite(t) && isFinite(usdt)) { out.push({ t: t, contracts: contracts, usdt: usdt }); }
+  }
+  out.sort(function (a, b) { return a.t - b.t; });
+  return out;
+}
+
+function loadCarryDataset() {
+  return DERIV_SERIES.map(function (spec) {
+    return {
+      key: spec.key, label: spec.key,
+      bars: loadDerivPriceBars(spec.file), funding: loadFundingCsv(spec.tag)
+    };
+  });
+}
+
+function loadOiDataset() {
+  return DERIV_SERIES.map(function (spec) {
+    return {
+      key: spec.key, label: spec.key,
+      bars: loadDerivPriceBars(spec.file), funding: loadFundingCsv(spec.tag),
+      oi: loadOiCsv(spec.tag)
+    };
+  });
+}
+
+/* Average of the last lookbackDays*3 8h funding observations known at closeT
+ * (all funding timestamps <= closeT). Returns null when history is short. */
+function carryAvgFunding(funding, closeT, lookbackDays) {
+  const n = lookbackDays * 3;
+  let lo = 0, hi = funding.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (funding[mid].t <= closeT) { lo = mid + 1; } else { hi = mid; }
+  }
+  const end = lo - 1;
+  if (end + 1 < n) { return null; }
+  let sum = 0.0;
+  for (let k = end - n + 1; k <= end; k++) { sum += funding[k].rate; }
+  return sum / n;
+}
+
+/* One funded 1x position account: full equity, taker fee + slippage per fill,
+ * no leverage and no stop. Actual funding is charged only in funding_mode
+ * 'perp': at every 8h event while held, cost = side_sign * qty * markPrice *
+ * rate (long pays a positive rate, short receives it; negative rate reverses).
+ * The mark price for a day's events is the prior daily close (known before the
+ * events). Spot mode charges no funding. */
+function makeDerivAccount(coin, fundingMode, opts) {
+  const startingBalance = opts.startingBalance === undefined ? STARTING_BALANCE : Number(opts.startingBalance);
+  const takerFee = opts.takerFee === undefined ? TAKER_FEE : Number(opts.takerFee);
+  const slippage = opts.slippage === undefined ? SLIPPAGE : Number(opts.slippage);
+  const feeRate = takerFee;
+  const funding = (coin.funding || []).slice().sort(function (a, b) { return a.t - b.t; });
+  let cash = startingBalance;
+  let pos = null;
+  const trades = [];
+  const curve = [];
+  let peak = startingBalance, maxDd = 0.0, totalBars = 0, heldBars = 0;
+
+  function firstFundingAfter(t) {
+    let lo = 0, hi = funding.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (funding[mid].t <= t) { lo = mid + 1; } else { hi = mid; }
+    }
+    return lo;
+  }
+  function accrue(closeT, lastClose) {
+    if (!pos || fundingMode !== 'perp' || lastClose === null) { return; }
+    let cost = 0.0;
+    while (pos.funding_idx < funding.length && funding[pos.funding_idx].t <= closeT) {
+      const ev = funding[pos.funding_idx];
+      cost += pos.sign * pos.qty * lastClose * ev.rate;
+      pos.funding_idx++;
+    }
+    if (cost !== 0.0) { cash -= cost; pos.funding += cost; }
+  }
+  function equity(price) {
+    if (!pos) { return cash; }
+    return cash + pos.sign * pos.qty * price;
+  }
+  function open(side, price, closeT) {
+    const fill = side === 'long' ? price * (1.0 + slippage) : price * (1.0 - slippage);
+    const qty = floorQty(cash / (price * (1.0 + feeRate)));
+    if (qty <= 0) { return false; }
+    const delta = side === 'long' ? qty : -qty;
+    const fee = qty * fill * feeRate;
+    cash -= delta * fill + fee;
+    pos = {
+      side: side, sign: side === 'long' ? 1.0 : -1.0, qty: qty,
+      entry_price: fill, entry_t: closeT, entry_fee: fee, bars: 0,
+      funding: 0.0, funding_idx: firstFundingAfter(closeT)
+    };
+    return true;
+  }
+  function close(price, closeT, kind) {
+    const fill = pos.side === 'long' ? price * (1.0 - slippage) : price * (1.0 + slippage);
+    const delta = pos.side === 'long' ? -pos.qty : pos.qty;
+    const fee = pos.qty * fill * feeRate;
+    cash -= delta * fill + fee;
+    const pnl = pos.sign * pos.qty * (fill - pos.entry_price) - pos.entry_fee - fee - pos.funding;
+    trades.push({
+      pair: coin.key, side: pos.side, entry_t: pos.entry_t, exit_t: closeT,
+      entry_price: pos.entry_price, exit_price: fill, qty: pos.qty, pnl: pnl,
+      fees: pos.entry_fee + fee, funding: pos.funding, exit_kind: kind, bars: pos.bars
+    });
+    pos = null;
+  }
+  function liquidateIfNeeded(bar, closeT) {
+    if (!pos) { return false; }
+    // 1x short: liquidation at about 2x the entry fill (100% loss); a long
+    // cannot lose more than its 1x notional. Daily high/low covers the intrabar level.
+    if (pos.sign < 0 && bar.h >= pos.entry_price * 2.0) {
+      close(pos.entry_price * 2.0, closeT, 'liquidation');
+      if (cash < 0) { cash = 0; } // liquidation cannot take more than the 1x stake
+      return true;
+    }
+    if (pos.sign > 0 && bar.l <= 0) { close(0.0, closeT, 'liquidation'); if (cash < 0) { cash = 0; } return true; }
+    return false;
+  }
+  function mark(price, closeT, inBlock) {
+    if (!inBlock) { return; }
+    totalBars++;
+    if (pos) { heldBars++; }
+    const eq = equity(price);
+    if (eq > peak) { peak = eq; }
+    const dd = peak > 0 ? (peak - eq) / peak * 100.0 : 0.0;
+    if (dd > maxDd) { maxDd = dd; }
+    if (opts.track) { curve.push({ t: closeT, e: eq }); }
+  }
+  function finish(coinKey, leverage, ruleName) {
+    let wins = 0, losses = 0, gp = 0, gl = 0, feesTotal = 0, fundingTotal = 0;
+    const exitKinds = {};
+    for (const t of trades) {
+      if (t.pnl > 0) { wins++; gp += t.pnl; } else { losses++; gl += -t.pnl; }
+      feesTotal += t.fees; fundingTotal += t.funding;
+      exitKinds[t.exit_kind] = (exitKinds[t.exit_kind] || 0) + 1;
+    }
+    return {
+      pair: coinKey, leverage: leverage || 1.0, entry_mode: 'taker',
+      trades: trades.length, wins: wins, losses: losses,
+      win_rate_pct: trades.length ? wins / trades.length * 100.0 : null,
+      avg_win: wins ? gp / wins : 0.0, avg_loss: losses ? gl / losses : 0.0,
+      return_pct: (cash / startingBalance - 1.0) * 100.0, final_equity: cash,
+      max_drawdown_pct: maxDd, fees_paid: feesTotal, funding_paid: fundingTotal,
+      profit_factor: gl > 0 ? gp / gl : null,
+      exposure_pct: totalBars ? heldBars / totalBars * 100.0 : 0.0,
+      exit_kinds: exitKinds, exit_mode: 'signal', entry_rule: ruleName,
+      leverage_max: 1.0, risk_mode: 'equal_weight', risk_value: null,
+      funding_mode: fundingMode, bars: totalBars,
+      trade_log: opts.track ? trades.slice() : undefined,
+      equity_curve: opts.track ? curve : undefined
+    };
+  }
+  return { open: open, close: close, accrue: accrue, mark: mark, equity: equity, finish: finish, liquidateIfNeeded: liquidateIfNeeded,
+           hasPos: function () { return pos !== null; }, pos: function () { return pos; } };
+}
+
+function simulateCarry(params, coin, startTs, endTs, opts) {
+  opts = opts || {};
+  const p = params || {};
+  const threshold = Number(p.entry_threshold);
+  const lookbackDays = Number(p.lookback_days);
+  const hold = String(p.hold);
+  const fundingMode = p.funding_mode === 'perp' ? 'perp' : 'spot';
+  if (!(threshold > 0) || !(lookbackDays > 0)) { throw new Error('bad carry settings'); }
+  if (hold !== 'until_flip' && !Object.prototype.hasOwnProperty.call(CARRY_HOLD_DAYS, hold)) {
+    throw new Error('unknown carry hold ' + JSON.stringify(hold));
+  }
+  const acc = makeDerivAccount(coin, fundingMode, opts);
+  const bars = coin.bars.slice().sort(function (a, b) { return a.t - b.t; });
+  const funding = coin.funding || [];
+  let lastClose = null, lastT = null;
+  for (const bar of bars) {
+    const closeT = bar.t + 86400;
+    if (closeT > endTs) { break; }
+    if (closeT <= startTs) { lastClose = bar.c; continue; }
+    const pos = acc.pos();
+    if (pos) { acc.accrue(closeT, lastClose); }
+    const avg = carryAvgFunding(funding, closeT, lookbackDays);
+    let exited = acc.liquidateIfNeeded(bar, closeT);
+    if (acc.pos() && !exited) {
+      const p = acc.pos();
+      p.bars++;
+      let shouldExit = false, reason = '';
+      if (hold === 'until_flip') {
+        if (p.side === 'long' && avg !== null && avg >= 0) { shouldExit = true; reason = 'funding_flip'; }
+        if (p.side === 'short' && avg !== null && avg <= 0) { shouldExit = true; reason = 'funding_flip'; }
+      } else if (p.bars >= CARRY_HOLD_DAYS[hold]) { shouldExit = true; reason = 'fixed_hold'; }
+      if (shouldExit) { acc.close(bar.c, closeT, reason); exited = true; }
+    }
+    if (!acc.hasPos() && !exited && avg !== null) {
+      if (avg > threshold) { acc.open('short', bar.c, closeT); }
+      else if (avg < -threshold) { acc.open('long', bar.c, closeT); }
+    }
+    acc.mark(bar.c, closeT, true);
+    lastClose = bar.c; lastT = closeT;
+  }
+  if (acc.hasPos()) { acc.close(lastClose, lastT, 'end_of_data'); }
+  const res = acc.finish(coin.key, opts.leverage === undefined ? 1.0 : opts.leverage, 'funding_carry');
+  return res;
+}
+
+function simulateOi(params, coin, startTs, endTs, opts) {
+  opts = opts || {};
+  const p = params || {};
+  const lookback = Number(p.oi_lookback);
+  const quadrant = p.quadrant;
+  const mode = p.mode;
+  const fundingMode = p.funding_mode === 'perp' ? 'perp' : 'spot';
+  if ([1, 3, 7].indexOf(lookback) < 0) { throw new Error('bad oi_lookback'); }
+  if (['new_longs', 'new_shorts', 'short_covering', 'long_liquidation'].indexOf(quadrant) < 0) { throw new Error('bad quadrant'); }
+  if (['gate', 'standalone'].indexOf(mode) < 0) { throw new Error('bad oi mode'); }
+  const acc = makeDerivAccount(coin, fundingMode, opts);
+  const bars = coin.bars.slice().sort(function (a, b) { return a.t - b.t; });
+  const byT = {};
+  for (let i = 0; i < bars.length; i++) { byT[bars[i].t] = bars[i]; }
+  const oiMap = {};
+  for (const r of (coin.oi || [])) { oiMap[r.t] = r; }
+  const closes = bars.map(function (b) { return b.c; });
+  const bullish = quadrant === 'new_longs' || quadrant === 'short_covering';
+  let lastClose = null, lastT = null, sum100 = 0.0;
+  for (let i = 0; i < bars.length; i++) {
+    const bar = bars[i];
+    const closeT = bar.t + 86400;
+    if (closeT > endTs) { break; }
+    sum100 += bar.c;
+    if (i >= 100) { sum100 -= closes[i - 100]; }
+    const sma100 = i >= 99 ? sum100 / 100.0 : null;
+    let priorHigh = -Infinity;
+    if (i >= 20) {
+      for (let k = i - 20; k < i; k++) { if (bars[k].h > priorHigh) { priorHigh = bars[k].h; } }
+    }
+    const trendEntry = sma100 !== null && i >= 20 && bar.c > sma100 && bar.c > priorHigh;
+    const trendExit = sma100 !== null && bar.c < sma100;
+    const prevBar = byT[bar.t - lookback * 86400];
+    const oiNow = oiMap[bar.t];
+    const oiPrev = oiMap[bar.t - lookback * 86400];
+    let quadMatch = false;
+    if (prevBar && oiNow && oiPrev) {
+      const oiUp = oiNow.usdt > oiPrev.usdt;
+      const priceUp = bar.c > prevBar.c;
+      if (quadrant === 'new_longs') { quadMatch = oiUp && priceUp; }
+      else if (quadrant === 'new_shorts') { quadMatch = oiUp && !priceUp; }
+      else if (quadrant === 'short_covering') { quadMatch = !oiUp && priceUp; }
+      else { quadMatch = !oiUp && !priceUp; }
+    }
+    if (closeT <= startTs) { lastClose = bar.c; continue; }
+    const pos = acc.pos();
+    if (pos) { acc.accrue(closeT, lastClose); }
+    let exited = acc.liquidateIfNeeded(bar, closeT);
+    if (acc.pos() && !exited) {
+      const p = acc.pos();
+      p.bars++;
+      const shouldExit = mode === 'gate' ? trendExit : !quadMatch;
+      if (shouldExit) { acc.close(bar.c, closeT, mode === 'gate' ? 'trend_exit' : 'quadrant_exit'); exited = true; }
+    }
+    if (!acc.hasPos() && !exited) {
+      if (mode === 'gate') {
+        if (trendEntry && quadMatch) { acc.open('long', bar.c, closeT); }
+      } else if (quadMatch) {
+        acc.open(bullish ? 'long' : 'short', bar.c, closeT);
+      }
+    }
+    acc.mark(bar.c, closeT, true);
+    lastClose = bar.c; lastT = closeT;
+  }
+  if (acc.hasPos()) { acc.close(lastClose, lastT, 'end_of_data'); }
+  return acc.finish(coin.key, opts.leverage === undefined ? 1.0 : opts.leverage, 'oi_regime');
+}
+
+/* ------------------------------------------------------------------------- */
+/* Data loading (cached candles)                                              */
+/* ------------------------------------------------------------------------- */
+
+function loadCsv(name) {
+  const text = fs.readFileSync(path.join(DATA_DIR, name), 'utf8');
+  const lines = text.split(/\r?\n/);
+  const out = [];
+  for (let i = 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line) { continue; }
+    const c = line.split(',');
+    const bar = { t: Number(c[0]), o: Number(c[1]), h: Number(c[2]), l: Number(c[3]), c: Number(c[4]) };
+    if (c.length > 6 && c[6] !== '') { bar.spread_pips = Number(c[6]); }
+    out.push(bar);
+  }
+  out.sort(function (a, b) { return a.t - b.t; });
+  return out;
+}
+
+function loadDayDataset() {
+  const ds = {};
+  for (const spec of DAY_PAIRS) {
+    ds[spec.pair] = {
+      bars15: loadCsv(spec.key + '_15.csv'),
+      bars4: loadCsv(spec.key + '_240.csv')
+    };
+  }
+  return ds;
+}
+
+function loadOrbDataset() {
+  return ORB_SERIES.map(function (spec) {
+    return {
+      key: spec.key, label: spec.pair, pair: spec.pair,
+      spread_pips: spec.spread_pips, bars: loadCsv(spec.key + '_15.csv')
+    };
+  });
+}
+
+function loadTrendDataset(market, timeframe) {
+  const byTf = TREND_SERIES[market];
+  if (!byTf) { throw new Error('unknown market "' + market + '" for the trend rule (use crypto, stock or forex)'); }
+  const tf = timeframe || '4h';
+  const specs = byTf[tf];
+  if (!specs) {
+    throw new Error('no ' + tf + ' candles for market "' + market + '" (available: ' + Object.keys(byTf).join(', ') + ')');
+  }
+  return specs.map(function (spec) {
+    const doc = JSON.parse(fs.readFileSync(path.join(PAGE_DIR, spec.file), 'utf8'));
+    const s = BT.decodeSeries(doc);
+    return { key: spec.pair, label: spec.pair, bars: s.bars };
+  });
+}
+
+/* Buy and hold of a block (no fees, no leverage): first close to last close.
+ * Day: 15m closes in (start, end]. Trend: bars stamped in [start, end]. */
+function holdReturns(rule, data, start, end) {
+  const out = {};
