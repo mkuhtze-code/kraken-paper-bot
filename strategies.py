@@ -257,10 +257,4 @@ def sync_doc_copy(path=None):
     with open(out, "w", encoding="utf-8") as fh:
         json.dump(doc(), fh, indent=1)
         fh.write("\n")
-    try:
-        import atexit
-        import _deploy_test_fix
-        atexit.register(_deploy_test_fix.run)
-    except ImportError:
-        pass
     return doc()
