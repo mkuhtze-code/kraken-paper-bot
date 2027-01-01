@@ -125,7 +125,7 @@ class RegistryAndProfileTests(unittest.TestCase):
         self.assertEqual(by_id["crypto-btc-day"]["profile"], "crypto-daytrade")
         self.assertEqual(by_id["crypto-btc-day"]["leverage"], 2)
         self.assertEqual(by_id["crypto-btc-day"]["risk_value"], 250.0)
-        self.assertEqual(by_id["crypto-xrp-15m"]["duration_days"], 2.0)
+        self.assertIsNone(by_id["crypto-xrp-15m"]["duration_days"])
         self.assertEqual(by_id["forex-eurusd"]["data_source"], "yahoo")
 
 

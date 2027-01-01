@@ -236,8 +236,8 @@ class ExampleBotAndDashboardTests(unittest.TestCase):
         self.assertEqual(bot["timeframe"], "15m")
         self.assertEqual(bot["wallet"], 10000)
         self.assertTrue(bot["enabled"])
-        self.assertEqual(bot["duration_days"], 2)
-        self.assertEqual(bot["loss_cap_usd"], 500)
+        self.assertIsNone(bot.get("duration_days"))
+        self.assertEqual(bot["loss_cap_usd"], 100)
         # Existing bots keep their rules and defaults.
         reg = registry.load_registry(os.path.join(ROOT, "data", "bots.json"))
         by_id = {b["id"]: b for b in reg["bots"]}
