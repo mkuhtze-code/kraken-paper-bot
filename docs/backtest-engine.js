@@ -17,6 +17,7 @@
 
   var DEFAULT_PARAMS = {
     entry_ma: 100, breakout: 55, slope_lb: 5, exit_ma: 100,
+    entry_type: 'breakout',
     stop_mode: 'pct', stop_value: 0.05, atr_period: 14,
     risk_pct: 0.01, fee: 0.0010, slippage: 0.000155, starting_balance: 10000.0,
     // Volume confirmation gate (research only, default OFF).
@@ -104,6 +105,8 @@
     out.volume_direction = asBool(p.volume_direction);
     out.stop_mode = String(p.stop_mode || 'pct');
     if (out.stop_mode !== 'pct' && out.stop_mode !== 'atr') { throw new Error('stop_mode must be pct or atr'); }
+    out.entry_type = String(p.entry_type || 'breakout').trim().toLowerCase();
+    if (out.entry_type !== 'breakout' && out.entry_type !== 'cross') { throw new Error('entry_type must be breakout or cross'); }
     if (out.stop_mode === 'pct' && out.stop_value >= 1.0) { out.stop_value = 0.5; }
     out.risk_pct = Math.min(out.risk_pct, MAX_RISK_PCT);
     return out;
@@ -113,6 +116,7 @@
     var q = normaliseParams(p);
     return {
       ma_period: q.entry_ma, breakout: q.breakout, slope_lb: q.slope_lb, exit_ma: q.exit_ma,
+      entry_type: q.entry_type,
       stop_mode: q.stop_mode, stop_value: q.stop_value, atr_period: q.atr_period, risk_pct: q.risk_pct
     };
   }
@@ -162,12 +166,14 @@
   // rules.evaluate_entry: same tests, same numbers, same order of addition.
   function evaluateEntry(candles, p) {
     var maP = p.ma_period, breakout = p.breakout, slopeLb = p.slope_lb, atrP = p.atr_period || 14;
+    var entryType = String(p.entry_type || 'breakout').trim().toLowerCase();
+    if (entryType !== 'breakout' && entryType !== 'cross') { entryType = 'breakout'; }
     var n = candles.length;
     var need = minCandles(p);
     var close = n ? candles[n - 1].c : null;
     if (n < need) {
       return { ok: false, close: close, ma: null, ma_prev: null, prior_high: null, atr: null,
-               above_ma: false, fresh_high: false, ma_rising: false,
+               above_ma: false, fresh_high: false, ma_rising: false, crossed: false, entry_type: entryType,
                reason: 'Not enough history: need ' + need + ' closed candles, have ' + n + '.' };
     }
     var closes = new Array(n);
@@ -181,22 +187,38 @@
     var aboveMa = close > ma;
     var freshHigh = close > priorHigh;
     var maRising = ma > maPrev;
-    var ok = aboveMa && freshHigh && maRising;
+    var prevMa = n > 1 ? smaAt(closes, n - 2, maP) : null;
+    var crossed = prevMa !== null && closes[n - 2] <= prevMa && close > ma;
+    // entry_type: 'breakout' needs a fresh N-bar high (live default); 'cross'
+    // needs the close to cross from at/below the entry average to above it.
+    var ok = aboveMa && maRising && (entryType === 'cross' ? crossed : freshHigh);
     var pc = fmtPrice(close), pm = fmtPrice(ma), ph = fmtPrice(priorHigh);
     var reason;
     if (ok) {
-      reason = 'Trend up: close ' + pc + ' is above the ' + maP + '-bar average ' + pm +
-        '; fresh ' + breakout + '-bar higher high (beat the ' + ph + ' high of the last ' + breakout + ' candles); ' +
-        maP + '-bar average is rising. BUY signal.';
+      if (entryType === 'cross') {
+        reason = 'Trend up: close ' + pc + ' crossed above the ' + maP + '-bar average ' + pm +
+          ' (previous close ' + fmtPrice(closes[n - 2]) + ' was at or below ' + fmtPrice(prevMa) + '); ' +
+          maP + '-bar average is rising. BUY signal.';
+      } else {
+        reason = 'Trend up: close ' + pc + ' is above the ' + maP + '-bar average ' + pm +
+          '; fresh ' + breakout + '-bar higher high (beat the ' + ph + ' high of the last ' + breakout + ' candles); ' +
+          maP + '-bar average is rising. BUY signal.';
+      }
     } else {
       var misses = [];
       if (!aboveMa) { misses.push('close ' + pc + ' is not above the ' + maP + '-bar average ' + pm); }
-      if (!freshHigh) { misses.push('close ' + pc + ' is not a fresh higher high (last ' + breakout + '-bar high is ' + ph + ')'); }
+      if (entryType === 'cross') {
+        if (!crossed) { misses.push('close ' + pc + ' did not cross above the ' + maP + '-bar average ' + pm +
+          ' (previous close ' + fmtPrice(closes[n - 2]) + ', previous average ' + fmtPrice(prevMa) + ')'); }
+      } else if (!freshHigh) {
+        misses.push('close ' + pc + ' is not a fresh higher high (last ' + breakout + '-bar high is ' + ph + ')');
+      }
       if (!maRising) { misses.push(maP + '-bar average ' + pm + ' is not rising (was ' + fmtPrice(maPrev) + ' ' + slopeLb + ' bars ago)'); }
       reason = 'No entry: ' + misses.join('; ') + '.';
     }
     return { ok: ok, reason: reason, close: close, ma: ma, ma_prev: maPrev, prior_high: priorHigh,
-             atr: atrAt(candles, n - 1, atrP), above_ma: aboveMa, fresh_high: freshHigh, ma_rising: maRising };
+             atr: atrAt(candles, n - 1, atrP), above_ma: aboveMa, fresh_high: freshHigh, ma_rising: maRising,
+             crossed: crossed, entry_type: entryType };
   }
 
   // rules.evaluate_exit: a closed candle closes below the exit average.
@@ -229,6 +251,17 @@
     return out;
   }
 
+  function b64ToF32(text) {
+    var bin = global.atob(text);
+    var len = bin.length;
+    var bytes = new Uint8Array(len);
+    for (var i = 0; i < len; i++) { bytes[i] = bin.charCodeAt(i); }
+    var view = new DataView(bytes.buffer);
+    var out = new Float32Array(len >> 2);
+    for (var k = 0; k < out.length; k++) { out[k] = view.getFloat32(k * 4, true); }
+    return out;
+  }
+
   // Same format as bt_engine.decode_series / tools/build_backtest_page.py.
   function decodeSeries(doc) {
     var n = doc.n | 0;
@@ -244,9 +277,11 @@
       for (var k = 0; k < over.length; k += 2) { ts[over[k]] = over[k + 1]; }
     }
     var co = b64ToU32(doc.o), ch = b64ToU32(doc.h), cl = b64ToU32(doc.l), cc = b64ToU32(doc.c);
+    var vols = doc.v ? b64ToF32(doc.v) : null;
     var bars = new Array(n);
     for (i = 0; i < n; i++) {
       bars[i] = { t: ts[i], o: co[i] / scale, h: ch[i] / scale, l: cl[i] / scale, c: cc[i] / scale };
+      if (vols) { bars[i].v = vols[i]; }
     }
     var out = { key: doc.key, label: doc.label, bars: bars };
     if (doc.spread_pips !== undefined && doc.spread_pips !== null) { out.spread_pips = Number(doc.spread_pips); }
@@ -272,6 +307,7 @@
   function prepareSignals(prep, rp, W) {
     var out = {};
     var maP = rp.ma_period, slopeLb = rp.slope_lb, breakout = rp.breakout, atrP = rp.atr_period || 14, exitP = rp.exit_ma;
+    var entryType = rp.entry_type || 'breakout';
     var need = Math.max(maP + slopeLb, breakout + 1, atrP + 1);
     for (var key in prep) {
       if (!Object.prototype.hasOwnProperty.call(prep, key)) { continue; }
@@ -314,7 +350,8 @@
         var close = closes[i];
         maPrevArr[i] = maPrev;
         priorHighArr[i] = priorHigh;
-        entryOk[i] = close > ma && close > priorHigh && ma > maPrev;
+        var crossed = entryType === 'cross' && i >= 1 && entryMa[i - 1] !== null && close > ma && closes[i - 1] <= entryMa[i - 1];
+        entryOk[i] = close > ma && ma > maPrev && (entryType === 'cross' ? crossed : close > priorHigh);
       }
       for (i = exitP - 1; i < n; i++) { exitBroken[i] = closes[i] < exitMa[i]; }
       out[key] = { entryOk: entryOk, atr: atrArr, exitBroken: exitBroken, entryMa: entryMa,
@@ -460,10 +497,17 @@
           if (sig.entryOk[idx] && volOk && idx + 1 < bars2.length) {
             // Signal on this closed candle; the entry fills at the next
             // candle's open (with slippage), never at this close.
-            var entryReason = 'Trend up: close ' + fmtPrice(bar.c) + ' is above the ' + rp.ma_period +
-              '-bar average ' + fmtPrice(sig.entryMa[idx]) + '; fresh ' + rp.breakout +
-              '-bar higher high (beat the ' + fmtPrice(sig.priorHigh[idx]) + ' high of the last ' + rp.breakout +
-              ' candles); ' + rp.ma_period + '-bar average is rising. BUY signal.';
+            var entryReason;
+            if (rp.entry_type === 'cross') {
+              entryReason = 'Trend up: close ' + fmtPrice(bar.c) + ' crossed above the ' + rp.ma_period +
+                '-bar average ' + fmtPrice(sig.entryMa[idx]) + '; ' + rp.ma_period +
+                '-bar average is rising. BUY signal.';
+            } else {
+              entryReason = 'Trend up: close ' + fmtPrice(bar.c) + ' is above the ' + rp.ma_period +
+                '-bar average ' + fmtPrice(sig.entryMa[idx]) + '; fresh ' + rp.breakout +
+                '-bar higher high (beat the ' + fmtPrice(sig.priorHigh[idx]) + ' high of the last ' + rp.breakout +
+                ' candles); ' + rp.ma_period + '-bar average is rising. BUY signal.';
+            }
             pending[key2] = { atr: sig.atr[idx], reason: entryReason, signal_t: t };
           }
         }
