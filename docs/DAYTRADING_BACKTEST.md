@@ -9,7 +9,7 @@ BTC/USD, ETH/USD and XRP/USD. One position at a time per symbol, $10,000 start e
 No leverage raise, no extra coins, no tuning: every one of the 24 combinations is shown,
 for taker entry and for maker entry.
 
-- Data: Coinbase Exchange public candles (not Kraken), 2025-12-30 to 2026-12-29
+- Data: Coinbase Exchange public candles (not Kraken), 2026-01-02 to 2027-01-01
   (364.0 days, 34922 closed 15m candles per symbol; the first day is warm-up).
 - Trend filter (4h): close above the 100-bar average and the average higher than 5 bars ago = long only;
   close below and the average lower = short only.
@@ -31,10 +31,10 @@ that gap; if the size would be zero the trade is skipped. Every trade risks the 
 
 ## Fee assumptions
 
-- **Taker entry**: 0.40% fee + 0.05% slippage on entry; exit 0.40% + 0.05% slippage = 0.90% round trip.
+- **Taker entry**: 0.40% fee + 0.05% slippage on entry; exit 0.40% + 0.05% slippage = 0.23% round trip.
 - **Maker entry**: limit order at the signal close, 0.16% fee, no entry slippage, filled only if a later
   15m candle trades through it within 3 candles (otherwise cancelled); exit 0.40% + 0.05%
-  slippage = 0.61% round trip when it fills.
+  slippage = 0.22% round trip when it fills.
 - **Funding** (leverage only): paper estimate, 8% a year on the borrowed part.
 - Holding: simply buying at the start and holding to the end, no leverage, no fees.
 
@@ -42,172 +42,172 @@ that gap; if the size would be zero the trade is skipped. Every trade risks the 
 
 ### BTC/USD
 
-Buy and hold over the same window: **-45.56%** ($8.799e+04 -> $4.79e+04).
+Buy and hold over the same window: **-46.95%** ($9.007e+04 -> $4.779e+04).
 
 | Entry rule | Exit | Entry | Trades | Win rate | Avg win | Avg loss | Fees | Worst drawdown | Return |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|
-| Current trigger | 4h flip only (current) | taker | 79 | 10.1% | $1,069.83 | -$181.97 | $7,442 | 72.0% | -43.61% |
-| Current trigger | 4h flip only (current) | maker | 79 | 11.4% | $1,265.85 | -$181.87 | $6,327 | 60.4% | -13.38% |
-| Current trigger | Profit target 1.5x stop | taker | 182 | 29.1% | $62.07 | -$98.59 | $9,501 | 94.4% | -94.29% |
-| Current trigger | Profit target 1.5x stop | maker | 184 | 34.8% | $83.45 | -$115.43 | $8,937 | 86.0% | -85.11% |
-| Current trigger | Profit target 2x stop | taker | 174 | 29.9% | $96.93 | -$118.27 | $10,149 | 94.2% | -93.89% |
-| Current trigger | Profit target 2x stop | maker | 176 | 33.0% | $129.22 | -$135.71 | $9,557 | 87.2% | -85.19% |
-| Current trigger | Profit target 3x stop | taker | 152 | 22.4% | $159.22 | -$124.84 | $8,971 | 93.9% | -93.18% |
-| Current trigger | Profit target 3x stop | maker | 155 | 25.2% | $210.60 | -$142.93 | $8,516 | 86.3% | -83.66% |
-| Current trigger | Trailing stop, 4h structure | taker | 193 | 14.0% | $134.13 | -$80.27 | $8,887 | 97.1% | -97.03% |
-| Current trigger | Trailing stop, 4h structure | maker | 192 | 15.6% | $181.64 | -$89.87 | $8,537 | 91.5% | -91.10% |
-| Current trigger | Time exit, 8 candles (2h) | taker | 232 | 10.3% | $42.21 | -$52.12 | $9,215 | 98.3% | -98.27% |
-| Current trigger | Time exit, 8 candles (2h) | maker | 228 | 14.9% | $58.82 | -$58.38 | $9,230 | 93.3% | -93.26% |
-| Current trigger | Time exit, 16 candles (4h) | taker | 217 | 13.4% | $51.99 | -$60.04 | $9,525 | 97.8% | -97.80% |
-| Current trigger | Time exit, 16 candles (4h) | maker | 216 | 18.5% | $80.20 | -$70.66 | $9,359 | 92.3% | -92.28% |
-| Current trigger | Time exit, 32 candles (8h) | taker | 207 | 15.9% | $77.40 | -$71.02 | $8,984 | 98.1% | -98.03% |
-| Current trigger | Time exit, 32 candles (8h) | maker | 206 | 18.9% | $113.63 | -$82.46 | $8,800 | 94.1% | -93.38% |
-| 2-candle confirmation close | 4h flip only (current) | taker | 30 | 16.7% | $2,046.50 | -$223.47 | $3,582 | 27.7% | +46.46% |
-| 2-candle confirmation close | 4h flip only (current) | maker | 29 | 20.7% | $2,001.96 | -$210.02 | $2,775 | 24.0% | +71.81% |
-| 2-candle confirmation close | Profit target 1.5x stop | taker | 61 | 26.2% | $153.25 | -$181.01 | $6,085 | 57.7% | -56.93% |
-| 2-candle confirmation close | Profit target 1.5x stop | maker | 60 | 33.3% | $154.56 | -$179.99 | $4,891 | 44.9% | -41.08% |
-| 2-candle confirmation close | Profit target 2x stop | taker | 59 | 30.5% | $179.64 | -$206.88 | $6,244 | 55.4% | -52.49% |
-| 2-candle confirmation close | Profit target 2x stop | maker | 58 | 34.5% | $199.20 | -$205.61 | $4,957 | 44.1% | -38.29% |
-| 2-candle confirmation close | Profit target 3x stop | taker | 56 | 25.0% | $206.40 | -$220.87 | $5,759 | 65.6% | -63.87% |
-| 2-candle confirmation close | Profit target 3x stop | maker | 56 | 26.8% | $235.89 | -$213.02 | $4,613 | 54.7% | -51.96% |
-| 2-candle confirmation close | Trailing stop, 4h structure | taker | 63 | 17.5% | $141.34 | -$160.55 | $5,937 | 68.6% | -67.94% |
-| 2-candle confirmation close | Trailing stop, 4h structure | maker | 62 | 21.0% | $165.19 | -$158.74 | $4,743 | 57.4% | -56.31% |
-| 2-candle confirmation close | Time exit, 8 candles (2h) | taker | 67 | 14.9% | $58.63 | -$108.59 | $6,473 | 56.0% | -56.03% |
-| 2-candle confirmation close | Time exit, 8 candles (2h) | maker | 66 | 19.7% | $78.11 | -$98.86 | $5,221 | 43.3% | -42.24% |
-| 2-candle confirmation close | Time exit, 16 candles (4h) | taker | 67 | 17.9% | $74.06 | -$131.29 | $6,358 | 63.9% | -63.32% |
-| 2-candle confirmation close | Time exit, 16 candles (4h) | maker | 65 | 20.0% | $94.91 | -$119.96 | $4,979 | 51.1% | -50.04% |
-| 2-candle confirmation close | Time exit, 32 candles (8h) | taker | 65 | 18.5% | $112.12 | -$151.72 | $6,312 | 67.5% | -66.96% |
-| 2-candle confirmation close | Time exit, 32 candles (8h) | maker | 64 | 26.6% | $114.77 | -$156.29 | $5,106 | 55.2% | -53.95% |
-| First 6h after a fresh 4h breakout | 4h flip only (current) | taker | 14 | 14.3% | $989.93 | -$250.72 | $1,449 | 26.7% | -10.29% |
-| First 6h after a fresh 4h breakout | 4h flip only (current) | maker | 14 | 14.3% | $1,159.18 | -$243.60 | $1,167 | 25.6% | -6.05% |
-| First 6h after a fresh 4h breakout | Profit target 1.5x stop | taker | 16 | 37.5% | $176.15 | -$247.47 | $1,563 | 20.3% | -14.18% |
-| First 6h after a fresh 4h breakout | Profit target 1.5x stop | maker | 16 | 37.5% | $211.92 | -$231.86 | $1,224 | 18.4% | -10.47% |
-| First 6h after a fresh 4h breakout | Profit target 2x stop | taker | 16 | 31.2% | $232.24 | -$248.99 | $1,573 | 21.5% | -15.78% |
-| First 6h after a fresh 4h breakout | Profit target 2x stop | maker | 16 | 31.2% | $279.17 | -$237.43 | $1,245 | 19.7% | -12.16% |
-| First 6h after a fresh 4h breakout | Profit target 3x stop | taker | 15 | 26.7% | $373.69 | -$249.40 | $1,511 | 19.8% | -12.49% |
-| First 6h after a fresh 4h breakout | Profit target 3x stop | maker | 15 | 26.7% | $437.25 | -$239.68 | $1,207 | 18.1% | -8.87% |
-| First 6h after a fresh 4h breakout | Trailing stop, 4h structure | taker | 15 | 13.3% | $217.38 | -$196.18 | $1,489 | 26.7% | -21.16% |
-| First 6h after a fresh 4h breakout | Trailing stop, 4h structure | maker | 15 | 20.0% | $187.10 | -$193.00 | $1,158 | 24.8% | -17.55% |
-| First 6h after a fresh 4h breakout | Time exit, 8 candles (2h) | taker | 17 | 23.5% | $134.25 | -$161.11 | $1,639 | 16.9% | -15.57% |
-| First 6h after a fresh 4h breakout | Time exit, 8 candles (2h) | maker | 16 | 31.2% | $141.84 | -$151.31 | $1,241 | 13.8% | -9.55% |
-| First 6h after a fresh 4h breakout | Time exit, 16 candles (4h) | taker | 16 | 31.2% | $165.88 | -$209.93 | $1,568 | 18.5% | -14.80% |
-| First 6h after a fresh 4h breakout | Time exit, 16 candles (4h) | maker | 16 | 31.2% | $271.30 | -$189.46 | $1,254 | 16.0% | -7.28% |
-| First 6h after a fresh 4h breakout | Time exit, 32 candles (8h) | taker | 16 | 37.5% | $148.01 | -$237.30 | $1,569 | 23.2% | -14.85% |
-| First 6h after a fresh 4h breakout | Time exit, 32 candles (8h) | maker | 16 | 37.5% | $192.38 | -$221.27 | $1,236 | 21.7% | -10.58% |
+| Current trigger | 4h flip only (current) | taker | 82 | 13.4% | $1,390.57 | -$164.85 | $2,902 | 45.0% | +35.92% |
+| Current trigger | 4h flip only (current) | maker | 82 | 14.6% | $1,295.46 | -$166.20 | $2,934 | 44.7% | +39.12% |
+| Current trigger | Profit target 1.5x stop | taker | 184 | 39.7% | $175.56 | -$156.27 | $5,344 | 59.3% | -45.30% |
+| Current trigger | Profit target 1.5x stop | maker | 186 | 40.3% | $170.04 | -$155.37 | $5,378 | 58.0% | -44.93% |
+| Current trigger | Profit target 2x stop | taker | 178 | 33.7% | $250.61 | -$168.40 | $5,499 | 62.3% | -48.34% |
+| Current trigger | Profit target 2x stop | maker | 178 | 35.4% | $248.99 | -$172.14 | $5,678 | 58.1% | -41.10% |
+| Current trigger | Profit target 3x stop | taker | 156 | 25.0% | $372.64 | -$163.41 | $4,588 | 61.9% | -45.86% |
+| Current trigger | Profit target 3x stop | maker | 157 | 25.5% | $361.56 | -$162.42 | $4,662 | 61.4% | -45.41% |
+| Current trigger | Trailing stop, 4h structure | taker | 195 | 22.1% | $251.67 | -$111.95 | $5,186 | 71.3% | -61.95% |
+| Current trigger | Trailing stop, 4h structure | maker | 194 | 23.7% | $245.35 | -$115.94 | $5,334 | 69.2% | -58.74% |
+| Current trigger | Time exit, 8 candles (2h) | taker | 234 | 26.9% | $80.24 | -$68.12 | $5,774 | 67.4% | -65.92% |
+| Current trigger | Time exit, 8 candles (2h) | maker | 230 | 27.8% | $90.72 | -$72.06 | $6,081 | 65.9% | -61.57% |
+| Current trigger | Time exit, 16 candles (4h) | taker | 219 | 30.1% | $111.11 | -$89.64 | $5,724 | 69.6% | -63.82% |
+| Current trigger | Time exit, 16 candles (4h) | maker | 218 | 33.0% | $114.21 | -$97.17 | $5,974 | 67.1% | -59.64% |
+| Current trigger | Time exit, 32 candles (8h) | taker | 209 | 28.7% | $149.64 | -$107.17 | $5,234 | 78.3% | -69.90% |
+| Current trigger | Time exit, 32 candles (8h) | maker | 208 | 30.3% | $154.14 | -$112.66 | $5,444 | 76.5% | -66.25% |
+| 2-candle confirmation close | 4h flip only (current) | taker | 30 | 23.3% | $2,078.76 | -$181.79 | $1,167 | 20.6% | +103.70% |
+| 2-candle confirmation close | 4h flip only (current) | maker | 29 | 24.1% | $2,144.05 | -$177.88 | $1,165 | 19.1% | +110.95% |
+| 2-candle confirmation close | Profit target 1.5x stop | taker | 61 | 42.6% | $200.40 | -$187.28 | $2,117 | 24.4% | -13.44% |
+| 2-candle confirmation close | Profit target 1.5x stop | maker | 60 | 43.3% | $198.54 | -$185.24 | $2,125 | 22.5% | -11.36% |
+| 2-candle confirmation close | Profit target 2x stop | taker | 59 | 39.0% | $273.17 | -$201.05 | $2,153 | 24.5% | -9.55% |
+| 2-candle confirmation close | Profit target 2x stop | maker | 58 | 39.7% | $270.71 | -$199.06 | $2,159 | 24.1% | -7.41% |
+| 2-candle confirmation close | Profit target 3x stop | taker | 57 | 28.1% | $325.48 | -$199.88 | $1,969 | 38.0% | -29.87% |
+| 2-candle confirmation close | Profit target 3x stop | maker | 56 | 28.6% | $321.99 | -$198.31 | $1,975 | 36.2% | -27.80% |
+| 2-candle confirmation close | Trailing stop, 4h structure | taker | 63 | 23.8% | $213.85 | -$135.44 | $2,074 | 38.3% | -32.93% |
+| 2-candle confirmation close | Trailing stop, 4h structure | maker | 62 | 22.6% | $228.74 | -$133.65 | $2,059 | 37.6% | -32.13% |
+| 2-candle confirmation close | Time exit, 8 candles (2h) | taker | 67 | 38.8% | $86.55 | -$70.64 | $2,303 | 13.8% | -6.46% |
+| 2-candle confirmation close | Time exit, 8 candles (2h) | maker | 66 | 37.9% | $88.54 | -$76.65 | $2,300 | 15.6% | -9.29% |
+| 2-candle confirmation close | Time exit, 16 candles (4h) | taker | 67 | 40.3% | $100.06 | -$115.02 | $2,273 | 26.8% | -18.99% |
+| 2-candle confirmation close | Time exit, 16 candles (4h) | maker | 65 | 35.4% | $104.76 | -$106.99 | $2,187 | 27.0% | -20.84% |
+| 2-candle confirmation close | Time exit, 32 candles (8h) | taker | 65 | 32.3% | $151.51 | -$136.33 | $2,231 | 35.8% | -28.17% |
+| 2-candle confirmation close | Time exit, 32 candles (8h) | maker | 64 | 31.2% | $164.92 | -$136.22 | $2,235 | 35.6% | -26.95% |
+| First 6h after a fresh 4h breakout | 4h flip only (current) | taker | 14 | 14.3% | $1,466.59 | -$214.01 | $484 | 23.1% | +3.65% |
+| First 6h after a fresh 4h breakout | 4h flip only (current) | maker | 14 | 14.3% | $1,482.14 | -$212.64 | $486 | 23.0% | +4.13% |
+| First 6h after a fresh 4h breakout | Profit target 1.5x stop | taker | 16 | 37.5% | $296.56 | -$201.43 | $504 | 15.1% | -2.35% |
+| First 6h after a fresh 4h breakout | Profit target 1.5x stop | maker | 16 | 37.5% | $295.37 | -$199.99 | $507 | 15.0% | -2.28% |
+| First 6h after a fresh 4h breakout | Profit target 2x stop | taker | 16 | 31.2% | $390.64 | -$209.04 | $513 | 15.1% | -3.46% |
+| First 6h after a fresh 4h breakout | Profit target 2x stop | maker | 16 | 31.2% | $388.88 | -$207.66 | $516 | 15.0% | -3.40% |
+| First 6h after a fresh 4h breakout | Profit target 3x stop | taker | 15 | 26.7% | $586.39 | -$210.63 | $497 | 14.6% | +0.29% |
+| First 6h after a fresh 4h breakout | Profit target 3x stop | maker | 15 | 26.7% | $583.35 | -$209.20 | $499 | 14.5% | +0.32% |
+| First 6h after a fresh 4h breakout | Trailing stop, 4h structure | taker | 15 | 26.7% | $199.13 | -$175.02 | $474 | 21.4% | -11.29% |
+| First 6h after a fresh 4h breakout | Trailing stop, 4h structure | maker | 15 | 26.7% | $202.08 | -$173.43 | $476 | 21.3% | -10.99% |
+| First 6h after a fresh 4h breakout | Time exit, 8 candles (2h) | taker | 17 | 35.3% | $173.40 | -$113.40 | $532 | 8.9% | -2.07% |
+| First 6h after a fresh 4h breakout | Time exit, 8 candles (2h) | maker | 16 | 37.5% | $187.82 | -$118.19 | $515 | 9.9% | -0.55% |
+| First 6h after a fresh 4h breakout | Time exit, 16 candles (4h) | taker | 16 | 31.2% | $297.45 | -$153.97 | $509 | 13.1% | -2.06% |
+| First 6h after a fresh 4h breakout | Time exit, 16 candles (4h) | maker | 16 | 31.2% | $367.19 | -$147.78 | $520 | 12.4% | +2.10% |
+| First 6h after a fresh 4h breakout | Time exit, 32 candles (8h) | taker | 16 | 37.5% | $279.81 | -$188.23 | $510 | 19.0% | -2.03% |
+| First 6h after a fresh 4h breakout | Time exit, 32 candles (8h) | maker | 16 | 37.5% | $278.27 | -$186.10 | $512 | 19.2% | -1.91% |
 
 ### ETH/USD
 
-Buy and hold over the same window: **-48.16%** ($2,958 -> $1,533).
+Buy and hold over the same window: **-49.88%** ($3,133 -> $1,570).
 
 | Entry rule | Exit | Entry | Trades | Win rate | Avg win | Avg loss | Fees | Worst drawdown | Return |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|
-| Current trigger | 4h flip only (current) | taker | 57 | 14.0% | $1,986.76 | -$241.00 | $6,166 | 38.6% | +40.85% |
-| Current trigger | 4h flip only (current) | maker | 59 | 13.6% | $2,363.79 | -$233.36 | $5,251 | 37.5% | +70.09% |
-| Current trigger | Profit target 1.5x stop | taker | 161 | 39.1% | $92.81 | -$146.85 | $10,591 | 86.3% | -85.44% |
-| Current trigger | Profit target 1.5x stop | maker | 162 | 44.4% | $122.44 | -$174.27 | $10,196 | 73.8% | -68.69% |
-| Current trigger | Profit target 2x stop | taker | 153 | 37.3% | $142.24 | -$166.84 | $10,996 | 81.8% | -79.09% |
-| Current trigger | Profit target 2x stop | maker | 155 | 41.3% | $192.48 | -$192.94 | $10,539 | 63.3% | -52.39% |
-| Current trigger | Profit target 3x stop | taker | 143 | 30.8% | $237.06 | -$179.49 | $10,720 | 74.9% | -73.39% |
-| Current trigger | Profit target 3x stop | maker | 144 | 30.6% | $290.53 | -$185.44 | $9,065 | 64.4% | -57.61% |
-| Current trigger | Trailing stop, 4h structure | taker | 166 | 20.5% | $170.74 | -$111.56 | $9,309 | 89.8% | -89.21% |
-| Current trigger | Trailing stop, 4h structure | maker | 166 | 23.5% | $213.72 | -$126.03 | $8,627 | 78.4% | -76.71% |
-| Current trigger | Time exit, 8 candles (2h) | taker | 194 | 14.4% | $31.40 | -$63.19 | $7,769 | 96.1% | -96.10% |
-| Current trigger | Time exit, 8 candles (2h) | maker | 189 | 20.1% | $44.92 | -$69.49 | $7,331 | 88.0% | -87.86% |
-| Current trigger | Time exit, 16 candles (4h) | taker | 186 | 21.0% | $50.99 | -$77.64 | $8,329 | 94.3% | -94.25% |
-| Current trigger | Time exit, 16 candles (4h) | maker | 185 | 24.9% | $77.16 | -$86.88 | $7,658 | 85.7% | -85.27% |
-| Current trigger | Time exit, 32 candles (8h) | taker | 181 | 23.2% | $85.01 | -$93.05 | $8,738 | 93.8% | -93.63% |
-| Current trigger | Time exit, 32 candles (8h) | maker | 179 | 27.4% | $112.43 | -$107.36 | $7,921 | 85.1% | -84.48% |
-| 2-candle confirmation close | 4h flip only (current) | taker | 27 | 22.2% | $2,211.88 | -$237.40 | $2,507 | 26.5% | +82.86% |
-| 2-candle confirmation close | 4h flip only (current) | maker | 27 | 22.2% | $2,560.88 | -$232.01 | $2,007 | 27.7% | +104.93% |
-| 2-candle confirmation close | Profit target 1.5x stop | taker | 56 | 42.9% | $134.70 | -$219.49 | $5,385 | 40.1% | -37.91% |
-| 2-candle confirmation close | Profit target 1.5x stop | maker | 58 | 48.3% | $150.81 | -$228.03 | $4,434 | 30.8% | -26.18% |
-| 2-candle confirmation close | Profit target 2x stop | taker | 51 | 41.2% | $200.19 | -$248.39 | $4,747 | 35.2% | -32.48% |
-| 2-candle confirmation close | Profit target 2x stop | maker | 51 | 43.1% | $245.52 | -$243.60 | $3,835 | 22.5% | -16.63% |
-| 2-candle confirmation close | Profit target 3x stop | taker | 48 | 27.1% | $349.78 | -$244.88 | $4,291 | 42.1% | -40.24% |
-| 2-candle confirmation close | Profit target 3x stop | maker | 48 | 29.2% | $393.07 | -$239.29 | $3,408 | 29.9% | -26.33% |
-| 2-candle confirmation close | Trailing stop, 4h structure | taker | 59 | 25.4% | $367.47 | -$167.41 | $5,658 | 28.9% | -18.54% |
-| 2-candle confirmation close | Trailing stop, 4h structure | maker | 59 | 35.6% | $329.03 | -$178.77 | $4,561 | 23.2% | +1.16% |
-| 2-candle confirmation close | Time exit, 8 candles (2h) | taker | 63 | 14.3% | $76.37 | -$119.01 | $5,222 | 58.8% | -57.39% |
-| 2-candle confirmation close | Time exit, 8 candles (2h) | maker | 63 | 23.8% | $82.82 | -$114.23 | $4,314 | 44.0% | -42.40% |
-| 2-candle confirmation close | Time exit, 16 candles (4h) | taker | 61 | 21.3% | $98.24 | -$128.77 | $5,496 | 51.3% | -49.04% |
-| 2-candle confirmation close | Time exit, 16 candles (4h) | maker | 61 | 27.9% | $102.61 | -$119.21 | $4,407 | 40.3% | -35.01% |
-| 2-candle confirmation close | Time exit, 32 candles (8h) | taker | 60 | 26.7% | $197.77 | -$161.94 | $5,531 | 43.9% | -39.61% |
-| 2-candle confirmation close | Time exit, 32 candles (8h) | maker | 60 | 31.7% | $221.99 | -$157.66 | $4,463 | 31.2% | -22.46% |
-| First 6h after a fresh 4h breakout | 4h flip only (current) | taker | 7 | 28.6% | $807.60 | -$251.17 | $591 | 14.7% | +3.59% |
-| First 6h after a fresh 4h breakout | 4h flip only (current) | maker | 7 | 28.6% | $904.42 | -$250.44 | $477 | 14.7% | +5.57% |
-| First 6h after a fresh 4h breakout | Profit target 1.5x stop | taker | 8 | 62.5% | $172.21 | -$250.33 | $673 | 8.6% | +1.10% |
-| First 6h after a fresh 4h breakout | Profit target 1.5x stop | maker | 8 | 62.5% | $210.30 | -$240.78 | $529 | 8.2% | +3.29% |
-| First 6h after a fresh 4h breakout | Profit target 2x stop | taker | 8 | 62.5% | $256.76 | -$250.33 | $672 | 8.4% | +5.33% |
-| First 6h after a fresh 4h breakout | Profit target 2x stop | maker | 8 | 62.5% | $302.49 | -$242.88 | $532 | 8.1% | +7.84% |
-| First 6h after a fresh 4h breakout | Profit target 3x stop | taker | 8 | 50.0% | $426.81 | -$250.38 | $674 | 8.0% | +7.06% |
-| First 6h after a fresh 4h breakout | Profit target 3x stop | maker | 8 | 50.0% | $487.31 | -$247.94 | $541 | 7.8% | +9.57% |
-| First 6h after a fresh 4h breakout | Trailing stop, 4h structure | taker | 8 | 37.5% | $164.53 | -$197.12 | $675 | 11.4% | -4.92% |
-| First 6h after a fresh 4h breakout | Trailing stop, 4h structure | maker | 8 | 37.5% | $221.77 | -$186.09 | $530 | 11.0% | -2.65% |
-| First 6h after a fresh 4h breakout | Time exit, 8 candles (2h) | taker | 8 | 50.0% | $121.62 | -$110.44 | $673 | 5.9% | +0.45% |
-| First 6h after a fresh 4h breakout | Time exit, 8 candles (2h) | maker | 8 | 50.0% | $175.82 | -$83.36 | $528 | 6.2% | +3.70% |
-| First 6h after a fresh 4h breakout | Time exit, 16 candles (4h) | taker | 8 | 50.0% | $146.21 | -$175.86 | $672 | 8.3% | -1.19% |
-| First 6h after a fresh 4h breakout | Time exit, 16 candles (4h) | maker | 8 | 50.0% | $204.45 | -$171.42 | $526 | 8.1% | +1.32% |
-| First 6h after a fresh 4h breakout | Time exit, 32 candles (8h) | taker | 8 | 50.0% | $129.97 | -$199.94 | $675 | 10.8% | -2.80% |
-| First 6h after a fresh 4h breakout | Time exit, 32 candles (8h) | maker | 8 | 50.0% | $184.01 | -$174.31 | $532 | 9.9% | +0.39% |
+| Current trigger | 4h flip only (current) | taker | 61 | 13.1% | $2,821.75 | -$210.29 | $2,321 | 35.4% | +114.28% |
+| Current trigger | 4h flip only (current) | maker | 63 | 12.7% | $2,809.57 | -$208.72 | $2,433 | 35.6% | +109.97% |
+| Current trigger | Profit target 1.5x stop | taker | 166 | 45.8% | $229.86 | -$206.43 | $5,639 | 35.2% | -11.09% |
+| Current trigger | Profit target 1.5x stop | maker | 165 | 47.3% | $223.56 | -$207.80 | $5,710 | 34.0% | -6.41% |
+| Current trigger | Profit target 2x stop | taker | 158 | 42.4% | $317.59 | -$213.56 | $5,613 | 30.4% | +18.44% |
+| Current trigger | Profit target 2x stop | maker | 157 | 42.7% | $313.93 | -$211.01 | $5,592 | 32.7% | +20.43% |
+| Current trigger | Profit target 3x stop | taker | 147 | 31.3% | $468.82 | -$207.08 | $4,944 | 38.0% | +6.51% |
+| Current trigger | Profit target 3x stop | maker | 146 | 30.1% | $459.99 | -$200.67 | $4,785 | 41.9% | -2.29% |
+| Current trigger | Trailing stop, 4h structure | taker | 168 | 29.2% | $314.25 | -$150.31 | $4,922 | 47.6% | -24.88% |
+| Current trigger | Trailing stop, 4h structure | maker | 168 | 28.0% | $314.18 | -$145.13 | $4,839 | 50.6% | -27.94% |
+| Current trigger | Time exit, 8 candles (2h) | taker | 196 | 29.6% | $86.98 | -$78.66 | $4,331 | 61.1% | -58.09% |
+| Current trigger | Time exit, 8 candles (2h) | maker | 191 | 30.4% | $89.39 | -$78.98 | $4,370 | 59.4% | -53.20% |
+| Current trigger | Time exit, 16 candles (4h) | taker | 188 | 35.6% | $132.45 | -$111.75 | $4,681 | 53.3% | -46.47% |
+| Current trigger | Time exit, 16 candles (4h) | maker | 187 | 38.5% | $121.55 | -$117.39 | $4,580 | 54.2% | -47.49% |
+| Current trigger | Time exit, 32 candles (8h) | taker | 183 | 35.0% | $182.67 | -$138.47 | $4,681 | 53.8% | -47.87% |
+| Current trigger | Time exit, 32 candles (8h) | maker | 181 | 33.7% | $183.72 | -$134.27 | $4,553 | 54.2% | -49.05% |
+| 2-candle confirmation close | 4h flip only (current) | taker | 27 | 22.2% | $3,304.39 | -$216.84 | $877 | 29.3% | +152.73% |
+| 2-candle confirmation close | 4h flip only (current) | maker | 27 | 22.2% | $3,346.83 | -$216.02 | $886 | 29.4% | +155.45% |
+| 2-candle confirmation close | Profit target 1.5x stop | taker | 56 | 53.6% | $241.21 | -$235.79 | $1,915 | 9.6% | +11.06% |
+| 2-candle confirmation close | Profit target 1.5x stop | maker | 58 | 51.7% | $236.49 | -$233.80 | $1,975 | 10.1% | +5.48% |
+| 2-candle confirmation close | Profit target 2x stop | taker | 51 | 43.1% | $366.37 | -$232.77 | $1,689 | 9.1% | +13.10% |
+| 2-candle confirmation close | Profit target 2x stop | maker | 51 | 43.1% | $363.99 | -$231.74 | $1,699 | 8.9% | +12.87% |
+| 2-candle confirmation close | Profit target 3x stop | taker | 48 | 27.1% | $537.79 | -$225.75 | $1,455 | 23.6% | -9.10% |
+| 2-candle confirmation close | Profit target 3x stop | maker | 48 | 29.2% | $525.14 | -$226.92 | $1,471 | 19.7% | -3.63% |
+| 2-candle confirmation close | Trailing stop, 4h structure | taker | 59 | 42.4% | $384.42 | -$172.44 | $2,001 | 15.1% | +37.47% |
+| 2-candle confirmation close | Trailing stop, 4h structure | maker | 59 | 42.4% | $390.04 | -$171.15 | $2,019 | 14.7% | +39.32% |
+| 2-candle confirmation close | Time exit, 8 candles (2h) | taker | 63 | 31.7% | $105.70 | -$90.61 | $1,828 | 25.1% | -17.82% |
+| 2-candle confirmation close | Time exit, 8 candles (2h) | maker | 63 | 38.1% | $105.08 | -$100.51 | $1,905 | 20.5% | -13.98% |
+| 2-candle confirmation close | Time exit, 16 candles (4h) | taker | 61 | 42.6% | $145.95 | -$117.14 | $1,969 | 19.3% | -3.05% |
+| 2-candle confirmation close | Time exit, 16 candles (4h) | maker | 61 | 47.5% | $124.02 | -$125.11 | $1,959 | 19.3% | -4.07% |
+| 2-candle confirmation close | Time exit, 32 candles (8h) | taker | 60 | 45.0% | $235.11 | -$163.31 | $1,948 | 13.4% | +9.59% |
+| 2-candle confirmation close | Time exit, 32 candles (8h) | maker | 60 | 43.3% | $250.82 | -$159.19 | $1,968 | 14.1% | +11.09% |
+| First 6h after a fresh 4h breakout | 4h flip only (current) | taker | 7 | 14.3% | $1,785.03 | -$197.53 | $202 | 14.4% | +6.00% |
+| First 6h after a fresh 4h breakout | 4h flip only (current) | maker | 7 | 14.3% | $1,795.72 | -$197.24 | $204 | 14.4% | +6.12% |
+| First 6h after a fresh 4h breakout | Profit target 1.5x stop | taker | 7 | 57.1% | $302.02 | -$214.01 | $198 | 7.9% | +5.66% |
+| First 6h after a fresh 4h breakout | Profit target 1.5x stop | maker | 7 | 57.1% | $301.36 | -$214.00 | $200 | 7.9% | +5.63% |
+| First 6h after a fresh 4h breakout | Profit target 2x stop | taker | 7 | 57.1% | $412.47 | -$215.06 | $199 | 7.7% | +10.05% |
+| First 6h after a fresh 4h breakout | Profit target 2x stop | maker | 7 | 57.1% | $411.68 | -$215.05 | $201 | 7.8% | +10.02% |
+| First 6h after a fresh 4h breakout | Profit target 3x stop | taker | 7 | 42.9% | $632.29 | -$225.55 | $201 | 7.5% | +9.95% |
+| First 6h after a fresh 4h breakout | Profit target 3x stop | maker | 7 | 42.9% | $631.20 | -$225.54 | $203 | 7.5% | +9.91% |
+| First 6h after a fresh 4h breakout | Trailing stop, 4h structure | taker | 7 | 42.9% | $294.91 | -$206.84 | $199 | 10.6% | +0.57% |
+| First 6h after a fresh 4h breakout | Trailing stop, 4h structure | maker | 7 | 42.9% | $299.91 | -$206.78 | $201 | 10.6% | +0.73% |
+| First 6h after a fresh 4h breakout | Time exit, 8 candles (2h) | taker | 7 | 57.1% | $213.22 | -$61.22 | $199 | 3.9% | +6.69% |
+| First 6h after a fresh 4h breakout | Time exit, 8 candles (2h) | maker | 7 | 42.9% | $297.93 | -$37.30 | $200 | 5.2% | +7.45% |
+| First 6h after a fresh 4h breakout | Time exit, 16 candles (4h) | taker | 7 | 42.9% | $363.71 | -$123.71 | $198 | 6.7% | +5.96% |
+| First 6h after a fresh 4h breakout | Time exit, 16 candles (4h) | maker | 7 | 42.9% | $372.15 | -$138.33 | $200 | 7.2% | +5.63% |
+| First 6h after a fresh 4h breakout | Time exit, 32 candles (8h) | taker | 7 | 42.9% | $299.63 | -$157.61 | $200 | 10.0% | +2.68% |
+| First 6h after a fresh 4h breakout | Time exit, 32 candles (8h) | maker | 7 | 42.9% | $316.28 | -$142.46 | $202 | 9.4% | +3.79% |
 
 ### XRP/USD
 
-Buy and hold over the same window: **-60.06%** ($1.869 -> $0.7463).
+Buy and hold over the same window: **-63.29%** ($2.011 -> $0.7381).
 
 | Entry rule | Exit | Entry | Trades | Win rate | Avg win | Avg loss | Fees | Worst drawdown | Return |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|
-| Current trigger | 4h flip only (current) | taker | 88 | 9.1% | $482.90 | -$152.42 | $5,713 | 90.6% | -83.30% |
-| Current trigger | 4h flip only (current) | maker | 88 | 10.2% | $561.52 | -$156.91 | $4,861 | 86.6% | -73.42% |
-| Current trigger | Profit target 1.5x stop | taker | 156 | 44.2% | $98.71 | -$170.23 | $11,608 | 80.7% | -79.99% |
-| Current trigger | Profit target 1.5x stop | maker | 161 | 46.0% | $131.67 | -$188.64 | $10,534 | 71.3% | -66.69% |
-| Current trigger | Profit target 2x stop | taker | 151 | 41.1% | $146.05 | -$187.91 | $11,466 | 79.7% | -76.69% |
-| Current trigger | Profit target 2x stop | maker | 151 | 43.0% | $207.25 | -$214.69 | $10,995 | 61.7% | -49.92% |
-| Current trigger | Profit target 3x stop | taker | 135 | 27.4% | $209.92 | -$169.65 | $8,953 | 90.0% | -88.59% |
-| Current trigger | Profit target 3x stop | maker | 136 | 30.9% | $291.19 | -$201.31 | $8,938 | 73.3% | -66.94% |
-| Current trigger | Trailing stop, 4h structure | taker | 157 | 20.4% | $152.97 | -$111.93 | $9,378 | 92.6% | -90.96% |
-| Current trigger | Trailing stop, 4h structure | maker | 156 | 23.1% | $190.29 | -$123.96 | $8,524 | 85.9% | -80.25% |
-| Current trigger | Time exit, 8 candles (2h) | taker | 195 | 20.0% | $43.30 | -$71.65 | $9,038 | 94.9% | -94.89% |
-| Current trigger | Time exit, 8 candles (2h) | maker | 190 | 25.8% | $70.90 | -$85.66 | $8,593 | 87.3% | -86.04% |
-| Current trigger | Time exit, 16 candles (4h) | taker | 181 | 22.1% | $70.75 | -$86.36 | $9,584 | 93.8% | -93.47% |
-| Current trigger | Time exit, 16 candles (4h) | maker | 177 | 28.2% | $98.79 | -$104.37 | $8,882 | 85.4% | -83.15% |
-| Current trigger | Time exit, 32 candles (8h) | taker | 171 | 24.0% | $116.81 | -$106.21 | $10,079 | 92.4% | -90.18% |
-| Current trigger | Time exit, 32 candles (8h) | maker | 168 | 30.4% | $148.62 | -$130.28 | $9,353 | 84.2% | -76.63% |
-| 2-candle confirmation close | 4h flip only (current) | taker | 43 | 9.3% | $912.56 | -$209.56 | $3,631 | 69.1% | -45.23% |
-| 2-candle confirmation close | 4h flip only (current) | maker | 43 | 9.3% | $1,063.72 | -$198.34 | $2,850 | 64.9% | -34.80% |
-| 2-candle confirmation close | Profit target 1.5x stop | taker | 58 | 46.6% | $134.21 | -$235.52 | $5,354 | 43.1% | -36.77% |
-| 2-candle confirmation close | Profit target 1.5x stop | maker | 58 | 50.0% | $166.88 | -$231.48 | $4,403 | 31.4% | -18.73% |
-| 2-candle confirmation close | Profit target 2x stop | taker | 56 | 39.3% | $206.76 | -$235.19 | $5,110 | 46.0% | -34.48% |
-| 2-candle confirmation close | Profit target 2x stop | maker | 56 | 41.1% | $244.35 | -$229.51 | $4,149 | 36.9% | -19.54% |
-| 2-candle confirmation close | Profit target 3x stop | taker | 56 | 28.6% | $347.18 | -$230.17 | $4,873 | 56.4% | -36.52% |
-| 2-candle confirmation close | Profit target 3x stop | maker | 56 | 30.4% | $388.67 | -$225.42 | $3,945 | 48.7% | -21.84% |
-| 2-candle confirmation close | Trailing stop, 4h structure | taker | 57 | 19.3% | $211.81 | -$160.45 | $4,995 | 58.8% | -50.51% |
-| 2-candle confirmation close | Trailing stop, 4h structure | maker | 57 | 28.1% | $188.24 | -$166.11 | $4,027 | 50.7% | -37.99% |
-| 2-candle confirmation close | Time exit, 8 candles (2h) | taker | 63 | 23.8% | $67.82 | -$107.90 | $5,586 | 44.0% | -41.62% |
-| 2-candle confirmation close | Time exit, 8 candles (2h) | maker | 62 | 27.4% | $98.34 | -$94.38 | $4,402 | 32.6% | -25.75% |
-| 2-candle confirmation close | Time exit, 16 candles (4h) | taker | 61 | 23.0% | $129.45 | -$138.62 | $5,429 | 50.0% | -47.03% |
-| 2-candle confirmation close | Time exit, 16 candles (4h) | maker | 60 | 28.3% | $156.80 | -$134.51 | $4,326 | 38.7% | -31.18% |
-| 2-candle confirmation close | Time exit, 32 candles (8h) | taker | 60 | 21.7% | $213.33 | -$160.84 | $5,261 | 59.8% | -47.86% |
-| 2-candle confirmation close | Time exit, 32 candles (8h) | maker | 59 | 30.5% | $236.55 | -$171.69 | $4,279 | 47.7% | -27.81% |
-| First 6h after a fresh 4h breakout | 4h flip only (current) | taker | 16 | 0.0% | $0.00 | -$238.65 | $1,439 | 45.7% | -38.18% |
-| First 6h after a fresh 4h breakout | 4h flip only (current) | maker | 16 | 0.0% | $0.00 | -$228.08 | $1,104 | 45.3% | -36.49% |
-| First 6h after a fresh 4h breakout | Profit target 1.5x stop | taker | 18 | 38.9% | $170.83 | -$233.03 | $1,495 | 16.9% | -13.67% |
-| First 6h after a fresh 4h breakout | Profit target 1.5x stop | maker | 18 | 38.9% | $207.51 | -$229.31 | $1,204 | 14.9% | -10.70% |
-| First 6h after a fresh 4h breakout | Profit target 2x stop | taker | 18 | 38.9% | $254.94 | -$233.03 | $1,493 | 13.5% | -7.79% |
-| First 6h after a fresh 4h breakout | Profit target 2x stop | maker | 18 | 38.9% | $299.21 | -$229.96 | $1,208 | 11.3% | -4.35% |
-| First 6h after a fresh 4h breakout | Profit target 3x stop | taker | 18 | 22.2% | $364.28 | -$236.73 | $1,493 | 22.1% | -18.57% |
-| First 6h after a fresh 4h breakout | Profit target 3x stop | maker | 18 | 22.2% | $422.75 | -$232.53 | $1,186 | 20.1% | -15.64% |
-| First 6h after a fresh 4h breakout | Trailing stop, 4h structure | taker | 16 | 18.8% | $551.51 | -$212.10 | $1,433 | 25.3% | -11.03% |
-| First 6h after a fresh 4h breakout | Trailing stop, 4h structure | maker | 16 | 25.0% | $491.00 | -$223.13 | $1,158 | 24.8% | -7.14% |
-| First 6h after a fresh 4h breakout | Time exit, 8 candles (2h) | taker | 19 | 42.1% | $85.37 | -$189.12 | $1,549 | 14.7% | -13.97% |
-| First 6h after a fresh 4h breakout | Time exit, 8 candles (2h) | maker | 19 | 36.8% | $129.33 | -$165.98 | $1,235 | 14.9% | -10.86% |
-| First 6h after a fresh 4h breakout | Time exit, 16 candles (4h) | taker | 19 | 21.1% | $188.74 | -$146.91 | $1,550 | 17.8% | -14.49% |
-| First 6h after a fresh 4h breakout | Time exit, 16 candles (4h) | maker | 19 | 47.4% | $130.14 | -$218.85 | $1,248 | 16.3% | -10.17% |
-| First 6h after a fresh 4h breakout | Time exit, 32 candles (8h) | taker | 17 | 17.6% | $516.55 | -$198.29 | $1,466 | 22.3% | -12.26% |
-| First 6h after a fresh 4h breakout | Time exit, 32 candles (8h) | maker | 17 | 29.4% | $416.98 | -$224.23 | $1,178 | 19.5% | -6.06% |
+| Current trigger | 4h flip only (current) | taker | 88 | 12.5% | $709.98 | -$164.47 | $2,282 | 78.0% | -48.54% |
+| Current trigger | 4h flip only (current) | maker | 88 | 12.5% | $727.66 | -$164.28 | $2,342 | 77.3% | -46.45% |
+| Current trigger | Profit target 1.5x stop | taker | 160 | 48.1% | $250.50 | -$228.73 | $5,761 | 23.5% | +3.04% |
+| Current trigger | Profit target 1.5x stop | maker | 162 | 46.9% | $245.25 | -$224.41 | $5,779 | 30.1% | -6.61% |
+| Current trigger | Profit target 2x stop | taker | 152 | 42.1% | $351.92 | -$231.08 | $5,564 | 22.5% | +21.88% |
+| Current trigger | Profit target 2x stop | maker | 152 | 42.8% | $347.70 | -$231.69 | $5,693 | 19.8% | +24.43% |
+| Current trigger | Profit target 3x stop | taker | 136 | 30.1% | $505.11 | -$221.24 | $4,567 | 40.6% | -3.08% |
+| Current trigger | Profit target 3x stop | maker | 137 | 30.7% | $494.95 | -$222.10 | $4,710 | 40.3% | -3.12% |
+| Current trigger | Trailing stop, 4h structure | taker | 158 | 30.4% | $274.15 | -$150.04 | $4,792 | 61.7% | -33.45% |
+| Current trigger | Trailing stop, 4h structure | maker | 157 | 30.6% | $267.99 | -$148.97 | $4,754 | 62.1% | -33.74% |
+| Current trigger | Time exit, 8 candles (2h) | taker | 196 | 35.2% | $119.99 | -$99.71 | $5,161 | 60.2% | -43.84% |
+| Current trigger | Time exit, 8 candles (2h) | maker | 191 | 35.1% | $126.69 | -$103.89 | $5,131 | 61.2% | -43.94% |
+| Current trigger | Time exit, 16 candles (4h) | taker | 182 | 39.6% | $149.95 | -$132.93 | $5,265 | 55.8% | -38.26% |
+| Current trigger | Time exit, 16 candles (4h) | maker | 178 | 40.4% | $151.08 | -$138.17 | $5,122 | 59.9% | -37.69% |
+| Current trigger | Time exit, 32 candles (8h) | taker | 172 | 37.8% | $241.79 | -$165.10 | $5,384 | 58.4% | -19.50% |
+| Current trigger | Time exit, 32 candles (8h) | maker | 169 | 38.5% | $241.21 | -$169.32 | $5,340 | 59.0% | -19.31% |
+| 2-candle confirmation close | 4h flip only (current) | taker | 42 | 9.5% | $1,325.61 | -$185.68 | $1,166 | 58.8% | -17.53% |
+| 2-candle confirmation close | 4h flip only (current) | maker | 42 | 9.5% | $1,352.14 | -$183.03 | $1,179 | 57.9% | -15.47% |
+| 2-candle confirmation close | Profit target 1.5x stop | taker | 57 | 49.1% | $273.41 | -$226.28 | $1,897 | 15.9% | +10.94% |
+| 2-candle confirmation close | Profit target 1.5x stop | maker | 57 | 49.1% | $264.95 | -$224.00 | $1,902 | 17.2% | +9.23% |
+| 2-candle confirmation close | Profit target 2x stop | taker | 55 | 38.2% | $363.63 | -$218.96 | $1,714 | 28.2% | +1.92% |
+| 2-candle confirmation close | Profit target 2x stop | maker | 55 | 40.0% | $356.61 | -$220.14 | $1,764 | 24.9% | +5.81% |
+| 2-candle confirmation close | Profit target 3x stop | taker | 55 | 29.1% | $560.88 | -$216.56 | $1,672 | 38.2% | +5.28% |
+| 2-candle confirmation close | Profit target 3x stop | maker | 55 | 30.9% | $538.10 | -$218.21 | $1,711 | 35.6% | +8.56% |
+| 2-candle confirmation close | Trailing stop, 4h structure | taker | 56 | 30.4% | $272.09 | -$153.94 | $1,715 | 35.9% | -13.78% |
+| 2-candle confirmation close | Trailing stop, 4h structure | maker | 56 | 30.4% | $267.73 | -$152.29 | $1,722 | 35.8% | -13.88% |
+| 2-candle confirmation close | Time exit, 8 candles (2h) | taker | 62 | 54.8% | $97.31 | -$104.96 | $1,922 | 13.1% | +3.70% |
+| 2-candle confirmation close | Time exit, 8 candles (2h) | maker | 61 | 54.1% | $98.45 | -$102.23 | $1,883 | 14.1% | +3.86% |
+| 2-candle confirmation close | Time exit, 16 candles (4h) | taker | 60 | 48.3% | $141.70 | -$142.82 | $1,889 | 21.1% | -3.18% |
+| 2-candle confirmation close | Time exit, 16 candles (4h) | maker | 59 | 42.4% | $165.10 | -$135.27 | $1,843 | 24.0% | -4.72% |
+| 2-candle confirmation close | Time exit, 32 candles (8h) | taker | 59 | 37.3% | $251.48 | -$168.45 | $1,834 | 36.7% | -7.00% |
+| 2-candle confirmation close | Time exit, 32 candles (8h) | maker | 58 | 36.2% | $301.74 | -$169.34 | $1,846 | 33.3% | +0.71% |
+| First 6h after a fresh 4h breakout | 4h flip only (current) | taker | 16 | 0.0% | $0.00 | -$218.64 | $438 | 45.9% | -34.98% |
+| First 6h after a fresh 4h breakout | 4h flip only (current) | maker | 16 | 0.0% | $0.00 | -$217.61 | $439 | 45.8% | -34.82% |
+| First 6h after a fresh 4h breakout | Profit target 1.5x stop | taker | 18 | 38.9% | $291.69 | -$236.47 | $503 | 11.8% | -5.59% |
+| First 6h after a fresh 4h breakout | Profit target 1.5x stop | maker | 18 | 38.9% | $290.73 | -$235.31 | $505 | 11.8% | -5.53% |
+| First 6h after a fresh 4h breakout | Profit target 2x stop | taker | 18 | 38.9% | $398.87 | -$239.17 | $510 | 8.2% | +1.61% |
+| First 6h after a fresh 4h breakout | Profit target 2x stop | maker | 18 | 38.9% | $397.59 | -$238.24 | $513 | 8.0% | +1.62% |
+| First 6h after a fresh 4h breakout | Profit target 3x stop | taker | 18 | 22.2% | $559.09 | -$235.85 | $490 | 16.8% | -10.66% |
+| First 6h after a fresh 4h breakout | Profit target 3x stop | maker | 18 | 22.2% | $556.50 | -$234.98 | $492 | 16.8% | -10.64% |
+| First 6h after a fresh 4h breakout | Trailing stop, 4h structure | taker | 16 | 25.0% | $645.94 | -$215.70 | $487 | 22.9% | -0.05% |
+| First 6h after a fresh 4h breakout | Trailing stop, 4h structure | maker | 16 | 25.0% | $650.96 | -$214.65 | $490 | 22.8% | +0.28% |
+| First 6h after a fresh 4h breakout | Time exit, 8 candles (2h) | taker | 19 | 42.1% | $171.89 | -$146.70 | $513 | 10.3% | -2.39% |
+| First 6h after a fresh 4h breakout | Time exit, 8 candles (2h) | maker | 19 | 47.4% | $146.37 | -$160.99 | $514 | 11.7% | -2.93% |
+| First 6h after a fresh 4h breakout | Time exit, 16 candles (4h) | taker | 19 | 52.6% | $151.97 | -$204.13 | $518 | 12.7% | -3.17% |
+| First 6h after a fresh 4h breakout | Time exit, 16 candles (4h) | maker | 19 | 52.6% | $176.31 | -$221.86 | $522 | 13.1% | -2.34% |
+| First 6h after a fresh 4h breakout | Time exit, 32 candles (8h) | taker | 17 | 29.4% | $493.28 | -$214.94 | $492 | 18.4% | -1.13% |
+| First 6h after a fresh 4h breakout | Time exit, 32 candles (8h) | maker | 17 | 29.4% | $548.82 | -$210.74 | $495 | 16.3% | +2.15% |
 
 ## Plain words
 
-The only rule pair that made money on more than one coin, with both taker and maker fees: 2-candle confirmation close + 4h flip only (current) (BTC/USD: taker +46.46%, maker +71.81%; ETH/USD: taker +82.86%, maker +104.93%; it lost on XRP/USD (taker -45.23%, maker -34.80%)). Per coin: BTC/USD: 2 of 48 runs made money, best 2-candle confirmation close + 4h flip only (current) maker +71.81% (29 trades, win rate 20.7%, worst drawdown 24.0%); ETH/USD: 17 of 48 runs made money, best 2-candle confirmation close + 4h flip only (current) maker +104.93% (27 trades, win rate 22.2%, worst drawdown 27.7%); XRP/USD: none of 48 runs made money; best was First 6h after a fresh 4h breakout + Profit target 2x stop maker -4.35%. Exit changes did not fix it: of the 126 profit-target, trailing-stop and time-exit runs, 115 lost money. The only green ones were ETH/USD 2-candle confirmation close + trailing stop, 4h structure (59 trades, maker +1.16%); ETH/USD first 6h after a fresh 4h breakout + profit target 1.5x stop (8 trades, maker +3.29%, taker +1.10%); ETH/USD first 6h after a fresh 4h breakout + profit target 2x stop (8 trades, maker +7.84%, taker +5.33%); ETH/USD first 6h after a fresh 4h breakout + profit target 3x stop (8 trades, maker +9.57%, taker +7.06%); ETH/USD first 6h after a fresh 4h breakout + time exit, 16 candles (4h) (8 trades, maker +1.32%); ETH/USD first 6h after a fresh 4h breakout + time exit, 32 candles (8h) (8 trades, maker +0.39%); ETH/USD first 6h after a fresh 4h breakout + time exit, 8 candles (2h) (8 trades, maker +3.70%, taker +0.45%): tiny gains on a handful of trades, not a real edge. The current trigger with the current flip exit loses money on BTC and XRP (it made money on ETH). The 2-candle confirmation close is the only entry change that helped: it takes far fewer trades (about 30 instead of 80 to 190), skips many small losses, and it is the only rule pair that made money on BTC and ETH with both taker and maker fees. It still lost on XRP, so it is a weak edge, not a sure one. Maker entry did better than taker entry in most rows because the fee is 0.16% instead of 0.40%, but maker orders are not always filled. The demo bot crypto-btc-day is set to 2-candle confirmation close + 4h flip only (current) with $250 risk per trade and 2x leverage (ceiling 50x). That is the best variant that survived the honest test on BTC. Day trading is worth keeping on only as a paper demonstration: on this sample it beat fees on two of three coins, not all three, and the drawdown was large. Do not raise leverage or add coins to hide that.
+The only rule pairs that made money on more than one coin, with both taker and maker fees: 2-candle confirmation close + 4h flip only (current) (BTC/USD: taker +103.70%, maker +110.95%; ETH/USD: taker +152.73%, maker +155.45%; it lost on XRP/USD (taker -17.53%, maker -15.47%)); 2-candle confirmation close + Profit target 1.5x stop (ETH/USD: taker +5.48%, maker +11.06%; XRP/USD: taker +9.23%, maker +10.94%; it lost on BTC/USD (taker -13.44%, maker -11.36%)); 2-candle confirmation close + Profit target 2x stop (ETH/USD: taker +12.87%, maker +13.10%; XRP/USD: taker +1.92%, maker +5.81%; it lost on BTC/USD (taker -9.55%, maker -7.41%)); 2-candle confirmation close + Time exit, 32 candles (8h) (ETH/USD: taker +9.59%, maker +11.09%; XRP/USD: taker -7.00%, maker +0.71%; it lost on BTC/USD (taker -28.17%, maker -26.95%)); Current trigger + 4h flip only (current) (BTC/USD: taker +35.92%, maker +39.12%; ETH/USD: taker +109.97%, maker +114.28%; it lost on XRP/USD (taker -48.54%, maker -46.45%)); Current trigger + Profit target 2x stop (ETH/USD: taker +18.44%, maker +20.43%; XRP/USD: taker +21.88%, maker +24.43%; it lost on BTC/USD (taker -48.34%, maker -41.10%)); First 6h after a fresh 4h breakout + 4h flip only (current) (BTC/USD: taker +3.65%, maker +4.13%; ETH/USD: taker +6.00%, maker +6.12%; it lost on XRP/USD (taker -34.98%, maker -34.82%)); First 6h after a fresh 4h breakout + Profit target 2x stop (ETH/USD: taker +10.02%, maker +10.05%; XRP/USD: taker +1.61%, maker +1.62%; it lost on BTC/USD (taker -3.46%, maker -3.40%)); First 6h after a fresh 4h breakout + Profit target 3x stop (BTC/USD: taker +0.29%, maker +0.32%; ETH/USD: taker +9.91%, maker +9.95%; it lost on XRP/USD (taker -10.66%, maker -10.64%)); First 6h after a fresh 4h breakout + Time exit, 16 candles (4h) (BTC/USD: taker -2.06%, maker +2.10%; ETH/USD: taker +5.63%, maker +5.96%; it lost on XRP/USD (taker -3.17%, maker -2.34%)); First 6h after a fresh 4h breakout + Time exit, 32 candles (8h) (ETH/USD: taker +2.68%, maker +3.79%; XRP/USD: taker -1.13%, maker +2.15%; it lost on BTC/USD (taker -2.03%, maker -1.91%)); First 6h after a fresh 4h breakout + Trailing stop, 4h structure (ETH/USD: taker +0.57%, maker +0.73%; XRP/USD: taker -0.05%, maker +0.28%; it lost on BTC/USD (taker -11.29%, maker -10.99%)). Per coin: BTC/USD: 9 of 48 runs made money, best 2-candle confirmation close + 4h flip only (current) maker +110.95% (29 trades, win rate 24.1%, worst drawdown 19.1%); ETH/USD: 31 of 48 runs made money, best 2-candle confirmation close + 4h flip only (current) maker +155.45% (27 trades, win rate 22.2%, worst drawdown 29.4%); XRP/USD: 16 of 48 runs made money, best Current trigger + Profit target 2x stop maker +24.43% (152 trades, win rate 42.8%, worst drawdown 19.8%). Exit changes did not fix it: of the 126 profit-target, trailing-stop and time-exit runs, 82 lost money. The only green ones were BTC/USD first 6h after a fresh 4h breakout + profit target 3x stop (15 trades, maker +0.32%, taker +0.29%); BTC/USD first 6h after a fresh 4h breakout + time exit, 16 candles (4h) (16 trades, maker +2.10%); ETH/USD 2-candle confirmation close + profit target 1.5x stop (56 trades, maker +5.48%, taker +11.06%); ETH/USD 2-candle confirmation close + profit target 2x stop (51 trades, maker +12.87%, taker +13.10%); ETH/USD 2-candle confirmation close + time exit, 32 candles (8h) (60 trades, maker +11.09%, taker +9.59%); ETH/USD 2-candle confirmation close + trailing stop, 4h structure (59 trades, maker +39.32%, taker +37.47%); ETH/USD current trigger + profit target 2x stop (158 trades, maker +20.43%, taker +18.44%); ETH/USD current trigger + profit target 3x stop (147 trades, taker +6.51%); ETH/USD first 6h after a fresh 4h breakout + profit target 1.5x stop (7 trades, maker +5.63%, taker +5.66%); ETH/USD first 6h after a fresh 4h breakout + profit target 2x stop (7 trades, maker +10.02%, taker +10.05%); ETH/USD first 6h after a fresh 4h breakout + profit target 3x stop (7 trades, maker +9.91%, taker +9.95%); ETH/USD first 6h after a fresh 4h breakout + time exit, 16 candles (4h) (7 trades, maker +5.63%, taker +5.96%); ETH/USD first 6h after a fresh 4h breakout + time exit, 32 candles (8h) (7 trades, maker +3.79%, taker +2.68%); ETH/USD first 6h after a fresh 4h breakout + time exit, 8 candles (2h) (7 trades, maker +7.45%, taker +6.69%); ETH/USD first 6h after a fresh 4h breakout + trailing stop, 4h structure (7 trades, maker +0.73%, taker +0.57%); XRP/USD 2-candle confirmation close + profit target 1.5x stop (57 trades, maker +9.23%, taker +10.94%); XRP/USD 2-candle confirmation close + profit target 2x stop (55 trades, maker +5.81%, taker +1.92%); XRP/USD 2-candle confirmation close + profit target 3x stop (55 trades, maker +8.56%, taker +5.28%); XRP/USD 2-candle confirmation close + time exit, 32 candles (8h) (58 trades, maker +0.71%); XRP/USD 2-candle confirmation close + time exit, 8 candles (2h) (62 trades, maker +3.86%, taker +3.70%); XRP/USD current trigger + profit target 1.5x stop (160 trades, taker +3.04%); XRP/USD current trigger + profit target 2x stop (152 trades, maker +24.43%, taker +21.88%); XRP/USD first 6h after a fresh 4h breakout + profit target 2x stop (18 trades, maker +1.62%, taker +1.61%); XRP/USD first 6h after a fresh 4h breakout + time exit, 32 candles (8h) (17 trades, maker +2.15%); XRP/USD first 6h after a fresh 4h breakout + trailing stop, 4h structure (16 trades, maker +0.28%): tiny gains on a handful of trades, not a real edge. The current trigger with the current flip exit loses money on BTC and XRP (it made money on ETH). The 2-candle confirmation close is the only entry change that helped: it takes far fewer trades (about 30 instead of 80 to 190), skips many small losses, and it is the only rule pair that made money on BTC and ETH with both taker and maker fees. It still lost on XRP, so it is a weak edge, not a sure one. Maker entry did better than taker entry in most rows because the fee is 0.16% instead of 0.40%, but maker orders are not always filled. The demo bot crypto-btc-day is set to 2-candle confirmation close + 4h flip only (current) with $250 risk per trade and 2x leverage (ceiling 50x). That is the best variant that survived the honest test on BTC. Day trading is worth keeping on only as a paper demonstration: on this sample it beat fees on two of three coins, not all three, and the drawdown was large. Do not raise leverage or add coins to hide that.
 
 ## Notes
 

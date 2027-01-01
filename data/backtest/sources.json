@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T21:42:51Z",
+  "generated_at": "2027-01-01T22:26:16Z",
   "source": "Coinbase Exchange public candles API (no key), hourly, resampled in this repo",
   "venue_note": "Prices are Coinbase Exchange (BTC-USD, ETH-USD, XRP-USD), not Kraken. The live paper bot reads Kraken.",
   "endpoint": "https://api.exchange.coinbase.com/products/{product}/candles",
@@ -11,51 +11,51 @@
   "pairs": {
     "BTCUSD": {
       "product": "BTC-USD",
-      "hourly_candles": 92682,
+      "hourly_candles": 92755,
       "requests": 310,
-      "candles_4h": 23175,
+      "candles_4h": 23193,
       "candles_1h": 17513,
-      "candles_1d": 3863,
-      "skipped_partial_4h": 4,
+      "candles_1d": 3866,
+      "skipped_partial_4h": 3,
       "skipped_partial_1d": 0,
       "gaps_4h": 5,
       "gaps_1h": 3,
       "start_utc": "2016-06-01 00:00",
-      "end_utc": "2026-12-29 19:59",
-      "start_1h_utc": "2024-12-29 21:00",
-      "end_1h_utc": "2026-12-29 20:59"
+      "end_utc": "2027-01-01 19:59",
+      "start_1h_utc": "2025-01-01 22:00",
+      "end_1h_utc": "2027-01-01 21:59"
     },
     "ETHUSD": {
       "product": "ETH-USD",
-      "hourly_candles": 92664,
+      "hourly_candles": 92737,
       "requests": 310,
-      "candles_4h": 23179,
+      "candles_4h": 23197,
       "candles_1h": 17513,
-      "candles_1d": 3863,
-      "skipped_partial_4h": 3,
+      "candles_1d": 3866,
+      "skipped_partial_4h": 2,
       "skipped_partial_1d": 0,
       "gaps_4h": 4,
       "gaps_1h": 3,
       "start_utc": "2016-06-01 00:00",
-      "end_utc": "2026-12-29 19:59",
-      "start_1h_utc": "2024-12-29 21:00",
-      "end_1h_utc": "2026-12-29 20:59"
+      "end_utc": "2027-01-01 19:59",
+      "start_1h_utc": "2025-01-01 22:00",
+      "end_1h_utc": "2027-01-01 21:59"
     },
     "XRPUSD": {
       "product": "XRP-USD",
-      "hourly_candles": 46987,
+      "hourly_candles": 47060,
       "requests": 232,
-      "candles_4h": 11748,
+      "candles_4h": 11766,
       "candles_1h": 17513,
-      "candles_1d": 1958,
-      "skipped_partial_4h": 5,
+      "candles_1d": 1961,
+      "skipped_partial_4h": 4,
       "skipped_partial_1d": 5,
       "gaps_4h": 2,
       "gaps_1h": 3,
       "start_utc": "2019-02-26 16:00",
-      "end_utc": "2026-12-29 19:59",
-      "start_1h_utc": "2024-12-29 21:00",
-      "end_1h_utc": "2026-12-29 20:59"
+      "end_utc": "2027-01-01 19:59",
+      "start_1h_utc": "2025-01-01 22:00",
+      "end_1h_utc": "2027-01-01 21:59"
     }
   },
   "fifteen_min": {
@@ -64,8 +64,8 @@
       "requests": 117,
       "candles_15m": 35020,
       "gaps_15m": 3,
-      "start_utc": "2025-12-29 21:00",
-      "end_utc": "2026-12-29 20:59",
+      "start_utc": "2026-01-01 22:00",
+      "end_utc": "2027-01-01 21:59",
       "window_days": 365
     },
     "ETHUSD": {
@@ -73,8 +73,8 @@
       "requests": 117,
       "candles_15m": 35020,
       "gaps_15m": 3,
-      "start_utc": "2025-12-29 21:00",
-      "end_utc": "2026-12-29 20:59",
+      "start_utc": "2026-01-01 22:00",
+      "end_utc": "2027-01-01 21:59",
       "window_days": 365
     },
     "XRPUSD": {
@@ -82,8 +82,8 @@
       "requests": 117,
       "candles_15m": 35018,
       "gaps_15m": 3,
-      "start_utc": "2025-12-29 21:00",
-      "end_utc": "2026-12-29 20:59",
+      "start_utc": "2026-01-01 22:00",
+      "end_utc": "2027-01-01 21:59",
       "window_days": 365
     }
   },
@@ -92,65 +92,17 @@
       "symbol": "NVDA",
       "range": "10y",
       "venue": "Nasdaq (NVDA)",
-      "candles_1d": 2512,
-      "start_utc": "2016-12-30 14:30",
-      "end_utc": "2026-12-29 14:30"
+      "candles_1d": 2513,
+      "start_utc": "2017-01-03 14:30",
+      "end_utc": "2026-12-31 14:30"
     },
     "EURUSD": {
       "symbol": "EURUSD=X",
       "range": "10y",
       "venue": "EUR/USD spot (Yahoo Finance)",
-      "candles_1d": 2599,
-      "start_utc": "2016-12-29 00:00",
-      "end_utc": "2026-12-28 00:00"
-    },
-    "AAPL": {
-      "symbol": "AAPL",
-      "range": "10y",
-      "venue": "Nasdaq (AAPL)",
-      "candles_1d": 2512,
-      "start_utc": "2016-12-30 14:30",
-      "end_utc": "2026-12-29 14:30"
-    },
-    "MSFT": {
-      "symbol": "MSFT",
-      "range": "10y",
-      "venue": "Nasdaq (MSFT)",
-      "candles_1d": 2512,
-      "start_utc": "2016-12-30 14:30",
-      "end_utc": "2026-12-29 14:30"
-    },
-    "AMZN": {
-      "symbol": "AMZN",
-      "range": "10y",
-      "venue": "Nasdaq (AMZN)",
-      "candles_1d": 2512,
-      "start_utc": "2016-12-30 14:30",
-      "end_utc": "2026-12-29 14:30"
-    },
-    "GOOGL": {
-      "symbol": "GOOGL",
-      "range": "10y",
-      "venue": "Nasdaq (GOOGL)",
-      "candles_1d": 2512,
-      "start_utc": "2016-12-30 14:30",
-      "end_utc": "2026-12-29 14:30"
-    },
-    "META": {
-      "symbol": "META",
-      "range": "10y",
-      "venue": "Nasdaq (META)",
-      "candles_1d": 2512,
-      "start_utc": "2016-12-30 14:30",
-      "end_utc": "2026-12-29 14:30"
-    },
-    "SPY": {
-      "symbol": "SPY",
-      "range": "10y",
-      "venue": "NYSE Arca (SPY, SPDR S&P 500 ETF)",
-      "candles_1d": 2512,
-      "start_utc": "2016-12-30 14:30",
-      "end_utc": "2026-12-29 14:30"
+      "candles_1d": 2600,
+      "start_utc": "2017-01-02 00:00",
+      "end_utc": "2026-12-31 00:00"
     }
   }
 }
