@@ -1194,9 +1194,15 @@ def update_news(bot, profile, paths, now, ts, rec, ai_client=None, opener=None):
 
 
 def _auto_tune_overrides(bot):
+    out = {}
+    rules = bot.get("rule_settings") if isinstance(bot.get("rule_settings"), dict) else None
+    if rules:
+        out.update(rules)
     auto = bot.get("auto_tune") if isinstance(bot.get("auto_tune"), dict) else None
     assigned = auto.get("assigned") if auto else None
-    return assigned if isinstance(assigned, dict) else None
+    if isinstance(assigned, dict):
+        out.update(assigned)
+    return out or None
 
 
 def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, global_paused=False):

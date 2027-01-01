@@ -328,6 +328,38 @@ def normalise_bot(raw, index=0):
                 elif isinstance(value, str):
                     clean_tune["assigned"][str(key)] = value[:60]
         bot["auto_tune"] = clean_tune
+    # Hand-written rule fields: a bot created by hand in data/bots.json must
+    # load exactly the rule keys it carries (top level or in a "settings"
+    # object). They are kept apart from auto_tune and applied as overrides.
+    rule_keys = ("ma_period", "breakout", "slope_lb", "exit_ma", "stop_mode",
+                 "stop_value", "atr_period", "band_candle_minutes", "stop_atr",
+                 "exit_mode", "max_band_atr")
+    rule_settings = {}
+    src_maps = []
+    if isinstance(raw.get("settings"), dict):
+        src_maps.append(raw["settings"])
+    src_maps.append(raw)
+    for src in src_maps:
+        for key in rule_keys:
+            if key not in src:
+                continue
+            value = src[key]
+            if key in ("stop_mode", "exit_mode"):
+                if isinstance(value, str):
+                    rule_settings[key] = value.strip().lower()[:30]
+            elif isinstance(value, bool):
+                continue
+            elif isinstance(value, (int, float)) and value == value:
+                rule_settings[key] = int(value) if float(value).is_integer() else float(value)
+            elif isinstance(value, str):
+                try:
+                    num = float(value)
+                except ValueError:
+                    continue
+                if num == num:
+                    rule_settings[key] = int(num) if num.is_integer() else num
+    if rule_settings:
+        bot["rule_settings"] = rule_settings
     return bot
 
 
@@ -384,6 +416,8 @@ def save_registry(doc, path=REGISTRY_PATH):
             entry["source_symbol"] = bot["source_symbol"]
         if isinstance(bot.get("auto_tune"), dict):
             entry["auto_tune"] = bot["auto_tune"]
+        if isinstance(bot.get("rule_settings"), dict) and bot["rule_settings"]:
+            entry.update(bot["rule_settings"])
         clean["bots"].append(entry)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
