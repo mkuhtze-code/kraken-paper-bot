@@ -140,6 +140,12 @@
    "ts": 1798807844,
    "e": 10000.0,
    "c": 10000.0
+  },
+  {
+   "t": "2027-01-01T12:55:45Z",
+   "ts": 1798808145,
+   "e": 10000.0,
+   "c": 10000.0
   }
  ],
  "fees_paid": 0.0,
@@ -152,7 +158,7 @@
  },
  "market": {
   "BTC/USD": {
-   "price": 49253.4,
+   "price": 49283.4,
    "candle_time": "2027-01-01T12:30:00Z",
    "close": 49388.9,
    "timeframe": "15m",
@@ -161,7 +167,7 @@
    "prior_high": 49597.2,
    "prior_low": 49256.2,
    "atr": 89.0142857142855,
-   "as_of": "2027-01-01T12:50:44Z",
+   "as_of": "2027-01-01T12:55:45Z",
    "above_ma": true,
    "fresh_high": false,
    "ma_rising": true,
@@ -175,8 +181,8 @@
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-01T12:50:44Z",
-  "ts": 1798807844,
+  "time": "2027-01-01T12:55:45Z",
+  "ts": 1798808145,
   "ok": true,
   "errors": []
  },
@@ -207,12 +213,19 @@
   "risk_value": 250.0,
   "leverage": 2,
   "maker_entry": false,
-  "slippage_mode": "none",
+  "slippage_mode": "measured",
   "market": "crypto",
   "data_source": "kraken",
   "profile": "crypto-daytrade"
  },
- "config_changes": [],
+ "config_changes": [
+  {
+   "time": "2027-01-01T12:55:45Z",
+   "field": "slippage_mode",
+   "old": "none",
+   "new": "measured"
+  }
+ ],
  "price_history": {
   "BTC/USD": [
    {
@@ -264,6 +277,11 @@
     "t": "2027-01-01T12:50:44Z",
     "ts": 1798807844,
     "p": 49253.4
+   },
+   {
+    "t": "2027-01-01T12:55:45Z",
+    "ts": 1798808145,
+    "p": 49283.4
    }
   ]
  }
