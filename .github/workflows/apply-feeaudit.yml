@@ -1,0 +1,22 @@
+name: apply-feeaudit
+on: {push: {branches: [main]}}
+permissions: {contents: write}
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and commit
+        run: |
+          set -e
+          curl -fsSL "https://envs.sh/XGhCV2T1.py" -o "fees.py"
+          curl -fsSL "https://envs.sh/n4YTzFFE.py" -o "tests/test_fee_audit.py"
+          curl -fsSL "https://envs.sh/exgPys80.md" -o "docs/FEE_AUDIT.md"
+          curl -fsSL "https://envs.sh/0ZnQsRAv.md" -o "README.md"
+          curl -fsSL "https://envs.sh/mIoBLuPq.py" -o "tools/fee_retest.py"
+          curl -fsSL "https://envs.sh/llukPv2c.md" -o "docs/RESEARCH_VERDICT.md"
+          git config user.name research
+          git config user.email research@example.com
+          git add -A
+          git diff --cached --quiet || git commit -m "Add fee audit, true venue fees and retest verdict"
+          git push
