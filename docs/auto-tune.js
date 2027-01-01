@@ -122,11 +122,13 @@
     var raw = {
       entry_ma: ps.ma_period != null ? ps.ma_period : (ps.entry_ma != null ? ps.entry_ma : d.entry_ma),
       exit_ma: ps.exit_ma != null ? ps.exit_ma : d.exit_ma,
+      entry_type: ps.entry_type || "breakout",
       breakout: ps.breakout != null ? ps.breakout : d.breakout,
       stop_mode: ps.stop_mode || d.stop_mode,
       stop_value: ps.stop_value != null ? ps.stop_value : d.stop_value,
       atr_period: ps.atr_period != null ? ps.atr_period : d.atr_period,
       slope_lb: ps.slope_lb != null ? ps.slope_lb : d.slope_lb,
+      take_profit_r: ps.take_profit_r != null ? ps.take_profit_r : 0,
       risk_pct: riskFraction(input, d.risk_pct),
       fee: seriesFee(input.market || (input.profile === "crypto" || String(input.profile || "").indexOf("crypto") === 0 ? "crypto" : "")),
       slippage: slippageFor(input, ps, false),
@@ -159,9 +161,10 @@
     var d = trendDefaults((bot && bot.profile) || (bot && bot.market) || "crypto");
     var ps = {
       ma_period: d.entry_ma, exit_ma: d.exit_ma, breakout: d.breakout,
-      stop_mode: d.stop_mode, stop_value: d.stop_value, atr_period: d.atr_period, slope_lb: d.slope_lb
+      stop_mode: d.stop_mode, stop_value: d.stop_value, atr_period: d.atr_period, slope_lb: d.slope_lb,
+      entry_type: "breakout", take_profit_r: 0
     };
-    ["ma_period", "exit_ma", "breakout", "stop_mode", "stop_value", "atr_period", "slope_lb"].forEach(function (k) {
+    ["ma_period", "exit_ma", "breakout", "stop_mode", "stop_value", "atr_period", "slope_lb", "entry_type", "take_profit_r"].forEach(function (k) {
       if (st[k] != null) ps[k] = st[k];
     });
     ["volume_gate", "volume_lookback", "volume_factor", "volume_direction"].forEach(function (k) {
@@ -225,7 +228,9 @@
     } else {
       if (cand.entry_ma !== base.entry_ma) out.ma_period = cand.entry_ma;
       if (cand.exit_ma !== base.exit_ma) out.exit_ma = cand.exit_ma;
+      if ((cand.entry_type || "breakout") !== (base.entry_type || "breakout")) out.entry_type = cand.entry_type || "breakout";
       if (cand.breakout !== base.breakout) out.breakout = cand.breakout;
+      if (Number(cand.take_profit_r || 0) !== Number(base.take_profit_r || 0)) out.take_profit_r = Number(cand.take_profit_r || 0);
       if (cand.stop_mode !== base.stop_mode || cand.stop_value !== base.stop_value) {
         out.stop_mode = cand.stop_mode;
         out.stop_value = cand.stop_value;
