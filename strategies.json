@@ -25,9 +25,9 @@
     "1d"
    ],
    "status": "passed on unseen data",
-   "status_line": "Passed on unseen data on 1d BTC and ETH only; maker-only entry slightly better. 4h and 15m did not pass.",
+   "status_line": "Passed on unseen data on 1d BTC and ETH only; maker-only entry slightly better. 4h and 15m did not pass. Fixed take-profit 1.5/2/3 R did not pass on the sealed slices either (docs/TAKE_PROFIT.md, default off).",
    "tested_on": "BTC/USD and ETH/USD daily, 2016-2026, Coinbase Exchange 0.60% taker, measured slippage, next-candle-open fills. 15m universe scan and 4h tests did not pass.",
-   "evidence": "True-fee retest (coinbase 0.60% taker): median money per trade after fees +$190.27 tune, +$123.94 prove, +$17.95 sealed; win rate 42.3% / 52.5% / 43.8%; worst drawdown 17.2% / 5.5% / 4.8%. Maker-only entry: +$195.33 / +$128.28 / +$22.26. Tested setting range: ma_period 10-100, breakout 3-55, slope lookback 1-8, exit average 10-100, stop 1.5-3 x ATR(14). 15m scan top 1/2/3 on eight altcoins at Binance 0.10% taker all lost (top 1 median return -94.8% / -96.4% / -95.5% tune/prove/sealed); 4h files have missing bars and were skipped.",
+   "evidence": "True-fee retest (coinbase 0.60% taker): median money per trade after fees +$190.27 tune, +$123.94 prove, +$17.95 sealed; win rate 42.3% / 52.5% / 43.8%; worst drawdown 17.2% / 5.5% / 4.8%. Maker-only entry: +$195.33 / +$128.28 / +$22.26. Tested setting range: ma_period 10-100, breakout 3-55, slope lookback 1-8, exit average 10-100, stop 1.5-3 x ATR(14). 15m scan top 1/2/3 on eight altcoins at Binance 0.10% taker all lost (top 1 median return -94.8% / -96.4% / -95.5% tune/prove/sealed); 4h files have missing bars and were skipped. Take-profit study (2027-01-01, docs/TAKE_PROFIT.md): added take_profit_r (0 off; 1.5/2/3 = exit at next candle open after price reaches that many times the stop distance) and tested the current crypto trend defaults on each pair's sealed last quarter (BTC/ETH/XRP 15m/1h/4h/1d, SOL 15m) with Coinbase 0.60% taker (BTC/ETH/XRP), Binance 0.10% taker (SOL) and measured slippage. No fixed take profit passed: most rows lost more or cut the median trade; 1d rows have only 2-7 trades, and positive XRP rows depend on one trade. Flag unchanged; take_profit_r stays 0.",
    "settings": [
     {
      "name": "ma_period",
@@ -86,6 +86,14 @@
      "max": 100,
      "default": 14,
      "help": "ATR length used for the stop and for per-bar range."
+    },
+    {
+     "name": "take_profit_r",
+     "type": "number",
+     "min": 0,
+     "max": 10,
+     "default": 0,
+     "help": "Fixed take profit in multiples of the stop distance at entry: 0 means off (exit only on the stop or a close below the exit average); 1.5, 2 or 3 exits at the next candle open after price reaches that many times the stop distance."
     }
    ]
   },
@@ -108,7 +116,7 @@
    "status": "rejected",
    "status_line": "Rejected: the volume gate lowered the median in tune and prove; it did not add an edge.",
    "tested_on": "BTC/ETH/XRP 4h and 1d trend family; volume gate grid lookback 20/50 bars, factor 1.0/1.2/1.5, direction off/on; Coinbase 0.60% taker.",
-   "evidence": "Volume research (trend family, fixed base settings): tune +27.02% gated vs +31.59% without; prove +3.04% vs +5.14%; sealed +1.18% vs +0.88%; win rate unchanged (100% / 66.7% / 66.7% beat fees on both); median worst drawdown 12.0-18.4%. Fast 15m altcoin family lost with every lever. No broad cluster, sealed block not opened per run, no survivor. Data check: page JSON series carry no volume; 15m BTC/ETH/XRP have zero-volume bars; only eight Binance altcoin 15m and BTC/ETH/XRP 4h/1d files had usable volume.",
+   "evidence": "Volume research (trend family, fixed base settings): tune +27.02% gated vs +31.59% without; prove +3.04% vs +5.14%; sealed +1.18% vs +0.88%; win rate unchanged (100% / 66.7% / 66.7% beat fees on both); median worst drawdown 12.0-18.4%. Fast 15m altcoin family lost with every lever. No broad cluster, sealed block not opened per run, no survivor. Data check: page JSON series carry no volume; 15m BTC/ETH/XRP have zero-volume bars; only eight Binance altcoin 15m and BTC/ETH/XRP 4h/1d files had usable volume. Take-profit setting added to the same trend family: sealed study found no value (docs/TAKE_PROFIT.md); default 0.",
    "settings": [
     {
      "name": "ma_period",
@@ -167,6 +175,14 @@
      "max": 100,
      "default": 14,
      "help": "ATR length used for the stop and for per-bar range."
+    },
+    {
+     "name": "take_profit_r",
+     "type": "number",
+     "min": 0,
+     "max": 10,
+     "default": 0,
+     "help": "Fixed take profit in multiples of the stop distance at entry: 0 means off (exit only on the stop or a close below the exit average); 1.5, 2 or 3 exits at the next candle open after price reaches that many times the stop distance."
     },
     {
      "name": "volume_lookback",

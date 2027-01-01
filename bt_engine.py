@@ -46,6 +46,8 @@ DEFAULT_PARAMS = {
     # Volume confirmation gate (research only, default OFF): an entry also
     # needs the signal candle's volume above the rolling average by a factor.
     "volume_gate": False, "volume_lookback": 20, "volume_factor": 1.0, "volume_direction": False,
+    # Fixed take profit in multiples of the stop distance at entry (0 = off).
+    "take_profit_r": 0.0,
 }
 
 PARAM_LIMITS = {
@@ -54,6 +56,7 @@ PARAM_LIMITS = {
     "stop_value": (0.0001, 50.0), "atr_period": (2, 100), "risk_pct": (0.0001, MAX_RISK_PCT),
     "fee": (0.0, 0.05), "slippage": (0.0, 0.05), "starting_balance": (10.0, 10_000_000.0),
     "volume_lookback": (2, 400), "volume_factor": (1.0, 5.0),
+    "take_profit_r": (0.0, 10.0),
 }
 
 
@@ -221,6 +224,7 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
     exit_ma = p["exit_ma"]
     W = _window_size(rp, exit_ma)
     fee, slip, risk = p["fee"], p["slippage"], p["risk_pct"]
+    tp_r = p["take_profit_r"]
     start_balance = p["starting_balance"]
 
     prep = {}
@@ -274,6 +278,8 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                         positions[key] = {
                             "qty": qty, "entry_price": price, "entry_fee": entry_fee, "stop": stop,
                             "entry_time": t, "entry_i": i, "bars": 0, "entry_reason": sig["reason"],
+                            "target": (price + tp_r * (price - stop)) if tp_r > 0 else None,
+                            "tp_pending": False,
                         }
             last_close[key] = bar["c"]
             total_slots += 1
@@ -283,10 +289,18 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
             if pos is not None:
                 held_slots += 1
                 stop = pos["stop"]
+                target = pos.get("target")
                 exit_price = None
                 kind = None
                 reason = None
-                if bar["o"] <= stop:
+                if pos.get("tp_pending"):
+                    # The take-profit target was reached on an earlier candle;
+                    # fill at this candle's open like every other exit.
+                    exit_price, kind = bar["o"] * (1.0 - slip), "take_profit"
+                    reason = (f"Take profit reached: the candle high touched the target "
+                              f"{rules.fmt_price(target)} = entry + {tp_r:g} x stop distance. Sold at the "
+                              f"next candle open {rules.fmt_price(bar['o'])} minus {slip * 100:g}% slippage.")
+                elif bar["o"] <= stop:
                     exit_price, kind = bar["o"] * (1.0 - slip), "stop_gap"
                     reason = (f"Hard stop hit at the open: the candle opened at {rules.fmt_price(bar['o'])}, "
                               f"below the stop {rules.fmt_price(stop)}. Sold at {rules.fmt_price(exit_price)} "
@@ -295,6 +309,9 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                     exit_price, kind = stop * (1.0 - slip), "stop"
                     reason = (f"Hard stop hit: the price fell to the stop {rules.fmt_price(stop)}. "
                               f"Sold at {rules.fmt_price(exit_price)} ({slip * 100:g}% slippage).")
+                elif target is not None and bar["h"] >= target:
+                    # Reached the target on this candle: exit at the NEXT open.
+                    pos["tp_pending"] = True
                 else:
                     ex = rules.evaluate_exit(win, rp)
                     if ex["broken"]:

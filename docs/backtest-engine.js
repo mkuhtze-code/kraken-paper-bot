@@ -20,13 +20,15 @@
     stop_mode: 'pct', stop_value: 0.05, atr_period: 14,
     risk_pct: 0.01, fee: 0.0010, slippage: 0.000155, starting_balance: 10000.0,
     // Volume confirmation gate (research only, default OFF).
-    volume_gate: false, volume_lookback: 20, volume_factor: 1.0, volume_direction: false
+    volume_gate: false, volume_lookback: 20, volume_factor: 1.0, volume_direction: false,
+    // Fixed take profit in multiples of the stop distance at entry (0 = off).
+    take_profit_r: 0.0
   };
   var LIMITS = {
     entry_ma: [2, 400], exit_ma: [2, 400], breakout: [2, 400], slope_lb: [1, 60],
     stop_value: [0.0001, 50.0], atr_period: [2, 100], risk_pct: [0.0001, MAX_RISK_PCT],
     fee: [0.0, 0.05], slippage: [0.0, 0.05], starting_balance: [10.0, 10000000.0],
-    volume_lookback: [2, 400], volume_factor: [1.0, 5.0]
+    volume_lookback: [2, 400], volume_factor: [1.0, 5.0], take_profit_r: [0.0, 10.0]
   };
   var INT_KEYS = { entry_ma: 1, exit_ma: 1, breakout: 1, slope_lb: 1, atr_period: 1, volume_lookback: 1 };
 
@@ -328,6 +330,7 @@
     var exitMa = p.exit_ma;
     var W = Math.max(minCandles(rp), exitMa + 1, (rp.atr_period || 14) + 2);
     var fee = p.fee, slip = p.slippage, risk = p.risk_pct;
+    var tpR = p.take_profit_r;
     var startBalance = p.starting_balance;
     var prep = {}, keys = [], s, i, k;
     for (i = 0; i < series.length; i++) {
@@ -395,7 +398,9 @@
               var entryFeeP = costP * fee;
               cash -= costP + entryFeeP;
               positions[key2] = { qty: qtyP, entry_price: entryP, entry_fee: entryFeeP, stop: stopPend,
-                                  entry_time: t, entry_i: idx, bars: 0, entry_reason: pend.reason };
+                                  entry_time: t, entry_i: idx, bars: 0, entry_reason: pend.reason,
+                                  target: tpR > 0 ? entryP + tpR * (entryP - stopPend) : null,
+                                  tp_pending: false };
             }
           }
         }
@@ -406,8 +411,14 @@
         if (pos) {
           heldSlots++;
           var stop = pos.stop;
+          var target = pos.target;
           var exitPrice = null, kind = null, reason = null;
-          if (bar.o <= stop) {
+          if (pos.tp_pending) {
+            exitPrice = bar.o * (1.0 - slip); kind = 'take_profit';
+            reason = 'Take profit reached: the candle high touched the target ' + fmtPrice(target) +
+              ' = entry + ' + tpR + ' x stop distance. Sold at the next candle open ' + fmtPrice(bar.o) +
+              ' minus ' + (slip * 100) + '% slippage.';
+          } else if (bar.o <= stop) {
             exitPrice = bar.o * (1.0 - slip); kind = 'stop_gap';
             reason = 'Hard stop hit at the open: the candle opened at ' + fmtPrice(bar.o) + ', below the stop ' +
               fmtPrice(stop) + '. Sold at ' + fmtPrice(exitPrice) + ' (' + (slip * 100) + '% slippage).';
@@ -415,6 +426,9 @@
             exitPrice = stop * (1.0 - slip); kind = 'stop';
             reason = 'Hard stop hit: the price fell to the stop ' + fmtPrice(stop) + '. Sold at ' +
               fmtPrice(exitPrice) + ' (' + (slip * 100) + '% slippage).';
+          } else if (target !== null && target !== undefined && bar.h >= target) {
+            // Reached the target on this candle: exit at the NEXT open.
+            pos.tp_pending = true;
           } else if (sig.exitBroken[idx]) {
             exitPrice = bar.c * (1.0 - slip); kind = 'trend_break';
             reason = 'Trend broken: the candle closed at ' + fmtPrice(bar.c) + ', below the ' + exitMa +

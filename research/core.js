@@ -613,6 +613,7 @@ function simulateTrend(params, seriesList, startTs, endTs, opts) {
   const makerFee = opts.makerFee === undefined ? MAKER_FEE : Number(opts.makerFee);
   const slippage = opts.slippage === undefined ? SLIPPAGE : Number(opts.slippage);
   const feeRate = makerEntry ? makerFee : takerFee;
+  const tpR = Math.max(0, Number(p.take_profit_r || 0));
   const cache = opts.cache || null;
 
   const rp = BT.ruleProfile({
@@ -697,7 +698,8 @@ function simulateTrend(params, seriesList, startTs, endTs, opts) {
     positions[key] = {
       qty: calc.qty, entry_price: price, entry_fee: calc.entry_fee, stop: stop,
       margin: calc.margin, borrowed: calc.borrowed, leverage_used: calc.leverage_used,
-      funding: 0.0, funding_ts: ts, entry_time: ts, bars: 0, entry_reason: reason
+      funding: 0.0, funding_ts: ts, entry_time: ts, bars: 0, entry_reason: reason,
+      target: tpR > 0 ? price + tpR * (price - stop) : null, tp_pending: false
     };
     return true;
   }
@@ -720,10 +722,15 @@ function simulateTrend(params, seriesList, startTs, endTs, opts) {
         heldSlots++;
         pos.bars++;
         const stop = pos.stop;
-        if (bar.o <= stop) {
+        if (pos.tp_pending) {
+          closePos(key, bar.o * (1.0 - slippage), t, 'take_profit',
+            'Take profit target reached; filled at the next candle open.');
+        } else if (bar.o <= stop) {
           closePos(key, bar.o * (1.0 - slippage), t, 'stop_gap', 'Hard stop hit at the open.');
         } else if (bar.l <= stop) {
           closePos(key, stop * (1.0 - slippage), t, 'stop', 'Hard stop hit.');
+        } else if (pos.target !== null && pos.target !== undefined && bar.h >= pos.target) {
+          pos.tp_pending = true;
         } else if (arr.exitBroken[idx]) {
           closePos(key, bar.c * (1.0 - slippage), t, 'trend_break',
             'Candle closed below the ' + exitMa + '-bar average.');
