@@ -4,49 +4,41 @@
  "mode": "paper",
  "created_at": "2027-01-01T08:10:20Z",
  "starting_balance": 10000.0,
- "cash": 8664.523237050404,
- "positions": {
-  "SOL/USD": {
+ "cash": 9746.441533500394,
+ "positions": {},
+ "trades": [
+  {
+   "id": "SOL/USD|1798822800|2027-01-01T17:15:47Z",
    "pair": "SOL/USD",
    "side": "long",
+   "leverage": 5.0,
+   "leverage_set": 5.0,
+   "liq_gap": 13.204520544444549,
+   "round_trip_fee": 101.93727402144569,
    "qty": 105.03763307,
    "entry_price": 61.11806652,
    "entry_time": "2027-01-01T17:15:47Z",
-   "entry_candle": 1798822800,
-   "stop_price": 60.19235223428572,
-   "stop_distance": 0.9257142857142782,
-   "stop_distance_pct": 1.5146328056882354,
    "entry_fee": 51.357576360604895,
-   "risk_amount": 199.99999998327172,
-   "risk_planned": 200.0,
-   "risk_mode": "pct",
-   "risk_setting": 0.02,
-   "risk_pct_of_equity": 1.9999999998327171,
-   "equity_at_entry": 10000.0,
    "entry_reason": "Trend up: close 61.23 is above the 100-bar average 60.04; fresh 55-bar higher high (beat the 61.12 high of the last 55 candles); 100-bar average is rising. BUY signal.",
-   "last_price": 60.29,
-   "leverage": 5.0,
-   "leverage_set": 5.0,
-   "leverage_max": 5.0,
-   "notional": 6419.697045075612,
-   "margin": 1283.9394090151222,
-   "borrowed": 5135.757636060489,
+   "stop_price": 60.19235223428572,
    "liquidation_price": 48.894453216,
-   "liq_before_stop": false,
-   "liq_distance_pct": 19.999999999999996,
-   "liq_gap": 13.204520544444549,
-   "round_trip_fee": 101.93727402144569,
-   "entry_fee_est": 51.357576360604895,
-   "exit_fee_est": 50.579697660840786,
-   "funding_est_per_day": 1.1256455092735318,
-   "funding_rate_annual": 0.08,
-   "funding_paid": 0.17977757387112803,
-   "funding_ts": 1798837546,
-   "fee_mode": "taker",
-   "capped_by_leverage": true,
-   "liq_capped": false,
-   "entry_slippage_usd": 0.8474000099499808,
+   "margin": 1283.9394090151222,
+   "notional": 6419.697045075612,
+   "risk_amount": 199.99999998327172,
+   "exit_price": 59.67212224,
+   "exit_time": "2027-01-01T21:10:45Z",
+   "exit_kind": "stop",
+   "exit_reason": "STOP HIT: live price $59.68 fell to or below the hard stop $60.19. Sold at market to keep the loss near 1% of equity. Exit fill $59.67 includes measured slippage 1.32 bps ($0.83).",
+   "exit_fee": 50.14254784282645,
+   "entry_slippage_usd": 0.8474,
+   "exit_slippage_usd": 0.827352,
+   "slippage_usd": 1.674752,
    "slippage_bps": 1.32,
+   "funding": 0.17977757387112803,
+   "fee_mode": "taker",
+   "fees": 101.50012420343134,
+   "pnl": -253.5584664996077,
+   "pnl_pct": -19.748476035493454,
    "marks": [
     {
      "t": "2027-01-01T17:15:47Z",
@@ -338,8 +330,7 @@
     }
    ]
   }
- },
- "trades": [],
+ ],
  "entry_keys": [
   "SOL/USD|1798822800"
  ],
@@ -1015,19 +1006,25 @@
    "ts": 1798837546,
    "e": 9861.48,
    "c": 8664.52
+  },
+  {
+   "t": "2027-01-01T21:10:45Z",
+   "ts": 1798837845,
+   "e": 9746.44,
+   "c": 9746.44
   }
  ],
- "fees_paid": 51.357576360604895,
+ "fees_paid": 101.50012420343134,
  "funding_paid": 0.17977757387112803,
- "realized_pnl": 0.0,
+ "realized_pnl": -253.5584664996077,
  "peak_equity": 10000.0,
- "max_drawdown_pct": 1.395580735960866,
+ "max_drawdown_pct": 2.5355846649960587,
  "last_processed_candle": {
   "SOL/USD": 1798836300
  },
  "market": {
   "SOL/USD": {
-   "price": 60.29,
+   "price": 59.68,
    "candle_time": "2027-01-01T20:45:00Z",
    "close": 60.42,
    "timeframe": "15m",
@@ -1037,14 +1034,14 @@
    "above_ma": true,
    "fresh_high": false,
    "ma_rising": true,
-   "as_of": "2027-01-01T21:05:46Z"
+   "as_of": "2027-01-01T21:10:45Z"
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-01T21:05:46Z",
-  "ts": 1798837546,
+  "time": "2027-01-01T21:10:45Z",
+  "ts": 1798837845,
   "ok": true,
   "errors": []
  },
@@ -1633,6 +1630,11 @@
     "t": "2027-01-01T21:05:46Z",
     "ts": 1798837546,
     "p": 60.29
+   },
+   {
+    "t": "2027-01-01T21:10:45Z",
+    "ts": 1798837845,
+    "p": 59.68
    }
   ]
  },
