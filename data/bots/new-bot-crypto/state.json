@@ -4,7 +4,7 @@
  "mode": "paper",
  "created_at": "2027-01-01T08:10:20Z",
  "starting_balance": 10000.0,
- "cash": 8664.644400282303,
+ "cash": 8664.640491790951,
  "positions": {
   "SOL/USD": {
    "pair": "SOL/USD",
@@ -40,8 +40,8 @@
    "exit_fee_est": 50.579697660840786,
    "funding_est_per_day": 1.1256455092735318,
    "funding_rate_annual": 0.08,
-   "funding_paid": 0.05861434197015763,
-   "funding_ts": 1798828246,
+   "funding_paid": 0.06252283332180184,
+   "funding_ts": 1798828546,
    "fee_mode": "taker",
    "capped_by_leverage": true,
    "liq_capped": false,
@@ -141,6 +141,12 @@
     {
      "t": "2027-01-01T18:30:46Z",
      "ts": 1798828246,
+     "price": 60.74,
+     "unrealized_pnl": -39.71
+    },
+    {
+     "t": "2027-01-01T18:35:46Z",
+     "ts": 1798828546,
      "price": 60.74,
      "unrealized_pnl": -39.71
     }
@@ -631,10 +637,16 @@
    "ts": 1798828246,
    "e": 9908.87,
    "c": 8664.64
+  },
+  {
+   "t": "2027-01-01T18:35:46Z",
+   "ts": 1798828546,
+   "e": 9908.87,
+   "c": 8664.64
   }
  ],
  "fees_paid": 51.357576360604895,
- "funding_paid": 0.05861434197015763,
+ "funding_paid": 0.06252283332180184,
  "realized_pnl": 0.0,
  "peak_equity": 10000.0,
  "max_drawdown_pct": 1.0372432357326216,
@@ -653,14 +665,14 @@
    "above_ma": true,
    "fresh_high": false,
    "ma_rising": true,
-   "as_of": "2027-01-01T18:30:46Z"
+   "as_of": "2027-01-01T18:35:46Z"
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-01T18:30:46Z",
-  "ts": 1798828246,
+  "time": "2027-01-01T18:35:46Z",
+  "ts": 1798828546,
   "ok": true,
   "errors": []
  },
@@ -1088,6 +1100,11 @@
    {
     "t": "2027-01-01T18:30:46Z",
     "ts": 1798828246,
+    "p": 60.74
+   },
+   {
+    "t": "2027-01-01T18:35:46Z",
+    "ts": 1798828546,
     "p": 60.74
    }
   ]
