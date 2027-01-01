@@ -66,7 +66,20 @@
             <input id="exit-ma" class="input" type="number" inputmode="numeric" min="2" max="400" step="1">
           </label>
         </div>
-        <p class="small muted">Buy when the close is above the fast average and the fast average is rising. Sell when a close falls below the slow average.</p>
+        <p class="small muted">Buy when the close is above the fast average and the fast average is rising, either on a fresh breakout high or on a close crossing above the fast average. Sell when a close falls below the slow average.</p>
+        <div class="row2">
+          <label class="field">
+            <span class="field-label">Entry type</span>
+            <select id="entry-type" class="input">
+              <option value="breakout">Fresh breakout high</option>
+              <option value="cross">Cross above the fast average</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">Take profit (R, 0 = off)</span>
+            <input id="take-profit-r" class="input" type="number" inputmode="decimal" min="0" max="10" step="0.5">
+          </label>
+        </div>
         <div class="row2">
           <label class="field">
             <span class="field-label">Entry lookback (bars)</span>
@@ -95,7 +108,14 @@
           <input id="stop-value" class="input" type="number" inputmode="decimal" min="0.0001" step="0.1">
         </label>
         <p class="small muted" id="stop-hint"></p>
-        <div id="volume-settings" class="hidden">
+        <div id="volume-settings">
+          <label class="field">
+            <span class="field-label">Volume gate</span>
+            <select id="volume-gate" class="input">
+              <option value="off">Off</option>
+              <option value="on">On</option>
+            </select>
+          </label>
           <div class="row2">
             <label class="field">
               <span class="field-label">Volume average (bars)</span>
@@ -113,7 +133,7 @@
               <option value="on">On</option>
             </select>
           </label>
-          <p class="small muted">Entry fires only when the signal candle's volume is above its rolling average times the factor.</p>
+          <p class="small muted">When the volume gate is on, an entry also needs the signal candle's volume above its rolling average times the factor. Use it only on candles that carry volume; page candle files for crypto include their venue volume.</p>
         </div>
         <div class="row2">
           <label class="field">
@@ -319,7 +339,7 @@
     <div class="fold-body help-body">
       <p><b>About backtests:</b> This page tests rules on past prices. It never trades and never touches a bot&rsquo;s wallet or state. A good backtest is not a promise of future profit. FX ORB uses HistData 15m bid quotes; the FX ask is modelled from a fixed spread estimate, not real quote history.</p>
       <p><b>Chart:</b> Green &#9650; buy, orange &#9660; sell, red dashed line = hard stop while the trade was open. Only the candles in view are drawn; drag to pan, pinch or + / &minus; to zoom, tap a candle for its price. Below: the account equity over the same dates.</p>
-      <p><b>Find best settings:</b> Searches all rule fields jointly on the first 70% of these dates, across a compute budget shown on the results card. A setting counts only if it makes money after fees. The page then checks the top settings across 3 walk-forward unseen slices and the last 30% holdout, and offers one for use only if it passes every unseen test and beats the current settings on both. Fees, spread and slippage are modelled in every run. It never changes a live bot. &ldquo;Use these settings&rdquo; only fills the form.</p>
+      <p><b>Find best settings:</b> Searches every trade-changing rule field across wide value lists on the first 70% of these dates, across a compute budget shown on the results card (480 settings). A setting counts only if it makes money after fees. The page then checks the top settings across 3 walk-forward unseen slices and the last 30% holdout, and offers one for use only if it passes every unseen test and beats the current settings on both, without a lower median trade. Fees, spread and slippage are modelled in every run and held fixed with risk and starting balance. If the browser time limit stops the search early it says so plainly and shows partial progress only. It never changes a live bot. &ldquo;Use these settings&rdquo; only fills the form.</p>
       <p><b>Strategy status:</b> <span id="strategy-status-full"></span></p>
       <p><b>Dates:</b> <span id="splits-note"></span></p>
       <p><b>Day trading rules:</b> Precomputed with <code>tools/daytrade_report.py</code> on the same 12 months of 15m candles with a 4h trend filter (BTC, ETH, XRP), $10,000 start each. Every trade is sized with the same loss calculator as the live bot ($250 risk per trade, up to 2x leverage with a 50x ceiling, stop = 1.5 x ATR(14) or the swing beyond the entry, 1.6x liquidation gap). 8 exits x 3 entry rules x taker/maker = all 48 rows per coin. These rules go long and short in day trading mode only; the interactive backtest above stays the long-only trend rules. Not tuned.</p>
@@ -334,10 +354,10 @@
     <p>Past prices only. Paper only. Not financial advice. <a href="#help">Full notes</a></p>
   </footer>
 </main>
-<script src="backtest-engine.js?v=4"></script>
-<script src="backtest-search.js?v=3"></script>
-<script src="auto-tune.js?v=3"></script>
+<script src="backtest-engine.js?v=5"></script>
+<script src="backtest-search.js?v=4"></script>
+<script src="auto-tune.js?v=4"></script>
 <script src="backtest-send.js?v=2"></script>
-<script src="backtest.js?v=20"></script>
+<script src="backtest.js?v=21"></script>
 </body>
 </html>
