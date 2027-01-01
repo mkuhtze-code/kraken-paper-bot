@@ -1,21 +1,28 @@
-/* Parameter search for the backtest page. READ ONLY.
+/* Thorough parameter search for the backtest page and dashboard auto-tune.
+ * READ ONLY: it never changes a live bot or a paper test.
  *
- * Searches the rule fields that the backtest form already has. It never adds a
- * field and never changes a live bot. One search:
- *   1. cuts the selected dates into a tune block (first 70% by time) and an
- *      unseen test block (last 30%),
- *   2. starts from the current form settings (the baseline),
- *   3. tries bounded one-field changes on the tune block (coordinate search)
- *      and keeps a change only when it beats the current best on the tune block,
+ * One search:
+ *   1. cuts the selected dates into a tune block (first 70% by time) and a
+ *      newest 30% holdout (unseen),
+ *   2. varies every tunable rule field jointly (fast/slow average, entry
+ *      lookback, slope lookback, stop mode/size, ATR length; ORB band size,
+ *      stop, ATR length, exit mode, max band width), never one field at a time,
+ *   3. runs a deterministic staged method with a fixed seed and a compute
+ *      budget: a coarse joint sample over the whole space (Latin-hypercube
+ *      style), then a finer zoom around the best regions and pairwise mixes,
  *   4. ranks by the median result per trade and the whole equity curve
- *      (profit factor, worst drawdown, trade count), never by one top trade,
- *   5. rejects any setting with too few trades to trust,
- *   6. runs the baseline and the top few settings once on the unseen block and
- *      gives a plain verdict.
+ *      (profit factor, worst drawdown, total return, trade count), never by
+ *      one top trade, and rejects any setting with too few trades,
+ *   5. checks the top settings on several unseen periods: 3 walk-forward
+ *      slices of the newest 30% (each judged after all older history) plus the
+ *      whole newest 30% holdout, judging the median result per trade and the
+ *      whole curve across those periods, not the best fold,
+ *   6. keeps the current settings unless a candidate beats them on both the
+ *      walk-forward slices and the holdout with fees included.
  *
- * Costs are modelled in every run by the engine (fee, spread, slippage). The
- * fee, slippage and risk fields are only ever tried at the form value or at a
- * more conservative value, so the search can never assume cheaper costs.
+ * Costs are modelled in every run by the same engine (fee, spread, slippage).
+ * Risk, fee and slippage stay at the form values or a more conservative value,
+ * so the search can never assume cheaper costs or higher risk.
  */
 (function (global) {
   'use strict';
@@ -27,9 +34,13 @@
 
   var SPLIT_FRAC = 0.7;
   var MIN_TRADES = 10;
-  var MAX_CANDIDATES = 24;
-  var MAX_PASSES = 3;
-  var MAX_TOP_ROWS = 3;
+  var MAX_CANDIDATES = 144;       // max settings on the tune block (no 24 cap)
+  var MIN_TUNE_BUDGET = 48;       // used when candles are long (for example 15m)
+  var TUNE_BAR_BUDGET = 3000000;  // deterministic size-based budget
+  var VALIDATE_TOP = 6;           // best tune settings checked on unseen periods
+  var WALK_SLICES = 3;            // walk-forward unseen slices of the newest 30%
+  var WARMUP_BARS = 500;          // trailing bars kept before a period start
+  var SEED = 20270101;            // fixed seed: same bot gives the same result
 
   var ORB_BAND_LABEL = { 15: '15m', 60: '1h', 240: '4h' };
   var ORB_EXIT_LABEL = {
@@ -60,6 +71,31 @@
     };
   }
 
+  // Unseen validation periods: the newest 30% split into walk-forward slices,
+  // plus the whole newest 30% holdout. Every period starts after the tune block.
+  function buildPeriods(startTs, endTs, slices) {
+    var split = splitRange(startTs, endTs);
+    var n = Math.max(1, Math.floor(slices || WALK_SLICES));
+    var a = split.test.start, b = split.test.end;
+    var span = b - a + 1;
+    var list = [];
+    if (span >= n) {
+      for (var i = 0; i < n; i++) {
+        var s = a + Math.floor(span * i / n);
+        var e = (i === n - 1) ? b : (a + Math.floor(span * (i + 1) / n) - 1);
+        if (e >= s) {
+          list.push({
+            name: 'Walk-forward slice ' + (i + 1) + ' of ' + n,
+            kind: 'walk_forward', start: s, end: e
+          });
+        }
+      }
+    }
+    var walk = list.slice();
+    list.push({ name: 'Newest 30% holdout', kind: 'holdout', start: a, end: b });
+    return { split: split, slices: walk, holdout: { start: a, end: b }, periods: list };
+  }
+
   function rejectReason(m) {
     if (!m) { return 'no result'; }
     if (!(m.trades >= MIN_TRADES)) {
@@ -75,6 +111,11 @@
     var st = res && res.stats ? res.stats : {};
     var trades = res && res.trades ? res.trades : [];
     var pcts = trades.map(function (t) { return Number(t.pnl_pct); });
+    var gp = 0, gl = 0;
+    trades.forEach(function (t) {
+      var p = Number(t.pnl) || 0;
+      if (p > 0) { gp += p; } else { gl += -p; }
+    });
     var m = {
       trades: Number(st.trades) || 0,
       median_trade_pct: median(pcts),
@@ -82,22 +123,62 @@
       max_drawdown_pct: Number(st.max_drawdown_pct) || 0,
       total_return_pct: Number(st.total_return_pct) || 0,
       win_rate_pct: (st.win_rate_pct === undefined) ? null : st.win_rate_pct,
-      fees_paid: Number(st.fees_paid) || 0
+      fees_paid: Number(st.fees_paid) || 0,
+      gross_profit: gp,
+      gross_loss: gl
     };
     if (m.median_trade_pct === null) { m.median_trade_pct = 0; }
     m.reject = rejectReason(m);
     return m;
   }
 
+  // Pool several simulated periods into one whole-curve view: pooled median
+  // result per trade, pooled profit factor, worst-period drawdown, median
+  // period return. Never the best fold.
+  function summariseResults(results) {
+    var list = results || [];
+    if (!list.length) { return summariseResult({}); }
+    if (list.length === 1) { return summariseResult(list[0]); }
+    var pcts = [], gp = 0, gl = 0, dd = 0, fees = 0, returns = [], wins = 0, total = 0;
+    list.forEach(function (res) {
+      var m = summariseResult(res);
+      var trades = res && res.trades ? res.trades : [];
+      trades.forEach(function (t) { pcts.push(Number(t.pnl_pct)); });
+      gp += m.gross_profit;
+      gl += m.gross_loss;
+      if (m.max_drawdown_pct > dd) { dd = m.max_drawdown_pct; }
+      fees += m.fees_paid;
+      returns.push(m.total_return_pct);
+      total += m.trades;
+      wins += (res && res.stats && Number(res.stats.wins)) || 0;
+    });
+    var out = {
+      trades: total,
+      median_trade_pct: median(pcts),
+      profit_factor: gl > 0 ? gp / gl : null,
+      max_drawdown_pct: dd,
+      total_return_pct: median(returns) || 0,
+      win_rate_pct: total ? wins / total * 100 : null,
+      fees_paid: fees,
+      gross_profit: gp,
+      gross_loss: gl,
+      periods: list.length
+    };
+    if (out.median_trade_pct === null) { out.median_trade_pct = 0; }
+    out.reject = rejectReason(out);
+    return out;
+  }
+
   // Ranking tuple, best first: median result per trade, profit factor, worst
-  // stretch (smaller drawdown wins), then trade count. One big trade can never
-  // lift a setting to the top.
+  // stretch (smaller drawdown wins), total return, then trade count. One big
+  // trade can never lift a setting to the top.
   function compareMetrics(a, b) {
     if (a.median_trade_pct !== b.median_trade_pct) { return b.median_trade_pct - a.median_trade_pct; }
     var pa = (a.profit_factor === null || a.profit_factor === undefined) ? -Infinity : a.profit_factor;
     var pb = (b.profit_factor === null || b.profit_factor === undefined) ? -Infinity : b.profit_factor;
     if (pa !== pb) { return pb - pa; }
     if (a.max_drawdown_pct !== b.max_drawdown_pct) { return a.max_drawdown_pct - b.max_drawdown_pct; }
+    if (a.total_return_pct !== b.total_return_pct) { return b.total_return_pct - a.total_return_pct; }
     return b.trades - a.trades;
   }
 
@@ -122,7 +203,8 @@
 
   // Does the candidate beat the current settings on unseen data? It must pass
   // the reject rules, have a higher median result per trade, profit factor at
-  // least as good, and no deeper worst stretch than the current settings.
+  // least as good, no deeper worst stretch and at least the same whole-curve
+  // return.
   function beatsOnUnseen(cand, base) {
     if (!cand) { return { beat: false, reason: 'no candidate', delta_median: null }; }
     if (cand.reject) { return { beat: false, reason: 'candidate rejected: ' + cand.reject, delta_median: null }; }
@@ -139,6 +221,7 @@
       reasons.push('profit factor is lower');
     }
     if (!(cand.max_drawdown_pct <= base.max_drawdown_pct + 1e-9)) { reasons.push('worst stretch is deeper'); }
+    if (!(cand.total_return_pct >= base.total_return_pct - 1e-9)) { reasons.push('total return is lower'); }
     return {
       beat: reasons.length === 0,
       reason: reasons.length ? reasons.join('; ') : 'beats current settings on unseen data',
@@ -195,6 +278,8 @@
       { key: 'entry_ma', label: 'Fast average (bars)', text: function (s) { return String(s.entry_ma); } },
       { key: 'exit_ma', label: 'Slow average (bars)', text: function (s) { return String(s.exit_ma); } },
       { key: 'breakout', label: 'Entry lookback (bars)', text: function (s) { return String(s.breakout); } },
+      { key: 'slope_lb', label: 'Slope lookback (bars)', text: function (s) { return String(s.slope_lb); } },
+      { key: 'atr_period', label: 'ATR period (bars)', text: function (s) { return String(s.atr_period); } },
       { key: 'stop', label: 'Stop', text: function (s) { return stopText(s, false); } },
       { key: 'risk', label: 'Risk per trade', text: function (s) { return (Number(s.risk_pct) * 100).toFixed(2) + '%'; } },
       { key: 'fee', label: 'Fee per fill', text: function (s) { return (Number(s.fee) * 100).toFixed(3) + '%'; } },
@@ -241,8 +326,8 @@
     return dedupeNumbers([base, Math.min(max, base * 2)]);
   }
 
-  // Bounded one-field choices for each rule family. Every field on the form is
-  // here. Cost and sizing fields only try equal or more conservative values.
+  // Bounded choices for each form field (kept for the safety checks and
+  // callers that inspect the grid). Every field on the form is here.
   function buildCoords(baseSettings, isOrb) {
     var b = normalise(baseSettings, isOrb);
     var coords = [];
@@ -273,6 +358,10 @@
       apply: function (s, v) { s.exit_ma = v; } });
     coords.push({ name: 'breakout', label: 'Entry lookback (bars)', values: aroundInts(b.breakout, 2, 400),
       apply: function (s, v) { s.breakout = v; } });
+    coords.push({ name: 'slope_lb', label: 'Slope lookback (bars)', values: [1, 2, 3, 5, 7, 10, 15, 20],
+      apply: function (s, v) { s.slope_lb = v; } });
+    coords.push({ name: 'atr_period', label: 'ATR period (bars)', values: [5, 7, 10, 14, 20, 30],
+      apply: function (s, v) { s.atr_period = v; } });
     var stopVariants = [];
     [0.02, 0.03, 0.05, 0.08].forEach(function (v) {
       stopVariants.push({ label: (v * 100).toFixed(0) + '% of entry', set: { stop_mode: 'pct', stop_value: v } });
@@ -322,163 +411,621 @@
     return out;
   }
 
+  // ---------------------------------------------------------------------------
+  // Joint parameter space: every tunable rule field, sampled together.
+  // ---------------------------------------------------------------------------
+
+  function withBase(values, baseVal) {
+    var out = values.slice();
+    if (out.indexOf(baseVal) < 0) { out.push(baseVal); }
+    return out.sort(function (a, b) {
+      if (typeof a === 'number' && typeof b === 'number') { return a - b; }
+      return String(a).localeCompare(String(b));
+    });
+  }
+
+  function stopVariantsFor(base, isOrb) {
+    var list = [];
+    function add(v) { list.push(v); }
+    if (isOrb) {
+      add({ mode: 'band', value: null, label: 'Other side of band' });
+      [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0].forEach(function (v) {
+        add({ mode: 'atr', value: v, label: trimNum(v, 2) + ' x ATR' });
+      });
+      if (base.stop_mode === 'atr') { add({ mode: 'atr', value: base.stop_atr, label: trimNum(base.stop_atr, 2) + ' x ATR' }); }
+      else { add({ mode: 'band', value: null, label: 'Other side of band' }); }
+    } else {
+      [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0].forEach(function (v) {
+        add({ mode: 'atr', value: v, label: trimNum(v, 2) + ' x ATR' });
+      });
+      [0.01, 0.02, 0.03, 0.05, 0.08, 0.10, 0.15].forEach(function (v) {
+        add({ mode: 'pct', value: v, label: (v * 100).toFixed(0) + '% of entry' });
+      });
+      add({ mode: base.stop_mode, value: base.stop_value, label: stopText(base, false) });
+    }
+    // Deduplicate by mode + value.
+    var seen = {}, out = [];
+    list.forEach(function (v) {
+      var key = v.mode + '=' + v.value;
+      if (seen[key]) { return; }
+      seen[key] = true;
+      out.push(v);
+    });
+    return out;
+  }
+
+  function buildSpace(baseSettings, isOrb) {
+    var b = normalise(baseSettings, isOrb);
+    var dims = [];
+    if (isOrb) {
+      dims.push({ key: 'band_candle_minutes', label: 'Band candle size',
+        values: withBase([15, 60, 240], b.band_candle_minutes),
+        apply: function (s, v) { s.band_candle_minutes = v; } });
+      dims.push({ key: 'stop', label: 'Stop', stopVariants: stopVariantsFor(b, true),
+        apply: function (s, v) {
+          s.stop_mode = v.mode;
+          if (v.mode === 'atr') { s.stop_atr = v.value; }
+        } });
+      dims.push({ key: 'atr_period', label: 'ATR period',
+        values: withBase([5, 7, 10, 14, 20, 30], b.atr_period),
+        apply: function (s, v) { s.atr_period = v; } });
+      dims.push({ key: 'exit_mode', label: 'Target / exit',
+        values: ['day_close', 'target_1.5', 'target_2', 'target_3'],
+        apply: function (s, v) { s.exit_mode = v; } });
+      dims.push({ key: 'max_band_atr', label: 'Max band width (ATR)',
+        values: withBase([2.0, 3.0, 4.5, 6.0, 9.0, 12.0], b.max_band_atr),
+        apply: function (s, v) { s.max_band_atr = v; } });
+    } else {
+      dims.push({ key: 'entry_ma', label: 'Fast average (bars)',
+        values: withBase([5, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 75, 90, 100, 125, 150, 200], b.entry_ma),
+        apply: function (s, v) { s.entry_ma = v; } });
+      dims.push({ key: 'exit_ma', label: 'Slow average (bars)',
+        values: withBase([5, 10, 15, 20, 30, 40, 50, 60, 75, 100, 125, 150, 200, 250], b.exit_ma),
+        apply: function (s, v) { s.exit_ma = v; } });
+      dims.push({ key: 'breakout', label: 'Entry lookback (bars)',
+        values: withBase([5, 10, 14, 20, 25, 30, 40, 50, 55, 60, 75, 100, 125, 150], b.breakout),
+        apply: function (s, v) { s.breakout = v; } });
+      dims.push({ key: 'slope_lb', label: 'Slope lookback (bars)',
+        values: withBase([1, 2, 3, 4, 5, 7, 10, 15, 20], b.slope_lb),
+        apply: function (s, v) { s.slope_lb = v; } });
+      dims.push({ key: 'atr_period', label: 'ATR period (bars)',
+        values: withBase([5, 7, 10, 14, 20, 30], b.atr_period),
+        apply: function (s, v) { s.atr_period = v; } });
+      dims.push({ key: 'stop', label: 'Stop', stopVariants: stopVariantsFor(b, false),
+        apply: function (s, v) {
+          s.stop_mode = v.mode;
+          s.stop_value = v.value;
+        } });
+    }
+    return { dims: dims, isOrb: isOrb, base: b };
+  }
+
+  function dimValues(dim) {
+    if (dim.stopVariants) { return dim.stopVariants; }
+    return dim.values;
+  }
+
+  function dimText(dim, value) {
+    if (dim.stopVariants) { return value.label; }
+    return String(value);
+  }
+
+  function describeSpace(space) {
+    var varied = space.dims.map(function (d) {
+      var vals = dimValues(d);
+      var texts = vals.map(function (v) { return dimText(d, v); });
+      var range;
+      if (d.stopVariants) {
+        var atr = vals.filter(function (v) { return v.mode === 'atr' && v.value != null; }).map(function (v) { return v.value; });
+        var pct = vals.filter(function (v) { return v.mode === 'pct' && v.value != null; }).map(function (v) { return v.value; });
+        var parts = [];
+        if (space.isOrb) { parts.push('other side of band'); }
+        if (atr.length) {
+          var lo = Math.min.apply(null, atr), hi = Math.max.apply(null, atr);
+          parts.push((lo === hi ? trimNum(lo, 2) : trimNum(lo, 2) + ' to ' + trimNum(hi, 2)) + ' x ATR' +
+            (space.isOrb ? '' : ' (ATR period varies)')); 
+        }
+        if (pct.length) {
+          var plo = Math.min.apply(null, pct) * 100, phi = Math.max.apply(null, pct) * 100;
+          parts.push((plo === phi ? plo : plo + ' to ' + phi) + '% of entry');
+        }
+        range = parts.join(', or ');
+      } else if (typeof vals[0] === 'number') {
+        var lo2 = Math.min.apply(null, vals), hi2 = Math.max.apply(null, vals);
+        range = lo2 === hi2 ? String(lo2) : lo2 + ' to ' + hi2;
+      } else {
+        range = texts.join(', ');
+      }
+      return { key: d.key, label: d.label, range: range, values: texts };
+    });
+    var fixed = space.isOrb
+      ? [
+          { label: 'Risk per trade', value: (Number(space.base.risk_pct) * 100).toFixed(2) + '%', note: 'never higher' },
+          { label: 'Slippage per fill', value: (Number(space.base.slippage) * 100).toFixed(3) + '%', note: 'never cheaper' }
+        ]
+      : [
+          { label: 'Risk per trade', value: (Number(space.base.risk_pct) * 100).toFixed(2) + '%', note: 'never higher' },
+          { label: 'Fee per fill', value: (Number(space.base.fee) * 100).toFixed(3) + '%', note: 'never cheaper' },
+          { label: 'Slippage per fill', value: (Number(space.base.slippage) * 100).toFixed(3) + '%', note: 'never cheaper' }
+        ];
+    return { fields: varied, fixed: fixed };
+  }
+
+  // Deterministic PRNG (mulberry32).
+  function makeRng(seed) {
+    var a = (seed >>> 0) || 1;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function shuffled(arr, rng) {
+    var out = arr.slice();
+    for (var i = out.length - 1; i > 0; i--) {
+      var j = Math.floor(rng() * (i + 1));
+      var tmp = out[i]; out[i] = out[j]; out[j] = tmp;
+    }
+    return out;
+  }
+
+  function applyDims(base, space, picks) {
+    var raw = clone(base);
+    space.dims.forEach(function (d, i) { d.apply(raw, picks[i]); });
+    return normalise(raw, space.isOrb);
+  }
+
+  // Latin-hypercube style joint sample over all dims: each field covers the
+  // range evenly, and the combination row mixes every field at once.
+  function sampleSpace(space, n, seed) {
+    n = Math.max(1, Math.floor(n));
+    var rng = makeRng(seed);
+    var dims = space.dims;
+    var seqs = dims.map(function (d) {
+      var vals = dimValues(d);
+      var col = new Array(n);
+      for (var i = 0; i < n; i++) { col[i] = vals[i % vals.length]; }
+      return shuffled(col, rng);
+    });
+    var baseKey = settingsKey(space.base, space.isOrb);
+    var out = [], seen = {};
+    var attempt = 0;
+    while (out.length < n && attempt < Math.max(n * 4, n + 20)) {
+      attempt++;
+      if (attempt > 1) {
+        seqs = dims.map(function (d) {
+          var vals = dimValues(d);
+          var col = new Array(n);
+          for (var i = 0; i < n; i++) { col[i] = vals[Math.floor(rng() * vals.length)]; }
+          return shuffled(col, rng);
+        });
+      }
+      for (var row = 0; row < n && out.length < n; row++) {
+        var picks = seqs.map(function (col) { return col[row]; });
+        var s = applyDims(space.base, space, picks);
+        var key = settingsKey(s, space.isOrb);
+        if (key === baseKey || seen[key]) { continue; }
+        seen[key] = true;
+        out.push({ settings: s, key: key });
+      }
+    }
+    return out;
+  }
+
+  function dimNearestIndex(dim, settings, isOrb) {
+    var vals = dimValues(dim);
+    if (dim.stopVariants) {
+      var mode = settings.stop_mode;
+      var value = mode === 'pct' ? settings.stop_value : (mode === 'atr' ? (isOrb ? settings.stop_atr : settings.stop_value) : null);
+      var best = 0, bestScore = Infinity;
+      for (var i = 0; i < vals.length; i++) {
+        var v = vals[i];
+        if (v.mode !== mode) { continue; }
+        var score = value == null || v.value == null ? 0 : Math.abs(Number(v.value) - Number(value));
+        if (score < bestScore) { bestScore = score; best = i; }
+      }
+      return best;
+    }
+    if (typeof vals[0] === 'number') {
+      var cur = Number(settings[dim.key]);
+      var near = 0, bestDiff = Infinity;
+      for (var j = 0; j < vals.length; j++) {
+        var diff = Math.abs(Number(vals[j]) - cur);
+        if (diff < bestDiff) { bestDiff = diff; near = j; }
+      }
+      return near;
+    }
+    var idx = vals.indexOf(settings[dim.key]);
+    return idx >= 0 ? idx : 0;
+  }
+
+  // Finer zoom around the best regions and pairwise mixes. The pool mixes
+  // several fields at once, so it is not a one-field-at-a-time search.
+  function zoomPool(topSettings, space, rng, seenKeys, countLimit) {
+    var dims = space.dims;
+    var pool = [], inPool = {};
+    function add(raw) {
+      if (pool.length >= countLimit) { return; }
+      var s = normalise(raw, space.isOrb);
+      var key = settingsKey(s, space.isOrb);
+      if (seenKeys[key] || inPool[key]) { return; }
+      inPool[key] = true;
+      pool.push({ settings: s, key: key });
+    }
+    function applyIndices(idxPicks) {
+      var picks = space.dims.map(function (d, i) {
+        var vals = dimValues(d);
+        return vals[Math.min(Math.max(idxPicks[i], 0), vals.length - 1)];
+      });
+      return applyDims(space.base, space, picks);
+    }
+    var tops = topSettings.slice(0, 3);
+    tops.forEach(function (top) {
+      var idxs = dims.map(function (d) { return dimNearestIndex(d, top, space.isOrb); });
+      // Single-field neighbours around the region (refinement).
+      dims.forEach(function (d, di) {
+        [-1, 1].forEach(function (off) {
+          var vals = dimValues(d);
+          var ni = idxs[di] + off;
+          if (ni < 0 || ni >= vals.length) { return; }
+          var picks = idxs.slice();
+          picks[di] = ni;
+          add(applyIndices(picks));
+        });
+      });
+      // Joint mutations: 2 or 3 fields move together.
+      for (var m = 0; m < 36; m++) {
+        var picks2 = idxs.slice();
+        var k = dims.length >= 3 && rng() < 0.6 ? 3 : Math.min(2, dims.length);
+        var used = {};
+        for (var c = 0; c < k; c++) {
+          var di2 = Math.floor(rng() * dims.length);
+          if (used[di2]) { continue; }
+          used[di2] = true;
+          var vals2 = dimValues(dims[di2]);
+          var step = rng() < 0.5 ? 1 : -1;
+          var off2 = rng() < 0.25 ? step * 2 : step;
+          picks2[di2] = Math.min(Math.max(picks2[di2] + off2, 0), vals2.length - 1);
+        }
+        add(applyIndices(picks2));
+      }
+    });
+    // Pairwise mixes of the best regions, then a small joint mutation.
+    for (var a = 0; a < tops.length; a++) {
+      for (var b = a + 1; b < tops.length; b++) {
+        for (var x = 0; x < 16; x++) {
+          var picks3 = dims.map(function (d, di) {
+            return rng() < 0.5
+              ? dimNearestIndex(d, tops[a], space.isOrb)
+              : dimNearestIndex(d, tops[b], space.isOrb);
+          });
+          if (rng() < 0.65) {
+            var di3 = Math.floor(rng() * dims.length);
+            var vals3 = dimValues(dims[di3]);
+            var ni3 = Math.min(Math.max(picks3[di3] + (rng() < 0.5 ? 1 : -1), 0), vals3.length - 1);
+            picks3[di3] = ni3;
+          }
+          add(applyIndices(picks3));
+        }
+      }
+    }
+    return shuffled(pool, rng);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Fast period clipping: drop bars after the period end and keep a warmup
+  // window before the start. Trailing indicators on the retained bars are
+  // identical to the full series, so the engine gives the same result.
+  // ---------------------------------------------------------------------------
+  function lowerBound(bars, t) {
+    var lo = 0, hi = bars.length;
+    while (lo < hi) {
+      var mid = (lo + hi) >> 1;
+      if (bars[mid].t < t) { lo = mid + 1; } else { hi = mid; }
+    }
+    return lo;
+  }
+  function upperBound(bars, t) {
+    var lo = 0, hi = bars.length;
+    while (lo < hi) {
+      var mid = (lo + hi) >> 1;
+      if (bars[mid].t <= t) { lo = mid + 1; } else { hi = mid; }
+    }
+    return lo;
+  }
+  function clippedSeries(series, startTs, endTs) {
+    return (series || []).map(function (s) {
+      var bars = (s.bars || []).slice().sort(function (a, b) { return a.t - b.t; });
+      var a = Math.max(0, lowerBound(bars, startTs) - WARMUP_BARS);
+      var b = upperBound(bars, endTs);
+      var out = { key: s.key, label: s.label, bars: bars.slice(a, b) };
+      if (s.spread_pips !== undefined && s.spread_pips !== null) { out.spread_pips = s.spread_pips; }
+      if (s.pair) { out.pair = s.pair; }
+      return out;
+    });
+  }
+  function countBars(series, startTs, endTs) {
+    var n = 0;
+    (series || []).forEach(function (s) {
+      var bars = s.bars || [];
+      n += Math.max(0, upperBound(bars, endTs) - lowerBound(bars, startTs));
+    });
+    return n;
+  }
+
   function fmtSignedPts(v) {
     if (v === null || v === undefined || !isFinite(v)) { return 'n/a'; }
     return (v > 0 ? '+' : '') + v.toFixed(2);
   }
 
   // Main entry. opts: {series, baseSettings, isOrb, startTs, endTs, frac?,
-  // maxCandidates?, simulate?}. simulate(settings, startTs, endTs) can be
-  // passed in tests; the page uses the real backtest engine.
+  // maxCandidates?, validateTop?, slices?, simulate?}. simulate(settings,
+  // startTs, endTs, series) can be passed in tests; the page uses the engine.
   function runSearch(opts) {
     if (!BT) { throw new Error('backtest engine is not loaded'); }
     var isOrb = !!opts.isOrb;
     var base = normalise(opts.baseSettings, isOrb);
-    var split = splitRange(opts.startTs, opts.endTs, opts.frac);
-    var cap = (opts.maxCandidates === undefined || opts.maxCandidates === null)
-      ? MAX_CANDIDATES : Math.max(1, Math.floor(Number(opts.maxCandidates)));
-    var simulateFn = opts.simulate || function (settings, a, b) {
-      return isOrb ? BT.simulateOrb(opts.series, settings, a, b)
-        : BT.simulate(opts.series, settings, a, b);
+    var sliceCount = (opts.slices === undefined || opts.slices === null) ? WALK_SLICES : Math.max(1, Math.floor(Number(opts.slices)));
+    var periodInfo = buildPeriods(opts.startTs, opts.endTs, sliceCount);
+    var split = periodInfo.split;
+    var rawSeries = (opts.series || []).map(function (s) {
+      var o = { key: s.key, label: s.label, bars: (s.bars || []).slice().sort(function (a, b) { return a.t - b.t; }) };
+      if (s.spread_pips !== undefined && s.spread_pips !== null) { o.spread_pips = s.spread_pips; }
+      if (s.pair) { o.pair = s.pair; }
+      return o;
+    });
+    var tuneBars = countBars(rawSeries, split.train.start, split.train.end);
+    var tuneBudget;
+    if (opts.maxCandidates !== undefined && opts.maxCandidates !== null) {
+      tuneBudget = Math.max(1, Math.floor(Number(opts.maxCandidates)));
+    } else {
+      tuneBudget = Math.max(MIN_TUNE_BUDGET, Math.min(MAX_CANDIDATES,
+        Math.floor(TUNE_BAR_BUDGET / Math.max(1, tuneBars))));
+    }
+    var simulateFn = opts.simulate || function (settings, a, b, series) {
+      return isOrb ? BT.simulateOrb(series || opts.series, settings, a, b)
+        : BT.simulate(series || opts.series, settings, a, b);
     };
-    var coords = buildCoords(base, isOrb);
-    var fields = coords.map(function (c) { return c.label; });
+    var space = buildSpace(base, isOrb);
+    var spaceInfo = describeSpace(space);
+    var fields = spaceInfo.fields.map(function (f) { return f.label; });
     var baseKey = settingsKey(base, isOrb);
-    var tried = 0;
+    var tried = 0, totalRuns = 0;
 
-    function evaluate(settings, range) {
-      return summariseResult(simulateFn(settings, range.start, range.end));
+    function evaluate(settings, period) {
+      totalRuns++;
+      return summariseResult(simulateFn(settings, period.start, period.end, period.clipped));
+    }
+    function evaluateRaw(settings, period, useClip) {
+      totalRuns++;
+      return simulateFn(settings, period.start, period.end, useClip ? period.clipped : rawSeries);
     }
 
-    var baseTrain = evaluate(base, split.train);
-    var current = base;
-    var currentMetrics = baseTrain;
-    var currentKey = baseKey;
+    // Prepare clipped series for each period once.
+    var tunePeriod = { name: 'Tune block', kind: 'tune', start: split.train.start, end: split.train.end };
+    tunePeriod.clipped = opts.simulate ? rawSeries : clippedSeries(rawSeries, tunePeriod.start, tunePeriod.end);
+    var periods = periodInfo.periods.map(function (p) {
+      return {
+        name: p.name, kind: p.kind, start: p.start, end: p.end,
+        clipped: opts.simulate ? rawSeries : clippedSeries(rawSeries, p.start, p.end)
+      };
+    });
+
+    var baseTrain = evaluate(base, tunePeriod);
     var seen = {};
     seen[baseKey] = { id: 'Current settings', settings: base, key: baseKey, train: baseTrain,
-                      changes: [], changesText: 'Current settings', isBase: true };
+      changes: [], changesText: 'Current settings', isBase: true };
 
-    var passes = 0;
-    while (passes < MAX_PASSES && tried < cap) {
-      passes++;
-      var neighbours = neighboursOf(current, coords, isOrb);
-      var passBest = null;
-      for (var ni = 0; ni < neighbours.length && tried < cap; ni++) {
-        var nb = neighbours[ni];
-        if (seen[nb.key]) { continue; }
-        var train = evaluate(nb.settings, split.train);
-        tried++;
-        var changes = diffSettings(base, nb.settings, isOrb);
-        var entry = { settings: nb.settings, key: nb.key, train: train, changes: changes,
-                      changesText: changesText(changes) };
-        seen[nb.key] = entry;
-        if (!train.reject && betterThan(train, passBest ? passBest.train : currentMetrics)) {
-          passBest = entry;
-        }
+    function record(raw) {
+      var s = normalise(raw, isOrb);
+      var key = settingsKey(s, isOrb);
+      if (seen[key]) { return null; }
+      var train = evaluate(s, tunePeriod);
+      var changes = diffSettings(base, s, isOrb);
+      var entry = { settings: s, key: key, train: train, changes: changes,
+        changesText: changesText(changes) };
+      seen[key] = entry;
+      tried++;
+      return entry;
+    }
+    function rankedEntries() {
+      var list = Object.keys(seen).map(function (k) { return seen[k]; })
+        .filter(function (e) { return !e.isBase; })
+        .map(function (e) { return { id: e.key, key: e.key, metrics: e.train, entry: e }; });
+      return rankCandidates(list).map(function (x) { return x.entry; });
+    }
+
+    // Stage 1: coarse joint sample over the whole rule space.
+    var rng = makeRng(SEED);
+    var coarseTarget = Math.max(1, Math.min(tuneBudget, Math.floor(tuneBudget * 0.6)));
+    var coarse = sampleSpace(space, coarseTarget, SEED);
+    var coarseTried = 0;
+    for (var ci = 0; ci < coarse.length && tried < coarseTarget; ci++) {
+      if (record(coarse[ci].settings)) { coarseTried++; }
+    }
+
+    // Stage 2: zoom around the best regions plus pairwise mixes.
+    var zoomTarget = Math.max(0, tuneBudget - tried);
+    var zoomTried = 0;
+    if (zoomTarget > 0) {
+      var topForZoom = rankedEntries().slice(0, 3).map(function (e) { return e.settings; });
+      if (!topForZoom.length) {
+        // No accepted tune setting: zoom around the best raw median anyway.
+        var all = Object.keys(seen).map(function (k) { return seen[k]; }).filter(function (e) { return !e.isBase; });
+        all.sort(function (a, b) { return compareMetrics(a.train, b.train); });
+        topForZoom = all.slice(0, 3).map(function (e) { return e.settings; });
       }
-      if (passBest && betterThan(passBest.train, currentMetrics)) {
-        current = passBest.settings;
-        currentMetrics = passBest.train;
-        currentKey = passBest.key;
-      } else {
-        break;
+      var pool = zoomPool(topForZoom, space, rng, seen, Math.max(zoomTarget * 3, 120));
+      for (var zi = 0; zi < pool.length && tried < tuneBudget; zi++) {
+        if (record(pool[zi].settings)) { zoomTried++; }
       }
     }
-    void currentKey;
 
-    var all = Object.keys(seen).map(function (k) { return seen[k]; });
-    var candidateInput = all.filter(function (e) { return !e.isBase; }).map(function (e) {
-      return { id: e.key, key: e.key, metrics: e.train, entry: e };
-    });
-    var candidates = rankCandidates(candidateInput).map(function (e) { return e.entry; });
-    var rejectedTrain = all.filter(function (e) { return !e.isBase && e.train.reject; }).length;
-    var top = candidates.slice(0, MAX_TOP_ROWS);
+    var ranked = rankedEntries();
+    var validateTop = (opts.validateTop === undefined || opts.validateTop === null)
+      ? VALIDATE_TOP : Math.max(0, Math.floor(Number(opts.validateTop)));
+    var shortlist = ranked.slice(0, validateTop);
 
-    // Baseline and the top few candidates are tested once on the unseen block.
-    var baseTest = evaluate(base, split.test);
-    var rows = [];
-    var baseRow = { id: 'Current settings', label: 'Current settings', settings: base, changes: [],
-                    changesText: 'Current settings', train: baseTrain, test: baseTest, isBase: true };
-    baseRow.use = false;
-    rows.push(baseRow);
-    top.forEach(function (e, i) {
-      var id = 'Candidate ' + (i + 1);
-      var test = evaluate(e.settings, split.test);
-      var row = { id: id, label: id, settings: e.settings, changes: e.changes, changesText: e.changesText,
-                  train: e.train, test: test, isBase: false, use: true };
-      rows.push(row);
-    });
-
-    var challenger = null;
-    if (candidates.length) {
-      var first = candidates[0];
-      if (baseTrain.reject || betterThan(first.train, baseTrain)) { challenger = first; }
+    // Stage 3: validate baseline and top settings on unseen periods.
+    function evaluatePeriods(settings) {
+      var sliceResults = [];
+      var sliceMetrics = [];
+      periodInfo.slices.forEach(function (sp, i) {
+        var period = periods.filter(function (p) { return p.kind === 'walk_forward'; })[i] ||
+          { start: sp.start, end: sp.end, clipped: rawSeries };
+        var res = evaluateRaw(settings, period, !opts.simulate);
+        sliceResults.push(res);
+        sliceMetrics.push(summariseResult(res));
+      });
+      var holdoutPeriod = periods.filter(function (p) { return p.kind === 'holdout'; })[0] ||
+        { start: periodInfo.holdout.start, end: periodInfo.holdout.end, clipped: rawSeries };
+      var holdoutRes = evaluateRaw(settings, holdoutPeriod, !opts.simulate);
+      var holdoutMetrics = summariseResult(holdoutRes);
+      return {
+        slices: sliceMetrics,
+        folds: summariseResults(sliceResults),
+        test: holdoutMetrics
+      };
     }
+
+    var baseVal = evaluatePeriods(base);
+    var baseRow = {
+      id: 'Current settings', label: 'Current settings', settings: base, changes: [],
+      changesText: 'Current settings', train: baseTrain, folds: baseVal.folds,
+      slices: baseVal.slices, test: baseVal.test, isBase: true, use: false
+    };
+    var rows = [baseRow];
+    shortlist.forEach(function (e, i) {
+      var val = evaluatePeriods(e.settings);
+      rows.push({
+        id: 'Candidate ' + (i + 1), label: 'Candidate ' + (i + 1), key: e.key,
+        settings: e.settings, changes: e.changes, changesText: e.changesText,
+        train: e.train, folds: val.folds, slices: val.slices, test: val.test,
+        isBase: false, use: true
+      });
+    });
+
+    // Pick the challenger on the tune block and the walk-forward slices, never
+    // on the holdout. The holdout is used once for the final verdict.
+    var beatFoldRows = [];
+    rows.forEach(function (row) {
+      if (row.isBase) { return; }
+      var tuneOk = baseTrain.reject || betterThan(row.train, baseTrain);
+      var fold = beatsOnUnseen(row.folds, baseRow.folds);
+      if (tuneOk && fold.beat) { beatFoldRows.push(row); }
+    });
+    var challengerRow = null;
+    if (beatFoldRows.length) {
+      var foldRanked = rankCandidates(beatFoldRows.map(function (r) {
+        return { id: r.id, key: r.key, metrics: r.folds, row: r };
+      }));
+      if (foldRanked.length) { challengerRow = foldRanked[0].row; }
+    }
+    var challenger = challengerRow ? challengerRow.key : null;
+    var rejectedTrain = Object.keys(seen).map(function (k) { return seen[k]; })
+      .filter(function (e) { return !e.isBase && e.train.reject; }).length;
+
     var verdict;
     var verdictDetail = '';
-    var baseLoses = baseTest.total_return_pct <= 0 ||
-      (baseTest.profit_factor !== null && baseTest.profit_factor < 1) || baseTest.median_trade_pct <= 0;
-    var baseNote = baseLoses ? (' Current settings lost money on the unseen block after costs (' +
-      fmtSignedPts(baseTest.total_return_pct) + '% total, median trade ' + fmtSignedPts(baseTest.median_trade_pct) +
-      '%, profit factor ' + (baseTest.profit_factor === null ? 'n/a' : baseTest.profit_factor.toFixed(2)) +
+    var baseLoses = baseVal.test.total_return_pct <= 0 ||
+      (baseVal.test.profit_factor !== null && baseVal.test.profit_factor < 1) || baseVal.test.median_trade_pct <= 0;
+    var baseNote = baseLoses ? (' Current settings did not pass on the newest 30% holdout after costs (' +
+      fmtSignedPts(baseVal.test.total_return_pct) + '% total, median trade ' + fmtSignedPts(baseVal.test.median_trade_pct) +
+      '%, profit factor ' + (baseVal.test.profit_factor === null ? 'n/a' : baseVal.test.profit_factor.toFixed(2)) +
       '). Keep them rather than fit the past.') : '';
-    if (!(baseTest.trades >= MIN_TRADES)) {
+    if (!(baseVal.test.trades >= MIN_TRADES)) {
       verdict = { kind: 'insufficient',
-        text: 'Not enough trades out of sample to judge (' + baseTest.trades + ' trades; need ' + MIN_TRADES + '). Keep current settings.' };
-    } else if (!challenger) {
+        text: 'Not enough trades out of sample to judge (' + baseVal.test.trades + ' trades; need ' + MIN_TRADES + '). Keep current settings.' };
+    } else if (!challengerRow) {
       verdict = { kind: 'keep', text: 'Current settings win on unseen data, keep them.' };
-      verdictDetail = 'No searched setting beat the current settings on the tune block.' + baseNote;
-    } else {
-      var chRow = null;
-      for (var ri = 0; ri < rows.length; ri++) { if (rows[ri].settings === challenger.settings || rows[ri].label === 'Candidate 1') { chRow = rows[ri]; } }
-      if (!chRow) {
-        chRow = { label: 'Candidate 1', test: evaluate(challenger.settings, split.test) };
+      if (!shortlist.length) {
+        verdictDetail = 'No searched setting beat the current settings on the tune block across ' + tried + ' settings.' + baseNote;
+      } else {
+        verdictDetail = 'None of the top ' + shortlist.length + ' tune settings held up across the ' + periodInfo.slices.length +
+          ' walk-forward unseen slices (judged on the median result per trade and the whole curve, not the best slice).' + baseNote;
       }
-      var beat = beatsOnUnseen(chRow.test, baseTest);
+    } else {
+      var beat = beatsOnUnseen(challengerRow.test, baseRow.test);
       if (beat.beat) {
         verdict = { kind: 'beat',
-          text: 'Candidate 1 beats current settings out of sample by ' + fmtSignedPts(beat.delta_median) +
-            ' points per trade, with ' + chRow.test.trades + ' trades.' };
-        verdictDetail = 'It also beat the current settings on the tune block.';
+          text: challengerRow.label + ' beats current settings out of sample by ' + fmtSignedPts(beat.delta_median) +
+            ' points per trade, with ' + challengerRow.test.trades + ' trades.' };
+        verdictDetail = 'It also beat the current settings on the tune block and across the ' + periodInfo.slices.length +
+          ' walk-forward unseen slices (median result per trade and the whole curve).';
       } else {
         verdict = { kind: 'keep', text: 'Current settings win on unseen data, keep them.' };
-        verdictDetail = 'The tune-block best (Candidate 1) did not hold out of sample: ' + beat.reason + '.' + baseNote;
+        verdictDetail = 'The tune-block and walk-forward pick (' + challengerRow.label + ') did not hold on the newest 30% holdout: ' +
+          beat.reason + '.' + baseNote;
       }
     }
 
     var assessment;
     if (verdict.kind === 'beat') {
-      assessment = 'The existing fields found a setting that beat the current settings on unseen data. No extra field is needed.';
+      assessment = 'A joint search over all rule fields found a setting that beat the current settings on the walk-forward unseen slices and the newest 30% holdout.';
     } else if (verdict.kind === 'insufficient') {
-      assessment = 'There are too few trades out of sample to judge these fields. More fields would not fix a short sample.';
-    } else if (!challenger) {
-      assessment = 'The current ' + fields.length + ' fields gave no setting that beat the current settings on the tune block. ' +
-        'On this data the current set of fields is enough; adding more fields is not justified.';
+      assessment = 'There are too few trades out of sample to judge these settings. More settings would not fix a short sample.';
     } else {
-      assessment = 'The search fitted the tune block but did not beat the current settings on unseen data. ' +
-        'On this data the current set of fields is enough; more fields would only make overfitting easier.';
+      assessment = 'Searched ' + tried + ' settings across ' + fields.length + ' rule fields jointly, then checked the top ' +
+        shortlist.length + ' on ' + periodInfo.periods.length + ' unseen periods. No setting beat the current settings on unseen data, so keep them.';
     }
 
     var note = 'Fee, spread and slippage are modelled in every run by the same engine. ' +
-      'Searched fields: ' + fields.join(', ') + '. ' +
-      'Fee, slippage and risk per trade only tried the form value or a more conservative value, never cheaper costs. ' +
+      'Fields varied jointly: ' + spaceInfo.fields.map(function (f) { return f.label + ' (' + f.range + ')'; }).join('; ') + '. ' +
+      'Risk per trade, fee and slippage stayed at your values (never higher risk, never cheaper costs). ' +
       'A setting needs at least ' + MIN_TRADES + ' trades in a block to count. ' +
-      'No live bot or paper test was changed.';
+      'Unseen validation: ' + periodInfo.slices.length + ' walk-forward slices across the newest 30% (each judged after all older history) plus the whole newest 30% holdout. ' +
+      'Fixed seed ' + SEED + '. No live bot or paper test was changed.';
 
     return {
-      split: split, fields: fields, tried: tried, passes: passes, cap: cap,
-      minTrades: MIN_TRADES, rejected_train: rejectedTrain,
-      base: baseRow, rows: rows, challenger: challenger ? challenger.key : null,
-      verdict: verdict, verdictDetail: verdictDetail, assessment: assessment, note: note
+      split: split,
+      periods: periodInfo.periods,
+      sliceCount: periodInfo.slices.length,
+      foldCount: periodInfo.slices.length,
+      holdout: periodInfo.holdout,
+      fields: fields,
+      variedFields: spaceInfo.fields,
+      fixedFields: spaceInfo.fixed,
+      tried: tried,
+      totalRuns: totalRuns,
+      passes: 3,
+      stages: { coarse: coarseTried, zoom: zoomTried, validation: shortlist.length },
+      budget: {
+        tuneSettings: tuneBudget,
+        maxSettings: MAX_CANDIDATES,
+        minSettings: MIN_TUNE_BUDGET,
+        dataBars: tuneBars,
+        validationTop: shortlist.length,
+        validateTopMax: validateTop,
+        periods: periodInfo.periods.length,
+        seed: SEED
+      },
+      cap: tuneBudget,
+      maxCandidates: MAX_CANDIDATES,
+      minTrades: MIN_TRADES,
+      rejected_train: rejectedTrain,
+      base: baseRow,
+      rows: rows,
+      challenger: challenger,
+      verdict: verdict,
+      verdictDetail: verdictDetail,
+      assessment: assessment,
+      note: note
     };
   }
 
   var API = {
-    SPLIT_FRAC: SPLIT_FRAC, MIN_TRADES: MIN_TRADES, MAX_CANDIDATES: MAX_CANDIDATES, MAX_PASSES: MAX_PASSES,
-    median: median, splitRange: splitRange, rejectReason: rejectReason, summariseResult: summariseResult,
+    SPLIT_FRAC: SPLIT_FRAC, MIN_TRADES: MIN_TRADES, MAX_CANDIDATES: MAX_CANDIDATES,
+    MIN_TUNE_BUDGET: MIN_TUNE_BUDGET, TUNE_BAR_BUDGET: TUNE_BAR_BUDGET,
+    VALIDATE_TOP: VALIDATE_TOP, WALK_SLICES: WALK_SLICES, SEED: SEED,
+    median: median, splitRange: splitRange, buildPeriods: buildPeriods,
+    rejectReason: rejectReason, summariseResult: summariseResult, summariseResults: summariseResults,
     compareMetrics: compareMetrics, betterThan: betterThan, rankCandidates: rankCandidates,
     beatsOnUnseen: beatsOnUnseen, settingsKey: settingsKey, diffSettings: diffSettings,
     changesText: changesText, buildCoords: buildCoords, neighboursOf: neighboursOf,
+    buildSpace: buildSpace, describeSpace: describeSpace, sampleSpace: sampleSpace,
+    zoomPool: zoomPool, makeRng: makeRng, clippedSeries: clippedSeries,
     fieldSpec: fieldSpec, fmtSignedPts: fmtSignedPts, runSearch: runSearch
   };
   global.BTSearch = API;

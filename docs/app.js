@@ -1333,7 +1333,7 @@
         resolve(out);
       }
       if (typeof Worker === "undefined") { finish(lib.failedOutcome("this browser has no background worker")); return; }
-      try { worker = new Worker("auto-tune-worker.js?v=1"); }
+      try { worker = new Worker("auto-tune-worker.js?v=2"); }
       catch (e) { finish(lib.failedOutcome(e && e.message ? e.message : "worker error")); return; }
       timer = setTimeout(function () { finish(lib.failedOutcome("timed out")); }, Math.max(1000, Number(req.timeoutMs) || 30000));
       worker.onmessage = function (ev) {
@@ -1370,7 +1370,7 @@
         return runAutoTuneWorker({
           seriesIds: sel.ids, baseSettings: baseSettings, isOrb: isOrb,
           startTs: sel.startTs, endTs: sel.endTs,
-          timeoutMs: inputs.timeoutMs || (isOrb ? 45000 : 30000)
+          timeoutMs: inputs.timeoutMs || (isOrb ? 120000 : 90000)
         });
       });
     }).catch(function (e) { return lib.failedOutcome(e && e.message ? e.message : "error"); });
@@ -1403,7 +1403,7 @@
     tuningCreate = true;
     var btn = $("create-bot-btn");
     if (btn) { btn.disabled = true; btn.textContent = "Tuning settings on history..."; }
-    setText("create-result", "Tuning settings on history... This can take a few seconds.", false);
+    setText("create-result", "Tuning settings on history... Thorough search over all rule fields. This can take 10 to 60 seconds.", false);
     var outcome = null;
     var id = null;
     runAutoTuneFor(tuneInputs).then(function (out) {
@@ -1575,7 +1575,7 @@
     tuningEdit = true;
     var saveBtn = $("bot-save-settings");
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Tuning settings on history..."; }
-    setText("bot-edit-result", "Tuning settings on history... This can take a few seconds.", false);
+    setText("bot-edit-result", "Tuning settings on history... Thorough search over all rule fields. This can take 10 to 60 seconds.", false);
     var outcome = null;
     runAutoTuneFor(tuneInputs).then(function (out) {
       outcome = out || tuneFailedFallback("no result");

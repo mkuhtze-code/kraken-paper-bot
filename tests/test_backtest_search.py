@@ -34,32 +34,34 @@ class SearchPanelUITests(unittest.TestCase):
     def test_search_panel_elements_and_scripts_exist(self):
         html = self.read("backtest.html")
         for token in ('id="find-best"', "Find best settings", 'id="search-card"', 'id="search-verdict"',
-                      'id="search-detail"', 'id="search-split"', 'id="search-note"', 'id="search-table"',
-                      'id="search-status"', "Use these settings", "first 70%", "last 30%",
+                      'id="search-detail"', 'id="search-split"', 'id="search-fields"',
+                      'id="search-note"', 'id="search-table"', 'id="search-status"',
+                      "Use these settings", "first 70%", "last 30%", "walk-forward",
                       "never changes a live bot", "only fills the form",
                       "Fees, spread and slippage are modelled in every run"):
             self.assertIn(token, html, token)
         # The search script loads after the engine and before the page code.
         eng = html.index("backtest-engine.js?v=3")
-        search = html.index("backtest-search.js?v=1")
-        page = html.index("backtest.js?v=13")
+        search = html.index("backtest-search.js?v=2")
+        page = html.index("backtest.js?v=14")
         self.assertLess(eng, search)
         self.assertLess(search, page)
 
     def test_search_module_is_honest_about_split_ranking_and_reject(self):
         js = self.read("backtest-search.js")
-        for token in ("SPLIT_FRAC = 0.7", "MIN_TRADES = 10", "MAX_CANDIDATES = 24",
+        for token in ("SPLIT_FRAC = 0.7", "MIN_TRADES = 10", "MAX_CANDIDATES = 144",
+                      "SEED = 20270101", "WALK_SLICES = 3", "VALIDATE_TOP = 6",
                       "Current settings win on unseen data, keep them.",
                       "beats current settings out of sample by ",
                       "Not enough trades out of sample to judge",
                       "too few trades", "profit factor not defined",
                       "median result per trade", "profit factor", "worst stretch",
-                      "the current set of fields is enough",
-                      "No live bot or paper test was changed."):
+                      "walk-forward slices", "median result per trade and the whole curve",
+                      "Fields varied jointly", "No live bot or paper test was changed."):
             self.assertIn(token, js, token)
         # The engine (with fees, spread and slippage) is the only way a run is judged.
-        self.assertIn("BT.simulateOrb(opts.series, settings, a, b)", js)
-        self.assertIn("BT.simulate(opts.series, settings, a, b)", js)
+        self.assertIn("BT.simulateOrb(", js)
+        self.assertIn("BT.simulate(", js)
         # Cost and sizing fields are never tried at a cheaper or higher-risk value.
         self.assertIn("stressValues(b.slippage, 0.05)", js)
         self.assertIn("[b.risk_pct, BT.MAX_RISK_PCT]", js)
@@ -70,10 +72,10 @@ class SearchPanelUITests(unittest.TestCase):
         for token in ("Search.runSearch", "find-best", "function findBestSettings",
                       "function renderSearch", "function useSearchSettings",
                       "fillForm(row.settings)", "No live bot was changed",
-                      "Tune block (in sample)", "Unseen test block (out of sample)",
-                      "Trades in / out", "Median trade in / out",
-                      "Profit factor in / out", "Worst stretch in / out",
-                      "Total return in / out", "Use these settings"):
+                      "Tune block (in sample)", "Walk-forward slices (unseen)",
+                      "holdout (unseen)", "Fields varied jointly",
+                      "compute budget", "fixed seed", "walk-forward slices",
+                      "Use these settings"):
             self.assertIn(token, js, token)
         # The panel must not write to a bot, the registry, or an API.
         self.assertNotIn("fetch(", js[js.index("function findBestSettings"):js.index("function initUI")])

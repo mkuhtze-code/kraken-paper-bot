@@ -1023,7 +1023,7 @@
 
   // ---------------- best settings search ----------------
   function resetSearch() {
-    ['search-card', 'search-verdict', 'search-detail', 'search-split', 'search-note', 'search-status', 'search-table'].forEach(function (id) {
+    ['search-card', 'search-verdict', 'search-detail', 'search-split', 'search-fields', 'search-note', 'search-status', 'search-table'].forEach(function (id) {
       var e = $(id);
       if (!e) { return; }
       if (id === 'search-card') { e.classList.add('hidden'); }
@@ -1039,15 +1039,36 @@
     try { $('run').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* older browsers */ }
   }
 
+  function searchMetricText(m) {
+    if (!m) { return 'n/a'; }
+    var pf = m.profit_factor === null || m.profit_factor === undefined ? 'n/a' : Number(m.profit_factor).toFixed(2);
+    return 'Trades ' + m.trades + ' · Median trade ' + fmtPct(m.median_trade_pct) + ' · Profit factor ' + pf +
+      ' · Worst stretch ' + fmtNum(m.max_drawdown_pct, 1) + '% · Total return ' + fmtPct(m.total_return_pct, 1);
+  }
+
   function renderSearch(res) {
     var card = $('search-card');
     card.classList.remove('hidden');
     var sp = res.split;
     var trainPct = Math.round(sp.frac * 100);
+    var periods = res.periods || [];
+    var slices = periods.filter(function (p) { return p.kind === 'walk_forward'; });
+    var hold = periods.filter(function (p) { return p.kind === 'holdout'; })[0];
+    var sliceRange = slices.length
+      ? isoDay(slices[0].start) + ' to ' + isoDay(slices[slices.length - 1].end)
+      : isoDay(sp.test.start) + ' to ' + isoDay(sp.test.end);
     $('search-split').textContent = 'Tune block (in sample): ' + isoDay(sp.train.start) + ' to ' + isoDay(sp.train.end) +
-      ' (first ' + trainPct + '%). Unseen test block (out of sample): ' + isoDay(sp.test.start) + ' to ' + isoDay(sp.test.end) +
-      ' (last ' + (100 - trainPct) + '%). ' + res.tried + ' settings tried on the tune block (cap ' + res.cap +
-      '). Top ' + Math.max(0, res.rows.length - 1) + ' tested once on the unseen block.';
+      ' (first ' + trainPct + '%). ' + res.tried + ' settings tried on the tune block within a compute budget of ' + res.cap +
+      ' settings (fixed seed ' + (res.budget ? res.budget.seed : '') + '). ' + Math.max(0, res.rows.length - 1) +
+      ' best candidates checked across ' + periods.length + ' unseen periods: ' + slices.length + ' walk-forward slices (' +
+      sliceRange + ') plus the newest ' + (100 - trainPct) + '% holdout (' +
+      isoDay((hold || sp.test).start) + ' to ' + isoDay((hold || sp.test).end) + ').';
+    var fieldsEl = $('search-fields');
+    if (fieldsEl) {
+      var varied = (res.variedFields || []).map(function (f) { return f.label + ': ' + f.range; }).join('; ');
+      var fixed = (res.fixedFields || []).map(function (f) { return f.label + ' ' + f.value + ' (' + f.note + ')'; }).join(', ');
+      fieldsEl.textContent = 'Fields varied jointly: ' + varied + '. Held at your values, never cheaper or higher risk: ' + fixed + '.';
+    }
     var verdict = $('search-verdict');
     verdict.textContent = res.verdict.text;
     verdict.className = 'verdict';
@@ -1056,13 +1077,12 @@
     table.textContent = '';
     var thead = el('thead');
     var hr = el('tr');
-    ['Settings', 'Trades in / out', 'Median trade in / out', 'Profit factor in / out', 'Worst stretch in / out', 'Total return in / out'].forEach(function (h) {
+    ['Settings', 'Tune block (in sample)', 'Walk-forward slices (unseen)', 'Newest ' + (100 - trainPct) + '% holdout (unseen)'].forEach(function (h) {
       hr.appendChild(el('th', null, h));
     });
     thead.appendChild(hr);
     table.appendChild(thead);
     var tbody = el('tbody');
-    function pf(m) { return m.profit_factor === null || m.profit_factor === undefined ? 'n/a' : m.profit_factor.toFixed(2); }
     res.rows.forEach(function (row) {
       var tr = el('tr');
       var tdS = el('td', 'search-settings');
@@ -1082,11 +1102,9 @@
         tdS.appendChild(btn);
       }
       tr.appendChild(tdS);
-      tr.appendChild(el('td', null, row.train.trades + ' / ' + row.test.trades));
-      tr.appendChild(el('td', null, fmtPct(row.train.median_trade_pct) + ' / ' + fmtPct(row.test.median_trade_pct)));
-      tr.appendChild(el('td', null, pf(row.train) + ' / ' + pf(row.test)));
-      tr.appendChild(el('td', null, fmtNum(row.train.max_drawdown_pct, 1) + '% / ' + fmtNum(row.test.max_drawdown_pct, 1) + '%'));
-      tr.appendChild(el('td', null, fmtPct(row.train.total_return_pct, 1) + ' / ' + fmtPct(row.test.total_return_pct, 1)));
+      tr.appendChild(el('td', 'search-metrics', searchMetricText(row.train)));
+      tr.appendChild(el('td', 'search-metrics', searchMetricText(row.folds)));
+      tr.appendChild(el('td', 'search-metrics', searchMetricText(row.test)));
       tbody.appendChild(tr);
     });
     table.appendChild(tbody);
@@ -1107,12 +1125,13 @@
     var card = $('search-card');
     card.classList.remove('hidden');
     $('search-split').textContent = '';
+    if ($('search-fields')) { $('search-fields').textContent = ''; }
     $('search-detail').textContent = '';
     $('search-note').textContent = '';
     $('search-table').textContent = '';
     $('search-verdict').className = 'verdict';
-    $('search-verdict').textContent = 'Searching the first 70% of these dates, then testing the top few on the last 30%...';
-    $('search-status').textContent = 'Working. Up to ' + Search.MAX_CANDIDATES + ' settings on the tune block.';
+    $('search-verdict').textContent = 'Searching all rule fields jointly on the first 70% of these dates, then checking the best across walk-forward unseen slices and the newest 30% holdout...';
+    $('search-status').textContent = 'Working. Thorough search: up to ' + Search.MAX_CANDIDATES + ' settings on the tune block (reduced for large histories), then the top ' + Search.VALIDATE_TOP + ' on ' + (Search.WALK_SLICES + 1) + ' unseen periods. Fixed seed ' + Search.SEED + '.';
     // Let the status paint before the synchronous search starts.
     setTimeout(function () {
       try {
@@ -1121,7 +1140,9 @@
         renderSearch(res);
         $('search-note').textContent = res.note + ' ' + res.assessment;
         $('search-status').textContent = 'Done. ' + res.tried + ' settings tried on the tune block' +
-          (res.rejected_train ? '; ' + res.rejected_train + ' rejected for too few trades or no profit factor.' : '.');
+          (res.rejected_train ? '; ' + res.rejected_train + ' rejected for too few trades or no profit factor' : '') +
+          '. Top ' + Math.max(0, res.rows.length - 1) + ' checked on ' + (res.periods || []).length +
+          ' unseen periods. Compute budget ' + res.cap + ' settings, fixed seed ' + (res.budget ? res.budget.seed : '') + '.';
         try { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err2) { /* older browsers */ }
       } catch (err) {
         $('search-verdict').textContent = 'Search failed: ' + err.message;

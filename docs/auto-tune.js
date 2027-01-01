@@ -202,6 +202,7 @@
         out.stop_value = cand.stop_value;
       }
       if (cand.atr_period !== base.atr_period) out.atr_period = cand.atr_period;
+      if (cand.slope_lb !== base.slope_lb) out.slope_lb = cand.slope_lb;
     }
     return out;
   }
@@ -232,6 +233,7 @@
         parts.push("Stop " + stopText(mode, val, assigned.atr_period != null ? assigned.atr_period : settings.atr_period));
       }
       if (assigned.atr_period != null) parts.push("ATR period " + assigned.atr_period);
+      if (assigned.slope_lb != null) parts.push("Slope lookback " + assigned.slope_lb + " bars");
     }
     return parts.join(", ");
   }
@@ -276,6 +278,11 @@
       return keptOutcome();
     }
     if (!BTSearch || !BTSearch.beatsOnUnseen(candRow.test, baseRow.test).beat) return keptOutcome();
+    // A candidate must also hold across the walk-forward unseen slices, not
+    // only on one holdout block. Older fake rows without folds skip this check.
+    if (candRow.folds && baseRow.folds && !BTSearch.beatsOnUnseen(candRow.folds, baseRow.folds).beat) {
+      return keptOutcome();
+    }
     if (BTSearch.settingsKey(cand, isOrb) === BTSearch.settingsKey(base, isOrb)) return keptOutcome();
     var assigned = profileOverridesFromCandidate(base, cand, isOrb);
     if (!Object.keys(assigned).length) return keptOutcome();
@@ -288,8 +295,9 @@
       verdict: kind || "beat",
       settings: cand,
       baseSettings: base,
-      tried: (search.candidates && search.candidates.length) || 0,
-      split: search.split || null
+      tried: search.tried != null ? search.tried : ((search.candidates && search.candidates.length) || 0),
+      split: search.split || null,
+      periods: search.periods || null
     };
   }
 
@@ -298,7 +306,7 @@
     var result = BTSearch.runSearch({
       series: opts.series, baseSettings: opts.baseSettings, isOrb: !!opts.isOrb,
       startTs: opts.startTs, endTs: opts.endTs, frac: opts.frac,
-      maxCandidates: opts.maxCandidates, simulate: opts.simulate
+      maxCandidates: opts.maxCandidates, validateTop: opts.validateTop, simulate: opts.simulate
     });
     return decideAssignment(result, { baseSettings: opts.baseSettings, isOrb: !!opts.isOrb });
   }

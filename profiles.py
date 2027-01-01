@@ -160,7 +160,8 @@ def apply_auto_tune(p, assigned):
                 out["max_band_atr"] = v
                 parts.append(f"max band {v:g} ATR")
     elif strategy == "trend":
-        for key, lo, hi, label in (("ma_period", 2, 400, "fast avg"), ("breakout", 2, 400, "lookback")):
+        for key, lo, hi, label in (("ma_period", 2, 400, "fast avg"), ("breakout", 2, 400, "lookback"),
+                                   ("slope_lb", 1, 60, "slope lookback")):
             if key in assigned:
                 v = _auto_tune_int(assigned.get(key), lo, hi)
                 if v is not None:

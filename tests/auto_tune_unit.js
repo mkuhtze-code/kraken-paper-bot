@@ -117,6 +117,26 @@ async function main() {
     assert.deepStrictEqual(AT.recordForCreate(out, '2027-01-01T00:00:00Z').assigned, {});
   });
 
+  await test('keep: candidate must also hold across walk-forward unseen slices', function () {
+    const base = baseSettings();
+    const cand = Object.assign({}, base, { entry_ma: 75 });
+    const search = fakeSearch(base, cand, summary(20, 0.5, 1.2, 10), summary(20, 0.8, 1.2, 10));
+    search.rows[0].folds = summary(30, 0.6, 1.2, 10);
+    search.rows[1].folds = summary(30, 0.4, 1.2, 10);
+    const out = AT.decideAssignment(search, { baseSettings: base });
+    assert.strictEqual(out.action, 'kept');
+    assert.strictEqual(out.summary, 'Kept your settings, nothing beat them on unseen data.');
+  });
+
+  await test('assign: slope lookback is mapped and described', function () {
+    const base = baseSettings();
+    const cand = Object.assign({}, base, { slope_lb: 10 });
+    const out = AT.decideAssignment(fakeSearch(base, cand, summary(20, 0.5, 1.2, 10), summary(20, 0.8, 1.2, 10)), { baseSettings: base });
+    assert.strictEqual(out.action, 'assigned');
+    assert.strictEqual(out.assigned.slope_lb, 10);
+    assert.ok(out.summary.indexOf('Slope lookback 10 bars') >= 0, out.summary);
+  });
+
   await test('keep: too few unseen trades is not enough to assign', function () {
     const base = baseSettings();
     const cand = Object.assign({}, base, { entry_ma: 75 });

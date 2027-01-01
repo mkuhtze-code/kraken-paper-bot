@@ -1,7 +1,8 @@
 /* Background worker for dashboard auto-tuning. Loads the recorded series and
-   runs the same backtest parameter search as the Backtest page, then returns
-   the assign-or-keep decision. The page terminates this worker on timeout. */
-importScripts("backtest-engine.js?v=3", "backtest-search.js?v=1", "auto-tune.js?v=1");
+   runs the same thorough backtest parameter search as the Backtest page, then
+   returns the assign-or-keep decision. The page terminates this worker on
+   timeout. */
+importScripts("backtest-engine.js?v=3", "backtest-search.js?v=2", "auto-tune.js?v=2");
 
 self.onmessage = function (ev) {
   var req = ev.data || {};

@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0b0f14">
 <meta name="robots" content="noindex">
 <title>Backtest · Paper Bots</title>
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="backtest.css">
+<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="backtest.css?v=2">
 </head>
 <body>
 <main class="wrap bt">
@@ -164,7 +164,7 @@
     <div class="btnrow one">
       <button id="find-best" class="btn primary" type="button">Find best settings</button>
     </div>
-    <p class="small muted">Searches the fields above on the first 70% of these dates, then tests the top few once on the last 30%. Fees, spread and slippage are modelled in every run. It never changes a live bot. &ldquo;Use these settings&rdquo; only fills the form.</p>
+    <p class="small muted">Searches all rule fields jointly on the first 70% of these dates, across a compute budget shown on the results card, then checks the top settings across 3 walk-forward unseen slices and the last 30% holdout. Fees, spread and slippage are modelled in every run. It never changes a live bot. &ldquo;Use these settings&rdquo; only fills the form.</p>
   </section>
 
   <p id="status" class="small muted status-line" role="status"></p>
@@ -172,6 +172,7 @@
   <section class="card hidden" id="search-card" aria-live="polite">
     <h2>Best settings search</h2>
     <p class="small muted" id="search-split"></p>
+    <p class="small muted" id="search-fields"></p>
     <p class="verdict" id="search-verdict" role="status"></p>
     <p class="small muted" id="search-detail"></p>
     <div id="search-table-wrap" class="dt-wrap">
@@ -248,7 +249,7 @@
   </footer>
 </main>
 <script src="backtest-engine.js?v=3"></script>
-<script src="backtest-search.js?v=1"></script>
-<script src="backtest.js?v=13"></script>
+<script src="backtest-search.js?v=2"></script>
+<script src="backtest.js?v=14"></script>
 </body>
 </html>

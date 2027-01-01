@@ -317,7 +317,7 @@
           <label>Slippage mode<select id="bot-edit-slippage-mode"><option value="none">None (1.55 bps default)</option><option value="measured">Measured per symbol ($10k p90)</option></select></label>
         </div>
         <p class="small muted" id="bot-edit-symbol-note"></p>
-        <p class="small muted">Saving runs the history search for this rule, asset and timeframe. A candidate is assigned only if it beats your current settings on the unseen newest 30% of history.</p>
+        <p class="small muted">Saving runs the history search for this rule, asset and timeframe. A candidate is assigned only if a thorough joint search beats your current settings on walk-forward unseen slices and the unseen newest 30% of history.</p>
         <div id="bot-auto-tune" class="auto-tune-note small"></div>
         <button id="bot-save-settings" class="btn primary" type="button">Save changes</button>
         <button id="bot-restart" class="btn" type="button">Restart</button>
@@ -394,7 +394,7 @@
         <label>Slippage mode<select id="new-slippage-mode"><option value="none">None (1.55 bps default)</option><option value="measured">Measured per symbol ($10k p90)</option></select></label>
       </div>
       <p class="small muted" id="new-asset-note"></p>
-      <p class="small muted">Create bot first runs the history search for this rule, asset and timeframe with your fees and slippage. Tuned settings are saved only if they beat your values on the unseen newest 30% of history.</p>
+      <p class="small muted">Create bot first runs the history search for this rule, asset and timeframe with your fees and slippage. Tuned settings are saved only if a thorough joint search beats your values on walk-forward unseen slices and the unseen newest 30% of history.</p>
       <button id="create-bot-btn" class="btn primary" type="button">Create bot</button>
       <div id="create-result" class="refresh-result small" role="status" aria-live="polite"></div>
       <p class="small muted">Needs the GitHub token. <a href="#/settings">Settings</a> &middot; <a href="#/help">Help</a></p>
@@ -493,8 +493,8 @@
 </div>
 
 <script src="backtest-engine.js?v=3"></script>
-<script src="backtest-search.js?v=1"></script>
-<script src="auto-tune.js?v=1"></script>
-<script src="app.js?v=25"></script>
+<script src="backtest-search.js?v=2"></script>
+<script src="auto-tune.js?v=2"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>

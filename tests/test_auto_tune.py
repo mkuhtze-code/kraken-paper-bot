@@ -42,9 +42,9 @@ class AutoTuneUiAndUnitTests(unittest.TestCase):
         worker = read("docs/auto-tune-worker.js")
         # Script order: engine, search, auto-tune, app.
         engine = html.index("backtest-engine.js?v=3")
-        search = html.index("backtest-search.js?v=1")
-        auto = html.index("auto-tune.js?v=1")
-        app = html.index("app.js?v=25")
+        search = html.index("backtest-search.js?v=2")
+        auto = html.index("auto-tune.js?v=2")
+        app = html.index("app.js?v=26")
         self.assertLess(engine, search)
         self.assertLess(search, auto)
         self.assertLess(auto, app)
@@ -72,7 +72,10 @@ class AutoTuneUiAndUnitTests(unittest.TestCase):
             else:
                 self.assertIn(token, html + "\n" + js, token)
         self.assertIn("importScripts", worker)
+        self.assertIn("backtest-search.js?v=2", worker)
+        self.assertIn("auto-tune.js?v=2", worker)
         self.assertIn("AutoTune.runSearchAndDecide", worker)
+        self.assertIn("auto-tune-worker.js?v=2", js)
         # Edit card explains auto-tuning and fixed test is guarded.
         self.assertIn("unseen newest 30%", html)
         self.assertIn("crypto-daytrade-median", js)
@@ -85,13 +88,15 @@ class ProfileAndRegistryTests(unittest.TestCase):
         base = profiles.get_profile("crypto", "crypto", "4h")
         tuned = profiles.get_profile(
             "crypto", "crypto", "4h",
-            overrides={"ma_period": 75, "exit_ma": 80, "breakout": 40,
-                       "stop_mode": "atr", "stop_value": 1.5, "risk_pct": 0.5,
+            overrides={"ma_period": 75, "exit_ma": 80, "breakout": 40, "slope_lb": 7,
+                       "atr_period": 10, "stop_mode": "atr", "stop_value": 1.5, "risk_pct": 0.5,
                        "fee": 0.0001, "slippage": 0.0},
         )
         self.assertEqual(tuned["ma_period"], 75)
         self.assertEqual(tuned["exit_ma"], 80)
         self.assertEqual(tuned["breakout"], 40)
+        self.assertEqual(tuned["slope_lb"], 7)
+        self.assertEqual(tuned["atr_period"], 10)
         self.assertEqual(tuned["stop_value"], 1.5)
         # Risk, fee and slippage cannot be loosened by an override.
         self.assertEqual(tuned["risk_pct"], base["risk_pct"])
@@ -101,6 +106,7 @@ class ProfileAndRegistryTests(unittest.TestCase):
         self.assertNotIn("slippage", tuned)
         self.assertIn("Auto-tuned", tuned["label"])
         self.assertIn("stop 1.5 x ATR", tuned["label"])
+        self.assertIn("slope lookback 7", tuned["label"])
 
     def test_profile_overrides_ignore_invalid_values_and_unknown_keys(self):
         base = profiles.get_profile("crypto", "crypto", "4h")
