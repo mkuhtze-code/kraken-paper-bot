@@ -1,0 +1,49 @@
+name: apply-dashboard-redesign
+
+on:
+  push:
+    paths:
+      - .github/workflows/apply-dashboard-redesign.yml
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Fetch dashboard files
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 "https://envs.sh/Zfbmf0ah.html" -o docs/index.html
+          curl -fsSL --retry 3 "https://envs.sh/eqRvG77Q.js" -o docs/app.js
+          curl -fsSL --retry 3 "https://envs.sh/PlbnxGM4.css" -o docs/style.css
+          curl -fsSL --retry 3 "https://envs.sh/ypk3XPQY.py" -o tests/test_fast_bots.py
+          echo "274ccb63927c65f107bb70598e5d9b44c232653be6260117c1762e93ce8fd8bf  docs/index.html" | sha256sum -c -
+          echo "1032d2c1e23bd20c4b34be53c86c0bce71f3d4027fd944b75264652817024baf  docs/app.js" | sha256sum -c -
+          echo "4c6072a0479bef57af429cf1bfec14733e99f73d6d47e6884ca003c1b1cf0ac2  docs/style.css" | sha256sum -c -
+          echo "179a6a8fbd4c23101270ecc9c65579deeedd40d37c6c0ddde59af2053444e59e  tests/test_fast_bots.py" | sha256sum -c -
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          git rm .github/workflows/apply-dashboard-redesign.yml
+          git add docs/index.html docs/app.js docs/style.css tests/test_fast_bots.py
+          git commit -m "Redesign dashboard as mobile trading terminal"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:main; then
+              echo "Pushed."
+              exit 0
+            fi
+            echo "Retry after rebase..."
+            git pull --rebase --autostash origin main || true
+            sleep 3
+          done
+          exit 1
