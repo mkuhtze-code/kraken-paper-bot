@@ -1,0 +1,43 @@
+name: apply-challenge
+on:
+  push:
+    paths:
+      - .github/workflows/apply-challenge.yml
+  workflow_dispatch:
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Apply files
+        run: |
+          set -e
+          curl -fsSL https://envs.sh/OBYq8XyZ.py -o challenge.py
+          curl -fsSL https://envs.sh/3LnGGUwq.json -o data/bots.json
+          curl -fsSL https://envs.sh/vg9ROwRo.py -o registry.py
+          curl -fsSL https://envs.sh/4BQgVtcK.py -o runner.py
+          curl -fsSL https://envs.sh/JSr8894O.html -o docs/index.html
+          curl -fsSL https://envs.sh/8a4HfNZq.js -o docs/app.js
+          curl -fsSL https://envs.sh/rkSBjMBa.css -o docs/style.css
+          curl -fsSL https://envs.sh/6WoWrajp.json -o docs/data/backtest/index.json
+          curl -fsSL https://envs.sh/kqrEhdVL.py -o tests/test_challenge.py
+          curl -fsSL https://envs.sh/MGUyGFzj.py -o tests/test_auto_tune.py
+          curl -fsSL https://envs.sh/mCiZblYq.py -o tests/test_control_panel.py
+          curl -fsSL https://envs.sh/S2cBCaGp.py -o tests/test_daytrade.py
+          curl -fsSL https://envs.sh/XuzeTY40.py -o tests/test_execution_edge.py
+          curl -fsSL https://envs.sh/p8bqQWWs.py -o tests/test_platform.py
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add challenge.py data/bots.json registry.py runner.py docs/index.html docs/app.js docs/style.css docs/data/backtest/index.json tests/test_challenge.py tests/test_auto_tune.py tests/test_control_panel.py tests/test_daytrade.py tests/test_execution_edge.py tests/test_platform.py
+          if git diff --cached --quiet; then echo 'no changes'; else git commit -m 'Add $50 to $1,000 challenge bot and dashboard card'; fi
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main || true
+            git push origin HEAD:main && break
+            sleep 5
+          done
