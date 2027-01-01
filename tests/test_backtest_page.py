@@ -15,6 +15,7 @@ import io
 import json
 import os
 import random
+import re
 import shutil
 import struct
 import subprocess
@@ -610,6 +611,103 @@ class WiderAssetList(unittest.TestCase):
         self.assertIn("min-height: 44px", css)
         self.assertIn("min-height: 52px", css)
         self.assertIn("@media (max-width: 380px)", css)
+
+    def test_layout_keeps_every_old_control_and_wiring(self):
+        base = os.path.join(ROOT, "docs")
+        with open(os.path.join(base, "backtest.html"), encoding="utf-8") as fh:
+            html = fh.read()
+        with open(os.path.join(base, "backtest.js"), encoding="utf-8") as fh:
+            js = fh.read()
+        old_ids = (
+            "inst-filter", "inst", "inst-count", "strategy-pick", "strategy-status",
+            "start", "end", "splits-note", "warn", "fee-warn",
+            "trend-settings", "entry-ma", "exit-ma", "breakout", "slope-lb",
+            "stop-mode", "atr-period", "stop-unit", "stop-value", "stop-hint",
+            "volume-settings", "volume-lookback", "volume-factor", "volume-direction",
+            "risk", "fee", "slip", "fee-note", "fixed-note",
+            "orb-settings", "orb-note", "orb-band", "orb-stop-mode", "orb-stop-atr",
+            "orb-atr", "orb-exit", "orb-max-band", "orb-risk", "orb-slip",
+            "run", "reset", "add-compare", "clear-compare", "compare-note", "find-best",
+            "status", "search-card", "search-split", "search-fields", "search-verdict",
+            "search-detail", "search-table-wrap", "search-table", "search-note", "search-status",
+            "send-card", "send-source", "send-pick", "send-note", "send-bots", "send-cancel",
+            "send-continue", "send-confirm", "send-confirm-title", "send-confirm-note",
+            "send-confirm-settings", "send-confirm-costs", "send-back", "send-write", "send-result",
+            "daytrade-card", "dt-note", "daytrade", "research-card", "rs-note", "research",
+            "results", "meta-line", "stats", "send-result-bot", "sym-tabs", "readout",
+            "chart", "zoom-out", "zoom-in", "zoom-reset", "eq", "biggest", "trade-count",
+            "trades", "compare-wrap", "compare", "load-note", "gen-note",
+        )
+        for ident in old_ids:
+            self.assertIn('id="%s"' % ident, html, ident)
+        # Controls still have their handlers and renderers.
+        for token in (
+            "'run').addEventListener", "'reset').addEventListener", "'add-compare').addEventListener",
+            "'clear-compare').addEventListener", "'find-best').addEventListener",
+            "'send-result-bot').addEventListener", "'send-continue').addEventListener",
+            "'send-write').addEventListener", "'send-back').addEventListener",
+            "'send-cancel').addEventListener", "'zoom-in').addEventListener",
+            "'zoom-out').addEventListener", "'zoom-reset').addEventListener",
+            "function renderDaytrade", "function renderResearch", "function renderTrades",
+            "function renderCompare", "function findBestSettings", "function renderSearch",
+        ):
+            self.assertIn(token, js, token)
+
+    def test_layout_controls_then_result_and_closed_panels(self):
+        base = os.path.join(ROOT, "docs")
+        with open(os.path.join(base, "backtest.html"), encoding="utf-8") as fh:
+            html = fh.read()
+        with open(os.path.join(base, "backtest.js"), encoding="utf-8") as fh:
+            js = fh.read()
+        with open(os.path.join(base, "backtest.css"), encoding="utf-8") as fh:
+            css = fh.read()
+        # First screen: pickers and dates, then More settings, then Run, then result.
+        order = [html.index('id="inst"'), html.index('id="strategy-pick"'), html.index('id="start"'),
+                 html.index('id="end"'), html.index('id="more-settings"'), html.index('id="run"'),
+                 html.index('id="results"'), html.index('id="stats"'), html.index('id="chart"'),
+                 html.index('id="biggest"'), html.index('id="trades"'), html.index('id="compare-wrap"')]
+        self.assertEqual(order, sorted(order))
+        # Extra tables, search and help sit after the result, closed by default.
+        self.assertLess(html.index('id="compare-wrap"'), html.index('id="daytrade-fold"'))
+        self.assertLess(html.index('id="trades"'), html.index('id="search-card"'))
+        for ident in ("more-settings", "more-numbers", "daytrade-fold", "research-fold", "help"):
+            tag_start = html.index('<' + "details")
+            pos = html.index('id="%s"' % ident)
+            start = html.rindex("<details", 0, pos + 1)
+            end = html.index(">", start)
+            self.assertNotIn(" open", html[start:end], ident)
+        # Closed panels hold the moved full wording, not the first screen.
+        help_html = html[html.index('id="help"'):html.index('id="load-note"')]
+        for phrase in ("What a backtest cannot tell you", "8 exits x 3 entry rules",
+                       "1.6x liquidation gap", "Strategy search runs", "Find best settings",
+                       "Only the candles in view are drawn"):
+            self.assertIn(phrase, help_html, phrase)
+        self.assertIn('id="compare-wrap" class="hidden"', html)
+        self.assertIn('id="send-card"', html)
+        self.assertRegex(html, r'<section class="card hidden" id="send-card"')
+        # Key numbers come before the chart; other numbers are in a closed fold.
+        chart_pos = html.index('id="chart"')
+        for label in ("Total return after fees", "Win rate", "Profit factor", "Worst drawdown", "Trades"):
+            self.assertIn(label, js, label)
+        stats_fn = js[js.index("function renderStats"):js.index("function setupCanvas")]
+        key_pos = [stats_fn.index(x) for x in ("Total return after fees", "Win rate", "Profit factor",
+                                               "Worst drawdown", "'Trades'")]
+        self.assertEqual(key_pos, sorted(key_pos))
+        self.assertLess(stats_fn.index("if (more)"), stats_fn.index("'Trades'") + 1)
+        self.assertIn('id="stats-more"', html)
+        # All trades shows 20 rows at first, with Show all and the count line.
+        trades_fn = js[js.index("function renderTrades"):js.index("function renderBiggest")]
+        self.assertIn("res.trades.slice(0, 20)", trades_fn)
+        self.assertIn("Show all ", trades_fn)
+        self.assertIn("trades-show-all", trades_fn)
+        self.assertIn("trade-count", trades_fn)
+        self.assertIn("state.showAllTrades", trades_fn)
+        # Fold summaries are 44 px tap targets and no width goes past a 360 px phone.
+        m = re.search(r"\.fold\s*>\s*summary\s*\{[^}]*min-height:\s*(\d+)px", css)
+        self.assertIsNotNone(m)
+        self.assertGreaterEqual(int(m.group(1)), 44)
+        for width in re.findall(r"(?<![a-z-])(?:min-width|width):\s*(\d+)px", css):
+            self.assertLessEqual(int(width), 360)
 
     def test_data_check_reports_skips_and_no_candle_csv_is_left_out(self):
         dc = self.index["data_check"]

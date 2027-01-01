@@ -23,7 +23,7 @@
   var state = {
     index: null, inst: null, seriesDocs: {}, seriesData: {}, result: null, settings: null,
     primary: 0, view: null, compare: [], crosshair: null, loading: 0, loadInfo: null,
-    searchResult: null, send: null, strategies: null, strategyId: null
+    searchResult: null, send: null, strategies: null, strategyId: null, showAllTrades: false
   };
 
   function el(tag, cls, text) {
@@ -67,16 +67,23 @@
     var msgs = [];
     if (isFinite(s) && isFinite(e)) {
       if (s <= sp.dev_end && e >= sp.dev_start) {
-        msgs.push('These dates overlap ' + sp.dev_start_date + ' to ' + sp.dev_end_date +
-          '. That is the stretch the current rules were picked on. A good result here is not proof: the rules already fit this data.');
+        msgs.push(['Dates overlap the rules\u2019 test stretch. Not proof.',
+          'These dates overlap ' + sp.dev_start_date + ' to ' + sp.dev_end_date +
+          '. That is the stretch the current rules were picked on. A good result here is not proof: the rules already fit this data.']);
       } else if (s >= sp.holdout_start) {
-        msgs.push('These dates are in the held-out part (' + sp.holdout_start_date + ' onward). The current rules were tested on it once. ' +
-          'If you try many settings and keep the best, you are fitting this data too.');
+        msgs.push(['Held-out dates. Trying settings fits this data.',
+          'These dates are in the held-out part (' + sp.holdout_start_date + ' onward). The current rules were tested on it once. ' +
+          'If you try many settings and keep the best, you are fitting this data too.']);
       }
     }
     if (msgs.length) {
       box.className = 'banner warn';
-      box.appendChild(el('span', null, msgs.join(' ')));
+      var wd = el('details', 'warn-more');
+      wd.appendChild(el('summary', null, msgs.map(function (m) { return m[0]; }).join(' ')));
+      var wb = el('div', 'warn-body');
+      wb.appendChild(el('p', 'small muted', msgs.map(function (m) { return m[1]; }).join(' ')));
+      wd.appendChild(wb);
+      box.appendChild(wd);
     }
     showFeeWarning();
   }
@@ -93,10 +100,14 @@
     var inst = state.inst;
     if (!inst || !inst.fee_warning) { return; }
     box.className = 'banner warn';
-    box.appendChild(el('span', null, inst.fee_warning + (inst.fee_range_note ? ' ' + inst.fee_range_note : '')));
     var costs = inst.costs || {};
+    var rt = costs.round_trip_taker_pct;
+    var fd = el('details', 'warn-more');
+    fd.appendChild(el('summary', null, 'Fast candles: high fees' + (rt ? ' (' + rt + '% round trip)' : '') + '.'));
+    var fb = el('div', 'warn-body');
+    fb.appendChild(el('p', 'small muted', inst.fee_warning + (inst.fee_range_note ? ' ' + inst.fee_range_note : '')));
     if (costs.maker_note) {
-      box.appendChild(el('div', 'small', costs.maker_note));
+      fb.appendChild(el('p', 'small muted', costs.maker_note));
       var btn = el('button', 'btn', 'Use maker fee ' + (costs.maker_fee * 100).toFixed(2) + '% to compare');
       btn.type = 'button';
       btn.id = 'maker-fee';
@@ -107,8 +118,10 @@
           'and the live paper bots pay taker ' + (costs.fee * 100).toFixed(2) + '%. Press Run backtest or Add to compare.';
         runBacktest(false);
       });
-      box.appendChild(btn);
+      fb.appendChild(btn);
     }
+    fd.appendChild(fb);
+    box.appendChild(fd);
   }
 
   // Day trading table (precomputed by tools/daytrade_report.py). READ ONLY.
@@ -269,7 +282,9 @@
     var st = currentStrategy();
     if (!st) { el.textContent = 'Could not load the strategy list.'; return; }
     var block = strategyBlocker();
-    el.textContent = 'Status: ' + st.status + '. ' + (st.status_line || '') + (block ? ' ' + block : '');
+    el.textContent = 'Status: ' + st.status + '.' + (block ? ' ' + block : '');
+    var full = $('strategy-status-full');
+    if (full) { full.textContent = st.status_line || ''; }
   }
   function populateStrategies(keepId) {
     var sel = $('strategy-pick');
@@ -493,6 +508,7 @@
     state.result = res;
     state.view = null;
     state.crosshair = null;
+    state.showAllTrades = false;
     renderResult(res, settings);
     if (!silent) { $('results').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   }
@@ -550,17 +566,21 @@
     var st = res.stats;
     var box = $('stats');
     box.textContent = '';
+    var more = $('stats-more');
+    if (more) { more.textContent = ''; }
     var bh = st.buy_hold_pct;
     var spanDays = Math.max(1, (st.last_bar_t - st.first_bar_t) / 86400);
-    box.appendChild(statCard('Trades', String(st.trades), st.wins + ' wins, ' + st.losses + ' losses'));
-    box.appendChild(statCard('Trades a day', (st.trades / spanDays).toFixed(2), 'over ' + Math.round(spanDays) + ' days'));
+    box.appendChild(statCard('Total return after fees', fmtPct(st.total_return_pct), 'final ' + fmtMoney(st.final_equity), pnlClass(st.total_return_pct)));
     box.appendChild(statCard('Win rate', st.win_rate_pct === null ? 'n/a' : st.win_rate_pct.toFixed(1) + '%', null));
-    box.appendChild(statCard('Total return', fmtPct(st.total_return_pct), 'final ' + fmtMoney(st.final_equity), pnlClass(st.total_return_pct)));
-    box.appendChild(statCard('Buy and hold', fmtPct(bh), 'same dates, fees once', pnlClass(bh === null ? 0 : bh)));
-    box.appendChild(statCard('Max drawdown', '-' + st.max_drawdown_pct.toFixed(2) + '%', 'peak to low'));
-    box.appendChild(statCard('Fees paid', fmtMoney(st.fees_paid), null));
     box.appendChild(statCard('Profit factor', st.profit_factor === null ? 'n/a' : st.profit_factor.toFixed(2), 'gross win / gross loss'));
-    box.appendChild(statCard('Time in market', st.exposure_pct.toFixed(0) + '%', 'CAGR ' + fmtPct(st.cagr_pct)));
+    box.appendChild(statCard('Worst drawdown', '-' + st.max_drawdown_pct.toFixed(2) + '%', 'peak to low'));
+    box.appendChild(statCard('Trades', String(st.trades), st.wins + ' wins, ' + st.losses + ' losses'));
+    if (more) {
+      more.appendChild(statCard('Trades a day', (st.trades / spanDays).toFixed(2), 'over ' + Math.round(spanDays) + ' days'));
+      more.appendChild(statCard('Buy and hold', fmtPct(bh), 'same dates, fees once', pnlClass(bh === null ? 0 : bh)));
+      more.appendChild(statCard('Fees paid', fmtMoney(st.fees_paid), null));
+      more.appendChild(statCard('Time in market', st.exposure_pct.toFixed(0) + '%', 'CAGR ' + fmtPct(st.cagr_pct)));
+    }
     var note = el('p', 'small muted stats-note');
     if (res.params && res.params.strategy === 'orb') {
       note.textContent = 'Start ' + fmtMoney(res.params.starting_balance) + ' total (' +
@@ -579,14 +599,14 @@
         (instFee.fee_source ? 'fee source: ' + instFee.fee_source + ' · ' : '') +
         'the 25% drawdown kill switch is not simulated.';
     }
-    box.appendChild(note);
+    (more || box).appendChild(note);
     if (st.skips) {
       var parts = [];
       Object.keys(st.skips).forEach(function (k) { if (st.skips[k] > 0) { parts.push(k + ' ' + st.skips[k]); } });
       var skipNote = el('p', 'small muted stats-note');
       skipNote.textContent = 'Days skipped (' + st.days_considered + ' days considered; ' + (st.skipped_total || 0) +
         ' skips): ' + (parts.length ? parts.join(', ') : 'none') + '.';
-      box.appendChild(skipNote);
+      (more || box).appendChild(skipNote);
     }
   }
 
@@ -981,7 +1001,8 @@
       box.appendChild(el('div', 'empty', 'No trades: the buy tests never passed on these dates with these settings.'));
       return;
     }
-    res.trades.forEach(function (t, n) {
+    var trades = state.showAllTrades ? res.trades : res.trades.slice(0, 20);
+    trades.forEach(function (t, n) {
       var card = el('div', 'trade ' + (t.pnl > 0 ? 'win' : (t.pnl < 0 ? 'loss' : '')));
       var head = el('div', 'trade-head');
       var left = el('span', 'trade-pair');
@@ -1005,6 +1026,16 @@
       card.appendChild(el('p', 'reason', 'Why it sold: ' + t.exit_reason));
       box.appendChild(card);
     });
+    if (!state.showAllTrades && res.trades.length > 20) {
+      var showBtn = el('button', 'btn show-all', 'Show all ' + res.trades.length + ' trades');
+      showBtn.type = 'button';
+      showBtn.id = 'trades-show-all';
+      showBtn.addEventListener('click', function () {
+        state.showAllTrades = true;
+        renderTrades(state.result);
+      });
+      box.appendChild(showBtn);
+    }
   }
 
   function renderBiggest(res) {
@@ -1158,6 +1189,7 @@
 
   function useSearchSettings(row) {
     fillForm(row.settings);
+    if ($('more-settings')) { $('more-settings').open = true; }
     showWarnings();
     $('search-status').textContent = row.label + ' put in the form above. Press Run backtest to see the full result. No live bot was changed.';
     try { $('run').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* older browsers */ }
@@ -1599,8 +1631,8 @@
         }
         var count = $('inst-count');
         if (count) {
-          count.textContent = query ? (shown + ' of ' + idx.instruments.length + ' match \u201c' + String(q).trim() + '\u201d')
-                                    : (idx.instruments.length + ' choices, grouped by market. Type above to filter.');
+          count.textContent = query ? (shown + ' of ' + idx.instruments.length + ' match')
+                                    : (idx.instruments.length + ' choices');
         }
         if (!shown) {
           var o = el('option', null, 'No match \u2014 clear the filter');

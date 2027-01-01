@@ -7,31 +7,31 @@
 <meta name="robots" content="noindex">
 <title>Backtest · Paper Bots</title>
 <link rel="stylesheet" href="style.css?v=23">
-<link rel="stylesheet" href="backtest.css?v=4">
+<link rel="stylesheet" href="backtest.css?v=5">
 </head>
 <body>
 <main class="wrap bt">
   <header class="topbar">
     <div>
       <h1>Backtest</h1>
-      <p class="sub">Read only &middot; tests the rules on past prices</p>
     </div>
     <span class="badge">PAPER ONLY</span>
   </header>
 
-  <a class="btn back" href="./">&larr; Dashboard</a>
-
-  <section class="banner warn">
-    <span>This page tests rules on past prices. It never trades and never touches a bot&rsquo;s wallet or state. A good backtest is not a promise of future profit. FX ORB uses HistData 15m bid quotes; the FX ask is modelled from a fixed spread estimate, not real quote history.</span>
-  </section>
+  <div class="bt-topline">
+    <a class="btn back" href="./">&larr; Dashboard</a>
+    <p class="bt-shortline">Past prices only. Never trades. <a href="#help">Help</a></p>
+  </div>
 
   <section class="card bt-setup">
-    <h2>1. Pick what to test</h2>
+    <h2>Pick what to test</h2>
     <div class="field picker">
-      <label class="field-label" for="inst">Bot or symbol</label>
-      <input id="inst-filter" class="input picker-filter" type="search" placeholder="Type to filter: symbol, market or timeframe" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" aria-controls="inst">
+      <div class="picker-row">
+        <label class="field-label" for="inst">Bot or symbol</label>
+        <span class="small muted picker-hint" id="inst-count"></span>
+      </div>
+      <input id="inst-filter" class="input picker-filter" type="search" placeholder="Filter: symbol, market or timeframe" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" aria-controls="inst">
       <select id="inst" class="input picker-select"></select>
-      <p class="small muted picker-hint" id="inst-count"></p>
     </div>
     <div class="field picker">
       <label class="field-label" for="strategy-pick">Strategy</label>
@@ -40,171 +40,248 @@
     </div>
     <div class="row2">
       <label class="field">
-        <span class="field-label">From (UTC date)</span>
+        <span class="field-label">From (UTC)</span>
         <input id="start" class="input" type="date" inputmode="numeric">
       </label>
       <label class="field">
-        <span class="field-label">To (UTC date)</span>
+        <span class="field-label">To (UTC)</span>
         <input id="end" class="input" type="date" inputmode="numeric">
       </label>
     </div>
-    <p class="small muted" id="splits-note"></p>
     <div id="warn" class="banner warn hidden" role="status"></div>
     <div id="fee-warn" class="banner warn hidden" role="status"></div>
 
-    <div id="trend-settings">
-    <h2>2. Rule settings</h2>
-    <div class="row2">
-      <label class="field">
-        <span class="field-label">Fast average (bars)</span>
-        <input id="entry-ma" class="input" type="number" inputmode="numeric" min="2" max="400" step="1">
-      </label>
-      <label class="field">
-        <span class="field-label">Slow average (bars)</span>
-        <input id="exit-ma" class="input" type="number" inputmode="numeric" min="2" max="400" step="1">
-      </label>
-    </div>
-    <p class="small muted">Buy only when the close is above the fast average and the fast average is rising. Sell when a candle closes below the slow average.</p>
-    <div class="row2">
-      <label class="field">
-        <span class="field-label">Entry lookback (bars)</span>
-        <input id="breakout" class="input" type="number" inputmode="numeric" min="2" max="400" step="1">
-      </label>
-      <label class="field">
-        <span class="field-label">Slope lookback (bars)</span>
-        <input id="slope-lb" class="input" type="number" inputmode="numeric" min="1" max="60" step="1">
-      </label>
-    </div>
-    <div class="row2">
-      <label class="field">
-        <span class="field-label">Stop type</span>
-        <select id="stop-mode" class="input">
-          <option value="pct">Percent below entry</option>
-          <option value="atr">ATR multiple</option>
-        </select>
-      </label>
-      <label class="field">
-        <span class="field-label">ATR period (bars)</span>
-        <input id="atr-period" class="input" type="number" inputmode="numeric" min="2" max="100" step="1">
-      </label>
-    </div>
-    <label class="field">
-      <span class="field-label">Stop size <span class="muted" id="stop-unit"></span></span>
-      <input id="stop-value" class="input" type="number" inputmode="decimal" min="0.0001" step="0.1">
-    </label>
-    <p class="small muted" id="stop-hint"></p>
-    <div id="volume-settings" class="hidden">
-      <div class="row2">
+    <details id="more-settings" class="fold">
+      <summary>More settings</summary>
+      <div class="fold-body">
+        <div id="trend-settings">
+        <h2>Rule settings</h2>
+        <div class="row2">
+          <label class="field">
+            <span class="field-label">Fast average (bars)</span>
+            <input id="entry-ma" class="input" type="number" inputmode="numeric" min="2" max="400" step="1">
+          </label>
+          <label class="field">
+            <span class="field-label">Slow average (bars)</span>
+            <input id="exit-ma" class="input" type="number" inputmode="numeric" min="2" max="400" step="1">
+          </label>
+        </div>
+        <p class="small muted">Buy when the close is above the fast average and the fast average is rising. Sell when a close falls below the slow average.</p>
+        <div class="row2">
+          <label class="field">
+            <span class="field-label">Entry lookback (bars)</span>
+            <input id="breakout" class="input" type="number" inputmode="numeric" min="2" max="400" step="1">
+          </label>
+          <label class="field">
+            <span class="field-label">Slope lookback (bars)</span>
+            <input id="slope-lb" class="input" type="number" inputmode="numeric" min="1" max="60" step="1">
+          </label>
+        </div>
+        <div class="row2">
+          <label class="field">
+            <span class="field-label">Stop type</span>
+            <select id="stop-mode" class="input">
+              <option value="pct">Percent below entry</option>
+              <option value="atr">ATR multiple</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">ATR period (bars)</span>
+            <input id="atr-period" class="input" type="number" inputmode="numeric" min="2" max="100" step="1">
+          </label>
+        </div>
         <label class="field">
-          <span class="field-label">Volume average (bars)</span>
-          <input id="volume-lookback" class="input" type="number" inputmode="numeric" min="2" max="400" step="1">
+          <span class="field-label">Stop size <span class="muted" id="stop-unit"></span></span>
+          <input id="stop-value" class="input" type="number" inputmode="decimal" min="0.0001" step="0.1">
         </label>
-        <label class="field">
-          <span class="field-label">Volume factor</span>
-          <input id="volume-factor" class="input" type="number" inputmode="decimal" min="1" max="5" step="0.1">
-        </label>
-      </div>
-      <label class="field">
-        <span class="field-label">Volume direction agreement</span>
-        <select id="volume-direction" class="input">
-          <option value="off">Off</option>
-          <option value="on">On</option>
-        </select>
-      </label>
-      <p class="small muted">Entry fires only when the signal candle's volume is above its rolling average times the factor.</p>
-    </div>
-    <div class="row2">
-      <label class="field">
-        <span class="field-label">Risk per trade (%)</span>
-        <input id="risk" class="input" type="number" inputmode="decimal" min="0.01" max="1" step="0.05">
-      </label>
-      <label class="field">
-        <span class="field-label">Fee per fill (%)</span>
-        <input id="fee" class="input" type="number" inputmode="decimal" min="0" max="5" step="0.01">
-      </label>
-    </div>
-    <label class="field">
-      <span class="field-label">Slippage per fill (%)</span>
-      <input id="slip" class="input" type="number" inputmode="decimal" min="0" max="5" step="0.01">
-    </label>
-    <p class="small muted" id="fee-note"></p>
-    <p class="small muted" id="fixed-note"></p>
-    </div>
-
-    <div id="orb-settings" class="hidden">
-      <h2>2. Forex ORB rule settings</h2>
-      <p class="small muted" id="orb-note"><b>Day open: 22:00 UTC = 17:00 New York (standard) = about 11:00 NZ in summer (NZDT), 10:00 NZ in winter (NZST).</b>
-        The band is the high/low of the last two candles of the previous day. Entry is the first 15m close outside the band after the open; one trade per pair per day; no re-entry after a stop. Stop is the other side of the band or ATR x 1.5; target is a fixed multiple of the stop, or exit at the day close. Risk 1% of each pair's own $10,000 wallet to the stop (size follows stop distance), 1x leverage with the existing cash and liquidation checks. <b>FX ask is modelled from a fixed spread estimate, not real quote history</b> (EUR/USD 0.8, GBP/USD 1.2, USD/JPY 1.0 pips); cost = spread + 0.05% slippage per fill, no taker fee. Holes in the bid data are skipped, never filled.</p>
-      <div class="row2">
-        <label class="field">
-          <span class="field-label">Band candle size (last two candles)</span>
-          <select id="orb-band" class="input">
-            <option value="15">15m (30m band)</option>
-            <option value="60">1h (2h band)</option>
-            <option value="240">4h (8h band)</option>
-          </select>
-        </label>
-        <label class="field">
-          <span class="field-label">Stop mode</span>
-          <select id="orb-stop-mode" class="input">
-            <option value="band">Other side of the band</option>
-            <option value="atr">ATR multiple</option>
-          </select>
-        </label>
-      </div>
-      <div class="row2">
-        <label class="field">
-          <span class="field-label">ATR multiple for stop</span>
-          <input id="orb-stop-atr" class="input" type="number" inputmode="decimal" min="0.1" max="10" step="0.1">
-        </label>
-        <label class="field">
-          <span class="field-label">ATR period (15m candles)</span>
-          <input id="orb-atr" class="input" type="number" inputmode="numeric" min="2" max="100" step="1">
-        </label>
-      </div>
-      <div class="row2">
-        <label class="field">
-          <span class="field-label">Target / exit</span>
-          <select id="orb-exit" class="input">
-            <option value="day_close">Exit at day close</option>
-            <option value="target_1.5">Target 1.5 x stop</option>
-            <option value="target_2">Target 2 x stop</option>
-            <option value="target_3">Target 3 x stop</option>
-          </select>
-        </label>
-        <label class="field">
-          <span class="field-label">Max band width (ATR)</span>
-          <input id="orb-max-band" class="input" type="number" inputmode="decimal" min="0.5" max="50" step="0.1">
-        </label>
-      </div>
-      <div class="row2">
-        <label class="field">
-          <span class="field-label">Risk per trade (% of pair wallet)</span>
-          <input id="orb-risk" class="input" type="number" inputmode="decimal" min="0.01" max="1" step="0.05">
-        </label>
+        <p class="small muted" id="stop-hint"></p>
+        <div id="volume-settings" class="hidden">
+          <div class="row2">
+            <label class="field">
+              <span class="field-label">Volume average (bars)</span>
+              <input id="volume-lookback" class="input" type="number" inputmode="numeric" min="2" max="400" step="1">
+            </label>
+            <label class="field">
+              <span class="field-label">Volume factor</span>
+              <input id="volume-factor" class="input" type="number" inputmode="decimal" min="1" max="5" step="0.1">
+            </label>
+          </div>
+          <label class="field">
+            <span class="field-label">Volume direction agreement</span>
+            <select id="volume-direction" class="input">
+              <option value="off">Off</option>
+              <option value="on">On</option>
+            </select>
+          </label>
+          <p class="small muted">Entry fires only when the signal candle's volume is above its rolling average times the factor.</p>
+        </div>
+        <div class="row2">
+          <label class="field">
+            <span class="field-label">Risk per trade (%)</span>
+            <input id="risk" class="input" type="number" inputmode="decimal" min="0.01" max="1" step="0.05">
+          </label>
+          <label class="field">
+            <span class="field-label">Fee per fill (%)</span>
+            <input id="fee" class="input" type="number" inputmode="decimal" min="0" max="5" step="0.01">
+          </label>
+        </div>
         <label class="field">
           <span class="field-label">Slippage per fill (%)</span>
-          <input id="orb-slip" class="input" type="number" inputmode="decimal" min="0" max="5" step="0.01">
+          <input id="slip" class="input" type="number" inputmode="decimal" min="0" max="5" step="0.01">
         </label>
-      </div>
-    </div>
+        <p class="small muted" id="fee-note"></p>
+        <p class="small muted" id="fixed-note"></p>
+        </div>
 
-    <div class="btnrow">
+        <div id="orb-settings" class="hidden">
+        <h2>Forex ORB rule settings</h2>
+        <p class="small muted" id="orb-note"><b>Day open: 22:00 UTC = 17:00 New York (standard) = about 11:00 NZ in summer (NZDT), 10:00 NZ in winter (NZST).</b>
+          The band is the high/low of the last two candles of the previous day. Entry is the first 15m close outside the band after the open; one trade per pair per day; no re-entry after a stop. Stop is the other side of the band or ATR x 1.5; target is a fixed multiple of the stop, or exit at the day close. Risk 1% of each pair's own $10,000 wallet to the stop (size follows stop distance), 1x leverage with the existing cash and liquidation checks. <b>FX ask is modelled from a fixed spread estimate, not real quote history</b> (EUR/USD 0.8, GBP/USD 1.2, USD/JPY 1.0 pips); cost = spread + 0.05% slippage per fill, no taker fee. Holes in the bid data are skipped, never filled.</p>
+        <div class="row2">
+          <label class="field">
+            <span class="field-label">Band candle size (last two candles)</span>
+            <select id="orb-band" class="input">
+              <option value="15">15m (30m band)</option>
+              <option value="60">1h (2h band)</option>
+              <option value="240">4h (8h band)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">Stop mode</span>
+            <select id="orb-stop-mode" class="input">
+              <option value="band">Other side of the band</option>
+              <option value="atr">ATR multiple</option>
+            </select>
+          </label>
+        </div>
+        <div class="row2">
+          <label class="field">
+            <span class="field-label">ATR multiple for stop</span>
+            <input id="orb-stop-atr" class="input" type="number" inputmode="decimal" min="0.1" max="10" step="0.1">
+          </label>
+          <label class="field">
+            <span class="field-label">ATR period (15m candles)</span>
+            <input id="orb-atr" class="input" type="number" inputmode="numeric" min="2" max="100" step="1">
+          </label>
+        </div>
+        <div class="row2">
+          <label class="field">
+            <span class="field-label">Target / exit</span>
+            <select id="orb-exit" class="input">
+              <option value="day_close">Exit at day close</option>
+              <option value="target_1.5">Target 1.5 x stop</option>
+              <option value="target_2">Target 2 x stop</option>
+              <option value="target_3">Target 3 x stop</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">Max band width (ATR)</span>
+            <input id="orb-max-band" class="input" type="number" inputmode="decimal" min="0.5" max="50" step="0.1">
+          </label>
+        </div>
+        <div class="row2">
+          <label class="field">
+            <span class="field-label">Risk per trade (% of pair wallet)</span>
+            <input id="orb-risk" class="input" type="number" inputmode="decimal" min="0.01" max="1" step="0.05">
+          </label>
+          <label class="field">
+            <span class="field-label">Slippage per fill (%)</span>
+            <input id="orb-slip" class="input" type="number" inputmode="decimal" min="0" max="5" step="0.01">
+          </label>
+        </div>
+        </div>
+
+        <div class="btnrow">
+          <button id="reset" class="btn" type="button">Reset to live bot settings</button>
+          <button id="add-compare" class="btn" type="button">Add to compare</button>
+        </div>
+        <div class="btnrow one">
+          <button id="clear-compare" class="btn" type="button">Clear compare</button>
+        </div>
+        <p class="small muted" id="compare-note" role="status"></p>
+      </div>
+    </details>
+
+    <div class="btnrow two">
       <button id="run" class="btn primary" type="button">Run backtest</button>
-      <button id="reset" class="btn" type="button">Reset to live bot settings</button>
+      <button id="find-best" class="btn" type="button">Find best settings</button>
     </div>
-    <div class="btnrow">
-      <button id="add-compare" class="btn" type="button">Add to compare</button>
-      <button id="clear-compare" class="btn" type="button">Clear compare</button>
-    </div>
-    <p class="small muted" id="compare-note" role="status"></p>
-    <div class="btnrow one">
-      <button id="find-best" class="btn primary" type="button">Find best settings</button>
-    </div>
-    <p class="small muted">Searches all rule fields jointly on the first 70% of these dates, across a compute budget shown on the results card. A setting counts only if it makes money after fees. The page then checks the top settings across 3 walk-forward unseen slices and the last 30% holdout, and offers one for use only if it passes every unseen test and beats the current settings on both. Fees, spread and slippage are modelled in every run. It never changes a live bot. &ldquo;Use these settings&rdquo; only fills the form.</p>
+    <p id="status" class="small muted status-line" role="status"></p>
   </section>
 
-  <p id="status" class="small muted status-line" role="status"></p>
+  <div id="results" class="hidden">
+    <section class="card result-top">
+      <h2>Result</h2>
+      <div id="stats" class="stats"></div>
+    </section>
+
+    <section class="card chart-card">
+      <h2>Price chart and equity</h2>
+      <div id="sym-tabs" class="tabs hidden"></div>
+      <p class="small muted chart-hint" id="readout">&mdash;</p>
+      <canvas id="chart" class="chart-canvas" aria-label="Candlestick chart with trades"></canvas>
+      <div class="chart-ctl">
+        <button id="zoom-out" class="btn smallbtn" type="button" aria-label="Zoom out">&minus;</button>
+        <button id="zoom-in" class="btn smallbtn" type="button" aria-label="Zoom in">+</button>
+        <button id="zoom-reset" class="btn smallbtn widebtn" type="button">Full range</button>
+      </div>
+      <canvas id="eq" class="eq-canvas" aria-label="Equity curve"></canvas>
+      <p class="small muted chart-note">Green &#9650; buy, orange &#9660; sell, red line = stop. Drag to pan, pinch or tap.</p>
+    </section>
+
+    <div class="btnrow one result-actions">
+      <button id="send-result-bot" class="btn" type="button">Send to a bot</button>
+    </div>
+
+    <section class="card hidden" id="send-card" aria-live="polite">
+      <h2>Send settings to a paper bot</h2>
+      <div class="banner warn">This changes a live paper bot. It is a paper account only. No real money. Nothing changes until you confirm, and the bot keeps its own risk, fee mode and slippage so they never get looser.</div>
+      <p class="small muted" id="send-source"></p>
+      <div id="send-pick">
+        <p class="small muted" id="send-note"></p>
+        <div id="send-bots" class="send-bots" role="radiogroup" aria-label="Choose a bot"></div>
+        <div class="btnrow">
+          <button id="send-cancel" class="btn" type="button">Cancel</button>
+          <button id="send-continue" class="btn primary" type="button" disabled>Continue</button>
+        </div>
+      </div>
+      <div id="send-confirm" class="hidden">
+        <p class="verdict" id="send-confirm-title"></p>
+        <p class="small muted" id="send-confirm-note"></p>
+        <pre id="send-confirm-settings" class="send-settings"></pre>
+        <p class="small muted" id="send-confirm-costs"></p>
+        <div class="btnrow">
+          <button id="send-back" class="btn" type="button">Back</button>
+          <button id="send-write" class="btn primary" type="button">Confirm and write</button>
+        </div>
+      </div>
+      <p id="send-result" class="small send-result" role="status"></p>
+    </section>
+
+    <details id="more-numbers" class="fold">
+      <summary>More numbers and costs</summary>
+      <div class="fold-body">
+        <div id="stats-more" class="stats"></div>
+        <p class="small muted" id="meta-line"></p>
+      </div>
+    </details>
+
+    <section class="biggest-block">
+      <h2>Biggest wins and losses</h2>
+      <div id="biggest"></div>
+    </section>
+
+    <section class="trades-block">
+      <h2>All trades</h2>
+      <p class="small muted" id="trade-count"></p>
+      <div id="trades"></div>
+    </section>
+
+    <section id="compare-wrap" class="hidden">
+      <h2>Compare settings</h2>
+      <div id="compare" class="card cmp-wrap"></div>
+    </section>
+  </div>
 
   <section class="card hidden" id="search-card" aria-live="polite">
     <h2>Best settings search</h2>
@@ -219,105 +296,48 @@
     <p class="small muted" id="search-status" role="status"></p>
   </section>
 
-  <section class="card hidden" id="send-card" aria-live="polite">
-    <h2>Send settings to a paper bot</h2>
-    <div class="banner warn">This changes a live paper bot. It is a paper account only. No real money. Nothing changes until you confirm, and the bot keeps its own risk, fee mode and slippage so they never get looser.</div>
-    <p class="small muted" id="send-source"></p>
-    <div id="send-pick">
-      <p class="small muted" id="send-note"></p>
-      <div id="send-bots" class="send-bots" role="radiogroup" aria-label="Choose a bot"></div>
-      <div class="btnrow">
-        <button id="send-cancel" class="btn" type="button">Cancel</button>
-        <button id="send-continue" class="btn primary" type="button" disabled>Continue</button>
-      </div>
+  <details class="fold extra-fold" id="daytrade-fold">
+    <summary>Day trading rules: taker vs maker</summary>
+    <section class="card" id="daytrade-card">
+      <p class="small muted">Precomputed 48 rows per coin. Not tuned.</p>
+      <p class="small muted" id="dt-note"></p>
+      <div id="daytrade"></div>
+    </section>
+  </details>
+
+  <details class="fold extra-fold" id="research-fold">
+    <summary>Strategy search runs (research loop)</summary>
+    <section class="card" id="research-card">
+      <p class="small muted">Proposals only. Never changes a live bot.</p>
+      <p class="small muted" id="rs-note"></p>
+      <div id="research"></div>
+    </section>
+  </details>
+
+  <details id="help" class="fold help">
+    <summary>Help and full notes</summary>
+    <div class="fold-body help-body">
+      <p><b>About backtests:</b> This page tests rules on past prices. It never trades and never touches a bot&rsquo;s wallet or state. A good backtest is not a promise of future profit. FX ORB uses HistData 15m bid quotes; the FX ask is modelled from a fixed spread estimate, not real quote history.</p>
+      <p><b>Chart:</b> Green &#9650; buy, orange &#9660; sell, red dashed line = hard stop while the trade was open. Only the candles in view are drawn; drag to pan, pinch or + / &minus; to zoom, tap a candle for its price. Below: the account equity over the same dates.</p>
+      <p><b>Find best settings:</b> Searches all rule fields jointly on the first 70% of these dates, across a compute budget shown on the results card. A setting counts only if it makes money after fees. The page then checks the top settings across 3 walk-forward unseen slices and the last 30% holdout, and offers one for use only if it passes every unseen test and beats the current settings on both. Fees, spread and slippage are modelled in every run. It never changes a live bot. &ldquo;Use these settings&rdquo; only fills the form.</p>
+      <p><b>Strategy status:</b> <span id="strategy-status-full"></span></p>
+      <p><b>Dates:</b> <span id="splits-note"></span></p>
+      <p><b>Day trading rules:</b> Precomputed with <code>tools/daytrade_report.py</code> on the same 12 months of 15m candles with a 4h trend filter (BTC, ETH, XRP), $10,000 start each. Every trade is sized with the same loss calculator as the live bot ($250 risk per trade, up to 2x leverage with a 50x ceiling, stop = 1.5 x ATR(14) or the swing beyond the entry, 1.6x liquidation gap). 8 exits x 3 entry rules x taker/maker = all 48 rows per coin. These rules go long and short in day trading mode only; the interactive backtest above stays the long-only trend rules. Not tuned.</p>
+      <p><b>Strategy search runs:</b> Each row is one run of the search loop (<code>node research/run.js</code>) on cached candles. A run tries a population of settings on the tune block and the prove block, judges the whole distribution (not the top row), and proposes a setting only when it sits in a broad cluster of good neighbours. A proposal never changes a live bot. The sealed block is opened once, by a separate command, after the choice. Read-only research: no browser runner, no bot state, no real orders.</p>
+      <p><b>What a backtest cannot tell you:</b> it cannot tell you what prices will do next. It uses one past path, one set of fills, and history from one venue (shown above). If you try many settings and keep the best, the best one is fitted to the past. Fees, slippage and gaps can be worse in real trading. Paper only. Not financial advice.</p>
+      <p id="load-note"></p>
+      <p id="gen-note"></p>
     </div>
-    <div id="send-confirm" class="hidden">
-      <p class="verdict" id="send-confirm-title"></p>
-      <p class="small muted" id="send-confirm-note"></p>
-      <pre id="send-confirm-settings" class="send-settings"></pre>
-      <p class="small muted" id="send-confirm-costs"></p>
-      <div class="btnrow">
-        <button id="send-back" class="btn" type="button">Back</button>
-        <button id="send-write" class="btn primary" type="button">Confirm and write</button>
-      </div>
-    </div>
-    <p id="send-result" class="small send-result" role="status"></p>
-  </section>
-
-  <section class="card" id="daytrade-card">
-    <h2>Day trading rules: exit and entry variants, taker vs maker</h2>
-    <p class="small muted">Precomputed with <code>tools/daytrade_report.py</code> on the same 12 months of 15m candles
-      with a 4h trend filter (BTC, ETH, XRP), $10,000 start each. Every trade is sized with the same loss calculator as
-      the live bot ($250 risk per trade, up to 2x leverage with a 50x ceiling, stop = 1.5 x ATR(14) or the swing beyond
-      the entry, 1.6x liquidation gap). 8 exits x 3 entry rules x taker/maker = all 48 rows per coin. These rules go
-      long and short in day trading mode only; the interactive backtest above stays the long-only trend rules. Not tuned.</p>
-    <p class="small muted" id="dt-note"></p>
-    <div id="daytrade"></div>
-  </section>
-
-  <section class="card" id="research-card">
-    <h2>Strategy search runs (research loop)</h2>
-    <p class="small muted">Each row is one run of the search loop (<code>node research/run.js</code>) on cached candles. A run tries
-      a population of settings on the tune block and the prove block, judges the whole distribution (not the top row), and
-      proposes a setting only when it sits in a broad cluster of good neighbours. A proposal never changes a live bot.
-      The sealed block is opened once, by a separate command, after the choice. Read-only research: no browser runner,
-      no bot state, no real orders.</p>
-    <p class="small muted" id="rs-note"></p>
-    <div id="research"></div>
-  </section>
-
-  <div id="results" class="hidden">
-    <section class="card">
-      <h2>3. Result</h2>
-      <p class="small muted" id="meta-line"></p>
-      <div id="stats" class="stats"></div>
-      <div class="btnrow one">
-        <button id="send-result-bot" class="btn" type="button">Send to a bot</button>
-      </div>
-      <p class="small muted">Sends this result's rule settings to a live paper bot. It is a paper account only. No real money. You must pick the bot and confirm first.</p>
-    </section>
-
-    <section class="card">
-      <h2>Price chart and equity</h2>
-      <div id="sym-tabs" class="tabs hidden"></div>
-      <p class="small muted chart-hint" id="readout">&mdash;</p>
-      <canvas id="chart" class="chart-canvas" aria-label="Candlestick chart with trades"></canvas>
-      <div class="chart-ctl">
-        <button id="zoom-out" class="btn smallbtn" type="button" aria-label="Zoom out">&minus;</button>
-        <button id="zoom-in" class="btn smallbtn" type="button" aria-label="Zoom in">+</button>
-        <button id="zoom-reset" class="btn smallbtn widebtn" type="button">Full range</button>
-      </div>
-      <canvas id="eq" class="eq-canvas" aria-label="Equity curve"></canvas>
-      <p class="small muted">Green &#9650; buy, orange &#9660; sell, red dashed line = hard stop while the trade was open. Only the candles in view are drawn; drag to pan, pinch or + / &minus; to zoom, tap a candle for its price. Below: the account equity over the same dates.</p>
-    </section>
-
-    <section class="card">
-      <h2>Biggest wins and losses</h2>
-      <div id="biggest"></div>
-    </section>
-
-    <section>
-      <h2>All trades</h2>
-      <p class="small muted" id="trade-count"></p>
-      <div id="trades"></div>
-    </section>
-
-    <section id="compare-wrap" class="hidden">
-      <h2>Compare settings</h2>
-      <div id="compare" class="card cmp-wrap"></div>
-    </section>
-  </div>
+  </details>
 
   <footer class="foot muted small">
-    <p><b>What a backtest cannot tell you:</b> it cannot tell you what prices will do next. It uses one past path, one set of fills, and history from one venue (shown above). If you try many settings and keep the best, the best one is fitted to the past. Fees, slippage and gaps can be worse in real trading. Paper only. Not financial advice.</p>
-    <p id="load-note"></p>
-    <p id="gen-note"></p>
+    <p>Past prices only. Paper only. Not financial advice. <a href="#help">Full notes</a></p>
   </footer>
 </main>
 <script src="backtest-engine.js?v=4"></script>
 <script src="backtest-search.js?v=3"></script>
 <script src="auto-tune.js?v=3"></script>
 <script src="backtest-send.js?v=2"></script>
-<script src="backtest.js?v=19"></script>
+<script src="backtest.js?v=20"></script>
 </body>
 </html>
