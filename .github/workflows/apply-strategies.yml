@@ -35,4 +35,8 @@ jobs:
           git config user.email research@example.com
           git add -A
           git diff --cached --quiet || git commit -m "Add named strategy library, strategy pickers and settings docs"
-          git push
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main || true
+            git push && break
+            sleep 5
+          done
