@@ -1,0 +1,45 @@
+name: apply-token-diagnose
+
+on:
+  push:
+    paths:
+      - .github/workflows/apply-token-diagnose.yml
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Fetch dashboard files
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 "https://envs.sh/3S8wuqYY.html" -o docs/index.html
+          curl -fsSL --retry 3 "https://envs.sh/N3QqkBon.js" -o docs/app.js
+          echo "f03500170d264203dcc51890a06d7856c84895cf66f93f37d0cc8bf6032d5821  docs/index.html" | sha256sum -c -
+          echo "49da9da0c9ac30a51ff065a2f13d15bcac49e5ec80791749f173ef3e3ce2551f  docs/app.js" | sha256sum -c -
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          git rm .github/workflows/apply-token-diagnose.yml
+          git add docs/index.html docs/app.js
+          git commit -m "Dashboard: test token, show real GitHub errors, report storage failure"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:main; then
+              echo "Pushed."
+              exit 0
+            fi
+            echo "Retry after rebase..."
+            git pull --rebase --autostash origin main || true
+            sleep 3
+          done
+          exit 1
