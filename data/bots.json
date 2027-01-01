@@ -155,6 +155,117 @@
         "assigned": {},
         "verdict": "skip"
       }
+    },
+    {
+      "id": "crypto-btc-eth",
+      "name": "Crypto BTC/ETH",
+      "market": "crypto",
+      "symbol": [
+        "BTC/USD",
+        "ETH/USD"
+      ],
+      "data_source": "kraken",
+      "enabled": true,
+      "wallet": 10000,
+      "profile": "crypto-btceth-v2",
+      "leverage": 1,
+      "maker_entry": false
+    },
+    {
+      "id": "stock-nvda",
+      "name": "Stock NVDA",
+      "market": "stock",
+      "symbol": "NVDA",
+      "data_source": "yahoo",
+      "source_symbol": "NVDA",
+      "enabled": true,
+      "wallet": 10000,
+      "profile": "stock",
+      "leverage": 1,
+      "maker_entry": false
+    },
+    {
+      "id": "forex-orb",
+      "name": "Forex ORB (disabled research)",
+      "market": "forex",
+      "symbol": [
+        "EUR/USD",
+        "GBP/USD",
+        "USD/JPY"
+      ],
+      "data_source": "histdata",
+      "timeframe": "15m",
+      "strategy": "orb",
+      "profile": "forex-orb",
+      "enabled": false,
+      "wallet": 10000,
+      "leverage": 1,
+      "maker_entry": false,
+      "note": "Disabled forex opening range breakout research profile (HistData 15m bid quotes, fixed spread estimate). Not promoted; do not enable without the playbook promotion ladder."
+    },
+    {
+      "id": "crypto-day-median",
+      "name": "Crypto Day Median (Binance)",
+      "market": "crypto",
+      "symbol": [
+        "BTC/USD",
+        "ETH/USD",
+        "XRP/USD"
+      ],
+      "data_source": "binance",
+      "timeframe": "15m",
+      "strategy": "daytrade",
+      "profile": "crypto-daytrade-median",
+      "day_entry": "confirm2",
+      "day_exit": "filter_flip",
+      "leverage": 1,
+      "leverage_max": 1,
+      "risk_mode": "usd",
+      "risk_value": 250,
+      "maker_entry": false,
+      "slippage_mode": "measured",
+      "duration_days": 28,
+      "loss_cap_usd": null,
+      "scorecard_exempt": true,
+      "enabled": true,
+      "wallet": 10000,
+      "note": "Pre-registered 4-week paper test of the median day rule (variant V0022) on Binance spot, 0.10%/0.10% fees, measured slippage, no leverage. See docs/PAPER_TEST_MEDIAN_DAY.md. Do not change rules, settings or fees during the 28 days."
+    },
+    {
+      "id": "challenge-50-to-1000",
+      "name": "Challenge 50 to 1000",
+      "market": "crypto",
+      "symbol": "BTC/USD",
+      "data_source": "binance",
+      "timeframe": "15m",
+      "strategy": "trend",
+      "profile": "crypto",
+      "wallet": 50,
+      "leverage": 1,
+      "leverage_max": 1,
+      "risk_mode": "pct",
+      "risk_value": 0.04,
+      "maker_entry": false,
+      "slippage_mode": "measured",
+      "scorecard_exempt": true,
+      "enabled": true,
+      "loss_cap_usd": null,
+      "challenge": {
+        "start_date": "2027-01-02",
+        "end_date": "2027-02-01",
+        "timezone": "Pacific/Auckland",
+        "start_balance": 50,
+        "target": 1000,
+        "days": 30
+      },
+      "note": "Owner challenge (paper only): $50 to $1,000 in 30 days. 4% risk per trade, BTC/USD 15m loose trend rule, Binance spot fees, no loss cap, auto-pause exempt so it runs the full 30 days.",
+      "ma_period": 10,
+      "exit_ma": 10,
+      "breakout": 3,
+      "stop_mode": "atr",
+      "stop_value": 2,
+      "atr_period": 14,
+      "slope_lb": 2
     }
   ]
 }

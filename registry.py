@@ -55,17 +55,23 @@ Each bot entry has:
                 of a running pre-registered fixed test (for example the 28-day
                 crypto-day-median test). It still gets the scorecard each tick
                 but is NOT auto-paused by the scorecard rules during its test.
+  challenge     optional challenge tracking object: start_date (YYYY-MM-DD),
+                end_date (YYYY-MM-DD), timezone (IANA name such as
+                Pacific/Auckland), start_balance, target and days. The dashboard
+                card uses these fields; it does not change the bot rules.
   note          optional short label shown on the bot page (plain words).
   paused        optional true/false (same effect as the per-bot PAUSED file)
 
 The registry never holds keys or secrets. PAPER ONLY.
 """
 
+import datetime as dt
 import json
 import os
 import re
 import shutil
 import time
+from zoneinfo import ZoneInfo
 
 import daytrade
 import strategies
@@ -306,6 +312,38 @@ def normalise_bot(raw, index=0):
     scorecard_exempt = raw.get("scorecard_exempt", False)
     if not isinstance(scorecard_exempt, bool):
         raise RegistryError(f"bot {bid}: scorecard_exempt must be true or false")
+    challenge = None
+    challenge_raw = raw.get("challenge")
+    if challenge_raw is not None:
+        if not isinstance(challenge_raw, dict):
+            raise RegistryError(f"bot {bid}: challenge must be an object")
+        try:
+            c_start = dt.date.fromisoformat(str(challenge_raw.get("start_date") or ""))
+            c_end = dt.date.fromisoformat(str(challenge_raw.get("end_date") or ""))
+        except ValueError:
+            raise RegistryError(f"bot {bid}: challenge start_date and end_date must be YYYY-MM-DD")
+        tz_name = str(challenge_raw.get("timezone") or "").strip()
+        if not tz_name:
+            raise RegistryError(f"bot {bid}: challenge timezone is required")
+        try:
+            ZoneInfo(tz_name)
+        except Exception:
+            raise RegistryError(f"bot {bid}: challenge timezone {tz_name!r} is not valid")
+        try:
+            c_balance = float(challenge_raw.get("start_balance"))
+            c_target = float(challenge_raw.get("target"))
+            c_days = int(challenge_raw.get("days", (c_end - c_start).days))
+        except (TypeError, ValueError):
+            raise RegistryError(f"bot {bid}: challenge start_balance, target and days must be numbers")
+        if c_balance <= 0 or c_target <= 0:
+            raise RegistryError(f"bot {bid}: challenge start_balance and target must be greater than 0")
+        if c_days <= 0 or c_end != c_start + dt.timedelta(days=c_days):
+            raise RegistryError(f"bot {bid}: challenge end_date must be start_date plus days")
+        challenge = {
+            "start_date": c_start.isoformat(), "end_date": c_end.isoformat(),
+            "timezone": tz_name, "start_balance": c_balance,
+            "target": c_target, "days": c_days,
+        }
     wallet = raw.get("wallet", STARTING_BALANCE)
     try:
         wallet = float(wallet)
@@ -326,6 +364,8 @@ def normalise_bot(raw, index=0):
         "scorecard_exempt": bool(scorecard_exempt),
         "note": str(raw.get("note") or "").strip(),
     }
+    if challenge is not None:
+        bot["challenge"] = challenge
     if restart_token:
         bot["restart_token"] = restart_token
     if raw.get("source_symbol"):
@@ -444,6 +484,8 @@ def save_registry(doc, path=REGISTRY_PATH):
             entry["loss_cap_usd"] = bot["loss_cap_usd"]
         if bot.get("scorecard_exempt"):
             entry["scorecard_exempt"] = True
+        if isinstance(bot.get("challenge"), dict):
+            entry["challenge"] = bot["challenge"]
         if bot.get("restart_token"):
             entry["restart_token"] = bot["restart_token"]
         if bot.get("strategy") == "daytrade":

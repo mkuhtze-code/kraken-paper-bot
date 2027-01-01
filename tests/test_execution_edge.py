@@ -165,11 +165,12 @@ class ExecutionResultsTests(unittest.TestCase):
             bots = json.load(fh)
         items = bots["bots"] if isinstance(bots, dict) else bots
         ids = {b["id"] for b in items}
-        self.assertEqual(len(items), 9)
+        self.assertEqual(len(items), 12)
         for bot_id in ("crypto-btc-eth", "crypto-xrp", "stock-nvda", "forex-eurusd",
                        "crypto-xrp-15m", "forex-orb", "crypto-btc-day"):
             self.assertIn(bot_id, ids)
-        # The added bot is the pre-registered paper test only; it changes no old bot.
+        # The added bots are the pre-registered paper test and the owner challenge; they change no old bot.
+        self.assertIn("challenge-50-to-1000", ids)
         med = next(b for b in items if b["id"] == "crypto-day-median")
         self.assertEqual(med["profile"], "crypto-daytrade-median")
         self.assertEqual(med["data_source"], "binance")

@@ -478,10 +478,35 @@
     return best;
   }
 
+  function renderChallengeCard(d) {
+    var box = $("challenge-card");
+    if (!box) return;
+    var b = null;
+    (d.bots || []).forEach(function (x) { if (!b && x && x.challenge) b = x; });
+    if (!b) { box.className = "challenge-card hidden"; box.innerHTML = ""; return; }
+    var c = b.challenge;
+    var toneCls = tone(c.pnl);
+    var downLine = c.pnl < 0 ? "Down " + usd(Math.abs(c.pnl)) + " from start" : (c.pnl > 0 ? "Up " + usd(c.pnl) + " from start" : "At " + usd(c.start_balance) + " start");
+    var neededPct = c.needed_pct == null ? "\u2014" : Number(c.needed_pct).toLocaleString("en-US", { maximumFractionDigits: 1 }) + "% to go";
+    var perDay = c.per_day_pct == null ? "\u2014" : Number(c.per_day_pct).toFixed(1) + "%";
+    var needed = c.reached ? "Reached" : usd(c.needed_usd);
+    box.className = "challenge-card" + (c.down ? " down" : "");
+    box.innerHTML = '<a class="challenge-link" href="#/bot/' + encodeURIComponent(b.id) + '">' +
+      '<div class="challenge-head"><span class="challenge-name">' + esc(b.name) + '</span><span class="challenge-tag">PAPER</span><span class="challenge-arrow" aria-hidden="true">\u203a</span></div>' +
+      '<div class="challenge-grid">' +
+      '<div class="challenge-item"><span class="label">Equity</span><b class="challenge-val ' + toneCls + '">' + usd(c.equity) + '</b><span class="challenge-sub' + (c.pnl < 0 ? ' down' : '') + '">' + esc(downLine) + '</span></div>' +
+      '<div class="challenge-item"><span class="label">Target</span><b class="challenge-val">' + usd(c.target) + '</b></div>' +
+      '<div class="challenge-item"><span class="label">Days left</span><b class="challenge-val">' + c.days_left + ' of ' + c.days_total + '</b></div>' +
+      '<div class="challenge-item"><span class="label">Still needed</span><b class="challenge-val">' + needed + '</b><span class="challenge-sub">' + esc(neededPct) + '</span></div>' +
+      '<div class="challenge-item full"><span class="label">Needed per day from here</span><b class="challenge-val">' + esc(perDay) + '</b></div>' +
+      '</div></a>';
+  }
+
   function renderHome(d) {
     var t = d.total || {};
     document.title = "Paper Bots \u00b7 " + signedUsd(t.pnl);
     statusBlock("", d, null);
+    renderChallengeCard(d);
     bigMoney($("total-equity"), t.equity);
     setPill($("total-pnl"), t.pnl, t.pnl_pct);
     setPill($("total-today"), t.today_pnl, t.today_pnl_pct);

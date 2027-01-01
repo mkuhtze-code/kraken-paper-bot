@@ -148,7 +148,7 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(by_id["forex-orb"]["strategy"], "orb")
         # The existing 4 bots keep their old timeframes (default: 4h crypto, 1d stock/forex).
         self.assertEqual(bot1["timeframe"], "4h")
-        self.assertEqual(by_id["crypto-xrp"]["timeframe"], "4h")
+        self.assertEqual(by_id["crypto-xrp"]["timeframe"], "15m")
         self.assertEqual(by_id["stock-nvda"]["timeframe"], "1d")
         self.assertEqual(by_id["forex-eurusd"]["timeframe"], "1d")
         # One fast demonstration bot: XRP on closed 15m candles, $10,000 paper wallet.

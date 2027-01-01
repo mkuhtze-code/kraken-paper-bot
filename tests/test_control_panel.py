@@ -386,7 +386,7 @@ class WinRateDisplayTests(unittest.TestCase):
         for token in ("function winRateInfo(", "botcard-win", "small sample", " (", "closed_trades"):
             self.assertIn(token, js, token)
         self.assertNotIn("app.js?v=29", html)
-        self.assertIn("app.js?v=31", html)
+        self.assertIn("app.js?v=32", html)
 
     def test_win_rate_helper_outputs_zero_trades_and_small_sample_count(self):
         import shutil
@@ -407,7 +407,7 @@ class WaitingLineTests(unittest.TestCase):
         for token in ("function waitingInfo(", "function waitSegment(", "botcard-waiting", "waitingInfo(b)"):
             self.assertIn(token, js, token)
         self.assertIn('id="bot-waiting"', html)
-        self.assertIn("app.js?v=31", html)
+        self.assertIn("app.js?v=32", html)
 
     def test_waiting_line_helper_outputs_real_check_text(self):
         import shutil
