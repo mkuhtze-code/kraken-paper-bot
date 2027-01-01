@@ -1,0 +1,454 @@
+/* Thorough parameter search for the backtest page and dashboard auto-tune.
+ * READ ONLY: it never changes a live bot or a paper test.
+ *
+ * One search:
+ *   1. cuts the selected dates into a tune block (first 70% by time) and a
+ *      newest 30% holdout (unseen),
+ *   2. varies every trade-changing rule field across wide value lists:
+ *      entry average 5..200, exit average 5..200, entry type (breakout or
+ *      cross), breakout lookback 5..100, slope lookback 2..30, ATR period
+ *      7/10/14/20/30, stop type (ATR or percent), stop factor 1..6 in half
+ *      steps, take_profit_r 0/1.5/2/3, volume gate on/off, volume average
+ *      5..100, volume factor 1.0..3.0 and volume direction agreement; ORB
+ *      band size, stop, ATR length, exit mode, max band width. Risk, fee,
+ *      slippage and starting balance are never varied.
+ *   3. runs a deterministic staged method with a fixed seed and a larger
+ *      compute budget: a coarse joint sweep over a few wide levels per field
+ *      (Latin-hypercube style), then a coordinate sweep around the best
+ *      coarse point refining one field at a time, then a second pass of
+ *      one-field neighbours around the top few settings,
+ *   4. counts a setting only if it makes money after fees on that block
+ *      (profit factor above 1, total return above 0, median trade above 0)
+ *      and rejects the rest with the exact test it failed,
+ *   5. ranks passing settings on the whole curve: total return after fees
+ *      first, then profit factor, the shallower worst drawdown, and more
+ *      trades. The median trade is shown but is never the ranking key,
+ *   6. checks the top tune settings on several unseen periods: 3
+ *      walk-forward slices of the newest 30% (each judged after all older
+ *      history) plus the whole newest 30% holdout,
+ *   7. offers a challenger for use only when it passes the tests on every
+ *      walk-forward slice and on the holdout, and beats the current settings
+ *      on both without a lower median trade. A losing current setting is
+ *      never called the winner. In the browser a time limit can stop the run
+ *      early; then it reports partial progress and offers no winner.
+ *
+ * Costs are modelled in every run by the same engine (fee, spread, slippage).
+ * Risk, fee, slippage and starting balance are fixed at the form values
+ * throughout: they are never varied, never cheaper and never higher risk.
+ */
+(function (global) {
+  'use strict';
+
+  var BT = global.BT;
+  if (!BT && typeof require === 'function') {
+    try { BT = require('./backtest-engine.js'); } catch (e) { BT = null; }
+  }
+
+  var SPLIT_FRAC = 0.7;
+  var MIN_TRADES = 10;
+  var MAX_CANDIDATES = 480;       // max settings on the tune block (was 144)
+  var MIN_TUNE_BUDGET = 480;      // same larger budget for 15m and slower candles
+  var TUNE_BAR_BUDGET = 60000000; // high enough that the 480 cap binds on every series
+  var VALIDATE_TOP = 6;           // best tune settings checked on unseen periods
+  var WALK_SLICES = 3;            // walk-forward unseen slices of the newest 30%
+  var WARMUP_BARS = 500;          // trailing bars kept before a period start
+  var SEED = 20270101;            // fixed seed: same bot gives the same result
+  var BROWSER_TIME_MS = 12000;    // page search stops early and reports partial progress
+
+  // Wide value lists. Engine limits allow averages/lookbacks as any whole bar
+  // count from 2 to 400, so the lists below use every integer in the requested
+  // range: the coarse sweep picks a few wide levels and the coordinate sweep
+  // refines around the best point.
+  function rangeInt(lo, hi, step) {
+    var out = [];
+    for (var v = lo; v <= hi + 1e-9; v += step) { out.push(Math.round(v)); }
+    return out;
+  }
+  function rangeStep(lo, hi, step) {
+    var out = [];
+    for (var v = lo; v <= hi + 1e-9; v += step) { out.push(Math.round(v * 1e8) / 1e8); }
+    return out;
+  }
+  // Averages: every whole bar count from 5 to 200 (4h: 5 bars = 20h, 200 bars
+  // = 33 days; 1d: 5 days to 200 days). Short <5 is noise, >200 is slower than
+  // the samples used by the live trend bots and only reduces trade count.
+  var AVG_VALUES = rangeInt(5, 200, 1);
+  // Breakout: every whole lookback 5..100 bars (fresh high window).
+  var BREAKOUT_VALUES = rangeInt(5, 100, 1);
+  // Slope lookback: every whole lookback 2..30 bars (compare the average with
+  // itself that many bars ago). 1 bar is too noisy; >30 is a slow regime check.
+  var SLOPE_VALUES = rangeInt(2, 30, 1);
+  // ATR periods: common volatility lengths from one week of 1d bars (7) to a
+  // month (30), with 10/14/20 covering the usual intraday choices.
+  var ATR_VALUES = [7, 10, 14, 20, 30];
+  // Stop factors: 1..6 in half steps. Below 1 ATR stops out on noise; above 6
+  // ATR the stop is too far for the 1% risk sizing to matter. Percent stops
+  // use the same factor as a percent (1..6% below entry).
+  var STOP_FACTORS = rangeStep(1, 6, 0.5);
+  // Fixed take profit in multiples of stop distance: off, 1.5R, 2R, 3R.
+  var TAKE_PROFIT_VALUES = [0, 1.5, 2, 3];
+  // Volume average: every whole bar count 5..100 (5 bars to 25h on 15m, 100
+  // days on 1d). Volume factor: 1.0..3.0 in 0.1 steps; above 3x the average is
+  // too rare to give enough trades for the 10-trade minimum.
+  var VOLUME_LOOKBACK_VALUES = rangeInt(5, 100, 1);
+  var VOLUME_FACTOR_VALUES = rangeStep(1.0, 3.0, 0.1);
+
+  var ORB_BAND_LABEL = { 15: '15m', 60: '1h', 240: '4h' };
+  var ORB_EXIT_LABEL = {
+    day_close: 'Exit at day close', 'target_1.5': 'Target 1.5 x stop',
+    'target_2': 'Target 2 x stop', 'target_3': 'Target 3 x stop'
+  };
+
+  function median(values) {
+    var list = values.filter(function (v) { return isFinite(v); }).slice().sort(function (a, b) { return a - b; });
+    if (!list.length) { return null; }
+    var mid = (list.length - 1) / 2;
+    var lo = Math.floor(mid), hi = Math.ceil(mid);
+    return lo === hi ? list[lo] : (list[lo] + list[hi]) / 2;
+  }
+
+  function splitRange(startTs, endTs, frac) {
+    if (!isFinite(startTs) || !isFinite(endTs) || !(endTs > startTs)) {
+      throw new Error('end date must be after start date');
+    }
+    var f = (frac === undefined || frac === null) ? SPLIT_FRAC : Number(frac);
+    if (!(f > 0 && f < 1)) { throw new Error('split fraction must be between 0 and 1'); }
+    var cut = Math.floor(startTs + (endTs - startTs) * f);
+    if (!(cut >= startTs) || !(cut + 1 <= endTs)) { throw new Error('date range is too short to split'); }
+    return {
+      frac: f,
+      train: { start: startTs, end: cut },
+      test: { start: cut + 1, end: endTs }
+    };
+  }
+
+  // Unseen validation periods: the newest 30% split into walk-forward slices,
+  // plus the whole newest 30% holdout. Every period starts after the tune block.
+  function buildPeriods(startTs, endTs, slices) {
+    var split = splitRange(startTs, endTs);
+    var n = Math.max(1, Math.floor(slices || WALK_SLICES));
+    var a = split.test.start, b = split.test.end;
+    var span = b - a + 1;
+    var list = [];
+    if (span >= n) {
+      for (var i = 0; i < n; i++) {
+        var s = a + Math.floor(span * i / n);
+        var e = (i === n - 1) ? b : (a + Math.floor(span * (i + 1) / n) - 1);
+        if (e >= s) {
+          list.push({
+            name: 'Walk-forward slice ' + (i + 1) + ' of ' + n,
+            kind: 'walk_forward', start: s, end: e
+          });
+        }
+      }
+    }
+    var walk = list.slice();
+    list.push({ name: 'Newest 30% holdout', kind: 'holdout', start: a, end: b });
+    return { split: split, slices: walk, holdout: { start: a, end: b }, periods: list };
+  }
+
+  function rejectReason(m) {
+    if (!m) { return 'no result'; }
+    if (!(m.trades >= MIN_TRADES)) {
+      return 'too few trades: ' + (m.trades || 0) + ' (need ' + MIN_TRADES + ')';
+    }
+    var pf = m.profit_factor;
+    if (pf === null || pf === undefined || !isFinite(pf)) {
+      return 'profit factor not defined (no losing trades)';
+    }
+    if (!(pf > 1)) {
+      return 'profit factor ' + Number(pf).toFixed(2) + ' is not above 1 (does not make money after fees)';
+    }
+    if (!(Number(m.total_return_pct) > 0)) {
+      return 'total return after fees is not above 0 (' + Number(m.total_return_pct).toFixed(2) + '%)';
+    }
+    if (!(Number(m.median_trade_pct) > 0)) {
+      return 'median trade after fees is not above 0 (' + Number(m.median_trade_pct).toFixed(2) + '%)';
+    }
+    return null;
+  }
+
+  function summariseResult(res) {
+    var st = res && res.stats ? res.stats : {};
+    var trades = res && res.trades ? res.trades : [];
+    var pcts = trades.map(function (t) { return Number(t.pnl_pct); });
+    var gp = 0, gl = 0;
+    trades.forEach(function (t) {
+      var p = Number(t.pnl) || 0;
+      if (p > 0) { gp += p; } else { gl += -p; }
+    });
+    var m = {
+      trades: Number(st.trades) || 0,
+      median_trade_pct: median(pcts),
+      profit_factor: (st.profit_factor === undefined) ? null : st.profit_factor,
+      max_drawdown_pct: Number(st.max_drawdown_pct) || 0,
+      total_return_pct: Number(st.total_return_pct) || 0,
+      win_rate_pct: (st.win_rate_pct === undefined) ? null : st.win_rate_pct,
+      buy_hold_pct: (st.buy_hold_pct === undefined || st.buy_hold_pct === null) ? null : Number(st.buy_hold_pct),
+      fees_paid: Number(st.fees_paid) || 0,
+      gross_profit: gp,
+      gross_loss: gl
+    };
+    if (m.median_trade_pct === null) { m.median_trade_pct = 0; }
+    m.reject = rejectReason(m);
+    return m;
+  }
+
+  // Pool several simulated periods into one whole-curve view: pooled median
+  // result per trade, pooled profit factor, worst-period drawdown, median
+  // period return. Never the best fold.
+  function summariseResults(results) {
+    var list = results || [];
+    if (!list.length) { return summariseResult({}); }
+    if (list.length === 1) { return summariseResult(list[0]); }
+    var pcts = [], gp = 0, gl = 0, dd = 0, fees = 0, returns = [], wins = 0, total = 0;
+    list.forEach(function (res) {
+      var m = summariseResult(res);
+      var trades = res && res.trades ? res.trades : [];
+      trades.forEach(function (t) { pcts.push(Number(t.pnl_pct)); });
+      gp += m.gross_profit;
+      gl += m.gross_loss;
+      if (m.max_drawdown_pct > dd) { dd = m.max_drawdown_pct; }
+      fees += m.fees_paid;
+      returns.push(m.total_return_pct);
+      total += m.trades;
+      wins += (res && res.stats && Number(res.stats.wins)) || 0;
+    });
+    var out = {
+      trades: total,
+      median_trade_pct: median(pcts),
+      profit_factor: gl > 0 ? gp / gl : null,
+      max_drawdown_pct: dd,
+      total_return_pct: median(returns) || 0,
+      win_rate_pct: total ? wins / total * 100 : null,
+      fees_paid: fees,
+      gross_profit: gp,
+      gross_loss: gl,
+      periods: list.length
+    };
+    if (out.median_trade_pct === null) { out.median_trade_pct = 0; }
+    out.reject = rejectReason(out);
+    return out;
+  }
+
+  // Ranking tuple, best first: total return after fees, profit factor, worst
+  // stretch (smaller drawdown wins), then trade count. Median result per trade
+  // is shown but never used as a ranking key.
+  function compareMetrics(a, b) {
+    if (a.total_return_pct !== b.total_return_pct) { return b.total_return_pct - a.total_return_pct; }
+    var pa = (a.profit_factor === null || a.profit_factor === undefined) ? -Infinity : a.profit_factor;
+    var pb = (b.profit_factor === null || b.profit_factor === undefined) ? -Infinity : b.profit_factor;
+    if (pa !== pb) { return pb - pa; }
+    if (a.max_drawdown_pct !== b.max_drawdown_pct) { return a.max_drawdown_pct - b.max_drawdown_pct; }
+    return b.trades - a.trades;
+  }
+
+  function betterThan(a, b) {
+    if (a.reject) { return false; }
+    if (!b) { return true; }
+    return compareMetrics(a, b) < 0;
+  }
+
+  function rankCandidates(list) {
+    return list.filter(function (e) { return e && e.metrics && !e.metrics.reject; })
+      .slice()
+      .sort(function (a, b) {
+        var c = compareMetrics(a.metrics, b.metrics);
+        if (c !== 0) { return c; }
+        var ka = String(a.key || ''), kb = String(b.key || '');
+        if (ka < kb) { return -1; }
+        if (ka > kb) { return 1; }
+        return String(a.id || '').localeCompare(String(b.id || ''));
+      });
+  }
+
+  // Does the candidate beat the current settings on unseen data? It must pass
+  // the money-after-fees reject rules, have profit factor at least as good, no
+  // deeper worst stretch and at least the same whole-curve return. The median
+  // trade is not a ranking key.
+  function beatsOnUnseen(cand, base) {
+    if (!cand) { return { beat: false, reason: 'no candidate', delta_return: null, delta_median: null }; }
+    if (cand.reject) { return { beat: false, reason: 'setting rejected: ' + cand.reject, delta_return: null, delta_median: null }; }
+    if (!base || !(base.trades >= MIN_TRADES)) {
+      return { beat: false, reason: 'not enough current-setting trades out of sample (' +
+        ((base && base.trades) || 0) + ' < ' + MIN_TRADES + ')', delta_return: null, delta_median: null };
+    }
+    if (base.profit_factor === null || base.profit_factor === undefined) {
+      return { beat: false, reason: 'current-setting profit factor is not defined out of sample', delta_return: null, delta_median: null };
+    }
+    var reasons = [];
+    if (!(cand.profit_factor !== null && cand.profit_factor !== undefined && cand.profit_factor >= base.profit_factor)) {
+      reasons.push('profit factor is lower');
+    }
+    if (!(cand.max_drawdown_pct <= base.max_drawdown_pct + 1e-9)) { reasons.push('worst stretch is deeper'); }
+    if (!(cand.total_return_pct >= base.total_return_pct - 1e-9)) { reasons.push('total return is lower'); }
+    if (!(cand.median_trade_pct >= base.median_trade_pct - 1e-9)) { reasons.push('median trade is lower'); }
+    return {
+      beat: reasons.length === 0,
+      reason: reasons.length ? reasons.join('; ') : 'beats current settings on unseen data',
+      delta_return: cand.total_return_pct - base.total_return_pct,
+      delta_median: cand.median_trade_pct - base.median_trade_pct
+    };
+  }
+
+  function clone(o) {
+    var out = {};
+    for (var k in o) { if (Object.prototype.hasOwnProperty.call(o, k)) { out[k] = o[k]; } }
+    return out;
+  }
+
+  function normalise(settings, isOrb) {
+    if (!BT) { throw new Error('backtest engine is not loaded'); }
+    return isOrb ? BT.normaliseOrbParams(settings) : BT.normaliseParams(settings);
+  }
+
+  function settingsKey(settings, isOrb) {
+    var p = normalise(settings, isOrb);
+    var keys = isOrb
+      ? ['band_candle_minutes', 'stop_mode', 'stop_atr', 'atr_period', 'exit_mode', 'max_band_atr', 'risk_pct', 'slippage', 'leverage', 'leverage_max']
+      : ['entry_ma', 'exit_ma', 'entry_type', 'breakout', 'stop_mode', 'stop_value', 'risk_pct', 'fee', 'slippage', 'starting_balance', 'slope_lb', 'atr_period', 'take_profit_r', 'volume_gate', 'volume_lookback', 'volume_factor', 'volume_direction'];
+    return keys.map(function (k) { return k + '=' + p[k]; }).join('|');
+  }
+
+  function trimNum(v, digits) {
+    var s = Number(v).toFixed(digits === undefined ? 2 : digits);
+    return s.replace(/\.?0+$/, '');
+  }
+
+  function stopText(s, isOrb) {
+    if (isOrb) {
+      if (s.stop_mode === 'band') { return 'other side of band'; }
+      return trimNum(s.stop_atr, 2) + ' x ATR';
+    }
+    if (s.stop_mode === 'pct') { return (Number(s.stop_value) * 100).toFixed(2) + '%'; }
+    return trimNum(s.stop_value, 2) + ' x ATR';
+  }
+  function stopFactorOf(s) {
+    if (s.stop_mode === 'pct') { return Math.round(Number(s.stop_value) * 100 * 1e8) / 1e8; }
+    return Number(s.stop_value);
+  }
+  function stopFactorText(s) {
+    if (s.stop_mode === 'pct') { return trimNum(Number(s.stop_value) * 100, 3) + '% of entry'; }
+    return trimNum(s.stop_value, 2) + ' x ATR';
+  }
+
+  function fieldSpec(isOrb, strategyId) {
+    if (isOrb) {
+      return [
+        { key: 'band', label: 'Band candle size', text: function (s) { return ORB_BAND_LABEL[s.band_candle_minutes] || s.band_candle_minutes + 'm'; } },
+        { key: 'stop', label: 'Stop', text: function (s) { return stopText(s, true); } },
+        { key: 'atr_period', label: 'ATR period', text: function (s) { return String(s.atr_period); } },
+        { key: 'exit', label: 'Target / exit', text: function (s) { return ORB_EXIT_LABEL[s.exit_mode] || s.exit_mode; } },
+        { key: 'max_band', label: 'Max band width (ATR)', text: function (s) { return trimNum(s.max_band_atr, 2); } },
+        { key: 'risk', label: 'Risk per trade', text: function (s) { return (Number(s.risk_pct) * 100).toFixed(2) + '%'; } },
+        { key: 'slip', label: 'Slippage per fill', text: function (s) { return (Number(s.slippage) * 100).toFixed(3) + '%'; } }
+      ];
+    }
+    return [
+      { key: 'entry_ma', label: 'Fast average (bars)', text: function (s) { return String(s.entry_ma); } },
+      { key: 'exit_ma', label: 'Slow average (bars)', text: function (s) { return String(s.exit_ma); } },
+      { key: 'entry_type', label: 'Entry type', text: function (s) { return s.entry_type === 'cross' ? 'cross' : 'breakout'; } },
+      { key: 'breakout', label: 'Entry lookback (bars)', text: function (s) { return String(s.breakout); } },
+      { key: 'slope_lb', label: 'Slope lookback (bars)', text: function (s) { return String(s.slope_lb); } },
+      { key: 'atr_period', label: 'ATR period (bars)', text: function (s) { return String(s.atr_period); } },
+      { key: 'stop_mode', label: 'Stop type', text: function (s) { return s.stop_mode === 'pct' ? 'percent of entry' : 'ATR multiple'; } },
+      { key: 'stop_value', label: 'Stop factor', text: function (s) { return stopFactorText(s); } },
+      { key: 'take_profit_r', label: 'Take profit (R)', text: function (s) { return Number(s.take_profit_r) > 0 ? trimNum(s.take_profit_r, 2) + 'R' : 'off'; } },
+      { key: 'volume_gate', label: 'Volume gate', text: function (s) { return s.volume_gate ? 'on' : 'off'; } },
+      { key: 'volume_lookback', label: 'Volume average (bars)', text: function (s) { return String(s.volume_lookback); } },
+      { key: 'volume_factor', label: 'Volume factor', text: function (s) { return String(s.volume_factor); } },
+      { key: 'volume_direction', label: 'Volume direction agreement', text: function (s) { return s.volume_direction ? 'on' : 'off'; } },
+      { key: 'risk', label: 'Risk per trade', text: function (s) { return (Number(s.risk_pct) * 100).toFixed(2) + '%'; } },
+      { key: 'fee', label: 'Fee per fill', text: function (s) { return (Number(s.fee) * 100).toFixed(3) + '%'; } },
+      { key: 'slip', label: 'Slippage per fill', text: function (s) { return (Number(s.slippage) * 100).toFixed(3) + '%'; } }
+    ];
+  }
+
+  function diffSettings(base, settings, isOrb, strategyId) {
+    var out = [];
+    fieldSpec(isOrb, strategyId).forEach(function (f) {
+      var from = f.text(base), to = f.text(settings);
+      if (from !== to) { out.push({ key: f.key, label: f.label, from: from, to: to }); }
+    });
+    return out;
+  }
+
+  function changesText(changes) {
+    if (!changes.length) { return 'No change from current settings'; }
+    return changes.map(function (c) { return c.label + ': ' + c.from + ' -> ' + c.to; }).join('; ');
+  }
+
+  function dedupeNumbers(arr) {
+    var out = [];
+    arr.forEach(function (v) {
+      v = Math.round(v * 1e8) / 1e8;
+      if (isFinite(v) && out.indexOf(v) < 0) { out.push(v); }
+    });
+    return out;
+  }
+  function setStopMode(s, mode) {
+    var fac = stopFactorOf(s);
+    s.stop_mode = mode;
+    s.stop_value = mode === 'pct' ? fac / 100 : fac;
+  }
+  function setStopValue(s, factor) {
+    s.stop_value = s.stop_mode === 'pct' ? Number(factor) / 100 : Number(factor);
+  }
+
+  // One-field grids for each trade-changing field. Risk, fee, slippage and
+  // starting balance are deliberately NOT here: they are held fixed.
+  function buildCoords(baseSettings, isOrb) {
+    var b = normalise(baseSettings, isOrb);
+    var coords = [];
+    if (isOrb) {
+      coords.push({ name: 'band_candle_minutes', label: 'Band candle size', values: [15, 60, 240],
+        apply: function (s, v) { s.band_candle_minutes = v; } });
+      coords.push({ name: 'stop', label: 'Stop', variants: [
+        { label: 'other side of band', set: { stop_mode: 'band' } },
+        { label: '1.0 x ATR', set: { stop_mode: 'atr', stop_atr: 1.0 } },
+        { label: '1.5 x ATR', set: { stop_mode: 'atr', stop_atr: 1.5 } },
+        { label: '2.0 x ATR', set: { stop_mode: 'atr', stop_atr: 2.0 } },
+        { label: '3.0 x ATR', set: { stop_mode: 'atr', stop_atr: 3.0 } },
+        { label: '6.0 x ATR', set: { stop_mode: 'atr', stop_atr: 6.0 } }
+      ] });
+      coords.push({ name: 'atr_period', label: 'ATR period', values: [7, 10, 14, 20, 30],
+        apply: function (s, v) { s.atr_period = v; } });
+      coords.push({ name: 'exit_mode', label: 'Target / exit', values: ['day_close', 'target_1.5', 'target_2', 'target_3'],
+        apply: function (s, v) { s.exit_mode = v; } });
+      coords.push({ name: 'max_band_atr', label: 'Max band width (ATR)', values: [2.0, 3.0, 4.5, 6.0, 9.0, 12.0],
+        apply: function (s, v) { s.max_band_atr = v; } });
+      coords.push({ name: 'risk_pct', label: 'Risk per trade', values: [b.risk_pct],
+        apply: function (s, v) { s.risk_pct = Math.min(v, BT.MAX_RISK_PCT); } });
+      coords.push({ name: 'slippage', label: 'Slippage per fill', values: [b.slippage],
+        apply: function (s, v) { s.slippage = v; } });
+      return coords;
+    }
+    coords.push({ name: 'entry_ma', label: 'Fast average (bars)', values: withBase(AVG_VALUES, b.entry_ma),
+      apply: function (s, v) { s.entry_ma = v; } });
+    coords.push({ name: 'exit_ma', label: 'Slow average (bars)', values: withBase(AVG_VALUES, b.exit_ma),
+      apply: function (s, v) { s.exit_ma = v; } });
+    coords.push({ name: 'entry_type', label: 'Entry type', values: withBase(['breakout', 'cross'], b.entry_type),
+      apply: function (s, v) { s.entry_type = v; } });
+    coords.push({ name: 'breakout', label: 'Entry lookback (bars)', values: withBase(BREAKOUT_VALUES, b.breakout),
+      apply: function (s, v) { s.breakout = v; } });
+    coords.push({ name: 'slope_lb', label: 'Slope lookback (bars)', values: withBase(SLOPE_VALUES, b.slope_lb),
+      apply: function (s, v) { s.slope_lb = v; } });
+    coords.push({ name: 'atr_period', label: 'ATR period (bars)', values: withBase(ATR_VALUES, b.atr_period),
+      apply: function (s, v) { s.atr_period = v; } });
+    coords.push({ name: 'stop_mode', label: 'Stop type', values: withBase(['atr', 'pct'], b.stop_mode),
+      apply: function (s, v) { setStopMode(s, v); } });
+    coords.push({ name: 'stop_value', label: 'Stop factor', values: withBase(STOP_FACTORS, stopFactorOf(b)),
+      apply: function (s, v) { setStopValue(s, v); } });
+    coords.push({ name: 'take_profit_r', label: 'Take profit (R)', values: withBase(TAKE_PROFIT_VALUES, b.take_profit_r),
+      apply: function (s, v) { s.take_profit_r = v; } });
+    coords.push({ name: 'volume_gate', label: 'Volume gate', values: withBase([false, true], !!b.volume_gate),
+      apply: function (s, v) { s.volume_gate = !!v; } });
+    coords.push({ name: 'volume_lookback', label: 'Volume average (bars)', values: withBase(VOLUME_LOOKBACK_VALUES, b.volume_lookback),
+      apply: function (s, v) { s.volume_lookback = v; } });
+    coords.push({ name: 'volume_factor', label: 'Volume factor', values: withBase(VOLUME_FACTOR_VALUES, b.volume_factor),
+      apply: function (s, v) { s.volume_factor = v; } });
+    coords.push({ name: 'volume_direction', label: 'Volume direction agreement', values: withBase([false, true], !!b.volume_direction),
+      apply: function (s, v) { s.volume_direction = !!v; } });
+    // Single fixed values keep the old grid shape for callers that inspect
+    // every form field; neighboursOf skips them because the key does not change.
+    coords.push({ name: 'risk_pct', label: 'Risk per trade', values: [b.risk_pct],
