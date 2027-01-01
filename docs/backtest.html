@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <title>Backtest · Paper Bots</title>
 <link rel="stylesheet" href="style.css?v=23">
-<link rel="stylesheet" href="backtest.css?v=3">
+<link rel="stylesheet" href="backtest.css?v=4">
 </head>
 <body>
 <main class="wrap bt">
@@ -27,10 +27,12 @@
 
   <section class="card bt-setup">
     <h2>1. Pick what to test</h2>
-    <label class="field">
-      <span class="field-label">Bot or symbol</span>
-      <select id="inst" class="input"></select>
-    </label>
+    <div class="field picker">
+      <label class="field-label" for="inst">Bot or symbol</label>
+      <input id="inst-filter" class="input picker-filter" type="search" placeholder="Type to filter: symbol, market or timeframe" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" aria-controls="inst">
+      <select id="inst" class="input picker-select"></select>
+      <p class="small muted picker-hint" id="inst-count"></p>
+    </div>
     <div class="row2">
       <label class="field">
         <span class="field-label">From (UTC date)</span>
@@ -281,6 +283,6 @@
 <script src="backtest-search.js?v=2"></script>
 <script src="auto-tune.js?v=3"></script>
 <script src="backtest-send.js?v=2"></script>
-<script src="backtest.js?v=16"></script>
+<script src="backtest.js?v=17"></script>
 </body>
 </html>

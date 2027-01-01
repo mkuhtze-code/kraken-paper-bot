@@ -1,7 +1,7 @@
 {
  "format": "btpage-1",
  "engine_version": 2,
- "generated_at": "2027-01-01T12:42:58Z",
+ "generated_at": "2027-01-01T14:24:41Z",
  "paper_only": true,
  "how": "The page runs the rules in your browser on the candle file you pick (same code as bt_engine.py). Candles are loaded on demand, one symbol at a time. The trade list is exact for the chosen dates and settings. The chart draws only the candles in view.",
  "splits": {
@@ -47,7 +47,11 @@
    "source": "Coinbase Exchange public candles API, hourly resampled to 4h UTC",
    "range_note": "",
    "price_decimals": 2,
-   "candle_bytes": 494400
+   "candle_bytes": 494400,
+   "venue_key": "coinbase",
+   "fee_model": "Coinbase Exchange ($0K-$10K tier)",
+   "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker"
   },
   "eth-4h": {
    "file": "eth-4h.json",
@@ -65,7 +69,11 @@
    "source": "Coinbase Exchange public candles API, hourly resampled to 4h UTC",
    "range_note": "",
    "price_decimals": 2,
-   "candle_bytes": 494496
+   "candle_bytes": 494496,
+   "venue_key": "coinbase",
+   "fee_model": "Coinbase Exchange ($0K-$10K tier)",
+   "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker"
   },
   "xrp-4h": {
    "file": "xrp-4h.json",
@@ -83,7 +91,11 @@
    "source": "Coinbase Exchange public candles API, hourly resampled to 4h UTC",
    "range_note": "",
    "price_decimals": 4,
-   "candle_bytes": 250624
+   "candle_bytes": 250624,
+   "venue_key": "coinbase",
+   "fee_model": "Coinbase Exchange ($0K-$10K tier)",
+   "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker"
   },
   "nvda-1d": {
    "file": "nvda-1d.json",
@@ -101,7 +113,11 @@
    "source": "Yahoo Finance public chart JSON, range=10y interval=1d, today's open bar dropped",
    "range_note": "",
    "price_decimals": 2,
-   "candle_bytes": 53600
+   "candle_bytes": 53600,
+   "venue_key": "yahoo",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker"
   },
   "eurusd-1d": {
    "file": "eurusd-1d.json",
@@ -119,7 +135,11 @@
    "source": "Yahoo Finance public chart JSON, range=10y interval=1d, today's open bar dropped",
    "range_note": "",
    "price_decimals": 5,
-   "candle_bytes": 55456
+   "candle_bytes": 55456,
+   "venue_key": "yahoo",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker"
   },
   "eurusd-15m": {
    "file": "eurusd-15m.json",
@@ -138,6 +158,10 @@
    "range_note": "FX ask is modelled from a fixed spread estimate, not real quote history; holes are skipped, never filled.",
    "price_decimals": 5,
    "candle_bytes": 3050336,
+   "venue_key": "yahoo",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
    "spread_pips": 0.8,
    "spread_model": "fixed spread estimate (ask = bid + spread_pips), not real quote history"
   },
@@ -158,6 +182,10 @@
    "range_note": "FX ask is modelled from a fixed spread estimate, not real quote history; holes are skipped, never filled.",
    "price_decimals": 5,
    "candle_bytes": 3048672,
+   "venue_key": "yahoo",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
    "spread_pips": 1.2,
    "spread_model": "fixed spread estimate (ask = bid + spread_pips), not real quote history"
   },
@@ -178,6 +206,10 @@
    "range_note": "FX ask is modelled from a fixed spread estimate, not real quote history; holes are skipped, never filled.",
    "price_decimals": 3,
    "candle_bytes": 3048544,
+   "venue_key": "yahoo",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
    "spread_pips": 1.0,
    "spread_model": "fixed spread estimate (ask = bid + spread_pips), not real quote history"
   },
@@ -197,7 +229,11 @@
    "source": "Coinbase Exchange public candles API, 15m candles, last 12 months",
    "range_note": "15m history covers the last 12 months only (Coinbase Exchange).",
    "price_decimals": 4,
-   "candle_bytes": 747056
+   "candle_bytes": 747056,
+   "venue_key": "coinbase",
+   "fee_model": "Coinbase Exchange ($0K-$10K tier)",
+   "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker"
   },
   "btc-1h": {
    "file": "btc-1h.json",
@@ -215,7 +251,11 @@
    "source": "Coinbase Exchange public candles API, hourly candles, last 2 years",
    "range_note": "1h history covers the last 2 years only (Coinbase Exchange).",
    "price_decimals": 2,
-   "candle_bytes": 373616
+   "candle_bytes": 373616,
+   "venue_key": "coinbase",
+   "fee_model": "Coinbase Exchange ($0K-$10K tier)",
+   "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker"
   },
   "eth-1h": {
    "file": "eth-1h.json",
@@ -233,7 +273,11 @@
    "source": "Coinbase Exchange public candles API, hourly candles, last 2 years",
    "range_note": "1h history covers the last 2 years only (Coinbase Exchange).",
    "price_decimals": 2,
-   "candle_bytes": 373616
+   "candle_bytes": 373616,
+   "venue_key": "coinbase",
+   "fee_model": "Coinbase Exchange ($0K-$10K tier)",
+   "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker"
   },
   "xrp-1h": {
    "file": "xrp-1h.json",
@@ -251,7 +295,11 @@
    "source": "Coinbase Exchange public candles API, hourly candles, last 2 years",
    "range_note": "1h history covers the last 2 years only (Coinbase Exchange).",
    "price_decimals": 4,
-   "candle_bytes": 373616
+   "candle_bytes": 373616,
+   "venue_key": "coinbase",
+   "fee_model": "Coinbase Exchange ($0K-$10K tier)",
+   "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker"
   },
   "btc-1d": {
    "file": "btc-1d.json",
@@ -269,7 +317,11 @@
    "source": "Coinbase Exchange public candles API, hourly resampled to 1d UTC",
    "range_note": "",
    "price_decimals": 2,
-   "candle_bytes": 82416
+   "candle_bytes": 82416,
+   "venue_key": "coinbase",
+   "fee_model": "Coinbase Exchange ($0K-$10K tier)",
+   "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker"
   },
   "eth-1d": {
    "file": "eth-1d.json",
@@ -287,7 +339,11 @@
    "source": "Coinbase Exchange public candles API, hourly resampled to 1d UTC",
    "range_note": "",
    "price_decimals": 2,
-   "candle_bytes": 82416
+   "candle_bytes": 82416,
+   "venue_key": "coinbase",
+   "fee_model": "Coinbase Exchange ($0K-$10K tier)",
+   "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker"
   },
   "xrp-1d": {
    "file": "xrp-1d.json",
@@ -305,89 +361,383 @@
    "source": "Coinbase Exchange public candles API, hourly resampled to 1d UTC",
    "range_note": "",
    "price_decimals": 4,
-   "candle_bytes": 41776
+   "candle_bytes": 41776,
+   "venue_key": "coinbase",
+   "fee_model": "Coinbase Exchange ($0K-$10K tier)",
+   "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker"
+  },
+  "btc-15m": {
+   "file": "btc-15m.json",
+   "label": "BTC/USD",
+   "symbol": "BTC/USD",
+   "market": "crypto",
+   "tf": "15m",
+   "bars": 35020,
+   "dec": 2,
+   "start_utc": "2025-12-29T21:00:00Z",
+   "end_utc": "2026-12-29T21:00:00Z",
+   "start_ts": 1767042000,
+   "end_ts": 1798578000,
+   "venue": "Coinbase Exchange (BTC-USD)",
+   "source": "Coinbase Exchange public candles API, 15m candles, last 12 months",
+   "range_note": "15m history covers the last 12 months only (Coinbase Exchange).",
+   "price_decimals": 2,
+   "candle_bytes": 747104,
+   "venue_key": "coinbase",
+   "fee_model": "Coinbase Exchange ($0K-$10K tier)",
+   "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker"
+  },
+  "eth-15m": {
+   "file": "eth-15m.json",
+   "label": "ETH/USD",
+   "symbol": "ETH/USD",
+   "market": "crypto",
+   "tf": "15m",
+   "bars": 35020,
+   "dec": 2,
+   "start_utc": "2025-12-29T21:00:00Z",
+   "end_utc": "2026-12-29T21:00:00Z",
+   "start_ts": 1767042000,
+   "end_ts": 1798578000,
+   "venue": "Coinbase Exchange (ETH-USD)",
+   "source": "Coinbase Exchange public candles API, 15m candles, last 12 months",
+   "range_note": "15m history covers the last 12 months only (Coinbase Exchange).",
+   "price_decimals": 2,
+   "candle_bytes": 747104,
+   "venue_key": "coinbase",
+   "fee_model": "Coinbase Exchange ($0K-$10K tier)",
+   "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker"
+  },
+  "sol-15m": {
+   "file": "sol-15m.json",
+   "label": "SOL/USD",
+   "symbol": "SOL/USD",
+   "market": "crypto",
+   "tf": "15m",
+   "bars": 108000,
+   "dec": 4,
+   "start_utc": "2023-12-01T00:00:00Z",
+   "end_utc": "2026-12-30T00:00:00Z",
+   "start_ts": 1701388800,
+   "end_ts": 1798588800,
+   "venue": "Binance spot (SOL/USDT)",
+   "source": "Binance Vision public spot 15m klines (USDT pair; USDT used as a USD proxy)",
+   "range_note": "15m history covers 2023-12-01 to 2026-12-29 (Binance spot USDT pair).",
+   "price_decimals": 4,
+   "candle_bytes": 2304000,
+   "venue_key": "binance",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker"
+  },
+  "ada-15m": {
+   "file": "ada-15m.json",
+   "label": "ADA/USD",
+   "symbol": "ADA/USD",
+   "market": "crypto",
+   "tf": "15m",
+   "bars": 108000,
+   "dec": 6,
+   "start_utc": "2023-12-01T00:00:00Z",
+   "end_utc": "2026-12-30T00:00:00Z",
+   "start_ts": 1701388800,
+   "end_ts": 1798588800,
+   "venue": "Binance spot (ADA/USDT)",
+   "source": "Binance Vision public spot 15m klines (USDT pair; USDT used as a USD proxy)",
+   "range_note": "15m history covers 2023-12-01 to 2026-12-29 (Binance spot USDT pair).",
+   "price_decimals": 6,
+   "candle_bytes": 2304000,
+   "venue_key": "binance",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker"
+  },
+  "avax-15m": {
+   "file": "avax-15m.json",
+   "label": "AVAX/USD",
+   "symbol": "AVAX/USD",
+   "market": "crypto",
+   "tf": "15m",
+   "bars": 108000,
+   "dec": 2,
+   "start_utc": "2023-12-01T00:00:00Z",
+   "end_utc": "2026-12-30T00:00:00Z",
+   "start_ts": 1701388800,
+   "end_ts": 1798588800,
+   "venue": "Binance spot (AVAX/USDT)",
+   "source": "Binance Vision public spot 15m klines (USDT pair; USDT used as a USD proxy)",
+   "range_note": "15m history covers 2023-12-01 to 2026-12-29 (Binance spot USDT pair).",
+   "price_decimals": 2,
+   "candle_bytes": 2304000,
+   "venue_key": "binance",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker"
+  },
+  "bch-15m": {
+   "file": "bch-15m.json",
+   "label": "BCH/USD",
+   "symbol": "BCH/USD",
+   "market": "crypto",
+   "tf": "15m",
+   "bars": 108000,
+   "dec": 2,
+   "start_utc": "2023-12-01T00:00:00Z",
+   "end_utc": "2026-12-30T00:00:00Z",
+   "start_ts": 1701388800,
+   "end_ts": 1798588800,
+   "venue": "Binance spot (BCH/USDT)",
+   "source": "Binance Vision public spot 15m klines (USDT pair; USDT used as a USD proxy)",
+   "range_note": "15m history covers 2023-12-01 to 2026-12-29 (Binance spot USDT pair).",
+   "price_decimals": 2,
+   "candle_bytes": 2304000,
+   "venue_key": "binance",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker"
+  },
+  "doge-15m": {
+   "file": "doge-15m.json",
+   "label": "DOGE/USD",
+   "symbol": "DOGE/USD",
+   "market": "crypto",
+   "tf": "15m",
+   "bars": 108000,
+   "dec": 6,
+   "start_utc": "2023-12-01T00:00:00Z",
+   "end_utc": "2026-12-30T00:00:00Z",
+   "start_ts": 1701388800,
+   "end_ts": 1798588800,
+   "venue": "Binance spot (DOGE/USDT)",
+   "source": "Binance Vision public spot 15m klines (USDT pair; USDT used as a USD proxy)",
+   "range_note": "15m history covers 2023-12-01 to 2026-12-29 (Binance spot USDT pair).",
+   "price_decimals": 6,
+   "candle_bytes": 2304000,
+   "venue_key": "binance",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker"
+  },
+  "dot-15m": {
+   "file": "dot-15m.json",
+   "label": "DOT/USD",
+   "symbol": "DOT/USD",
+   "market": "crypto",
+   "tf": "15m",
+   "bars": 108000,
+   "dec": 6,
+   "start_utc": "2023-12-01T00:00:00Z",
+   "end_utc": "2026-12-30T00:00:00Z",
+   "start_ts": 1701388800,
+   "end_ts": 1798588800,
+   "venue": "Binance spot (DOT/USDT)",
+   "source": "Binance Vision public spot 15m klines (USDT pair; USDT used as a USD proxy)",
+   "range_note": "15m history covers 2023-12-01 to 2026-12-29 (Binance spot USDT pair).",
+   "price_decimals": 6,
+   "candle_bytes": 2304000,
+   "venue_key": "binance",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker"
+  },
+  "link-15m": {
+   "file": "link-15m.json",
+   "label": "LINK/USD",
+   "symbol": "LINK/USD",
+   "market": "crypto",
+   "tf": "15m",
+   "bars": 108000,
+   "dec": 2,
+   "start_utc": "2023-12-01T00:00:00Z",
+   "end_utc": "2026-12-30T00:00:00Z",
+   "start_ts": 1701388800,
+   "end_ts": 1798588800,
+   "venue": "Binance spot (LINK/USDT)",
+   "source": "Binance Vision public spot 15m klines (USDT pair; USDT used as a USD proxy)",
+   "range_note": "15m history covers 2023-12-01 to 2026-12-29 (Binance spot USDT pair).",
+   "price_decimals": 2,
+   "candle_bytes": 2304000,
+   "venue_key": "binance",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker"
+  },
+  "ltc-15m": {
+   "file": "ltc-15m.json",
+   "label": "LTC/USD",
+   "symbol": "LTC/USD",
+   "market": "crypto",
+   "tf": "15m",
+   "bars": 108000,
+   "dec": 2,
+   "start_utc": "2023-12-01T00:00:00Z",
+   "end_utc": "2026-12-30T00:00:00Z",
+   "start_ts": 1701388800,
+   "end_ts": 1798588800,
+   "venue": "Binance spot (LTC/USDT)",
+   "source": "Binance Vision public spot 15m klines (USDT pair; USDT used as a USD proxy)",
+   "range_note": "15m history covers 2023-12-01 to 2026-12-29 (Binance spot USDT pair).",
+   "price_decimals": 2,
+   "candle_bytes": 2304000,
+   "venue_key": "binance",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker"
+  },
+  "aapl-1d": {
+   "file": "aapl-1d.json",
+   "label": "AAPL",
+   "symbol": "AAPL",
+   "market": "stock",
+   "tf": "1d",
+   "bars": 2512,
+   "dec": 2,
+   "start_utc": "2016-12-30T14:30:00Z",
+   "end_utc": "2026-12-30T14:30:00Z",
+   "start_ts": 1483108200,
+   "end_ts": 1798641000,
+   "venue": "Yahoo Finance daily candles for AAPL (Nasdaq listing, USD)",
+   "source": "Yahoo Finance public chart JSON, range=10y interval=1d, today's open bar dropped",
+   "range_note": "",
+   "price_decimals": 2,
+   "candle_bytes": 53600,
+   "venue_key": "yahoo",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker"
+  },
+  "amzn-1d": {
+   "file": "amzn-1d.json",
+   "label": "AMZN",
+   "symbol": "AMZN",
+   "market": "stock",
+   "tf": "1d",
+   "bars": 2512,
+   "dec": 2,
+   "start_utc": "2016-12-30T14:30:00Z",
+   "end_utc": "2026-12-30T14:30:00Z",
+   "start_ts": 1483108200,
+   "end_ts": 1798641000,
+   "venue": "Yahoo Finance daily candles for AMZN (Nasdaq listing, USD)",
+   "source": "Yahoo Finance public chart JSON, range=10y interval=1d, today's open bar dropped",
+   "range_note": "",
+   "price_decimals": 2,
+   "candle_bytes": 53600,
+   "venue_key": "yahoo",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker"
+  },
+  "googl-1d": {
+   "file": "googl-1d.json",
+   "label": "GOOGL",
+   "symbol": "GOOGL",
+   "market": "stock",
+   "tf": "1d",
+   "bars": 2512,
+   "dec": 2,
+   "start_utc": "2016-12-30T14:30:00Z",
+   "end_utc": "2026-12-30T14:30:00Z",
+   "start_ts": 1483108200,
+   "end_ts": 1798641000,
+   "venue": "Yahoo Finance daily candles for GOOGL (Nasdaq listing, USD)",
+   "source": "Yahoo Finance public chart JSON, range=10y interval=1d, today's open bar dropped",
+   "range_note": "",
+   "price_decimals": 2,
+   "candle_bytes": 53600,
+   "venue_key": "yahoo",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker"
+  },
+  "meta-1d": {
+   "file": "meta-1d.json",
+   "label": "META",
+   "symbol": "META",
+   "market": "stock",
+   "tf": "1d",
+   "bars": 2512,
+   "dec": 2,
+   "start_utc": "2016-12-30T14:30:00Z",
+   "end_utc": "2026-12-30T14:30:00Z",
+   "start_ts": 1483108200,
+   "end_ts": 1798641000,
+   "venue": "Yahoo Finance daily candles for META (Nasdaq listing, USD)",
+   "source": "Yahoo Finance public chart JSON, range=10y interval=1d, today's open bar dropped",
+   "range_note": "",
+   "price_decimals": 2,
+   "candle_bytes": 53600,
+   "venue_key": "yahoo",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker"
+  },
+  "msft-1d": {
+   "file": "msft-1d.json",
+   "label": "MSFT",
+   "symbol": "MSFT",
+   "market": "stock",
+   "tf": "1d",
+   "bars": 2512,
+   "dec": 2,
+   "start_utc": "2016-12-30T14:30:00Z",
+   "end_utc": "2026-12-30T14:30:00Z",
+   "start_ts": 1483108200,
+   "end_ts": 1798641000,
+   "venue": "Yahoo Finance daily candles for MSFT (Nasdaq listing, USD)",
+   "source": "Yahoo Finance public chart JSON, range=10y interval=1d, today's open bar dropped",
+   "range_note": "",
+   "price_decimals": 2,
+   "candle_bytes": 53600,
+   "venue_key": "yahoo",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker"
+  },
+  "spy-1d": {
+   "file": "spy-1d.json",
+   "label": "SPY",
+   "symbol": "SPY",
+   "market": "stock",
+   "tf": "1d",
+   "bars": 2512,
+   "dec": 2,
+   "start_utc": "2016-12-30T14:30:00Z",
+   "end_utc": "2026-12-30T14:30:00Z",
+   "start_ts": 1483108200,
+   "end_ts": 1798641000,
+   "venue": "Yahoo Finance daily candles for SPY (NYSE Arca, SPDR S&P 500 ETF)",
+   "source": "Yahoo Finance public chart JSON, range=10y interval=1d, today's open bar dropped",
+   "range_note": "",
+   "price_decimals": 2,
+   "candle_bytes": 53600,
+   "venue_key": "yahoo",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker"
   }
  },
  "instruments": [
   {
-   "id": "bot1",
-   "label": "Bot 1: Crypto BTC/ETH (BTC/USD + ETH/USD, 4h)",
-   "market": "crypto",
-   "bot_id": "crypto-btc-eth",
-   "profile": "crypto-btceth-v2",
-   "profile_label": "crypto v2 (BTC/ETH): 4h, 100-bar avg, 55-bar high, fixed 5% stop",
-   "strategy": "trend",
-   "timeframe": "4h",
-   "fast": false,
-   "fee_warning": "",
-   "fee_model": "Coinbase Exchange ($0K-$10K tier)",
-   "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
-   "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker",
-   "fee_range_note": "",
-   "orb_note": "",
-   "day_open_utc": null,
-   "day_open_nz": null,
-   "costs": {
-    "fee": 0.006,
-    "slippage": 0.000155,
-    "maker_fee": 0.004,
-    "round_trip_taker_pct": 1.23,
-    "round_trip_maker_pct": 1.02,
-    "maker_fill_candles": 3,
-    "fast_round_trips_per_day": 5,
-    "maker_note": ""
-   },
-   "symbols": [
-    "BTC/USD",
-    "ETH/USD"
-   ],
-   "series": [
-    "btc-4h",
-    "eth-4h"
-   ],
-   "default_settings": {
-    "entry_ma": 100,
-    "exit_ma": 100,
-    "breakout": 55,
-    "slope_lb": 5,
-    "atr_period": 14,
-    "stop_mode": "pct",
-    "stop_value": 0.05,
-    "risk_pct": 0.01,
-    "fee": 0.006,
-    "slippage": 0.000155,
-    "starting_balance": 10000.0
-   },
-   "range": {
-    "start_ts": 1464739200,
-    "end_ts": 1798574399,
-    "start_date": "2016-06-01",
-    "end_date": "2026-12-29"
-   },
-   "default_result": {
-    "trades": 225,
-    "total_return_pct": 599.4160235972948,
-    "max_drawdown_pct": 18.22518860588512,
-    "win_rate_pct": 36.888888888888886,
-    "buy_hold_pct": 9680.728640777117,
-    "bars_in_range": 23179
-   }
-  },
-  {
    "id": "crypto-xrp",
-   "label": "Crypto XRP (XRP/USD, 4h)",
+   "label": "Crypto XRP (XRP/USD, 15m)",
+   "menu_label": "Crypto XRP \u00b7 15m",
    "market": "crypto",
+   "market_label": "Crypto",
    "bot_id": "crypto-xrp",
    "profile": "crypto",
-   "profile_label": "crypto: 4h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
    "strategy": "trend",
-   "timeframe": "4h",
-   "fast": false,
-   "fee_warning": "",
+   "timeframe": "15m",
+   "fast": true,
+   "fee_warning": "Fast bot (15m candles): 0.60% taker fee per fill plus 1.55 bps (0.0155%) measured slippage per fill = about 1.231% of the stake per round trip (buy and sell). 5 round trips a day costs about 6.15% of the stake a day. Fee model: Coinbase Exchange ($0K-$10K tier): 0.40% maker / 0.60% taker. Fee source: Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists. A maker entry (limit order) cuts the round trip to about 1.016% if it fills. A fast bot can trade many times a day; fees can eat the account.",
    "fee_model": "Coinbase Exchange ($0K-$10K tier)",
    "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
    "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker",
-   "fee_range_note": "",
+   "fee_range_note": "15m history covers the last 12 months only (Coinbase Exchange).",
    "orb_note": "",
    "day_open_utc": null,
    "day_open_nz": null,
@@ -399,13 +749,13 @@
     "round_trip_maker_pct": 1.02,
     "maker_fill_candles": 3,
     "fast_round_trips_per_day": 5,
-    "maker_note": ""
+    "maker_note": "Maker entry mode: a limit order at the signal price pays 0.40% on entry and the exit still pays taker 0.60% plus measured slippage, so a round trip costs about 1.016% of the stake instead of 1.231%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default. Fee model: Coinbase Exchange ($0K-$10K tier): 0.40% maker / 0.60% taker. Fee source: Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists."
    },
    "symbols": [
     "XRP/USD"
    ],
    "series": [
-    "xrp-4h"
+    "xrp-15m"
    ],
    "default_settings": {
     "entry_ma": 100,
@@ -421,86 +771,26 @@
     "starting_balance": 10000.0
    },
    "range": {
-    "start_ts": 1551196800,
-    "end_ts": 1798574399,
-    "start_date": "2019-02-26",
+    "start_ts": 1767042000,
+    "end_ts": 1798577999,
+    "start_date": "2025-12-29",
     "end_date": "2026-12-29"
    },
    "default_result": {
-    "trades": 56,
-    "total_return_pct": 39.74024744442344,
-    "max_drawdown_pct": 14.36045181723889,
-    "win_rate_pct": 19.642857142857142,
-    "buy_hold_pct": 118.21430809231428,
-    "bars_in_range": 11748
-   }
-  },
-  {
-   "id": "stock-nvda",
-   "label": "Stock NVDA (NVDA, 1d)",
-   "market": "stock",
-   "bot_id": "stock-nvda",
-   "profile": "stock",
-   "profile_label": "stock: 1d, 50-bar avg, 20-bar high, 3 x ATR(14) stop, exit below 50-bar avg",
-   "strategy": "trend",
-   "timeframe": "1d",
-   "fast": false,
-   "fee_warning": "",
-   "fee_model": "Binance spot Regular User",
-   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
-   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
-   "fee_range_note": "",
-   "orb_note": "",
-   "day_open_utc": null,
-   "day_open_nz": null,
-   "costs": {
-    "fee": 0.001,
-    "slippage": 0.000155,
-    "maker_fee": 0.001,
-    "round_trip_taker_pct": 0.23,
-    "round_trip_maker_pct": 0.22,
-    "maker_fill_candles": 3,
-    "fast_round_trips_per_day": 5,
-    "maker_note": ""
-   },
-   "symbols": [
-    "NVDA"
-   ],
-   "series": [
-    "nvda-1d"
-   ],
-   "default_settings": {
-    "entry_ma": 50,
-    "exit_ma": 50,
-    "breakout": 20,
-    "slope_lb": 5,
-    "atr_period": 14,
-    "stop_mode": "atr",
-    "stop_value": 3.0,
-    "risk_pct": 0.01,
-    "fee": 0.001,
-    "slippage": 0.000155,
-    "starting_balance": 10000.0
-   },
-   "range": {
-    "start_ts": 1483108200,
-    "end_ts": 1798640999,
-    "start_date": "2016-12-30",
-    "end_date": "2026-12-29"
-   },
-   "default_result": {
-    "trades": 35,
-    "total_return_pct": 24.9568463959865,
-    "max_drawdown_pct": 5.805215806985346,
-    "win_rate_pct": 40.0,
-    "buy_hold_pct": 4928.2992568083355,
-    "bars_in_range": 2512
+    "trades": 149,
+    "total_return_pct": -41.05822230388636,
+    "max_drawdown_pct": 48.308649740562565,
+    "win_rate_pct": 14.093959731543624,
+    "buy_hold_pct": -60.09477317026587,
+    "bars_in_range": 35018
    }
   },
   {
    "id": "forex-eurusd",
    "label": "Forex EUR/USD (EUR/USD, 1d)",
+   "menu_label": "Forex EUR/USD \u00b7 1d",
    "market": "forex",
+   "market_label": "Forex",
    "bot_id": "forex-eurusd",
    "profile": "forex",
    "profile_label": "forex: 1d, 50-bar avg, 20-bar high, 2.5 x ATR(14) stop, exit below 50-bar avg",
@@ -562,7 +852,9 @@
   {
    "id": "crypto-xrp-15m",
    "label": "Crypto XRP 15m (XRP/USD, 15m)",
+   "menu_label": "Crypto XRP 15m \u00b7 15m",
    "market": "crypto",
+   "market_label": "Crypto",
    "bot_id": "crypto-xrp-15m",
    "profile": "crypto",
    "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
@@ -622,78 +914,267 @@
    }
   },
   {
-   "id": "forex-orb",
-   "label": "Forex ORB (disabled research) (EUR/USD + GBP/USD + USD/JPY, 15m)",
-   "market": "forex",
-   "bot_id": "forex-orb",
-   "profile": "forex-orb",
-   "profile_label": "forex ORB: 22:00 UTC open (17:00 New York; about 11:00 NZ in summer), last two 1h candles band, first 15m close outside, stop other side of band, day-close exit, 1% risk, 1x",
-   "strategy": "orb",
+   "id": "crypto-btc-day",
+   "label": "Crypto BTC Day (BTC/USD, 15m)",
+   "menu_label": "Crypto BTC Day \u00b7 15m",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": "crypto-btc-day",
+   "profile": "crypto-daytrade",
+   "profile_label": "crypto day trading: 15m entries, 4h trend filter (100-bar average, rising/falling over 5 bars), 3-candle pullback then fresh 20-bar high/low, 1.5 x ATR(14) stop, exit when the 4h filter flips",
+   "strategy": "daytrade",
    "timeframe": "15m",
-   "fast": false,
-   "fee_warning": "",
-   "fee_model": null,
-   "fee_source": null,
-   "fee_label": null,
-   "fee_range_note": "FX ask is modelled from a fixed spread estimate, not real quote history; holes are skipped, never filled.",
-   "orb_note": "FX ORB cost = fixed spread estimate per pair (EUR/USD 0.8, GBP/USD 1.2, USD/JPY 1.0 pips; ask = bid + spread) + 0.05% slippage per fill; no taker fee. The FX ask is modelled from the fixed spread estimate, not real quote history. One trade per pair per day; each pair has its own $10,000 wallet.",
-   "day_open_utc": "22:00 UTC",
-   "day_open_nz": "about 11:00 NZ in summer (NZDT), 10:00 NZ in winter (NZST)",
+   "fast": true,
+   "fee_warning": "Fast bot (15m candles): 0.60% taker fee per fill plus 1.55 bps (0.0155%) measured slippage per fill = about 1.231% of the stake per round trip (buy and sell). 5 round trips a day costs about 6.15% of the stake a day. Fee model: Coinbase Exchange ($0K-$10K tier): 0.40% maker / 0.60% taker. Fee source: Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists. A maker entry (limit order) cuts the round trip to about 1.016% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "fee_model": "Coinbase Exchange ($0K-$10K tier)",
+   "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker",
+   "fee_range_note": "15m history covers the last 12 months only (Coinbase Exchange).",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
    "costs": {
-    "fee": 0.0,
+    "fee": 0.006,
     "slippage": 0.000155,
-    "maker_fee": 0.0,
-    "round_trip_taker_pct": 0.03,
-    "round_trip_maker_pct": 0.02,
+    "maker_fee": 0.004,
+    "round_trip_taker_pct": 1.23,
+    "round_trip_maker_pct": 1.02,
     "maker_fill_candles": 3,
     "fast_round_trips_per_day": 5,
-    "maker_note": ""
+    "maker_note": "Maker entry mode: a limit order at the signal price pays 0.40% on entry and the exit still pays taker 0.60% plus measured slippage, so a round trip costs about 1.016% of the stake instead of 1.231%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default. Fee model: Coinbase Exchange ($0K-$10K tier): 0.40% maker / 0.60% taker. Fee source: Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists."
    },
    "symbols": [
-    "EUR/USD",
-    "GBP/USD",
-    "USD/JPY"
+    "BTC/USD"
    ],
    "series": [
-    "eurusd-15m",
-    "gbpusd-15m",
-    "usdjpy-15m"
+    "btc-15m"
    ],
    "default_settings": {
-    "strategy": "orb",
-    "band_candle_minutes": 60,
-    "band_candles": 2,
-    "stop_mode": "band",
-    "stop_atr": 1.5,
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 20,
+    "slope_lb": 5,
     "atr_period": 14,
-    "exit_mode": "day_close",
-    "max_band_atr": 6.0,
+    "stop_mode": "atr",
+    "stop_value": 1.5,
     "risk_pct": 0.01,
-    "slippage": 0.0005,
-    "starting_balance": 10000.0,
-    "leverage": 1.0,
-    "leverage_max": 1.0,
-    "fee": 0.0
+    "fee": 0.006,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
    },
    "range": {
-    "start_ts": 1609711200,
-    "end_ts": 1794607199,
-    "start_date": "2021-01-03",
-    "end_date": "2026-11-13"
+    "start_ts": 1767042000,
+    "end_ts": 1798577999,
+    "start_date": "2025-12-29",
+    "end_date": "2026-12-29"
    },
    "default_result": {
-    "trades": 3284,
-    "total_return_pct": -70.321612640318,
-    "max_drawdown_pct": 74.78021788335664,
-    "win_rate_pct": 17.84409257003654,
-    "buy_hold_pct": 13.869389103334827,
-    "bars_in_range": 428790
+    "trades": 311,
+    "total_return_pct": -90.82343184122583,
+    "max_drawdown_pct": 90.82343184122583,
+    "win_rate_pct": 8.038585209003216,
+    "buy_hold_pct": -45.662637325530476,
+    "bars_in_range": 35020
+   }
+  },
+  {
+   "id": "new-bot-crypto",
+   "label": "New bot crypto (SOL/USD, 15m)",
+   "menu_label": "New bot crypto \u00b7 15m",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": "new-bot-crypto",
+   "profile": "crypto",
+   "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "strategy": "trend",
+   "timeframe": "15m",
+   "fast": true,
+   "fee_warning": "Fast bot (15m candles): 0.10% taker fee per fill plus 1.55 bps (0.0155%) measured slippage per fill = about 0.231% of the stake per round trip (buy and sell). 5 round trips a day costs about 1.16% of the stake a day. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists. A maker entry (limit order) cuts the round trip to about 0.216% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "15m history covers 2023-12-01 to 2026-12-29 (Binance spot USDT pair).",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": "Maker entry mode: a limit order at the signal price pays 0.10% on entry and the exit still pays taker 0.10% plus measured slippage, so a round trip costs about 0.216% of the stake instead of 0.231%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists."
+   },
+   "symbols": [
+    "SOL/USD"
+   ],
+   "series": [
+    "sol-15m"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1701388800,
+    "end_ts": 1798588799,
+    "start_date": "2023-12-01",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 562,
+    "total_return_pct": -44.04697002679933,
+    "max_drawdown_pct": 54.18851777470076,
+    "win_rate_pct": 25.97864768683274,
+    "buy_hold_pct": -0.14661098265269512,
+    "bars_in_range": 108000
+   }
+  },
+  {
+   "id": "demo-fast-btc",
+   "label": "Demo Fast BTC 15m (BTC/USD, 15m)",
+   "menu_label": "Demo Fast BTC 15m \u00b7 15m",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": "demo-fast-btc",
+   "profile": "crypto",
+   "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "strategy": "trend",
+   "timeframe": "15m",
+   "fast": true,
+   "fee_warning": "Fast bot (15m candles): 0.60% taker fee per fill plus 1.55 bps (0.0155%) measured slippage per fill = about 1.231% of the stake per round trip (buy and sell). 5 round trips a day costs about 6.15% of the stake a day. Fee model: Coinbase Exchange ($0K-$10K tier): 0.40% maker / 0.60% taker. Fee source: Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists. A maker entry (limit order) cuts the round trip to about 1.016% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "fee_model": "Coinbase Exchange ($0K-$10K tier)",
+   "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker",
+   "fee_range_note": "15m history covers the last 12 months only (Coinbase Exchange).",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.006,
+    "slippage": 0.000155,
+    "maker_fee": 0.004,
+    "round_trip_taker_pct": 1.23,
+    "round_trip_maker_pct": 1.02,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": "Maker entry mode: a limit order at the signal price pays 0.40% on entry and the exit still pays taker 0.60% plus measured slippage, so a round trip costs about 1.016% of the stake instead of 1.231%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default. Fee model: Coinbase Exchange ($0K-$10K tier): 0.40% maker / 0.60% taker. Fee source: Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists."
+   },
+   "symbols": [
+    "BTC/USD"
+   ],
+   "series": [
+    "btc-15m"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.006,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1767042000,
+    "end_ts": 1798577999,
+    "start_date": "2025-12-29",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 163,
+    "total_return_pct": -58.26617448753133,
+    "max_drawdown_pct": 58.607673462770585,
+    "win_rate_pct": 14.723926380368098,
+    "buy_hold_pct": -45.662637325530476,
+    "bars_in_range": 35020
+   }
+  },
+  {
+   "id": "eth",
+   "label": "ETH (ETH/USD, 15m)",
+   "menu_label": "ETH \u00b7 15m",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": "eth",
+   "profile": "crypto",
+   "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "strategy": "trend",
+   "timeframe": "15m",
+   "fast": true,
+   "fee_warning": "Fast bot (15m candles): 0.60% taker fee per fill plus 1.55 bps (0.0155%) measured slippage per fill = about 1.231% of the stake per round trip (buy and sell). 5 round trips a day costs about 6.15% of the stake a day. Fee model: Coinbase Exchange ($0K-$10K tier): 0.40% maker / 0.60% taker. Fee source: Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists. A maker entry (limit order) cuts the round trip to about 1.016% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "fee_model": "Coinbase Exchange ($0K-$10K tier)",
+   "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker",
+   "fee_range_note": "15m history covers the last 12 months only (Coinbase Exchange).",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.006,
+    "slippage": 0.000155,
+    "maker_fee": 0.004,
+    "round_trip_taker_pct": 1.23,
+    "round_trip_maker_pct": 1.02,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": "Maker entry mode: a limit order at the signal price pays 0.40% on entry and the exit still pays taker 0.60% plus measured slippage, so a round trip costs about 1.016% of the stake instead of 1.231%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default. Fee model: Coinbase Exchange ($0K-$10K tier): 0.40% maker / 0.60% taker. Fee source: Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists."
+   },
+   "symbols": [
+    "ETH/USD"
+   ],
+   "series": [
+    "eth-15m"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.006,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1767042000,
+    "end_ts": 1798577999,
+    "start_date": "2025-12-29",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 166,
+    "total_return_pct": -58.01139916294016,
+    "max_drawdown_pct": 58.100649508374794,
+    "win_rate_pct": 12.650602409638553,
+    "buy_hold_pct": -48.232420846872856,
+    "bars_in_range": 35020
    }
   },
   {
    "id": "btc-4h",
    "label": "BTC/USD alone (4h, crypto profile - no live bot uses this)",
+   "menu_label": "BTC/USD \u00b7 4h",
    "market": "crypto",
+   "market_label": "Crypto",
    "bot_id": null,
    "profile": "crypto",
    "profile_label": "crypto: 4h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
@@ -755,7 +1236,9 @@
   {
    "id": "eth-4h",
    "label": "ETH/USD alone (4h, crypto profile - no live bot uses this)",
+   "menu_label": "ETH/USD \u00b7 4h",
    "market": "crypto",
+   "market_label": "Crypto",
    "bot_id": null,
    "profile": "crypto",
    "profile_label": "crypto: 4h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
@@ -817,7 +1300,9 @@
   {
    "id": "btc-1h",
    "label": "BTC/USD alone (1h, crypto profile - no live bot uses this)",
+   "menu_label": "BTC/USD \u00b7 1h",
    "market": "crypto",
+   "market_label": "Crypto",
    "bot_id": null,
    "profile": "crypto",
    "profile_label": "crypto: 1h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
@@ -879,7 +1364,9 @@
   {
    "id": "eth-1h",
    "label": "ETH/USD alone (1h, crypto profile - no live bot uses this)",
+   "menu_label": "ETH/USD \u00b7 1h",
    "market": "crypto",
+   "market_label": "Crypto",
    "bot_id": null,
    "profile": "crypto",
    "profile_label": "crypto: 1h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
@@ -941,7 +1428,9 @@
   {
    "id": "xrp-1h",
    "label": "XRP/USD alone (1h, crypto profile - no live bot uses this)",
+   "menu_label": "XRP/USD \u00b7 1h",
    "market": "crypto",
+   "market_label": "Crypto",
    "bot_id": null,
    "profile": "crypto",
    "profile_label": "crypto: 1h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
@@ -1003,7 +1492,9 @@
   {
    "id": "btc-1d",
    "label": "BTC/USD alone (1d, crypto profile - no live bot uses this)",
+   "menu_label": "BTC/USD \u00b7 1d",
    "market": "crypto",
+   "market_label": "Crypto",
    "bot_id": null,
    "profile": "crypto",
    "profile_label": "crypto: 1d, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
@@ -1065,7 +1556,9 @@
   {
    "id": "eth-1d",
    "label": "ETH/USD alone (1d, crypto profile - no live bot uses this)",
+   "menu_label": "ETH/USD \u00b7 1d",
    "market": "crypto",
+   "market_label": "Crypto",
    "bot_id": null,
    "profile": "crypto",
    "profile_label": "crypto: 1d, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
@@ -1127,7 +1620,9 @@
   {
    "id": "xrp-1d",
    "label": "XRP/USD alone (1d, crypto profile - no live bot uses this)",
+   "menu_label": "XRP/USD \u00b7 1d",
    "market": "crypto",
+   "market_label": "Crypto",
    "bot_id": null,
    "profile": "crypto",
    "profile_label": "crypto: 1d, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
@@ -1185,8 +1680,1489 @@
     "buy_hold_pct": 125.66638370012737,
     "bars_in_range": 1958
    }
+  },
+  {
+   "id": "xrp-4h",
+   "label": "XRP/USD alone (4h, crypto profile - no live bot uses this)",
+   "menu_label": "XRP/USD \u00b7 4h",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 4h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "strategy": "trend",
+   "timeframe": "4h",
+   "fast": false,
+   "fee_warning": "",
+   "fee_model": "Coinbase Exchange ($0K-$10K tier)",
+   "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker",
+   "fee_range_note": "",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.006,
+    "slippage": 0.000155,
+    "maker_fee": 0.004,
+    "round_trip_taker_pct": 1.23,
+    "round_trip_maker_pct": 1.02,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": ""
+   },
+   "symbols": [
+    "XRP/USD"
+   ],
+   "series": [
+    "xrp-4h"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.006,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1551196800,
+    "end_ts": 1798574399,
+    "start_date": "2019-02-26",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 56,
+    "total_return_pct": 39.74024744442344,
+    "max_drawdown_pct": 14.36045181723889,
+    "win_rate_pct": 19.642857142857142,
+    "buy_hold_pct": 118.21430809231428,
+    "bars_in_range": 11748
+   }
+  },
+  {
+   "id": "nvda-1d",
+   "label": "NVDA alone (1d, stock profile - no live bot uses this)",
+   "menu_label": "NVDA \u00b7 1d",
+   "market": "stock",
+   "market_label": "Stocks",
+   "bot_id": null,
+   "profile": "stock",
+   "profile_label": "stock: 1d, 50-bar avg, 20-bar high, 3 x ATR(14) stop, exit below 50-bar avg",
+   "strategy": "trend",
+   "timeframe": "1d",
+   "fast": false,
+   "fee_warning": "",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": ""
+   },
+   "symbols": [
+    "NVDA"
+   ],
+   "series": [
+    "nvda-1d"
+   ],
+   "default_settings": {
+    "entry_ma": 50,
+    "exit_ma": 50,
+    "breakout": 20,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1483108200,
+    "end_ts": 1798640999,
+    "start_date": "2016-12-30",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 35,
+    "total_return_pct": 24.9568463959865,
+    "max_drawdown_pct": 5.805215806985346,
+    "win_rate_pct": 40.0,
+    "buy_hold_pct": 4928.2992568083355,
+    "bars_in_range": 2512
+   }
+  },
+  {
+   "id": "eurusd-1d",
+   "label": "EUR/USD alone (1d, crypto profile - no live bot uses this)",
+   "menu_label": "EUR/USD \u00b7 1d",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 1d, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "strategy": "trend",
+   "timeframe": "1d",
+   "fast": false,
+   "fee_warning": "",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": ""
+   },
+   "symbols": [
+    "EUR/USD"
+   ],
+   "series": [
+    "eurusd-1d"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1482969600,
+    "end_ts": 1798502399,
+    "start_date": "2016-12-29",
+    "end_date": "2026-12-28"
+   },
+   "default_result": {
+    "trades": 11,
+    "total_return_pct": -2.7513799011700035,
+    "max_drawdown_pct": 5.026768977232128,
+    "win_rate_pct": 45.45454545454545,
+    "buy_hold_pct": 2.456518754033654,
+    "bars_in_range": 2599
+   }
+  },
+  {
+   "id": "eurusd-15m",
+   "label": "EUR/USD alone (15m, crypto profile - no live bot uses this)",
+   "menu_label": "EUR/USD \u00b7 15m",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "strategy": "trend",
+   "timeframe": "15m",
+   "fast": true,
+   "fee_warning": "Fast bot (15m candles): 0.10% taker fee per fill plus 1.55 bps (0.0155%) measured slippage per fill = about 0.231% of the stake per round trip (buy and sell). 5 round trips a day costs about 1.16% of the stake a day. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists. A maker entry (limit order) cuts the round trip to about 0.216% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "FX ask is modelled from a fixed spread estimate, not real quote history; holes are skipped, never filled.",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": "Maker entry mode: a limit order at the signal price pays 0.10% on entry and the exit still pays taker 0.10% plus measured slippage, so a round trip costs about 0.216% of the stake instead of 0.231%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists."
+   },
+   "symbols": [
+    "EUR/USD"
+   ],
+   "series": [
+    "eurusd-15m"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1609711200,
+    "end_ts": 1794607199,
+    "start_date": "2021-01-03",
+    "end_date": "2026-11-13"
+   },
+   "default_result": {
+    "trades": 788,
+    "total_return_pct": -85.29693160256721,
+    "max_drawdown_pct": 85.31629198882001,
+    "win_rate_pct": 12.944162436548224,
+    "buy_hold_pct": -10.165599153078153,
+    "bars_in_range": 142984
+   }
+  },
+  {
+   "id": "gbpusd-15m",
+   "label": "GBP/USD alone (15m, crypto profile - no live bot uses this)",
+   "menu_label": "GBP/USD \u00b7 15m",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "strategy": "trend",
+   "timeframe": "15m",
+   "fast": true,
+   "fee_warning": "Fast bot (15m candles): 0.10% taker fee per fill plus 1.55 bps (0.0155%) measured slippage per fill = about 0.231% of the stake per round trip (buy and sell). 5 round trips a day costs about 1.16% of the stake a day. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists. A maker entry (limit order) cuts the round trip to about 0.216% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "FX ask is modelled from a fixed spread estimate, not real quote history; holes are skipped, never filled.",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": "Maker entry mode: a limit order at the signal price pays 0.10% on entry and the exit still pays taker 0.10% plus measured slippage, so a round trip costs about 0.216% of the stake instead of 0.231%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists."
+   },
+   "symbols": [
+    "GBP/USD"
+   ],
+   "series": [
+    "gbpusd-15m"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1609711200,
+    "end_ts": 1794607199,
+    "start_date": "2021-01-03",
+    "end_date": "2026-11-13"
+   },
+   "default_result": {
+    "trades": 803,
+    "total_return_pct": -85.27534296849076,
+    "max_drawdown_pct": 85.27534296849076,
+    "win_rate_pct": 15.193026151930262,
+    "buy_hold_pct": -3.4178224914267696,
+    "bars_in_range": 142906
+   }
+  },
+  {
+   "id": "usdjpy-15m",
+   "label": "USD/JPY alone (15m, crypto profile - no live bot uses this)",
+   "menu_label": "USD/JPY \u00b7 15m",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "strategy": "trend",
+   "timeframe": "15m",
+   "fast": true,
+   "fee_warning": "Fast bot (15m candles): 0.10% taker fee per fill plus 1.55 bps (0.0155%) measured slippage per fill = about 0.231% of the stake per round trip (buy and sell). 5 round trips a day costs about 1.16% of the stake a day. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists. A maker entry (limit order) cuts the round trip to about 0.216% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "FX ask is modelled from a fixed spread estimate, not real quote history; holes are skipped, never filled.",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": "Maker entry mode: a limit order at the signal price pays 0.10% on entry and the exit still pays taker 0.10% plus measured slippage, so a round trip costs about 0.216% of the stake instead of 0.231%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists."
+   },
+   "symbols": [
+    "USD/JPY"
+   ],
+   "series": [
+    "usdjpy-15m"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1609711200,
+    "end_ts": 1794607199,
+    "start_date": "2021-01-03",
+    "end_date": "2026-11-13"
+   },
+   "default_result": {
+    "trades": 834,
+    "total_return_pct": -80.67973910015131,
+    "max_drawdown_pct": 80.80904339450368,
+    "win_rate_pct": 18.705035971223023,
+    "buy_hold_pct": 54.542349025746994,
+    "bars_in_range": 142900
+   }
+  },
+  {
+   "id": "xrp-15m",
+   "label": "XRP/USD alone (15m, crypto profile - no live bot uses this)",
+   "menu_label": "XRP/USD \u00b7 15m",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "strategy": "trend",
+   "timeframe": "15m",
+   "fast": true,
+   "fee_warning": "Fast bot (15m candles): 0.60% taker fee per fill plus 1.55 bps (0.0155%) measured slippage per fill = about 1.231% of the stake per round trip (buy and sell). 5 round trips a day costs about 6.15% of the stake a day. Fee model: Coinbase Exchange ($0K-$10K tier): 0.40% maker / 0.60% taker. Fee source: Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists. A maker entry (limit order) cuts the round trip to about 1.016% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "fee_model": "Coinbase Exchange ($0K-$10K tier)",
+   "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker",
+   "fee_range_note": "15m history covers the last 12 months only (Coinbase Exchange).",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.006,
+    "slippage": 0.000155,
+    "maker_fee": 0.004,
+    "round_trip_taker_pct": 1.23,
+    "round_trip_maker_pct": 1.02,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": "Maker entry mode: a limit order at the signal price pays 0.40% on entry and the exit still pays taker 0.60% plus measured slippage, so a round trip costs about 1.016% of the stake instead of 1.231%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default. Fee model: Coinbase Exchange ($0K-$10K tier): 0.40% maker / 0.60% taker. Fee source: Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists."
+   },
+   "symbols": [
+    "XRP/USD"
+   ],
+   "series": [
+    "xrp-15m"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.006,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1767042000,
+    "end_ts": 1798577999,
+    "start_date": "2025-12-29",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 149,
+    "total_return_pct": -41.05822230388636,
+    "max_drawdown_pct": 48.308649740562565,
+    "win_rate_pct": 14.093959731543624,
+    "buy_hold_pct": -60.09477317026587,
+    "bars_in_range": 35018
+   }
+  },
+  {
+   "id": "btc-15m",
+   "label": "BTC/USD alone (15m, crypto profile - no live bot uses this)",
+   "menu_label": "BTC/USD \u00b7 15m",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "strategy": "trend",
+   "timeframe": "15m",
+   "fast": true,
+   "fee_warning": "Fast bot (15m candles): 0.60% taker fee per fill plus 1.55 bps (0.0155%) measured slippage per fill = about 1.231% of the stake per round trip (buy and sell). 5 round trips a day costs about 6.15% of the stake a day. Fee model: Coinbase Exchange ($0K-$10K tier): 0.40% maker / 0.60% taker. Fee source: Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists. A maker entry (limit order) cuts the round trip to about 1.016% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "fee_model": "Coinbase Exchange ($0K-$10K tier)",
+   "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker",
+   "fee_range_note": "15m history covers the last 12 months only (Coinbase Exchange).",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.006,
+    "slippage": 0.000155,
+    "maker_fee": 0.004,
+    "round_trip_taker_pct": 1.23,
+    "round_trip_maker_pct": 1.02,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": "Maker entry mode: a limit order at the signal price pays 0.40% on entry and the exit still pays taker 0.60% plus measured slippage, so a round trip costs about 1.016% of the stake instead of 1.231%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default. Fee model: Coinbase Exchange ($0K-$10K tier): 0.40% maker / 0.60% taker. Fee source: Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists."
+   },
+   "symbols": [
+    "BTC/USD"
+   ],
+   "series": [
+    "btc-15m"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.006,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1767042000,
+    "end_ts": 1798577999,
+    "start_date": "2025-12-29",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 163,
+    "total_return_pct": -58.26617448753133,
+    "max_drawdown_pct": 58.607673462770585,
+    "win_rate_pct": 14.723926380368098,
+    "buy_hold_pct": -45.662637325530476,
+    "bars_in_range": 35020
+   }
+  },
+  {
+   "id": "eth-15m",
+   "label": "ETH/USD alone (15m, crypto profile - no live bot uses this)",
+   "menu_label": "ETH/USD \u00b7 15m",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "strategy": "trend",
+   "timeframe": "15m",
+   "fast": true,
+   "fee_warning": "Fast bot (15m candles): 0.60% taker fee per fill plus 1.55 bps (0.0155%) measured slippage per fill = about 1.231% of the stake per round trip (buy and sell). 5 round trips a day costs about 6.15% of the stake a day. Fee model: Coinbase Exchange ($0K-$10K tier): 0.40% maker / 0.60% taker. Fee source: Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists. A maker entry (limit order) cuts the round trip to about 1.016% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "fee_model": "Coinbase Exchange ($0K-$10K tier)",
+   "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker",
+   "fee_range_note": "15m history covers the last 12 months only (Coinbase Exchange).",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.006,
+    "slippage": 0.000155,
+    "maker_fee": 0.004,
+    "round_trip_taker_pct": 1.23,
+    "round_trip_maker_pct": 1.02,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": "Maker entry mode: a limit order at the signal price pays 0.40% on entry and the exit still pays taker 0.60% plus measured slippage, so a round trip costs about 1.016% of the stake instead of 1.231%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default. Fee model: Coinbase Exchange ($0K-$10K tier): 0.40% maker / 0.60% taker. Fee source: Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists."
+   },
+   "symbols": [
+    "ETH/USD"
+   ],
+   "series": [
+    "eth-15m"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.006,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1767042000,
+    "end_ts": 1798577999,
+    "start_date": "2025-12-29",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 166,
+    "total_return_pct": -58.01139916294016,
+    "max_drawdown_pct": 58.100649508374794,
+    "win_rate_pct": 12.650602409638553,
+    "buy_hold_pct": -48.232420846872856,
+    "bars_in_range": 35020
+   }
+  },
+  {
+   "id": "sol-15m",
+   "label": "SOL/USD alone (15m, crypto profile - no live bot uses this)",
+   "menu_label": "SOL/USD \u00b7 15m",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "strategy": "trend",
+   "timeframe": "15m",
+   "fast": true,
+   "fee_warning": "Fast bot (15m candles): 0.10% taker fee per fill plus 1.55 bps (0.0155%) measured slippage per fill = about 0.231% of the stake per round trip (buy and sell). 5 round trips a day costs about 1.16% of the stake a day. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists. A maker entry (limit order) cuts the round trip to about 0.216% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "15m history covers 2023-12-01 to 2026-12-29 (Binance spot USDT pair).",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": "Maker entry mode: a limit order at the signal price pays 0.10% on entry and the exit still pays taker 0.10% plus measured slippage, so a round trip costs about 0.216% of the stake instead of 0.231%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists."
+   },
+   "symbols": [
+    "SOL/USD"
+   ],
+   "series": [
+    "sol-15m"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1701388800,
+    "end_ts": 1798588799,
+    "start_date": "2023-12-01",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 562,
+    "total_return_pct": -44.04697002679933,
+    "max_drawdown_pct": 54.18851777470076,
+    "win_rate_pct": 25.97864768683274,
+    "buy_hold_pct": -0.14661098265269512,
+    "bars_in_range": 108000
+   }
+  },
+  {
+   "id": "ada-15m",
+   "label": "ADA/USD alone (15m, crypto profile - no live bot uses this)",
+   "menu_label": "ADA/USD \u00b7 15m",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "strategy": "trend",
+   "timeframe": "15m",
+   "fast": true,
+   "fee_warning": "Fast bot (15m candles): 0.10% taker fee per fill plus 1.55 bps (0.0155%) measured slippage per fill = about 0.231% of the stake per round trip (buy and sell). 5 round trips a day costs about 1.16% of the stake a day. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists. A maker entry (limit order) cuts the round trip to about 0.216% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "15m history covers 2023-12-01 to 2026-12-29 (Binance spot USDT pair).",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": "Maker entry mode: a limit order at the signal price pays 0.10% on entry and the exit still pays taker 0.10% plus measured slippage, so a round trip costs about 0.216% of the stake instead of 0.231%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists."
+   },
+   "symbols": [
+    "ADA/USD"
+   ],
+   "series": [
+    "ada-15m"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1701388800,
+    "end_ts": 1798588799,
+    "start_date": "2023-12-01",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 534,
+    "total_return_pct": -42.15915302393736,
+    "max_drawdown_pct": 54.58833061187705,
+    "win_rate_pct": 24.719101123595504,
+    "buy_hold_pct": -67.41578210041928,
+    "bars_in_range": 108000
+   }
+  },
+  {
+   "id": "avax-15m",
+   "label": "AVAX/USD alone (15m, crypto profile - no live bot uses this)",
+   "menu_label": "AVAX/USD \u00b7 15m",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "strategy": "trend",
+   "timeframe": "15m",
+   "fast": true,
+   "fee_warning": "Fast bot (15m candles): 0.10% taker fee per fill plus 1.55 bps (0.0155%) measured slippage per fill = about 0.231% of the stake per round trip (buy and sell). 5 round trips a day costs about 1.16% of the stake a day. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists. A maker entry (limit order) cuts the round trip to about 0.216% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "15m history covers 2023-12-01 to 2026-12-29 (Binance spot USDT pair).",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": "Maker entry mode: a limit order at the signal price pays 0.10% on entry and the exit still pays taker 0.10% plus measured slippage, so a round trip costs about 0.216% of the stake instead of 0.231%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists."
+   },
+   "symbols": [
+    "AVAX/USD"
+   ],
+   "series": [
+    "avax-15m"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1701388800,
+    "end_ts": 1798588799,
+    "start_date": "2023-12-01",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 538,
+    "total_return_pct": -36.13545539363721,
+    "max_drawdown_pct": 50.357176050363464,
+    "win_rate_pct": 28.066914498141266,
+    "buy_hold_pct": -74.35836607798831,
+    "bars_in_range": 108000
+   }
+  },
+  {
+   "id": "bch-15m",
+   "label": "BCH/USD alone (15m, crypto profile - no live bot uses this)",
+   "menu_label": "BCH/USD \u00b7 15m",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "strategy": "trend",
+   "timeframe": "15m",
+   "fast": true,
+   "fee_warning": "Fast bot (15m candles): 0.10% taker fee per fill plus 1.55 bps (0.0155%) measured slippage per fill = about 0.231% of the stake per round trip (buy and sell). 5 round trips a day costs about 1.16% of the stake a day. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists. A maker entry (limit order) cuts the round trip to about 0.216% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "15m history covers 2023-12-01 to 2026-12-29 (Binance spot USDT pair).",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": "Maker entry mode: a limit order at the signal price pays 0.10% on entry and the exit still pays taker 0.10% plus measured slippage, so a round trip costs about 0.216% of the stake instead of 0.231%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists."
+   },
+   "symbols": [
+    "BCH/USD"
+   ],
+   "series": [
+    "bch-15m"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1701388800,
+    "end_ts": 1798588799,
+    "start_date": "2023-12-01",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 549,
+    "total_return_pct": -65.84622709694577,
+    "max_drawdown_pct": 69.31409020754423,
+    "win_rate_pct": 22.22222222222222,
+    "buy_hold_pct": -19.292341300606843,
+    "bars_in_range": 108000
+   }
+  },
+  {
+   "id": "doge-15m",
+   "label": "DOGE/USD alone (15m, crypto profile - no live bot uses this)",
+   "menu_label": "DOGE/USD \u00b7 15m",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "strategy": "trend",
+   "timeframe": "15m",
+   "fast": true,
+   "fee_warning": "Fast bot (15m candles): 0.10% taker fee per fill plus 1.55 bps (0.0155%) measured slippage per fill = about 0.231% of the stake per round trip (buy and sell). 5 round trips a day costs about 1.16% of the stake a day. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists. A maker entry (limit order) cuts the round trip to about 0.216% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "15m history covers 2023-12-01 to 2026-12-29 (Binance spot USDT pair).",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": "Maker entry mode: a limit order at the signal price pays 0.10% on entry and the exit still pays taker 0.10% plus measured slippage, so a round trip costs about 0.216% of the stake instead of 0.231%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists."
+   },
+   "symbols": [
+    "DOGE/USD"
+   ],
+   "series": [
+    "doge-15m"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1701388800,
+    "end_ts": 1798588799,
+    "start_date": "2023-12-01",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 525,
+    "total_return_pct": 1.3402088859204353,
+    "max_drawdown_pct": 37.80997153891262,
+    "win_rate_pct": 24.761904761904763,
+    "buy_hold_pct": -44.68688554874406,
+    "bars_in_range": 108000
+   }
+  },
+  {
+   "id": "dot-15m",
+   "label": "DOT/USD alone (15m, crypto profile - no live bot uses this)",
+   "menu_label": "DOT/USD \u00b7 15m",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "strategy": "trend",
+   "timeframe": "15m",
+   "fast": true,
+   "fee_warning": "Fast bot (15m candles): 0.10% taker fee per fill plus 1.55 bps (0.0155%) measured slippage per fill = about 0.231% of the stake per round trip (buy and sell). 5 round trips a day costs about 1.16% of the stake a day. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists. A maker entry (limit order) cuts the round trip to about 0.216% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "15m history covers 2023-12-01 to 2026-12-29 (Binance spot USDT pair).",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": "Maker entry mode: a limit order at the signal price pays 0.10% on entry and the exit still pays taker 0.10% plus measured slippage, so a round trip costs about 0.216% of the stake instead of 0.231%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists."
+   },
+   "symbols": [
+    "DOT/USD"
+   ],
+   "series": [
+    "dot-15m"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1701388800,
+    "end_ts": 1798588799,
+    "start_date": "2023-12-01",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 532,
+    "total_return_pct": -46.72330724154109,
+    "max_drawdown_pct": 51.77707574682115,
+    "win_rate_pct": 25.93984962406015,
+    "buy_hold_pct": -90.53896412742837,
+    "bars_in_range": 108000
+   }
+  },
+  {
+   "id": "link-15m",
+   "label": "LINK/USD alone (15m, crypto profile - no live bot uses this)",
+   "menu_label": "LINK/USD \u00b7 15m",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "strategy": "trend",
+   "timeframe": "15m",
+   "fast": true,
+   "fee_warning": "Fast bot (15m candles): 0.10% taker fee per fill plus 1.55 bps (0.0155%) measured slippage per fill = about 0.231% of the stake per round trip (buy and sell). 5 round trips a day costs about 1.16% of the stake a day. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists. A maker entry (limit order) cuts the round trip to about 0.216% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "15m history covers 2023-12-01 to 2026-12-29 (Binance spot USDT pair).",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": "Maker entry mode: a limit order at the signal price pays 0.10% on entry and the exit still pays taker 0.10% plus measured slippage, so a round trip costs about 0.216% of the stake instead of 0.231%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists."
+   },
+   "symbols": [
+    "LINK/USD"
+   ],
+   "series": [
+    "link-15m"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1701388800,
+    "end_ts": 1798588799,
+    "start_date": "2023-12-01",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 526,
+    "total_return_pct": -34.42069269622491,
+    "max_drawdown_pct": 46.623570015868545,
+    "win_rate_pct": 30.038022813688215,
+    "buy_hold_pct": -48.696026022975445,
+    "bars_in_range": 108000
+   }
+  },
+  {
+   "id": "ltc-15m",
+   "label": "LTC/USD alone (15m, crypto profile - no live bot uses this)",
+   "menu_label": "LTC/USD \u00b7 15m",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": null,
+   "profile": "crypto",
+   "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
+   "strategy": "trend",
+   "timeframe": "15m",
+   "fast": true,
+   "fee_warning": "Fast bot (15m candles): 0.10% taker fee per fill plus 1.55 bps (0.0155%) measured slippage per fill = about 0.231% of the stake per round trip (buy and sell). 5 round trips a day costs about 1.16% of the stake a day. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists. A maker entry (limit order) cuts the round trip to about 0.216% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "15m history covers 2023-12-01 to 2026-12-29 (Binance spot USDT pair).",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": "Maker entry mode: a limit order at the signal price pays 0.10% on entry and the exit still pays taker 0.10% plus measured slippage, so a round trip costs about 0.216% of the stake instead of 0.231%. A maker fill is not guaranteed: the limit only fills if a later candle trades through it within 3 candles, otherwise it is cancelled. Existing bots keep the taker default. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists."
+   },
+   "symbols": [
+    "LTC/USD"
+   ],
+   "series": [
+    "ltc-15m"
+   ],
+   "default_settings": {
+    "entry_ma": 100,
+    "exit_ma": 100,
+    "breakout": 55,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1701388800,
+    "end_ts": 1798588799,
+    "start_date": "2023-12-01",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 625,
+    "total_return_pct": -84.84795329393745,
+    "max_drawdown_pct": 85.0020724810211,
+    "win_rate_pct": 22.56,
+    "buy_hold_pct": -43.362550594360094,
+    "bars_in_range": 108000
+   }
+  },
+  {
+   "id": "aapl-1d",
+   "label": "AAPL alone (1d, stock profile - no live bot uses this)",
+   "menu_label": "AAPL \u00b7 1d",
+   "market": "stock",
+   "market_label": "Stocks",
+   "bot_id": null,
+   "profile": "stock",
+   "profile_label": "stock: 1d, 50-bar avg, 20-bar high, 3 x ATR(14) stop, exit below 50-bar avg",
+   "strategy": "trend",
+   "timeframe": "1d",
+   "fast": false,
+   "fee_warning": "",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": ""
+   },
+   "symbols": [
+    "AAPL"
+   ],
+   "series": [
+    "aapl-1d"
+   ],
+   "default_settings": {
+    "entry_ma": 50,
+    "exit_ma": 50,
+    "breakout": 20,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1483108200,
+    "end_ts": 1798640999,
+    "start_date": "2016-12-30",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 32,
+    "total_return_pct": 20.646541669268757,
+    "max_drawdown_pct": 5.366664211604397,
+    "win_rate_pct": 43.75,
+    "buy_hold_pct": 1074.9233925721571,
+    "bars_in_range": 2512
+   }
+  },
+  {
+   "id": "amzn-1d",
+   "label": "AMZN alone (1d, stock profile - no live bot uses this)",
+   "menu_label": "AMZN \u00b7 1d",
+   "market": "stock",
+   "market_label": "Stocks",
+   "bot_id": null,
+   "profile": "stock",
+   "profile_label": "stock: 1d, 50-bar avg, 20-bar high, 3 x ATR(14) stop, exit below 50-bar avg",
+   "strategy": "trend",
+   "timeframe": "1d",
+   "fast": false,
+   "fee_warning": "",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": ""
+   },
+   "symbols": [
+    "AMZN"
+   ],
+   "series": [
+    "amzn-1d"
+   ],
+   "default_settings": {
+    "entry_ma": 50,
+    "exit_ma": 50,
+    "breakout": 20,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1483108200,
+    "end_ts": 1798640999,
+    "start_date": "2016-12-30",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 34,
+    "total_return_pct": 8.470792152087636,
+    "max_drawdown_pct": 7.310766042190023,
+    "win_rate_pct": 29.411764705882355,
+    "buy_hold_pct": 613.3554628745892,
+    "bars_in_range": 2512
+   }
+  },
+  {
+   "id": "googl-1d",
+   "label": "GOOGL alone (1d, stock profile - no live bot uses this)",
+   "menu_label": "GOOGL \u00b7 1d",
+   "market": "stock",
+   "market_label": "Stocks",
+   "bot_id": null,
+   "profile": "stock",
+   "profile_label": "stock: 1d, 50-bar avg, 20-bar high, 3 x ATR(14) stop, exit below 50-bar avg",
+   "strategy": "trend",
+   "timeframe": "1d",
+   "fast": false,
+   "fee_warning": "",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": ""
+   },
+   "symbols": [
+    "GOOGL"
+   ],
+   "series": [
+    "googl-1d"
+   ],
+   "default_settings": {
+    "entry_ma": 50,
+    "exit_ma": 50,
+    "breakout": 20,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1483108200,
+    "end_ts": 1798640999,
+    "start_date": "2016-12-30",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 30,
+    "total_return_pct": 14.579865373275268,
+    "max_drawdown_pct": 5.635908528493146,
+    "win_rate_pct": 36.666666666666664,
+    "buy_hold_pct": 609.3902903006671,
+    "bars_in_range": 2512
+   }
+  },
+  {
+   "id": "meta-1d",
+   "label": "META alone (1d, stock profile - no live bot uses this)",
+   "menu_label": "META \u00b7 1d",
+   "market": "stock",
+   "market_label": "Stocks",
+   "bot_id": null,
+   "profile": "stock",
+   "profile_label": "stock: 1d, 50-bar avg, 20-bar high, 3 x ATR(14) stop, exit below 50-bar avg",
+   "strategy": "trend",
+   "timeframe": "1d",
+   "fast": false,
+   "fee_warning": "",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": ""
+   },
+   "symbols": [
+    "META"
+   ],
+   "series": [
+    "meta-1d"
+   ],
+   "default_settings": {
+    "entry_ma": 50,
+    "exit_ma": 50,
+    "breakout": 20,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1483108200,
+    "end_ts": 1798640999,
+    "start_date": "2016-12-30",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 31,
+    "total_return_pct": 11.958552673762068,
+    "max_drawdown_pct": 5.664106088146008,
+    "win_rate_pct": 35.483870967741936,
+    "buy_hold_pct": 517.842146530225,
+    "bars_in_range": 2512
+   }
+  },
+  {
+   "id": "msft-1d",
+   "label": "MSFT alone (1d, stock profile - no live bot uses this)",
+   "menu_label": "MSFT \u00b7 1d",
+   "market": "stock",
+   "market_label": "Stocks",
+   "bot_id": null,
+   "profile": "stock",
+   "profile_label": "stock: 1d, 50-bar avg, 20-bar high, 3 x ATR(14) stop, exit below 50-bar avg",
+   "strategy": "trend",
+   "timeframe": "1d",
+   "fast": false,
+   "fee_warning": "",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": ""
+   },
+   "symbols": [
+    "MSFT"
+   ],
+   "series": [
+    "msft-1d"
+   ],
+   "default_settings": {
+    "entry_ma": 50,
+    "exit_ma": 50,
+    "breakout": 20,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1483108200,
+    "end_ts": 1798640999,
+    "start_date": "2016-12-30",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 34,
+    "total_return_pct": 9.79856710023983,
+    "max_drawdown_pct": 4.965954164288719,
+    "win_rate_pct": 38.23529411764706,
+    "buy_hold_pct": 631.8525739447733,
+    "bars_in_range": 2512
+   }
+  },
+  {
+   "id": "spy-1d",
+   "label": "SPY alone (1d, stock profile - no live bot uses this)",
+   "menu_label": "SPY \u00b7 1d",
+   "market": "stock",
+   "market_label": "Stocks",
+   "bot_id": null,
+   "profile": "stock",
+   "profile_label": "stock: 1d, 50-bar avg, 20-bar high, 3 x ATR(14) stop, exit below 50-bar avg",
+   "strategy": "trend",
+   "timeframe": "1d",
+   "fast": false,
+   "fee_warning": "",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": ""
+   },
+   "symbols": [
+    "SPY"
+   ],
+   "series": [
+    "spy-1d"
+   ],
+   "default_settings": {
+    "entry_ma": 50,
+    "exit_ma": 50,
+    "breakout": 20,
+    "slope_lb": 5,
+    "atr_period": 14,
+    "stop_mode": "atr",
+    "stop_value": 3.0,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0
+   },
+   "range": {
+    "start_ts": 1483108200,
+    "end_ts": 1798640999,
+    "start_date": "2016-12-30",
+    "end_date": "2026-12-29"
+   },
+   "default_result": {
+    "trades": 33,
+    "total_return_pct": 11.222991427711616,
+    "max_drawdown_pct": 4.547770525401964,
+    "win_rate_pct": 45.45454545454545,
+    "buy_hold_pct": 226.86832140876461,
+    "bars_in_range": 2512
+   }
   }
  ],
+ "data_check": {
+  "series_loaded": 31,
+  "skipped": [],
+  "notes": [
+   "Every candle CSV in data/backtest/ is included unless it fails the build check (negative/zero price, high below low, unordered or duplicate timestamps). Missing bars are kept as gaps, never filled. Some Yahoo daily FX bars have a low/open or low/close rounding mismatch of a few pips; the prices are stored as fetched.",
+   "Volume is not used by the backtest page engine, so zero-volume columns do not exclude a series (stock/forex files and some crypto 15m/1h bars carry v=0).",
+   "Derivative funding and open-interest CSVs are research inputs, not candle series, so they are not in the picker."
+  ]
+ },
  "daytrade": {
   "generated_at": "2026-12-29T21:48:09Z",
   "paper_only": true,

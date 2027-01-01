@@ -57,12 +57,12 @@ class SendToBotUiTests(unittest.TestCase):
         search = html.index("backtest-search.js?v=2")
         auto = html.index("auto-tune.js?v=3")
         helper = html.index("backtest-send.js?v=2")
-        page = html.index("backtest.js?v=16")
+        page = html.index("backtest.js?v=17")
         self.assertLess(eng, search)
         self.assertLess(search, auto)
         self.assertLess(auto, helper)
         self.assertLess(helper, page)
-        self.assertIn("backtest.css?v=3", html)
+        self.assertIn("backtest.css?v=4", html)
         # Helper exposes the pure API and the safety/record rules.
         for token in (
             "eligibleBots", "planSend", "applyPlanToDoc", "botCostBaseline",

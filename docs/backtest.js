@@ -1440,12 +1440,64 @@
     }).then(function (idx) {
       state.index = idx;
       var sel = $('inst');
-      sel.textContent = '';
-      idx.instruments.forEach(function (inst) {
-        var o = el('option', null, inst.label);
-        o.value = inst.id;
-        sel.appendChild(o);
-      });
+      var groups = [['crypto', 'Crypto'], ['stock', 'Stocks'], ['forex', 'Forex']];
+      function menuLabel(inst) { return inst.menu_label || (inst.label + ' \u00b7 ' + inst.timeframe); }
+      function matches(inst, q) {
+        if (!q) { return true; }
+        var hay = [inst.label, menuLabel(inst), inst.id, inst.market_label || inst.market,
+                   inst.timeframe, (inst.symbols || []).join(' ')].join(' ').toLowerCase();
+        return hay.indexOf(q) >= 0;
+      }
+      function populateInstruments(q, keepId) {
+        var query = String(q || '').trim().toLowerCase();
+        sel.textContent = '';
+        var shown = 0;
+        groups.forEach(function (g) {
+          var items = idx.instruments.filter(function (x) { return x.market === g[0] && matches(x, query); });
+          if (!items.length) { return; }
+          var og = el('optgroup');
+          og.label = g[1];
+          items.forEach(function (inst) {
+            var o = el('option', null, menuLabel(inst));
+            o.value = inst.id;
+            og.appendChild(o);
+            shown++;
+          });
+          sel.appendChild(og);
+        });
+        var others = idx.instruments.filter(function (x) {
+          return !groups.some(function (g) { return g[0] === x.market; }) && matches(x, query);
+        });
+        if (others.length) {
+          var og2 = el('optgroup');
+          og2.label = 'Other';
+          others.forEach(function (inst) {
+            var o = el('option', null, menuLabel(inst));
+            o.value = inst.id;
+            og2.appendChild(o);
+            shown++;
+          });
+          sel.appendChild(og2);
+        }
+        var count = $('inst-count');
+        if (count) {
+          count.textContent = query ? (shown + ' of ' + idx.instruments.length + ' match \u201c' + String(q).trim() + '\u201d')
+                                    : (idx.instruments.length + ' choices, grouped by market. Type above to filter.');
+        }
+        if (!shown) {
+          var o = el('option', null, 'No match \u2014 clear the filter');
+          o.value = '';
+          sel.appendChild(o);
+          return;
+        }
+        var opts = Array.prototype.slice.call(sel.options);
+        if (keepId && opts.some(function (o) { return o.value === keepId; })) {
+          sel.value = keepId;
+        } else if (opts.length) {
+          sel.value = opts[0].value;
+        }
+      }
+      populateInstruments('', null);
       var sp = idx.splits;
       $('splits-note').textContent = 'Rules were picked on ' + sp.dev_start_date + ' to ' + sp.dev_end_date +
         '; tested once on ' + sp.holdout_start_date + ' to ' + sp.holdout_end_date + '.';
@@ -1453,7 +1505,15 @@
       renderDaytrade(idx);
       renderResearch(idx);
       $('reset').title = 'Put back the settings the live bot runs';
-      sel.addEventListener('change', function () { selectInstrument(sel.value); });
+      sel.addEventListener('change', function () { if (sel.value) { selectInstrument(sel.value); } });
+      var filterEl = $('inst-filter');
+      if (filterEl) {
+        filterEl.addEventListener('input', function () {
+          var cur = state.inst ? state.inst.id : sel.value;
+          populateInstruments(filterEl.value, cur);
+          if (sel.value && sel.value !== cur && state.inst) { selectInstrument(sel.value); }
+        });
+      }
       $('run').addEventListener('click', function () { runBacktest(false); });
       $('reset').addEventListener('click', function () {
         fillForm(state.inst.default_settings);
@@ -1511,6 +1571,7 @@
       var hash = (location.hash || '').replace('#', '');
       var want = null;
       idx.instruments.forEach(function (x) { if (x.id === hash) { want = x.id; } });
+      populateInstruments('', want || idx.instruments[0].id);
       sel.value = want || idx.instruments[0].id;
       selectInstrument(sel.value);
     }).catch(function (err) {

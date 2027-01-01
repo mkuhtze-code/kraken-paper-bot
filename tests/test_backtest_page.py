@@ -413,7 +413,10 @@ class PageData(unittest.TestCase):
         self.assertEqual(series["eurusd-1d"]["symbol"], "EUR/USD")
         for sid, m in series.items():
             self.assertTrue(m["venue"])
-            if m["market"] == "crypto":
+            venue_key = fees.venue_for_series(builder.SERIES[sid]["csv"])
+            if venue_key == "binance":
+                self.assertIn("Binance", m["venue"])
+            elif venue_key == "coinbase":
                 self.assertIn("Coinbase", m["venue"])
             elif m["market"] == "forex" and m["tf"] == "15m":
                 self.assertIn("HistData", m["venue"])
@@ -486,9 +489,9 @@ class PageData(unittest.TestCase):
             self.assertEqual(s["stop_mode"], prof["stop_mode"])
             self.assertEqual(s["stop_value"], prof["stop_value"])
             self.assertEqual(s["risk_pct"], prof["risk_pct"])
-            # Crypto candles are Coinbase Exchange (0.60% taker); stock and forex
-            # candles are Yahoo/HistData and keep the 0.10%/0.10% default.
-            expected_fee = fees.fee_model_for("coinbase" if inst.get("market") == "crypto" else "binance")["taker_fee"]
+            # Fee matches the real venue of the candle series (fees.py lookup).
+            csv_name = builder.SERIES[inst["series"][0]]["csv"]
+            expected_fee = fees.fee_model_for_series(csv_name)["taker_fee"]
             self.assertAlmostEqual(s["fee"], expected_fee)
             self.assertEqual(s["slippage"], config.SLIPPAGE)
             if inst["bot_id"]:
@@ -528,6 +531,94 @@ class PageData(unittest.TestCase):
         for c_inst, fresh in zip(committed["instruments"], self.index["instruments"]):
             self.assertEqual(c_inst["default_settings"], fresh["default_settings"])
             self.assertEqual(c_inst["default_result"]["trades"], fresh["default_result"]["trades"])
+
+
+class WiderAssetList(unittest.TestCase):
+    """Every usable candle series is offered, loads on demand and carries its venue fee."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(ROOT, "docs", "data", "backtest", "index.json"), encoding="utf-8") as fh:
+            cls.index = json.load(fh)
+        cls.out_dir = os.path.join(ROOT, "docs", "data", "backtest")
+
+    def test_every_index_series_loads_and_fee_matches_venue(self):
+        self.assertGreaterEqual(len(self.index["series"]), 31)
+        for sid, meta in self.index["series"].items():
+            path = os.path.join(self.out_dir, meta["file"])
+            self.assertTrue(os.path.isfile(path), sid)
+            doc = bt_engine.decode_file(path)
+            bars = doc["bars"]
+            self.assertEqual(len(bars), meta["bars"], sid)
+            with open(path, encoding="utf-8") as fh:
+                raw_doc = json.load(fh)
+            self.assertEqual(raw_doc["n"], meta["bars"], sid)
+            self.assertRegex(meta["start_utc"], r"^\d{4}-\d{2}-\d{2}T", sid)
+            self.assertRegex(meta["end_utc"], r"^\d{4}-\d{2}-\d{2}T", sid)
+            csv_name = builder.SERIES[sid]["csv"]
+            fm = fees.fee_model_for_series(csv_name)
+            self.assertEqual(meta["venue_key"], fees.venue_for_series(csv_name), sid)
+            self.assertEqual(meta["fee_model"], fm["label"], sid)
+            self.assertEqual(meta["fee_source"], fm["source"], sid)
+            self.assertIn("%.2f%% taker" % (fm["taker_fee"] * 100), meta["fee_label"], sid)
+            self.assertEqual(raw_doc.get("fee_label"), meta["fee_label"], sid)
+            self.assertEqual(raw_doc.get("fee_source"), fm["source"], sid)
+
+    def test_every_instrument_series_loads_and_fee_matches_venue(self):
+        ids = [x["id"] for x in self.index["instruments"]]
+        for want in ("bot1", "crypto-xrp", "stock-nvda", "forex-eurusd", "ada-15m", "avax-15m",
+                     "bch-15m", "doge-15m", "dot-15m", "link-15m", "ltc-15m", "sol-15m",
+                     "btc-15m", "eth-15m", "aapl-1d", "amzn-1d", "googl-1d", "meta-1d",
+                     "msft-1d", "spy-1d"):
+            self.assertIn(want, ids)
+        for inst in self.index["instruments"]:
+            self.assertTrue(inst.get("menu_label"), inst["id"])
+            self.assertIn(inst["market"], ("crypto", "stock", "forex"))
+            for sid in inst["series"]:
+                self.assertIn(sid, self.index["series"], (inst["id"], sid))
+            if inst.get("strategy") == "orb":
+                continue
+            csv_name = builder.SERIES[inst["series"][0]]["csv"]
+            fm = fees.fee_model_for_series(csv_name)
+            self.assertAlmostEqual(inst["default_settings"]["fee"], fm["taker_fee"], places=9)
+            self.assertAlmostEqual(inst["costs"]["fee"], fm["taker_fee"], places=9)
+            self.assertEqual(inst["fee_model"], fm["label"])
+            self.assertEqual(inst["fee_source"], fm["source"])
+            self.assertIn("%.2f%% taker" % (fm["taker_fee"] * 100), inst["fee_label"])
+            self.assertIn("%.2f%% maker" % (fm["maker_fee"] * 100), inst["fee_label"])
+
+    def test_venue_fees_are_not_flat(self):
+        insts = {x["id"]: x for x in self.index["instruments"]}
+        self.assertEqual(insts["ada-15m"]["default_settings"]["fee"], fees.fee_model_for("binance")["taker_fee"])
+        self.assertEqual(insts["btc-4h"]["default_settings"]["fee"], fees.fee_model_for("coinbase")["taker_fee"])
+        self.assertEqual(insts["aapl-1d"]["default_settings"]["fee"], fees.fee_model_for("binance")["taker_fee"])
+        self.assertNotEqual(insts["ada-15m"]["default_settings"]["fee"], insts["btc-4h"]["default_settings"]["fee"])
+
+    def test_picker_html_css_support_phone_use(self):
+        base = os.path.join(ROOT, "docs")
+        html = open(os.path.join(base, "backtest.html"), encoding="utf-8").read()
+        js = open(os.path.join(base, "backtest.js"), encoding="utf-8").read()
+        css = open(os.path.join(base, "backtest.css"), encoding="utf-8").read()
+        self.assertIn('id="inst"', html)
+        self.assertIn('id="inst-filter"', html)
+        self.assertIn("Crypto", js)
+        self.assertIn("Stocks", js)
+        self.assertIn("Forex", js)
+        self.assertIn("optgroup", js)
+        self.assertIn("populateInstruments", js)
+        self.assertIn("box-sizing: border-box", css)
+        self.assertIn("min-height: 44px", css)
+        self.assertIn("min-height: 52px", css)
+        self.assertIn("@media (max-width: 380px)", css)
+
+    def test_data_check_reports_skips_and_no_candle_csv_is_left_out(self):
+        dc = self.index["data_check"]
+        self.assertGreaterEqual(dc["series_loaded"], 31)
+        for name in os.listdir(os.path.join(ROOT, "data", "backtest")):
+            if not name.endswith(".csv"):
+                continue
+            self.assertIn(name, {builder.SERIES[sid]["csv"] for sid in builder.SERIES},
+                          "candle CSV not in the page list: " + name)
 
 
 if __name__ == "__main__":

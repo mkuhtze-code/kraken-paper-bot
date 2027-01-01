@@ -48,6 +48,8 @@ BARS_15M = 900
 BARS_1D = 86400
 NOTE_15M = "15m history covers the last 12 months only (Coinbase Exchange)."
 NOTE_1H = "1h history covers the last 2 years only (Coinbase Exchange)."
+NOTE_BINANCE_15M = "15m history covers 2023-12-01 to 2026-12-29 (Binance spot USDT pair)."
+NOTE_BINANCE_USDT = "Binance spot USDT pair; USDT is used as a USD proxy."
 
 # Candles: id -> how to read the CSV and what to say on the page about it.
 SERIES = {
@@ -109,14 +111,55 @@ SERIES = {
     "xrp-1d": {"csv": "XRPUSD_1440.csv", "key": "XRP/USD", "symbol": "XRP/USD", "market": "crypto", "tf": "1d",
                "step": BARS_1D, "dec": 4, "venue": "Coinbase Exchange (XRP-USD, from 2019-02-26)",
                "source": "Coinbase Exchange public candles API, hourly resampled to 1d UTC"},
+    "btc-15m": {"csv": "BTCUSD_15.csv", "key": "BTC/USD", "symbol": "BTC/USD", "market": "crypto", "tf": "15m",
+                "step": BARS_15M, "dec": 2, "venue": "Coinbase Exchange (BTC-USD)",
+                "source": "Coinbase Exchange public candles API, 15m candles, last 12 months",
+                "range_note": NOTE_15M},
+    "eth-15m": {"csv": "ETHUSD_15.csv", "key": "ETH/USD", "symbol": "ETH/USD", "market": "crypto", "tf": "15m",
+                "step": BARS_15M, "dec": 2, "venue": "Coinbase Exchange (ETH-USD)",
+                "source": "Coinbase Exchange public candles API, 15m candles, last 12 months",
+                "range_note": NOTE_15M},
+    "sol-15m": {"csv": "SOLUSD_15.csv", "key": "SOL/USD", "symbol": "SOL/USD", "market": "crypto", "tf": "15m",
+                "step": BARS_15M, "dec": 4, "venue": "Binance spot (SOL/USDT)",
+                "source": "Binance Vision public spot 15m klines (USDT pair; USDT used as a USD proxy)",
+                "range_note": NOTE_BINANCE_15M},
 }
+
+ALT_COINS = (("ADA", "ada", 6), ("AVAX", "avax", 2), ("BCH", "bch", 2), ("DOGE", "doge", 6),
+             ("DOT", "dot", 6), ("LINK", "link", 2), ("LTC", "ltc", 2))
+for _sym, _slug, _dec in ALT_COINS:
+    SERIES["%s-15m" % _slug] = {
+        "csv": "%sUSD_15.csv" % _sym, "key": "%s/USD" % _sym, "symbol": "%s/USD" % _sym,
+        "market": "crypto", "tf": "15m", "step": BARS_15M, "dec": _dec,
+        "venue": "Binance spot (%s/USDT)" % _sym,
+        "source": "Binance Vision public spot 15m klines (USDT pair; USDT used as a USD proxy)",
+        "range_note": NOTE_BINANCE_15M,
+    }
+
+STOCKS = (("AAPL", "aapl", "Yahoo Finance daily candles for AAPL (Nasdaq listing, USD)"),
+          ("AMZN", "amzn", "Yahoo Finance daily candles for AMZN (Nasdaq listing, USD)"),
+          ("GOOGL", "googl", "Yahoo Finance daily candles for GOOGL (Nasdaq listing, USD)"),
+          ("META", "meta", "Yahoo Finance daily candles for META (Nasdaq listing, USD)"),
+          ("MSFT", "msft", "Yahoo Finance daily candles for MSFT (Nasdaq listing, USD)"),
+          ("SPY", "spy", "Yahoo Finance daily candles for SPY (NYSE Arca, SPDR S&P 500 ETF)"))
+for _sym, _slug, _venue in STOCKS:
+    SERIES["%s-1d" % _slug] = {
+        "csv": "%s_1440.csv" % _sym, "key": _sym, "symbol": _sym, "market": "stock", "tf": "1d",
+        "step": BARS_1D, "dec": 2, "venue": _venue,
+        "source": "Yahoo Finance public chart JSON, range=10y interval=1d, today's open bar dropped",
+    }
+STOCK_SERIES = {"NVDA": "nvda-1d"}
+STOCK_SERIES.update({_sym: "%s-1d" % _slug for _sym, _slug, _v in STOCKS})
 
 # Series available per crypto symbol and timeframe (what bots and picks can use).
 CRYPTO_SERIES = {
-    "BTC/USD": {"1h": "btc-1h", "4h": "btc-4h", "1d": "btc-1d"},
-    "ETH/USD": {"1h": "eth-1h", "4h": "eth-4h", "1d": "eth-1d"},
+    "BTC/USD": {"15m": "btc-15m", "1h": "btc-1h", "4h": "btc-4h", "1d": "btc-1d"},
+    "ETH/USD": {"15m": "eth-15m", "1h": "eth-1h", "4h": "eth-4h", "1d": "eth-1d"},
     "XRP/USD": {"15m": "xrp-15m", "1h": "xrp-1h", "4h": "xrp-4h", "1d": "xrp-1d"},
+    "SOL/USD": {"15m": "sol-15m"},
 }
+for _sym, _slug, _dec in ALT_COINS:
+    CRYPTO_SERIES["%s/USD" % _sym] = {"15m": "%s-15m" % _slug}
 
 # Standalone picks (no live bot uses these). A live bot gets its own pick below
 # from its profile, symbols and timeframe in data/bots.json.
@@ -138,6 +181,19 @@ EXTRA_INSTRUMENTS = [
     {"id": "xrp-1d", "label": "XRP/USD alone (1d, crypto profile - no live bot uses this)",
      "market": "crypto", "profile": "crypto", "timeframe": "1d", "series": ["xrp-1d"]},
 ]
+# Standalone picks for every other usable series we hold (altcoin 15m,
+# BTC/ETH 15m, stock dailies). No live bot uses them.
+for _sid, _spec in SERIES.items():
+    if any(_sid in x["series"] for x in EXTRA_INSTRUMENTS):
+        continue
+    if _spec["market"] == "stock":
+        _prof, _mkt = "stock", "stock"
+        _label = "%s alone (1d, stock profile - no live bot uses this)" % _spec["symbol"]
+    else:
+        _prof, _mkt = "crypto", "crypto"
+        _label = "%s alone (%s, crypto profile - no live bot uses this)" % (_spec["symbol"], _spec["tf"])
+    EXTRA_INSTRUMENTS.append({"id": _sid, "label": _label, "market": _mkt, "profile": _prof,
+                              "timeframe": _spec["tf"], "series": [_sid]})
 
 
 def series_for_bot(bot):
@@ -161,8 +217,14 @@ def series_for_bot(bot):
                 return None
             out.append(sid)
         return out
-    if bot["market"] == "stock" and bot["symbols"] == ["NVDA"]:
-        return ["nvda-1d"]
+    if bot["market"] == "stock":
+        out = []
+        for sym in bot["symbols"]:
+            sid = STOCK_SERIES.get(sym)
+            if not sid:
+                return None
+            out.append(sid)
+        return out
     if bot["market"] == "forex" and bot["symbols"] == ["EUR/USD"]:
         return ["eurusd-1d"]
     return None
@@ -243,6 +305,12 @@ def encode_series(sid, spec, bars):
         "start_utc": iso(bars[0]["t"]), "end_utc": iso(bars[-1]["t"] + step),
         "venue": spec["venue"], "source": spec["source"],
     }
+    fm = fees.fee_model_for_series(spec["csv"])
+    doc["fee_model"] = fm["label"]
+    doc["fee_source"] = fm["source"]
+    doc["fee_label"] = (fm["label"] + " " + format(fm["maker_fee"] * 100, ".2f") + "% maker / " +
+                        format(fm["taker_fee"] * 100, ".2f") + "% taker")
+    doc["fee_venue"] = fees.venue_for_series(spec["csv"])
     if spec.get("spread_pips") is not None:
         doc["spread_pips"] = spec["spread_pips"]
     if t_mode == "array":
@@ -341,6 +409,33 @@ def bounds_text(run):
     return ", ".join(f"{k} {settings[k]}" for k in names)
 
 
+def check_series_bars(sid, spec, bars):
+    """Data check for one candle series. Returns a list of problems (empty is OK).
+
+    Gaps are allowed: the page file stores each bar's own timestamp and never
+    fills a missing bar. Volume is not used by the backtest page engine, so a
+    zero volume column is not a failure (it is stated in the series notes).
+    """
+    problems = []
+    if not bars or len(bars) < 2:
+        return ["no candles"]
+    last = None
+    for i, b in enumerate(bars):
+        t = b["t"]
+        if last is not None and t <= last:
+            problems.append("timestamps not increasing at bar %d" % i)
+            break
+        last = t
+        vals = (b["o"], b["h"], b["l"], b["c"])
+        if any(v != v or v <= 0 for v in vals):
+            problems.append("bad price at bar %d" % i)
+            break
+        if b["h"] < b["l"]:
+            problems.append("high below low at bar %d" % i)
+            break
+    return problems
+
+
 def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
     global SRC_DIR
     SRC_DIR = src_dir
@@ -351,12 +446,18 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
     decoded = {}
     enc = {}
     series_meta = {}
+    skipped = []
     for sid, spec in SERIES.items():
         bars = load_csv(spec["csv"])
+        problems = check_series_bars(sid, spec, bars)
+        if problems:
+            skipped.append({"id": sid, "file": spec["csv"], "reason": "; ".join(problems)})
+            continue
         doc = encode_series(sid, spec, bars)
         enc[sid] = doc
         decoded[sid] = bt_engine.decode_series(doc)
         b64 = sum(len(doc[k]) for k in ("o", "h", "l", "c"))
+        fm = fees.fee_model_for_series(spec["csv"])
         series_meta[sid] = {
             "file": f"{sid}.json", "label": spec["symbol"], "symbol": spec["symbol"], "market": spec["market"],
             "tf": spec["tf"], "bars": doc["n"], "dec": spec["dec"],
@@ -364,10 +465,19 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
             "end_ts": bars[-1]["t"] + spec["step"], "venue": spec["venue"], "source": spec["source"],
             "range_note": spec.get("range_note", ""),
             "price_decimals": spec["dec"], "candle_bytes": b64,
+            "venue_key": fees.venue_for_series(spec["csv"]),
+            "fee_model": fm["label"], "fee_source": fm["source"],
+            "fee_label": (fm["label"] + " " + format(fm["maker_fee"] * 100, ".2f") + "% maker / " +
+                          format(fm["taker_fee"] * 100, ".2f") + "% taker"),
         }
         if spec.get("spread_pips") is not None:
             series_meta[sid]["spread_pips"] = spec["spread_pips"]
             series_meta[sid]["spread_model"] = "fixed spread estimate (ask = bid + spread_pips), not real quote history"
+    covered_csvs = {spec["csv"] for spec in SERIES.values()}
+    for name in sorted(os.listdir(src_dir)):
+        if name.endswith(".csv") and name not in covered_csvs:
+            skipped.append({"id": name, "file": name,
+                            "reason": "not a candle series (funding / open interest research file)"})
 
     cost_info = {
         "fee": config.TAKER_FEE, "slippage": config.SLIPPAGE, "maker_fee": config.MAKER_FEE,
@@ -378,15 +488,18 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
     }
     instruments = []
     for inst in instruments_from_registry(reg):
+        if any(sid not in decoded for sid in inst["series"]):
+            continue
         bot = bots.get(inst["bot_id"]) if inst.get("bot_id") else None
         tf = inst["timeframe"]
         settings = live_settings(bot, inst["profile"], inst["market"], tf)
         profile = profiles.get_profile(inst["profile"], inst["market"], tf)
-        # Fee model of the series venue (Coinbase Exchange for crypto candles;\n        # default 0.10%/0.10% for Yahoo/HistData; ORB has no taker fee).
-        venue0 = series_meta[inst["series"][0]].get("venue", "")
-        v0 = str(venue0).lower()
-        fee_key = "kraken" if "kraken" in v0 else ("coinbase" if "coinbase" in v0 else ("bybit" if "bybit" in v0 else ("binance" if "binance" in v0 else fees.DEFAULT_FEE_KEY)))
-        fm = fees.fee_model_for(fee_key)
+        # Fee model of the real venue of the candle series (fees.py lookup):
+        # Binance altcoin 15m -> Binance 0.10/0.10, Coinbase -> 0.40/0.60,
+        # Yahoo/HistData -> default 0.10/0.10, ORB has no taker fee.
+        first_spec = SERIES[inst["series"][0]]
+        fm = fees.fee_model_for_series(first_spec["csv"])
+        fee_key = fees.venue_for_series(first_spec["csv"])
         is_orb_inst = profile.get("strategy") == "orb"
         fee_taker = 0.0 if is_orb_inst else fm["taker_fee"]
         fee_maker = 0.0 if is_orb_inst else fm["maker_fee"]
@@ -414,8 +527,15 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
                     "ask = bid + spread) + 0.05% slippage per fill; no taker fee. The FX ask is modelled "
                     "from the fixed spread estimate, not real quote history. One trade per pair per day; each "
                     "pair has its own $10,000 wallet.") if is_orb else ""
+        market_label = {"crypto": "Crypto", "stock": "Stocks", "forex": "Forex"}.get(inst["market"], inst["market"])
+        if inst.get("bot_id"):
+            _short = (bot.get("name") if bot else inst["label"])
+            menu_label = _short + " · " + tf
+        else:
+            menu_label = " + ".join(SERIES[s]["symbol"] for s in inst["series"]) + " · " + tf
         instruments.append({
-            "id": inst["id"], "label": inst["label"], "market": inst["market"], "bot_id": inst.get("bot_id"),
+            "id": inst["id"], "label": inst["label"], "menu_label": menu_label,
+            "market": inst["market"], "market_label": market_label, "bot_id": inst.get("bot_id"),
             "profile": inst["profile"], "profile_label": profile.get("label", inst["profile"]),
             "strategy": profile.get("strategy", "trend"), "timeframe": tf, "fast": fast,
             "fee_warning": "" if is_orb else fees.fee_warning_text(tf, fee_key),
@@ -456,6 +576,15 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
                            "a fixed spread estimate, not real quote history. The trend rules stay long only; day trading "
                            "(15m entries, 4h filter, long and short, 1x and 2x, taker vs maker) is precomputed by tools/daytrade_report.py.")},
         "series": series_meta, "instruments": instruments,
+        "data_check": {
+            "series_loaded": len(series_meta),
+            "skipped": skipped,
+            "notes": [
+                "Every candle CSV in data/backtest/ is included unless it fails the build check (negative/zero price, high below low, unordered or duplicate timestamps). Missing bars are kept as gaps, never filled. Some Yahoo daily FX bars have a low/open or low/close rounding mismatch of a few pips; the prices are stored as fetched.",
+                "Volume is not used by the backtest page engine, so zero-volume columns do not exclude a series (stock/forex files and some crypto 15m/1h bars carry v=0).",
+                "Derivative funding and open-interest CSVs are research inputs, not candle series, so they are not in the picker.",
+            ],
+        },
     }
     day_path = os.path.join(src_dir, "daytrade_results.json")
     if os.path.exists(day_path):
