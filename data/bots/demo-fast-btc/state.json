@@ -4,49 +4,41 @@
  "mode": "paper",
  "created_at": "2027-01-01T13:42:45Z",
  "starting_balance": 10000.0,
- "cash": 5908.942232829115,
- "positions": {
-  "BTC/USD": {
+ "cash": 9912.101092560755,
+ "positions": {},
+ "trades": [
+  {
+   "id": "BTC/USD|1798822800|2027-01-01T17:15:47Z",
    "pair": "BTC/USD",
    "side": "long",
+   "leverage": 1.0,
+   "leverage_set": 1.0,
+   "liq_gap": null,
+   "round_trip_fee": 64.65562781909634,
    "qty": 0.08235827,
    "entry_price": 49279.67834599999,
    "entry_time": "2027-01-01T17:15:47Z",
-   "entry_candle": 1798822800,
-   "stop_price": 48851.97834599999,
-   "stop_distance": 427.70000000000437,
-   "stop_distance_pct": 0.867903392138761,
    "entry_fee": 32.46871243786417,
-   "risk_amount": 99.99999522331467,
-   "risk_planned": 100.0,
-   "risk_mode": "pct",
-   "risk_setting": 0.01,
-   "risk_pct_of_equity": 0.9999999522331467,
-   "equity_at_entry": 10000.0,
    "entry_reason": "Trend up: close 49,328.30 is above the 10-bar average 49,033.29; fresh 3-bar higher high (beat the 49,187.90 high of the last 3 candles); 10-bar average is rising. BUY signal.",
-   "last_price": 49105.0,
-   "leverage": 1.0,
-   "leverage_set": 1.0,
-   "leverage_max": 5.0,
-   "notional": 4058.589054733021,
-   "margin": 4058.589054733021,
-   "borrowed": 0.0,
+   "stop_price": 48851.97834599999,
    "liquidation_price": null,
-   "liq_before_stop": false,
-   "liq_distance_pct": 0.0,
-   "liq_gap": null,
-   "round_trip_fee": 64.65562781909634,
-   "entry_fee_est": 32.46871243786417,
-   "exit_fee_est": 32.18691538123216,
-   "funding_est_per_day": 0.0,
-   "funding_rate_annual": 0.08,
-   "funding_paid": 0.0,
-   "funding_ts": 1798823747,
-   "fee_mode": "taker",
-   "capped_by_leverage": true,
-   "liq_capped": false,
-   "entry_slippage_usd": 0.12175767164199061,
+   "margin": 4058.589054733021,
+   "notional": 4058.589054733021,
+   "risk_amount": 99.99999522331467,
+   "exit_price": 48998.629997,
+   "exit_time": "2027-01-01T18:15:46Z",
+   "exit_kind": "trend_break",
+   "exit_reason": "TREND BREAK EXIT: Trend broken: candle closed at 49,005.40, below the 10-bar average 49,125.63. Sold at market at $49,000.10. Exit fill $48,998.63 includes measured slippage 0.3 bps ($0.12).",
+   "exit_fee": 32.2835391913842,
+   "entry_slippage_usd": 0.121758,
+   "exit_slippage_usd": 0.121063,
+   "slippage_usd": 0.242821,
    "slippage_bps": 0.3,
+   "funding": 0.0,
+   "fee_mode": "taker",
+   "fees": 64.75225162924838,
+   "pnl": -87.89890743924434,
+   "pnl_pct": -2.1657503692505875,
    "marks": [
     {
      "t": "2027-01-01T17:15:47Z",
@@ -122,8 +114,7 @@
     }
    ]
   }
- },
- "trades": [],
+ ],
  "entry_keys": [
   "BTC/USD|1798822800"
  ],
@@ -463,36 +454,42 @@
    "ts": 1798827044,
    "e": 9953.15,
    "c": 5908.94
+  },
+  {
+   "t": "2027-01-01T18:15:46Z",
+   "ts": 1798827346,
+   "e": 9912.1,
+   "c": 9912.1
   }
  ],
- "fees_paid": 32.46871243786417,
+ "fees_paid": 64.75225162924838,
  "funding_paid": 0.0,
- "realized_pnl": 0.0,
+ "realized_pnl": -87.89890743924434,
  "peak_equity": 10000.0,
- "max_drawdown_pct": 0.4685491882088536,
+ "max_drawdown_pct": 0.8789890743924479,
  "last_processed_candle": {
-  "BTC/USD": 1798825500
+  "BTC/USD": 1798826400
  },
  "market": {
   "BTC/USD": {
-   "price": 49105.0,
-   "candle_time": "2027-01-01T17:45:00Z",
-   "close": 49147.2,
+   "price": 49000.1,
+   "candle_time": "2027-01-01T18:00:00Z",
+   "close": 49005.4,
    "timeframe": "15m",
-   "ma": 49119.44,
-   "prior_high": 49333.0,
-   "atr": 205.23571428571555,
-   "above_ma": true,
+   "ma": 49125.63,
+   "prior_high": 49329.7,
+   "atr": 157.81428571428685,
+   "above_ma": false,
    "fresh_high": false,
    "ma_rising": true,
-   "as_of": "2027-01-01T18:10:44Z"
+   "as_of": "2027-01-01T18:15:46Z"
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-01T18:10:44Z",
-  "ts": 1798827044,
+  "time": "2027-01-01T18:15:46Z",
+  "ts": 1798827346,
   "ok": true,
   "errors": []
  },
@@ -801,6 +798,11 @@
     "t": "2027-01-01T18:10:44Z",
     "ts": 1798827044,
     "p": 49105.0
+   },
+   {
+    "t": "2027-01-01T18:15:46Z",
+    "ts": 1798827346,
+    "p": 49000.1
    }
   ]
  },

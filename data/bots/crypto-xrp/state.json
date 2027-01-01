@@ -24,7 +24,7 @@
    "risk_pct_of_equity": 0.99999999999757,
    "equity_at_entry": 10000.0,
    "entry_reason": "Trend up: close 0.754550 is above the 75-bar average 0.743642; fresh 55-bar higher high (beat the 0.751720 high of the last 55 candles); 75-bar average is rising. BUY signal.",
-   "last_price": 0.75099,
+   "last_price": 0.75006,
    "leverage": 1.0,
    "leverage_set": 1.0,
    "leverage_max": 5.0,
@@ -119,6 +119,12 @@
      "ts": 1798827044,
      "price": 0.75099,
      "unrealized_pnl": -11.1
+    },
+    {
+     "t": "2027-01-01T18:15:46Z",
+     "ts": 1798827346,
+     "price": 0.75006,
+     "unrealized_pnl": -14.25
     }
    ]
   }
@@ -679,35 +685,41 @@
    "ts": 1798827044,
    "e": 9968.47,
    "c": 7425.1
+  },
+  {
+   "t": "2027-01-01T18:15:46Z",
+   "ts": 1798827346,
+   "e": 9965.32,
+   "c": 7425.1
   }
  ],
  "fees_paid": 20.43572389717633,
  "realized_pnl": 0.0,
  "peak_equity": 10000.0,
- "max_drawdown_pct": 0.31533533952344445,
+ "max_drawdown_pct": 0.34683152375619103,
  "last_processed_candle": {
-  "XRP/USD": 1798825500
+  "XRP/USD": 1798826400
  },
  "market": {
   "XRP/USD": {
-   "price": 0.75099,
-   "candle_time": "2027-01-01T17:45:00Z",
-   "close": 0.75144,
+   "price": 0.75006,
+   "candle_time": "2027-01-01T18:00:00Z",
+   "close": 0.74978,
    "timeframe": "15m",
-   "ma": 0.7441386666666667,
+   "ma": 0.7443001333333333,
    "prior_high": 0.7548,
-   "atr": 0.002830000000000007,
+   "atr": 0.0024778571428571506,
    "above_ma": true,
    "fresh_high": false,
    "ma_rising": true,
-   "as_of": "2027-01-01T18:10:44Z"
+   "as_of": "2027-01-01T18:15:46Z"
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-01T18:10:44Z",
-  "ts": 1798827044,
+  "time": "2027-01-01T18:15:46Z",
+  "ts": 1798827346,
   "ok": true,
   "errors": []
  },
@@ -1143,6 +1155,11 @@
     "t": "2027-01-01T18:10:44Z",
     "ts": 1798827044,
     "p": 0.75099
+   },
+   {
+    "t": "2027-01-01T18:15:46Z",
+    "ts": 1798827346,
+    "p": 0.75006
    }
   ]
  }
