@@ -24,6 +24,7 @@ PROFILES = {
     "crypto-btceth-v2": {
         "market": "crypto", "label": "crypto v2 (BTC/ETH): 4h, 100-bar avg, 55-bar high, fixed 5% stop",
         "candle_minutes": 240, "ma_period": 100, "breakout": 55, "slope_lb": 5, "exit_ma": 100,
+        "entry_type": "breakout",
         "stop_mode": "pct", "stop_value": 0.05, "atr_period": 14, "risk_pct": 0.01,
         "take_profit_r": 0.0, "daily_only": False,
     },
@@ -56,6 +57,7 @@ PROFILES = {
     "crypto": {
         "market": "crypto", "label": "crypto: 4h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
         "candle_minutes": 240, "ma_period": 100, "breakout": 55, "slope_lb": 5, "exit_ma": 100,
+        "entry_type": "breakout",
         "stop_mode": "atr", "stop_value": 3.0, "atr_period": 14, "risk_pct": 0.01,
         "take_profit_r": 0.0, "daily_only": False,
     },
@@ -63,6 +65,7 @@ PROFILES = {
     "stock": {
         "market": "stock", "label": "stock: daily, 50-day avg, 20-day high, 3 x ATR(14) stop, exit below 50-day avg",
         "candle_minutes": 1440, "ma_period": 50, "breakout": 20, "slope_lb": 5, "exit_ma": 50,
+        "entry_type": "breakout",
         "stop_mode": "atr", "stop_value": 3.0, "atr_period": 14, "risk_pct": 0.01,
         "take_profit_r": 0.0, "daily_only": True,
     },
@@ -70,6 +73,7 @@ PROFILES = {
     "forex": {
         "market": "forex", "label": "forex: daily, 50-day avg, 20-day high, 2.5 x ATR(14) stop, exit below 50-day avg",
         "candle_minutes": 1440, "ma_period": 50, "breakout": 20, "slope_lb": 5, "exit_ma": 50,
+        "entry_type": "breakout",
         "stop_mode": "atr", "stop_value": 2.5, "atr_period": 14, "risk_pct": 0.01,
         "take_profit_r": 0.0, "daily_only": True,
     },
@@ -210,6 +214,9 @@ def apply_auto_tune(p, assigned):
             if v is not None:
                 out["atr_period"] = v
                 parts.append(f"ATR period {v}")
+        if assigned.get("entry_type") in ("breakout", "cross"):
+            out["entry_type"] = assigned["entry_type"]
+            parts.append("entry " + assigned["entry_type"])
         if "take_profit_r" in assigned:
             v = _auto_tune_float(assigned.get("take_profit_r"), 0.0, 10.0)
             if v is not None:

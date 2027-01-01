@@ -395,7 +395,7 @@ def normalise_bot(raw, index=0):
     # Hand-written rule fields: a bot created by hand in data/bots.json must
     # load exactly the rule keys it carries (top level or in a "settings"
     # object). They are kept apart from auto_tune and applied as overrides.
-    rule_keys = ("ma_period", "breakout", "slope_lb", "exit_ma", "stop_mode",
+    rule_keys = ("ma_period", "breakout", "slope_lb", "exit_ma", "entry_type", "stop_mode",
                  "stop_value", "atr_period", "band_candle_minutes", "stop_atr",
                  "exit_mode", "max_band_atr", "pullback", "filter_ma",
                  "filter_slope_lb", "confirm_candles", "entry_mode",
@@ -411,7 +411,7 @@ def normalise_bot(raw, index=0):
             if key not in src:
                 continue
             value = src[key]
-            if key in ("stop_mode", "exit_mode", "entry_mode"):
+            if key in ("stop_mode", "exit_mode", "entry_mode", "entry_type"):
                 if isinstance(value, str):
                     rule_settings[key] = value.strip().lower()[:30]
             elif key in ("volume_gate", "volume_direction"):
