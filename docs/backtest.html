@@ -161,9 +161,25 @@
       <button id="clear-compare" class="btn" type="button">Clear compare</button>
     </div>
     <p class="small muted" id="compare-note" role="status"></p>
+    <div class="btnrow one">
+      <button id="find-best" class="btn primary" type="button">Find best settings</button>
+    </div>
+    <p class="small muted">Searches the fields above on the first 70% of these dates, then tests the top few once on the last 30%. Fees, spread and slippage are modelled in every run. It never changes a live bot. &ldquo;Use these settings&rdquo; only fills the form.</p>
   </section>
 
   <p id="status" class="small muted status-line" role="status"></p>
+
+  <section class="card hidden" id="search-card" aria-live="polite">
+    <h2>Best settings search</h2>
+    <p class="small muted" id="search-split"></p>
+    <p class="verdict" id="search-verdict" role="status"></p>
+    <p class="small muted" id="search-detail"></p>
+    <div id="search-table-wrap" class="dt-wrap">
+      <table class="dt-table search-table" id="search-table"></table>
+    </div>
+    <p class="small muted" id="search-note"></p>
+    <p class="small muted" id="search-status" role="status"></p>
+  </section>
 
   <section class="card" id="daytrade-card">
     <h2>Day trading rules: exit and entry variants, taker vs maker</h2>
@@ -231,7 +247,8 @@
     <p id="gen-note"></p>
   </footer>
 </main>
-<script src="backtest-engine.js?v=2"></script>
-<script src="backtest.js?v=12"></script>
+<script src="backtest-engine.js?v=3"></script>
+<script src="backtest-search.js?v=1"></script>
+<script src="backtest.js?v=13"></script>
 </body>
 </html>

@@ -209,6 +209,64 @@
     return out;
   }
 
+  // Per-bar signal cache for simulate. Same sums in the same order as
+  // evaluateEntry / evaluateExit / atrAt on the tail window, so the trade
+  // sequence and prices are identical. It only skips rebuilding the window
+  // and the reason strings on every bar (which made long searches slow).
+  function prepareSignals(prep, rp, W) {
+    var out = {};
+    var maP = rp.ma_period, slopeLb = rp.slope_lb, breakout = rp.breakout, atrP = rp.atr_period || 14, exitP = rp.exit_ma;
+    var need = Math.max(maP + slopeLb, breakout + 1, atrP + 1);
+    for (var key in prep) {
+      if (!Object.prototype.hasOwnProperty.call(prep, key)) { continue; }
+      var pr = prep[key], bars = pr.bars, closes = pr.closes, n = bars.length, i, k, s;
+      var entryMa = new Array(n), exitMa = new Array(n), atrArr = new Array(n);
+      var entryOk = new Array(n), exitBroken = new Array(n), priorHighArr = new Array(n), maPrevArr = new Array(n);
+      for (i = 0; i < n; i++) {
+        entryOk[i] = false; exitBroken[i] = false; entryMa[i] = null; exitMa[i] = null;
+        atrArr[i] = null; priorHighArr[i] = null; maPrevArr[i] = null;
+      }
+      if (maP <= n) {
+        for (i = maP - 1; i < n; i++) {
+          s = 0;
+          for (k = i - maP + 1; k <= i; k++) { s += closes[k]; }
+          entryMa[i] = s / maP;
+        }
+      }
+      if (exitP <= n) {
+        for (i = exitP - 1; i < n; i++) {
+          s = 0;
+          for (k = i - exitP + 1; k <= i; k++) { s += closes[k]; }
+          exitMa[i] = s / exitP;
+        }
+      }
+      for (i = atrP; i < n; i++) {
+        s = 0;
+        for (k = i - atrP + 1; k <= i; k++) {
+          var h = bars[k].h, l = bars[k].l, pc = bars[k - 1].c;
+          s += Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
+        }
+        atrArr[i] = s / atrP;
+      }
+      for (i = need - 1; i < n; i++) {
+        var ma = entryMa[i];
+        var maPrev = (i - slopeLb >= maP - 1) ? entryMa[i - slopeLb] : null;
+        var priorHigh = -Infinity;
+        for (k = i - breakout; k <= i - 1; k++) {
+          if (bars[k].h > priorHigh) { priorHigh = bars[k].h; }
+        }
+        var close = closes[i];
+        maPrevArr[i] = maPrev;
+        priorHighArr[i] = priorHigh;
+        entryOk[i] = close > ma && close > priorHigh && ma > maPrev;
+      }
+      for (i = exitP - 1; i < n; i++) { exitBroken[i] = closes[i] < exitMa[i]; }
+      out[key] = { entryOk: entryOk, atr: atrArr, exitBroken: exitBroken, entryMa: entryMa,
+                   maPrev: maPrevArr, priorHigh: priorHighArr, exitMa: exitMa };
+    }
+    return out;
+  }
+
   // Same as bt_engine.simulate. series: [{key, label, bars}] oldest first.
   function simulate(series, params, startTs, endTs) {
     var p = normaliseParams(params);
@@ -227,6 +285,7 @@
       prep[s.key] = { label: s.label || s.key, bars: bars, closes: closes, index: index };
       keys.push(s.key);
     }
+    var signals = prepareSignals(prep, rp, W);
     var tsSet = {}, tsList = [], ki, bi;
     for (ki = 0; ki < keys.length; ki++) {
       var pb = prep[keys[ki]].bars;
@@ -263,7 +322,7 @@
         var bar = bars2[idx];
         lastClose[key2] = bar.c;
         totalSlots++;
-        var win = bars2.slice(Math.max(0, idx - W + 1), idx + 1);
+        var sig = signals[key2];
 
         var pos = positions[key2];
         if (pos) {
@@ -278,13 +337,10 @@
             exitPrice = stop * (1.0 - slip); kind = 'stop';
             reason = 'Hard stop hit: the price fell to the stop ' + fmtPrice(stop) + '. Sold at ' +
               fmtPrice(exitPrice) + ' (' + (slip * 100) + '% slippage).';
-          } else {
-            var ex = evaluateExit(win, rp);
-            if (ex.broken) {
-              exitPrice = bar.c * (1.0 - slip); kind = 'trend_break';
-              reason = 'Trend broken: the candle closed at ' + fmtPrice(bar.c) + ', below the ' + exitMa +
-                '-bar average ' + fmtPrice(ex.ma) + '. Sold at ' + fmtPrice(exitPrice) + ' (close minus ' + (slip * 100) + '% slippage).';
-            }
+          } else if (sig.exitBroken[idx]) {
+            exitPrice = bar.c * (1.0 - slip); kind = 'trend_break';
+            reason = 'Trend broken: the candle closed at ' + fmtPrice(bar.c) + ', below the ' + exitMa +
+              '-bar average ' + fmtPrice(sig.exitMa[idx]) + '. Sold at ' + fmtPrice(exitPrice) + ' (close minus ' + (slip * 100) + '% slippage).';
           }
           if (exitPrice !== null) {
             var proceeds = pos.qty * exitPrice;
@@ -308,10 +364,9 @@
         }
 
         if (!pos && idx >= Math.max(p.entry_ma + p.slope_lb, p.breakout + 1)) {
-          var ev = evaluateEntry(win, rp);
-          if (ev.ok) {
+          if (sig.entryOk[idx]) {
             var price = bar.c * (1.0 + slip);
-            var stopNew = stopFor(rp, price, ev.atr);
+            var stopNew = stopFor(rp, price, sig.atr[idx]);
             if (stopNew !== null) {
               var stopFill = stopNew * (1.0 - slip);
               var lossPerCoin = (price - stopFill) + price * fee + stopFill * fee;
@@ -323,8 +378,12 @@
                 var cost = qty * price;
                 var entryFee = cost * fee;
                 cash -= cost + entryFee;
+                var entryReason = 'Trend up: close ' + fmtPrice(bar.c) + ' is above the ' + rp.ma_period +
+                  '-bar average ' + fmtPrice(sig.entryMa[idx]) + '; fresh ' + rp.breakout +
+                  '-bar higher high (beat the ' + fmtPrice(sig.priorHigh[idx]) + ' high of the last ' + rp.breakout +
+                  ' candles); ' + rp.ma_period + '-bar average is rising. BUY signal.';
                 positions[key2] = { qty: qty, entry_price: price, entry_fee: entryFee, stop: stopNew,
-                                    entry_time: t, entry_i: idx, bars: 0, entry_reason: ev.reason };
+                                    entry_time: t, entry_i: idx, bars: 0, entry_reason: entryReason };
               }
             }
           }

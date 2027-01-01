@@ -7,6 +7,7 @@
   var normaliseParams = BT.normaliseParams, decodeSeries = BT.decodeSeries,
       simulate = BT.simulate, fmtPrice = BT._fmtPrice,
       normaliseOrbParams = BT.normaliseOrbParams, simulateOrb = BT.simulateOrb;
+  var Search = global.BTSearch;
 
   // =========================================================================
   // Page
@@ -16,7 +17,8 @@
               fast: '#58a6ff', slow: '#e3b341', stop: '#ff6b61', entry: '#3fb950', exit: '#ff9f1c', accent: '#58a6ff' };
   var state = {
     index: null, inst: null, seriesDocs: {}, seriesData: {}, result: null,
-    primary: 0, view: null, compare: [], crosshair: null, loading: 0, loadInfo: null
+    primary: 0, view: null, compare: [], crosshair: null, loading: 0, loadInfo: null,
+    searchResult: null
   };
 
   function el(tag, cls, text) {
@@ -316,6 +318,8 @@
     state.primary = 0;
     state.result = null;
     state.crosshair = null;
+    state.searchResult = null;
+    resetSearch();
     var rd = rangeDates(inst);
     $('start').min = rd.min; $('start').max = rd.max; $('start').value = rd.min;
     $('end').min = rd.min; $('end').max = rd.max; $('end').value = rd.max;
@@ -1017,6 +1021,115 @@
       '), loaded on demand. Shown on the wire here: this browser\'s own count.';
   }
 
+  // ---------------- best settings search ----------------
+  function resetSearch() {
+    ['search-card', 'search-verdict', 'search-detail', 'search-split', 'search-note', 'search-status', 'search-table'].forEach(function (id) {
+      var e = $(id);
+      if (!e) { return; }
+      if (id === 'search-card') { e.classList.add('hidden'); }
+      else if (id === 'search-table') { e.textContent = ''; }
+      else { e.textContent = ''; }
+    });
+  }
+
+  function useSearchSettings(row) {
+    fillForm(row.settings);
+    showWarnings();
+    $('search-status').textContent = row.label + ' put in the form above. Press Run backtest to see the full result. No live bot was changed.';
+    try { $('run').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* older browsers */ }
+  }
+
+  function renderSearch(res) {
+    var card = $('search-card');
+    card.classList.remove('hidden');
+    var sp = res.split;
+    var trainPct = Math.round(sp.frac * 100);
+    $('search-split').textContent = 'Tune block (in sample): ' + isoDay(sp.train.start) + ' to ' + isoDay(sp.train.end) +
+      ' (first ' + trainPct + '%). Unseen test block (out of sample): ' + isoDay(sp.test.start) + ' to ' + isoDay(sp.test.end) +
+      ' (last ' + (100 - trainPct) + '%). ' + res.tried + ' settings tried on the tune block (cap ' + res.cap +
+      '). Top ' + Math.max(0, res.rows.length - 1) + ' tested once on the unseen block.';
+    var verdict = $('search-verdict');
+    verdict.textContent = res.verdict.text;
+    verdict.className = 'verdict';
+    $('search-detail').textContent = res.verdictDetail || '';
+    var table = $('search-table');
+    table.textContent = '';
+    var thead = el('thead');
+    var hr = el('tr');
+    ['Settings', 'Trades in / out', 'Median trade in / out', 'Profit factor in / out', 'Worst stretch in / out', 'Total return in / out'].forEach(function (h) {
+      hr.appendChild(el('th', null, h));
+    });
+    thead.appendChild(hr);
+    table.appendChild(thead);
+    var tbody = el('tbody');
+    function pf(m) { return m.profit_factor === null || m.profit_factor === undefined ? 'n/a' : m.profit_factor.toFixed(2); }
+    res.rows.forEach(function (row) {
+      var tr = el('tr');
+      var tdS = el('td', 'search-settings');
+      tdS.appendChild(el('strong', null, row.label));
+      if (row.isBase) {
+        tdS.appendChild(el('div', 'small muted', 'The settings in the form now.'));
+        if (row.train.reject) { tdS.appendChild(el('div', 'small muted', 'In sample: rejected (' + row.train.reject + ')')); }
+        if (row.test.reject) { tdS.appendChild(el('div', 'small muted', 'Out of sample: rejected (' + row.test.reject + ')')); }
+      } else {
+        tdS.appendChild(el('div', 'small muted', row.changesText));
+        if (row.train.reject) { tdS.appendChild(el('div', 'small muted', 'In sample: rejected (' + row.train.reject + ')')); }
+        if (row.test.reject) { tdS.appendChild(el('div', 'small muted', 'Out of sample: rejected (' + row.test.reject + ')')); }
+        var btn = el('button', 'btn use-settings', 'Use these settings');
+        btn.type = 'button';
+        btn.setAttribute('aria-label', 'Use these settings from ' + row.label + ' in the form');
+        btn.addEventListener('click', function () { useSearchSettings(row); });
+        tdS.appendChild(btn);
+      }
+      tr.appendChild(tdS);
+      tr.appendChild(el('td', null, row.train.trades + ' / ' + row.test.trades));
+      tr.appendChild(el('td', null, fmtPct(row.train.median_trade_pct) + ' / ' + fmtPct(row.test.median_trade_pct)));
+      tr.appendChild(el('td', null, pf(row.train) + ' / ' + pf(row.test)));
+      tr.appendChild(el('td', null, fmtNum(row.train.max_drawdown_pct, 1) + '% / ' + fmtNum(row.test.max_drawdown_pct, 1) + '%'));
+      tr.appendChild(el('td', null, fmtPct(row.train.total_return_pct, 1) + ' / ' + fmtPct(row.test.total_return_pct, 1)));
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+  }
+
+  function findBestSettings() {
+    if (!state.inst || !Search) { return; }
+    var s = Math.floor(Date.parse($('start').value + 'T00:00:00Z') / 1000);
+    var e = Math.floor(Date.parse($('end').value + 'T23:59:59Z') / 1000);
+    if (!isFinite(s) || !isFinite(e) || e <= s) { setStatus('Pick a start date before the end date.'); return; }
+    var settings;
+    try { settings = isOrbInstrument() ? normaliseOrbParams(settingsFromForm()) : normaliseParams(settingsFromForm()); }
+    catch (err) { setStatus(err.message); return; }
+    var series = state.inst.series.map(function (sid) { return state.seriesData[sid]; });
+    if (series.some(function (x) { return !x; })) { return; }
+    var isOrb = isOrbInstrument();
+    state.searchResult = null;
+    var card = $('search-card');
+    card.classList.remove('hidden');
+    $('search-split').textContent = '';
+    $('search-detail').textContent = '';
+    $('search-note').textContent = '';
+    $('search-table').textContent = '';
+    $('search-verdict').className = 'verdict';
+    $('search-verdict').textContent = 'Searching the first 70% of these dates, then testing the top few on the last 30%...';
+    $('search-status').textContent = 'Working. Up to ' + Search.MAX_CANDIDATES + ' settings on the tune block.';
+    // Let the status paint before the synchronous search starts.
+    setTimeout(function () {
+      try {
+        var res = Search.runSearch({ series: series, baseSettings: settings, isOrb: isOrb, startTs: s, endTs: e });
+        state.searchResult = res;
+        renderSearch(res);
+        $('search-note').textContent = res.note + ' ' + res.assessment;
+        $('search-status').textContent = 'Done. ' + res.tried + ' settings tried on the tune block' +
+          (res.rejected_train ? '; ' + res.rejected_train + ' rejected for too few trades or no profit factor.' : '.');
+        try { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err2) { /* older browsers */ }
+      } catch (err) {
+        $('search-verdict').textContent = 'Search failed: ' + err.message;
+        $('search-status').textContent = '';
+      }
+    }, 40);
+  }
+
   function initUI() {
     fetch('data/backtest/index.json?t=' + Date.now()).then(function (r) {
       if (!r.ok) { throw new Error('HTTP ' + r.status); }
@@ -1046,6 +1159,7 @@
       });
       $('add-compare').addEventListener('click', addToCompare);
       $('clear-compare').addEventListener('click', function () { state.compare = []; renderCompare(); });
+      $('find-best').addEventListener('click', findBestSettings);
       $('stop-mode').addEventListener('change', updateStopUnit);
       ['start', 'end'].forEach(function (id) { $(id).addEventListener('change', showWarnings); });
       $('zoom-in').addEventListener('click', function () { zoomBy(0.6, 0.5); });
@@ -1070,7 +1184,9 @@
   // Small read-only hook for the browser checks (not used by the page).
   global.__btDebug = function () {
     return { view: state.view ? { i0: state.view.i0, i1: state.view.i1 } : null, geom: state.chartGeom || null,
-             crosshair: state.crosshair, compare: state.compare.length, inst: state.inst ? state.inst.id : null };
+             crosshair: state.crosshair, compare: state.compare.length, inst: state.inst ? state.inst.id : null,
+             search: state.searchResult ? { verdict: state.searchResult.verdict.text, rows: state.searchResult.rows.length,
+               tried: state.searchResult.tried } : null };
   };
 
   if (document.readyState === 'loading') {

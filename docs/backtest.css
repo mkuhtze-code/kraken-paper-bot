@@ -34,6 +34,7 @@ input[type="date"].input { min-width: 0; }
 @media (max-width: 350px) { .row2 { grid-template-columns: 1fr; } }
 
 .btnrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.btnrow.one { grid-template-columns: 1fr; }
 .btnrow .btn { width: 100%; min-height: 48px; line-height: 46px; padding: 0 8px; font-size: 15px; }
 .btn.primary { background: #1f4f8f; border-color: #2f6fc4; color: #eaf2ff; }
 .btn.primary:active { background: #2a63ad; }
@@ -140,6 +141,39 @@ table.cmp td.small { font-size: 11px; }
 .status-line { min-height: 0; margin: 0 2px 10px; }
 .bt .foot p { margin: 0 0 10px; }
 .bt .btn.back { margin-bottom: 12px; }
+
+/* Best settings search */
+.verdict {
+  margin: 8px 0 6px;
+  padding: 10px 12px;
+  background: var(--card2);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.search-table td.search-settings {
+  white-space: normal;
+  text-align: left;
+  min-width: 180px;
+  max-width: 230px;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.search-table td.search-settings .small { white-space: normal; }
+.use-settings {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 0 8px;
+  font-size: 13px;
+  line-height: 42px;
+  text-align: center;
+}
 
 /* Day trading taker vs maker table (precomputed). Scrolls sideways on a phone. */
 .dt-pair { margin: 14px 0 4px; font-size: 15px; color: var(--text); }
