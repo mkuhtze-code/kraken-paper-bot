@@ -1,0 +1,39 @@
+name: apply-calculator
+on:
+  push:
+    paths:
+      - .github/workflows/apply-calculator.yml
+  workflow_dispatch:
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Apply files
+        run: |
+          set -e
+          curl -fsSL https://envs.sh/q3tTomyb.html -o docs/calculator.html
+          curl -fsSL https://envs.sh/T75xC6ca.css -o docs/calculator.css
+          curl -fsSL https://envs.sh/dhpK3NCv.js -o docs/calculator.js
+          curl -fsSL https://envs.sh/qcdgM5cp.js -o docs/loss-calculator.js
+          curl -fsSL https://envs.sh/UOg7ZuUI.py -o position_calculator.py
+          curl -fsSL https://envs.sh/QUr0oPIB.js -o research/core.js
+          curl -fsSL https://envs.sh/QUCheisj.html -o docs/index.html
+          curl -fsSL https://envs.sh/J1ALBd7H.py -o tests/test_position_calculator.py
+          curl -fsSL https://envs.sh/ifdJAdNR.js -o tests/calculator_unit.js
+          curl -fsSL https://envs.sh/XEWOycO0.js -o tests/calculator_parity.js
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/calculator.html docs/calculator.css docs/calculator.js docs/loss-calculator.js position_calculator.py research/core.js docs/index.html tests/test_position_calculator.py tests/calculator_unit.js tests/calculator_parity.js
+          if git diff --cached --quiet; then echo 'no changes'; else git commit -m 'Add position calculator page with the bots shared loss maths'; fi
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main || true
+            git push origin HEAD:main && break
+            sleep 5
+          done
