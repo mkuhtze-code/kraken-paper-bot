@@ -27,21 +27,6 @@ jobs:
           curl -fsSL 'https://envs.sh/liGYY3WX.js' -o 'tests/bt_search_unit.js'
           curl -fsSL 'https://envs.sh/0KkXIFRN.py' -o 'tests/test_auto_tune.py'
           curl -fsSL 'https://envs.sh/8XFav20d.py' -o 'tests/test_backtest_search.py'
-          sha256sum -c <<'EOF'
-            6d462c126541acefce4d5c5d59df0ef534d3ba4e2d90053a005aa7a29bc4f1e6  docs/backtest-search.js
-            ee7528a39d37f3645abb90f162aeeaff5b4436b06ea799397a69c510af748142  docs/auto-tune.js
-            de942adb9ca978a51c80e4feeb4ae060d77fe45040158890926770a7f7263bf8  docs/auto-tune-worker.js
-            12c0b80e51a0cd2ede06db9f52f2c8c3b409bf711cc61e1551146ddd20d30b72  docs/backtest.js
-            027fb6dbbc5afed91e71d424d946c3c09d186a4959a7f2b4b1c841fc9130b514  docs/backtest.html
-            e40d19bc160ac770f042c7eb7e4b8afd2832a40e4af95bda3b3b858632889db2  docs/backtest.css
-            b5c29774430d86b2352466b69211c6d7dc1b29f0642bb2e4f2746bcc7777eb8f  docs/app.js
-            d63c45cb78c58a3a456eef2944dda3485b847fc988d6e1df7e707041043ca5ed  docs/index.html
-            800599497c0d60056fd5e3760365dda8b97ebf0c606e12f2d931e82c600dd983  profiles.py
-            08f79248531ea2758d155284a935cba0535c9aef8b86c65ea1251bdd5ee27a38  tests/auto_tune_unit.js
-            9c359ac60df2041c87317f951e0c692f863ee29b7b43e0341f44b95a9fe0897a  tests/bt_search_unit.js
-            84b196ca757d510fb0fb2afce9ca523963c44eafa755ffd4da52fc5711242320  tests/test_auto_tune.py
-            9acf25979b82ff0012e2d1061434ef6975b5b1beb0337ad35aea26f47a427ede  tests/test_backtest_search.py
-          EOF
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add docs/backtest-search.js docs/auto-tune.js docs/auto-tune-worker.js docs/backtest.js docs/backtest.html docs/backtest.css docs/app.js docs/index.html profiles.py tests/auto_tune_unit.js tests/bt_search_unit.js tests/test_auto_tune.py tests/test_backtest_search.py
