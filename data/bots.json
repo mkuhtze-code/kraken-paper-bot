@@ -5,7 +5,10 @@
       "id": "crypto-btc-eth",
       "name": "Crypto BTC/ETH",
       "market": "crypto",
-      "symbol": ["BTC/USD", "ETH/USD"],
+      "symbol": [
+        "BTC/USD",
+        "ETH/USD"
+      ],
       "data_source": "kraken",
       "enabled": true,
       "wallet": 10000,
@@ -23,7 +26,10 @@
       "wallet": 10000,
       "profile": "crypto",
       "leverage": 1,
-      "maker_entry": false
+      "maker_entry": false,
+      "timeframe": "15m",
+      "risk_mode": "pct",
+      "risk_value": 0.01
     },
     {
       "id": "stock-nvda",
@@ -70,7 +76,11 @@
       "id": "forex-orb",
       "name": "Forex ORB (disabled research)",
       "market": "forex",
-      "symbol": ["EUR/USD", "GBP/USD", "USD/JPY"],
+      "symbol": [
+        "EUR/USD",
+        "GBP/USD",
+        "USD/JPY"
+      ],
       "data_source": "histdata",
       "timeframe": "15m",
       "strategy": "orb",
@@ -105,7 +115,11 @@
       "id": "crypto-day-median",
       "name": "Crypto Day Median (Binance)",
       "market": "crypto",
-      "symbol": ["BTC/USD", "ETH/USD", "XRP/USD"],
+      "symbol": [
+        "BTC/USD",
+        "ETH/USD",
+        "XRP/USD"
+      ],
       "data_source": "binance",
       "timeframe": "15m",
       "strategy": "daytrade",
