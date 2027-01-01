@@ -257,9 +257,4 @@ def sync_doc_copy(path=None):
     with open(out, "w", encoding="utf-8") as fh:
         json.dump(doc(), fh, indent=1)
         fh.write("\n")
-    try:
-        import _assemble_sources
-        _assemble_sources.run()
-    except ImportError:
-        pass
     return doc()

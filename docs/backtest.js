@@ -305,7 +305,7 @@
     var isTrend = engine === 'trend';
     if (trendBox) { trendBox.classList.toggle('hidden', !isTrend); }
     if (orbBox) { orbBox.classList.toggle('hidden', engine !== 'orb'); }
-    if (volBox) { volBox.classList.toggle('hidden', state.strategyId !== 'trend-volume-gated'); }
+    if (volBox) { volBox.classList.toggle('hidden', !isTrend); }
     var block = strategyBlocker();
     var runBtn = $('run'), bestBtn = $('find-best'), resetBtn = $('reset');
     if (runBtn) { runBtn.disabled = !!block; }
@@ -333,15 +333,17 @@
     var idxFixed = (state.index && state.index.fixed) || {};
     return {
       entry_ma: Number($('entry-ma').value), exit_ma: Number($('exit-ma').value),
+      entry_type: $('entry-type') ? $('entry-type').value : 'breakout',
       breakout: Number($('breakout').value),
       slope_lb: Number($('slope-lb').value),
       atr_period: Number($('atr-period').value),
       stop_mode: mode,
       stop_value: mode === 'pct' ? rawStop / 100.0 : rawStop,
+      take_profit_r: $('take-profit-r') ? Number($('take-profit-r').value) : 0,
       risk_pct: Number($('risk').value) / 100.0,
       fee: Number($('fee').value) / 100.0,
       slippage: Number($('slip').value) / 100.0,
-      volume_gate: state.strategyId === 'trend-volume-gated',
+      volume_gate: $('volume-gate') ? $('volume-gate').value === 'on' : (state.strategyId === 'trend-volume-gated'),
       volume_lookback: Number($('volume-lookback').value),
       volume_factor: Number($('volume-factor').value),
       volume_direction: $('volume-direction').value === 'on',
@@ -379,6 +381,8 @@
     var sd = strategyDefaults();
     $('entry-ma').value = settings.entry_ma;
     $('exit-ma').value = settings.exit_ma;
+    if ($('entry-type')) { $('entry-type').value = settings.entry_type === 'cross' ? 'cross' : 'breakout'; }
+    if ($('take-profit-r')) { $('take-profit-r').value = settings.take_profit_r != null ? settings.take_profit_r : 0; }
     $('breakout').value = settings.breakout;
     $('slope-lb').value = settings.slope_lb != null ? settings.slope_lb : (sd.slope_lb != null ? sd.slope_lb : (fixed.slope_lb || 5));
     $('atr-period').value = settings.atr_period != null ? settings.atr_period : (sd.atr_period != null ? sd.atr_period : (fixed.atr_period || 14));
@@ -387,6 +391,7 @@
     $('risk').value = +(settings.risk_pct * 100).toFixed(4);
     $('fee').value = +(settings.fee * 100).toFixed(4);
     $('slip').value = +(settings.slippage * 100).toFixed(4);
+    if ($('volume-gate')) { $('volume-gate').value = ((settings.volume_gate != null ? settings.volume_gate : (sd.volume_gate != null ? sd.volume_gate : state.strategyId === 'trend-volume-gated')) ? 'on' : 'off'); }
     if ($('volume-lookback')) { $('volume-lookback').value = settings.volume_lookback != null ? settings.volume_lookback : (sd.volume_lookback != null ? sd.volume_lookback : 20); }
     if ($('volume-factor')) { $('volume-factor').value = settings.volume_factor != null ? settings.volume_factor : (sd.volume_factor != null ? sd.volume_factor : 1.2); }
     if ($('volume-direction')) { $('volume-direction').value = (settings.volume_direction != null ? settings.volume_direction : !!sd.volume_direction) ? 'on' : 'off'; }
@@ -419,6 +424,59 @@
   }
 
   // Candles are loaded on demand: one file per symbol and timeframe.
+  function csvNameFor(sid) {
+    var meta = (state.index && state.index.series) ? state.index.series[sid] : null;
+    if (!meta || meta.market !== 'crypto') { return null; }
+    var mins = { '15m': 15, '1h': 60, '4h': 240, '1d': 1440 }[meta.tf];
+    if (!mins || !meta.symbol) { return null; }
+    return String(meta.symbol).replace('/', '') + '_' + mins + '.csv';
+  }
+
+  function attachCsvVolume(series, text) {
+    var lines = String(text || '').trim().split(/\r?\n/);
+    if (lines.length < 2) { return false; }
+    var head = lines[0].split(',');
+    var ti = head.indexOf('t'), vi = head.indexOf('v');
+    if (ti < 0 || vi < 0) { return false; }
+    var map = {};
+    for (var i = 1; i < lines.length; i++) {
+      var parts = lines[i].split(',');
+      if (parts.length <= vi) { continue; }
+      var t = Number(parts[ti]), v = Number(parts[vi]);
+      if (isFinite(t) && isFinite(v)) { map[t] = Math.fround(v); }
+    }
+    var used = 0;
+    (series.bars || []).forEach(function (b) {
+      if (Object.prototype.hasOwnProperty.call(map, b.t)) { b.v = map[b.t]; used++; }
+    });
+    return used > 0;
+  }
+
+  // Page JSON files may omit volume to keep them small. For crypto series the
+  // same history CSV is already on the page; load its volume lazily (rounded
+  // to float32 like the packed JSON array) when a volume gate is used.
+  function ensureVolume(sid) {
+    var series = state.seriesData[sid];
+    if (!series) { return Promise.resolve(null); }
+    if ((series.bars || []).some(function (b) { return b.v != null; })) { return Promise.resolve(series); }
+    state.volumeTried = state.volumeTried || {};
+    state.volumeLoading = state.volumeLoading || {};
+    if (state.volumeLoading[sid]) { return state.volumeLoading[sid]; }
+    if (state.volumeTried[sid]) { return Promise.resolve(series); }
+    var name = csvNameFor(sid);
+    if (!name) { return Promise.resolve(series); }
+    state.volumeTried[sid] = true;
+    var p = fetch('data/backtest/' + name).then(function (r) {
+      if (!r.ok) { throw new Error('HTTP ' + r.status); }
+      return r.text();
+    }).then(function (text) {
+      attachCsvVolume(series, text);
+      return series;
+    }).catch(function () { return series; });
+    state.volumeLoading[sid] = p;
+    return p;
+  }
+
   function ensureSeries(sid) {
     if (state.seriesData[sid]) { return Promise.resolve(state.seriesData[sid]); }
     if (state.loadingSeries && state.loadingSeries[sid]) { return state.loadingSeries[sid]; }
@@ -501,6 +559,17 @@
     catch (err) { setStatus(err.message); return; }
     var series = state.inst.series.map(function (sid) { return state.seriesData[sid]; });
     if (series.some(function (x) { return !x; })) { return; }
+    if (!isOrbInstrument() && settings.volume_gate) {
+      var needVol = state.inst.series.filter(function (sid) {
+        var x = state.seriesData[sid];
+        return x && x.bars && !x.bars.some(function (b) { return b.v != null; }) &&
+          csvNameFor(sid) && !(state.volumeTried && state.volumeTried[sid]);
+      });
+      if (needVol.length) {
+        Promise.all(needVol.map(ensureVolume)).then(function () { runBacktest(silent); });
+        return;
+      }
+    }
     state.settings = settings;
     var res;
     try { res = isOrbInstrument() ? simulateOrb(series, settings, s, e) : simulate(series, settings, s, e); }
@@ -927,12 +996,11 @@
       if (!pointers[ev.pointerId] || !state.view) { return; }
       pointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
       var g = state.chartGeom;
-      if (count() === 2 && pinch && g) {
+      if (count() === 2 && pinch && pinch.d0 > 0) {
         var d = dist();
-        if (d > 0 && pinch.d0 > 0) {
+        if (d > 0) {
           var factor = pinch.d0 / d; // fingers apart -> smaller span -> zoom in
-          var g2 = state.chartGeom;
-          var frac = Math.min(1, Math.max(0, (midX() - cv.getBoundingClientRect().left - g2.plotL) / g2.plotW));
+          var frac = Math.min(1, Math.max(0, (midX() - cv.getBoundingClientRect().left - g.plotL) / g.plotW));
           var span0 = pinch.view.i1 - pinch.view.i0;
           var mid0 = pinch.view.i0 + span0 * frac;
           var newSpan = span0 * factor;
@@ -1458,6 +1526,22 @@
     card.classList.remove('hidden');
     var sp = res.split;
     var trainPct = Math.round(sp.frac * 100);
+    if (res.incomplete) {
+      $('search-split').textContent = 'Partial progress only: ' + res.tried + ' of ' + res.cap +
+        ' settings tried on the tune block before the browser time limit. No unseen periods were run.';
+      var fieldsElP = $('search-fields');
+      if (fieldsElP) {
+        var variedP = (res.variedFields || []).map(function (f) { return f.label + ': ' + f.range; }).join('; ');
+        var fixedP = (res.fixedFields || []).map(function (f) { return f.label + ' ' + f.value + ' (' + f.note + ')'; }).join(', ');
+        fieldsElP.textContent = 'Fields searched jointly: ' + variedP + '. Held at your values: ' + fixedP + '.';
+      }
+      var verdictP = $('search-verdict');
+      verdictP.textContent = res.verdict.text;
+      verdictP.className = 'verdict';
+      $('search-detail').textContent = res.verdictDetail || 'No setting is offered and no unseen verdict is available from a partial run.';
+      $('search-table').textContent = '';
+      return;
+    }
     var periods = res.periods || [];
     var slices = periods.filter(function (p) { return p.kind === 'walk_forward'; });
     var hold = periods.filter(function (p) { return p.kind === 'holdout'; })[0];
@@ -1546,24 +1630,32 @@
     var series = state.inst.series.map(function (sid) { return state.seriesData[sid]; });
     if (series.some(function (x) { return !x; })) { return; }
     var isOrb = isOrbInstrument();
-    state.searchResult = null;
     var card = $('search-card');
     card.classList.remove('hidden');
+    function beginSearch() {
+    state.searchResult = null;
     $('search-split').textContent = '';
     if ($('search-fields')) { $('search-fields').textContent = ''; }
     $('search-detail').textContent = '';
     $('search-note').textContent = '';
     $('search-table').textContent = '';
     $('search-verdict').className = 'verdict';
-    $('search-verdict').textContent = 'Searching all rule fields jointly on the first 70% of these dates, then checking the best across walk-forward unseen slices and the newest 30% holdout...';
-    $('search-status').textContent = 'Working. Thorough search: up to ' + Search.MAX_CANDIDATES + ' settings on the tune block (reduced for large histories), then the top ' + Search.VALIDATE_TOP + ' on ' + (Search.WALK_SLICES + 1) + ' unseen periods. Fixed seed ' + Search.SEED + '.';
+    $('search-verdict').textContent = 'Searching all trade-changing rule fields across wide value lists on the first 70% of these dates, then checking the best across walk-forward unseen slices and the newest 30% holdout...';
+    $('search-status').textContent = 'Working. Thorough search: up to ' + Search.MAX_CANDIDATES + ' settings on the tune block (coarse sweep, then one-field coordinate refinement, then neighbours of the top few), then the top ' + Search.VALIDATE_TOP + ' on ' + (Search.WALK_SLICES + 1) + ' unseen periods. Fixed seed ' + Search.SEED + '. Stops at the browser time limit (' + Math.round((Search.BROWSER_TIME_MS || 0) / 1000) + 's) and shows partial progress only.';
     // Let the status paint before the synchronous search starts.
     setTimeout(function () {
       try {
-        var res = Search.runSearch({ series: series, baseSettings: settings, isOrb: isOrb, startTs: s, endTs: e, strategyId: state.strategyId });
+        var res = Search.runSearch({ series: series, baseSettings: settings, isOrb: isOrb, startTs: s, endTs: e, strategyId: state.strategyId, timeLimitMs: Search.BROWSER_TIME_MS });
         state.searchResult = res;
         renderSearch(res);
         $('search-note').textContent = res.note + ' ' + res.assessment;
+        if (res.incomplete) {
+          $('search-status').textContent = 'Stopped at the browser time limit: ' + res.tried + ' of ' + res.cap +
+            ' settings tried on the tune block. No setting is offered and there is no unseen verdict. Fixed seed ' +
+            (res.budget ? res.budget.seed : '') + '.';
+          try { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (errIncomplete) { /* older browsers */ }
+          return;
+        }
         $('search-status').textContent = 'Done. ' + res.tried + ' settings tried on the tune block' +
           (res.rejected_train ? '; ' + res.rejected_train + ' rejected for too few trades or for not making money after fees' : '') +
           '. Top ' + Math.max(0, res.rows.length - 1) + ' checked on ' + (res.periods || []).length +
@@ -1575,6 +1667,21 @@
         $('search-status').textContent = '';
       }
     }, 40);
+    }
+    if (!isOrb) {
+      var needVol = state.inst.series.filter(function (sid) {
+        var x = state.seriesData[sid];
+        return x && x.bars && !x.bars.some(function (b) { return b.v != null; }) &&
+          csvNameFor(sid) && !(state.volumeTried && state.volumeTried[sid]);
+      });
+      if (needVol.length) {
+        $('search-verdict').textContent = 'Loading candle volume for the volume gate search...';
+        $('search-status').textContent = 'Loading volume from the history file, then starting the search.';
+        Promise.all(needVol.map(ensureVolume)).then(beginSearch).catch(beginSearch);
+        return;
+      }
+    }
+    beginSearch();
   }
 
   function initUI() {

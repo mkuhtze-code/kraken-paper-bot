@@ -582,8 +582,16 @@ function trendArrays(bars, rp) {
     if (i >= brk + 1) {
       for (let k = i - brk; k <= i - 1; k++) { if (bars[k].h > priorHigh) { priorHigh = bars[k].h; } }
     }
+    const entryType = rp.entry_type || 'breakout';
+    let crossed = false;
+    if (entryType === 'cross' && i >= maP) {
+      let prevMa = 0;
+      for (let k = i - maP; k <= i - 1; k++) { prevMa += closes[k]; }
+      prevMa /= maP;
+      crossed = closes[i] > ma && closes[i - 1] <= prevMa;
+    }
     if (i >= Math.max(maP + slopeLb, brk + 1, atrP + 1) &&
-        closes[i] > ma && closes[i] > priorHigh && ma > maPrev) {
+        closes[i] > ma && ma > maPrev && (entryType === 'cross' ? crossed : closes[i] > priorHigh)) {
       entryOk[i] = 1;
     }
     if (i + 1 >= exitMa) {
@@ -618,6 +626,7 @@ function simulateTrend(params, seriesList, startTs, endTs, opts) {
 
   const rp = BT.ruleProfile({
     entry_ma: p.entry_ma, exit_ma: p.exit_ma, breakout: p.breakout, slope_lb: p.slope_lb,
+    entry_type: p.entry_type || 'breakout',
     stop_mode: 'atr', stop_value: p.stop_atr, atr_period: p.atr_period, risk_pct: riskPct
   });
   const exitMa = rp.exit_ma;
@@ -627,7 +636,7 @@ function simulateTrend(params, seriesList, startTs, endTs, opts) {
     const bars = s.bars.slice().sort(function (a, b) { return a.t - b.t; });
     const index = {};
     for (let k = 0; k < bars.length; k++) { index[bars[k].t] = k; }
-    const ck = [s.key, rp.ma_period, rp.exit_ma, rp.breakout, rp.slope_lb, rp.atr_period].join('|');
+    const ck = [s.key, rp.ma_period, rp.exit_ma, rp.breakout, rp.slope_lb, rp.atr_period, rp.entry_type].join('|');
     const arr = cache && cache[ck] ? cache[ck] : trendArrays(bars, rp);
     if (cache) { cache[ck] = arr; }
     prep[s.key] = { label: s.label || s.key, bars: bars, index: index, arr: arr };
