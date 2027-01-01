@@ -139,6 +139,7 @@ appear in the backtest page strategy list with their status and verdict line.
 | `forex-session-breakout` | First 15m close outside the prior 4/8-hour range at London (07:00 UTC) or New York (13:30 UTC) open | Forex 15m | rejected | Loses every block; rollover variant also loses. |
 | `forex-support-resistance` | Fade a test of yesterday high/low or a 100-pip round number when the bar closes back on the same side | Forex 15m | rejected | Loses every block for both modes. |
 | `forex-ema-pullback` | 20/50 EMA trend pullback to EMA20/EMA50, exit on EMA50 cross | Forex 15m | rejected | Loses every block; fees and spread dwarf the bar range. |
+| `fifty-ema-breakout` | 50 EMA fresh breakout, N candle pullback, buy close above pullback high, stop pullback low or 1.5 x ATR(14), exits tested separately | Crypto BTC/ETH/XRP 15m-1d, SOL 15m, EUR/USD 1d, US stocks 1d | **passed on unseen data (weak)** | Only NVDA 1d (`max_hold_3`) and AAPL 1d (`max_hold_5`) passed all three slices: sealed +1.05% / +1.19% on 11 / 16 trades, PF 1.26 / 1.28, but both trail buy and hold. All crypto and other series failed or were too thin. Research-only; live engine does not support it yet. See [`docs/FIFTY_EMA_BREAKOUT.md`](FIFTY_EMA_BREAKOUT.md). |
 
 Stock relative volume, stock opening-range breakout, stock VWAP reclaim and news
 gaps, and forex economic releases could not be tested: the repo has no stock
