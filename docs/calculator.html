@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<title>Position calculator · Paper Bots</title>
+<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="calculator.css?v=1">
+</head>
+<body>
+<main class="wrap calc">
+  <header class="calc-head">
+    <div>
+      <h1>Position calculator</h1>
+      <p class="small muted">Paper only · same maths as the bots</p>
+    </div>
+    <a class="btn calc-back" href="./">&larr; Dashboard</a>
+  </header>
+
+  <div class="calc-grid">
+    <section class="card calc-inputs" aria-label="Inputs">
+      <div class="calc-row2">
+        <label class="field">
+          <span class="field-label">Account balance ($)</span>
+          <input id="calc-balance" class="input" type="number" inputmode="decimal" min="0" step="any" value="10000">
+        </label>
+        <label class="field">
+          <span class="field-label">Risk per trade (%)</span>
+          <input id="calc-risk" class="input" type="number" inputmode="decimal" min="0" step="any" value="1">
+        </label>
+      </div>
+
+      <div class="calc-row2">
+        <label class="field">
+          <span class="field-label">Market</span>
+          <select id="calc-market" class="input">
+            <option value="BTC" selected>BTC</option>
+            <option value="ETH">ETH</option>
+            <option value="XRP">XRP</option>
+            <option value="SOL">SOL</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">Leverage (x)</span>
+          <input id="calc-leverage" class="input" type="number" inputmode="decimal" min="1" step="any" value="2">
+        </label>
+      </div>
+
+      <div class="calc-row2">
+        <label class="field">
+          <span class="field-label">Entry price ($)</span>
+          <input id="calc-entry" class="input" type="number" inputmode="decimal" min="0" step="any" value="50000">
+        </label>
+        <label class="field">
+          <span class="field-label">Stop type</span>
+          <select id="calc-stop-mode" class="input">
+            <option value="price" selected>Price</option>
+            <option value="atr">ATR multiple</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="calc-price-fields">
+        <label class="field">
+          <span class="field-label">Stop loss price ($)</span>
+          <input id="calc-stop" class="input" type="number" inputmode="decimal" min="0" step="any" value="49000">
+        </label>
+      </div>
+      <div id="calc-atr-fields" class="calc-row2 hidden">
+        <label class="field">
+          <span class="field-label">Stop factor (ATR)</span>
+          <input id="calc-stop-atr" class="input" type="number" inputmode="decimal" min="0" step="any" value="2">
+        </label>
+        <label class="field">
+          <span class="field-label">ATR(14) ($)</span>
+          <input id="calc-atr" class="input" type="number" inputmode="decimal" min="0" step="any" value="500">
+        </label>
+      </div>
+
+      <label class="field">
+        <span class="field-label">Take profit price ($)</span>
+        <input id="calc-tp" class="input" type="number" inputmode="decimal" min="0" step="any" value="55000">
+      </label>
+
+      <details class="calc-info">
+        <summary>How this works</summary>
+        <div class="calc-info-body">
+          <p>Entry and exit fill like the bots: entry at the next candle open with slippage against you, and exit with slippage against you. Fees are charged per side at the venue fee for the market's cached series from fees.py, with the measured slippage in bps for that asset.</p>
+          <p>Size uses the same loss calculator as the bots and backtester (ledger.calc_trade): the stop-out loss after fees and slippage is the chosen percent of the account. Size is then cut to fit the 5x leverage cap, the 10% account risk limit, the 1.6x liquidation gap and the available margin.</p>
+          <p>The money at risk is what leaves the account if the stop fills, after both fees and both slippage costs. Take profit is net of entry and exit fees and slippage. No profit is promised; paper only and not financial advice.</p>
+        </div>
+      </details>
+    </section>
+
+    <section class="card calc-results" aria-label="Results">
+      <div id="calc-market-note" class="calc-market-note small muted"></div>
+      <div id="calc-warnings" class="banner warn hidden" role="status" aria-live="polite"></div>
+      <p id="out-cap" class="calc-cap hidden"></p>
+
+      <div class="calc-out-list">
+        <div class="calc-out">
+          <span>Position size</span>
+          <b id="out-qty">&mdash;</b>
+          <small id="out-qty-sub"></small>
+        </div>
+        <div class="calc-out">
+          <span>Position value</span>
+          <b id="out-notional">&mdash;</b>
+          <small id="out-notional-sub"></small>
+        </div>
+        <div class="calc-out">
+          <span>Margin needed</span>
+          <b id="out-margin">&mdash;</b>
+          <small id="out-margin-sub"></small>
+        </div>
+        <div class="calc-out">
+          <span>Money at risk if stop fills</span>
+          <b id="out-risk">&mdash;</b>
+          <small id="out-risk-sub"></small>
+        </div>
+        <div class="calc-out">
+          <span>Take profit</span>
+          <b id="out-tp">&mdash;</b>
+          <small id="out-tp-sub"></small>
+        </div>
+        <div class="calc-out">
+          <span>Fees in</span>
+          <b id="out-entry-fee">&mdash;</b>
+          <small id="out-entry-fee-sub"></small>
+        </div>
+        <div class="calc-out">
+          <span>Fees out</span>
+          <b id="out-exit-fee">&mdash;</b>
+          <small id="out-exit-fee-sub"></small>
+        </div>
+        <div class="calc-out">
+          <span>Slippage cost</span>
+          <b id="out-slippage">&mdash;</b>
+          <small id="out-slippage-sub"></small>
+        </div>
+        <div class="calc-out calc-out-total">
+          <span>Total cost both ways</span>
+          <b id="out-total-cost">&mdash;</b>
+          <small id="out-total-cost-sub"></small>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="loss-calculator.js?v=1"></script>
+<script src="calculator.js?v=1"></script>
+</body>
+</html>

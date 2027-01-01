@@ -1,0 +1,130 @@
+/* Position calculator page binding. The maths lives in loss-calculator.js. */
+(function () {
+  'use strict';
+
+  function $(id) { return document.getElementById(id); }
+
+  function money(n) {
+    if (n === null || n === undefined || !isFinite(Number(n))) return '\u2014';
+    return '$' + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function moneySigned(n) {
+    if (n === null || n === undefined || !isFinite(Number(n))) return '\u2014';
+    var v = Number(n);
+    return (v > 0 ? '+' : v < 0 ? '-' : '') + money(Math.abs(v));
+  }
+  function qtyText(n) {
+    if (n === null || n === undefined || !isFinite(Number(n))) return '\u2014';
+    var v = Number(n);
+    if (v === 0) return '0';
+    var d = Math.abs(v) >= 1 ? 6 : 8;
+    return v.toLocaleString('en-US', { maximumFractionDigits: d });
+  }
+  function priceText(n) {
+    if (n === null || n === undefined || !isFinite(Number(n))) return '\u2014';
+    var v = Number(n);
+    var d = Math.abs(v) >= 1 ? 2 : 6;
+    return '$' + v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+  function pctText(n) {
+    if (n === null || n === undefined || !isFinite(Number(n))) return '\u2014';
+    return Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+  }
+  function setText(id, text) { var el = $(id); if (el) el.textContent = text; }
+
+  function readInputs() {
+    var mode = $('calc-stop-mode') ? $('calc-stop-mode').value : 'price';
+    var o = {
+      balance: $('calc-balance').value,
+      riskPct: $('calc-risk').value,
+      market: $('calc-market').value,
+      entry: $('calc-entry').value,
+      stop: mode === 'price' ? $('calc-stop').value : null,
+      stopAtr: mode === 'atr' ? $('calc-stop-atr').value : null,
+      atr: mode === 'atr' ? $('calc-atr').value : null,
+      takeProfit: $('calc-tp').value,
+      leverage: $('calc-leverage').value
+    };
+    return o;
+  }
+
+  function render() {
+    if (!$('calc-balance')) return;
+    var mode = $('calc-stop-mode').value;
+    $('calc-price-fields').classList.toggle('hidden', mode !== 'price');
+    $('calc-atr-fields').classList.toggle('hidden', mode !== 'atr');
+
+    var res = window.PositionCalculator.calculate(readInputs());
+    var warn = $('calc-warnings');
+    if (res.warnings && res.warnings.length) {
+      warn.textContent = res.warnings.join('\n');
+      warn.classList.remove('hidden');
+    } else {
+      warn.textContent = '';
+      warn.classList.add('hidden');
+    }
+
+    setText('calc-market-note', res.fee_label
+      ? res.symbol + ' · ' + res.fee_label + ' · ' + Number(res.fee_pct).toFixed(2) + '% fee per side · ' +
+        Number(res.slippage_bps).toFixed(2) + ' bps slippage per side'
+      : '');
+    var cap = $('out-cap');
+    if (res.cap_bound) {
+      cap.textContent = 'Cap bound: ' + res.cap_bound + '. Size shown is what the account can take.';
+      cap.classList.remove('hidden');
+    } else {
+      cap.textContent = '';
+      cap.classList.add('hidden');
+    }
+
+    if (!res.ok) {
+      ['out-qty', 'out-notional', 'out-margin', 'out-risk', 'out-tp', 'out-entry-fee', 'out-exit-fee',
+       'out-slippage', 'out-total-cost'].forEach(function (id) { setText(id, '\u2014'); });
+      ['out-qty-sub', 'out-notional-sub', 'out-margin-sub', 'out-risk-sub', 'out-tp-sub', 'out-entry-fee-sub',
+       'out-exit-fee-sub', 'out-slippage-sub', 'out-total-cost-sub'].forEach(function (id) { setText(id, ''); });
+      return;
+    }
+
+    setText('out-qty', qtyText(res.qty));
+    setText('out-qty-sub', res.symbol);
+    setText('out-notional', money(res.notional));
+    setText('out-notional-sub', 'entry fill ' + priceText(res.entry_fill) + ' incl. slippage');
+    setText('out-margin', money(res.margin));
+    setText('out-margin-sub', 'leverage used ' + Number(res.leverage_used).toFixed(2).replace(/\.00$/, '') + 'x');
+    setText('out-risk', money(res.stop_loss_usd));
+    setText('out-risk-sub', Number(res.risk_pct_used).toFixed(2).replace(/\.00$/, '') + '% of ' + money(res.balance) +
+      ' target · fees + slippage in');
+    if (res.take_profit) {
+      setText('out-tp', moneySigned(res.take_profit_usd));
+      setText('out-tp-sub', (res.take_profit_pct >= 0 ? '+' : '') + pctText(res.take_profit_pct) + ' of account net · ' +
+        pctText(res.take_profit_move_pct) + ' price move');
+    } else {
+      setText('out-tp', '\u2014');
+      setText('out-tp-sub', '');
+    }
+    setText('out-entry-fee', money(res.entry_fee));
+    setText('out-entry-fee-sub', Number(res.fee_pct).toFixed(2) + '% taker on entry fill');
+    setText('out-exit-fee', money(res.exit_fee));
+    setText('out-exit-fee-sub', Number(res.fee_pct).toFixed(2) + '% taker on stop fill');
+    setText('out-slippage', money(res.slippage_usd));
+    setText('out-slippage-sub', money(res.entry_slippage_usd) + ' in + ' + money(res.exit_slippage_usd) +
+      ' out · ' + Number(res.slippage_bps).toFixed(2) + ' bps each side');
+    setText('out-total-cost', money(res.total_cost));
+    setText('out-total-cost-sub', 'fees ' + money(res.fees_total) + ' + slippage ' + money(res.slippage_usd));
+  }
+
+  function init() {
+    if (!$('calc-balance')) return;
+    ['calc-balance', 'calc-risk', 'calc-market', 'calc-entry', 'calc-stop', 'calc-stop-atr', 'calc-atr',
+     'calc-tp', 'calc-leverage', 'calc-stop-mode'].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener('input', render);
+      el.addEventListener('change', render);
+    });
+    render();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

@@ -1,0 +1,92 @@
+/* Position calculator extras. Base look comes from style.css. Phone first (360 px). */
+
+html, body { overflow-x: hidden; }
+.wrap.calc { max-width: 920px; padding: 10px 14px 28px; }
+
+.calc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; }
+.calc-head h1 { font-size: 21px; }
+.calc-head p { margin: 2px 0 0; }
+.btn.calc-back { width: auto; min-height: 44px; line-height: 42px; margin: 0; padding: 0 12px; font-size: 13px; flex: 0 0 auto; }
+
+.calc-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: start; }
+.calc .card { padding: 12px; margin: 0; min-width: 0; }
+.calc-row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.calc-row2 .field { min-width: 0; }
+.field { display: block; margin-bottom: 9px; }
+.field-label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; line-height: 1.2; }
+.input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 9px 11px;
+  font-size: 16px;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--card2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+select.input {
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 20px, calc(100% - 13px) 20px;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 32px;
+}
+
+.calc-info { border: 1px solid var(--line); border-radius: 12px; background: var(--card2); margin-top: 4px; overflow: hidden; }
+.calc-info > summary {
+  min-height: 44px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.calc-info > summary::-webkit-details-marker { display: none; }
+.calc-info > summary::after { content: "+"; font-size: 18px; line-height: 1; color: var(--muted); }
+.calc-info[open] > summary::after { content: "\2212"; }
+.calc-info-body { padding: 0 12px 10px; }
+.calc-info-body p { margin: 0 0 8px; font-size: 12px; line-height: 1.45; color: #c7cdd4; }
+.calc-info-body p:last-child { margin-bottom: 0; }
+
+.calc-results { overflow: hidden; }
+.calc-market-note { margin: 0 0 8px; line-height: 1.35; overflow-wrap: anywhere; }
+.calc-results .banner { margin: 0 0 8px; font-size: 13px; line-height: 1.35; white-space: pre-line; }
+.calc-cap { margin: 0 0 8px; padding: 7px 9px; font-size: 12px; line-height: 1.35; color: #f0d48a; background: rgba(227, 179, 65, 0.1); border: 1px solid rgba(227, 179, 65, 0.4); border-radius: 10px; }
+
+.calc-out-list { display: grid; gap: 0; }
+.calc-out {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 10px;
+  align-items: baseline;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.calc-out:first-child { padding-top: 2px; }
+.calc-out:last-child { border-bottom: 0; padding-bottom: 0; }
+.calc-out > span { font-size: 13px; color: var(--muted); min-width: 0; }
+.calc-out > b { font-size: 17px; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.calc-out > small { grid-column: 1 / -1; font-size: 11px; color: var(--muted); line-height: 1.25; margin-top: 1px; overflow-wrap: anywhere; }
+.calc-out > small:empty { display: none; }
+.calc-out-total { border-top: 1px solid var(--line); margin-top: 2px; }
+.calc-out-total > b { color: #f0d48a; }
+
+@media (min-width: 720px) {
+  .wrap.calc { padding-top: 16px; }
+  .calc-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 12px; }
+  .calc .card { padding: 14px; }
+  .calc-out > b { font-size: 18px; }
+}

@@ -25,21 +25,24 @@
 const fs = require('fs');
 const path = require('path');
 const BT = require(path.join(__dirname, '..', 'docs', 'backtest-engine.js'));
+const LC = require(path.join(__dirname, '..', 'docs', 'loss-calculator.js'));
 
 const ROOT = path.join(__dirname, '..');
 const DATA_DIR = path.join(ROOT, 'data', 'backtest');
 const PAGE_DIR = path.join(ROOT, 'docs', 'data', 'backtest');
 
-// Same numbers as config.py / fees.py (checked by tests).
-const TAKER_FEE = 0.0010;
-const MAKER_FEE = 0.0010;
-const SLIPPAGE = 0.000155;
-const FUNDING_RATE_ANNUAL = 0.08;
-const LIQ_GAP = 1.6;
-const LIQ_STOP_FRACTION = 0.6;
+// Same numbers as config.py / fees.py (checked by tests). The cost core is
+// shared with the calculator page (docs/loss-calculator.js).
+const TAKER_FEE = LC.TAKER_FEE;
+const MAKER_FEE = LC.MAKER_FEE;
+const SLIPPAGE = LC.SLIPPAGE;
+const FUNDING_RATE_ANNUAL = LC.FUNDING_RATE_ANNUAL;
+const LIQ_GAP = LC.LIQ_GAP;
+const LIQ_STOP_FRACTION = LC.LIQ_STOP_FRACTION;
 const MAKER_FILL_CANDLES = 3;
 const STARTING_BALANCE = 10000.0;
-const QTY_DECIMALS = 8;
+const QTY_DECIMALS = LC.QTY_DECIMALS;
+const { floorQty, liquidationPrice, riskAmountFor, calcTrade } = LC;
 
 const DAY_MS = 900;
 const H4_MS = 4 * 3600;
@@ -98,123 +101,6 @@ const TREND_SERIES = {
   stock: { '1d': [{ pair: 'NVDA', file: 'nvda-1d.json' }] },
   forex: { '1d': [{ pair: 'EUR/USD', file: 'eurusd-1d.json' }] }
 };
-
-function floorQty(qty) {
-  const f = Math.pow(10, QTY_DECIMALS);
-  return Math.floor(qty * f) / f;
-}
-
-function liquidationPrice(side, entryPrice, leverage) {
-  const lev = Number(leverage || 1.0);
-  if (lev <= 1.0 || !entryPrice || entryPrice <= 0) { return null; }
-  if (side === 'short') { return entryPrice * (1.0 + 1.0 / lev); }
-  return entryPrice * (1.0 - 1.0 / lev);
-}
-
-/* ledger.risk_amount_for: dollar amount or percent of equity. */
-function riskAmountFor(equity, riskMode, riskValue) {
-  equity = Math.max(0.0, Number(equity || 0.0));
-  const mode = String(riskMode || 'pct').toLowerCase();
-  const value = Number(riskValue);
-  if (mode === 'usd') { return Math.min(value, equity); }
-  return equity * value;
-}
-
-/* ledger.calc_trade port. Same steps, same order, same rounding. */
-function calcTrade(opts) {
-  const exitFeeRate = opts.exitFeeRate === undefined || opts.exitFeeRate === null ? TAKER_FEE : opts.exitFeeRate;
-  const fundingRate = opts.fundingRate === undefined ? FUNDING_RATE_ANNUAL : opts.fundingRate;
-  const side = opts.side || 'long';
-  const out = {
-    skip: true, reason: '', side: side, entry: opts.entry, stop: opts.stop,
-    stop_distance: 0.0, stop_distance_pct: 0.0, risk_mode: opts.riskMode, risk_setting: opts.riskValue,
-    risk_amount: 0.0, risk_planned: 0.0, qty: 0.0, notional: 0.0, margin: 0.0, borrowed: 0.0,
-    leverage_set: Number(opts.leverage || 1.0), leverage_max: Number(opts.leverageMax || 0.0),
-    leverage_used: 1.0, leverage_capped: false, liq_capped: false,
-    liquidation_price: null, liq_distance: 0.0, liq_distance_pct: 0.0, liq_gap: null,
-    entry_fee: 0.0, exit_fee_est: 0.0, round_trip_fee: 0.0, funding_est_per_day: 0.0,
-    funding_rate_annual: fundingRate, risk_after: 0.0, equity: Number(opts.equity || 0.0)
-  };
-  const entry = Number(opts.entry);
-  const stop = Number(opts.stop);
-  if (!isFinite(entry) || !isFinite(stop)) { out.reason = 'No valid entry or stop price.'; return out; }
-  if (entry <= 0 || stop <= 0 || stop === entry) { out.reason = 'No valid entry or stop price.'; return out; }
-  if (side === 'long' && stop > entry) { out.reason = 'Stop price is above the entry of a long.'; return out; }
-  if (side === 'short' && stop < entry) { out.reason = 'Stop price is below the entry of a short.'; return out; }
-  const sign = side === 'long' ? 1.0 : -1.0;
-  const stopDist = Math.abs(entry - stop);
-  const exitSlippage = Number(opts.exitSlippage || 0.0);
-  const feeRate = Number(opts.feeRate);
-  const stopFill = stop * (1.0 - exitSlippage * sign);
-  const lossPerUnit = Math.abs(entry - stopFill) + entry * feeRate + stopFill * exitFeeRate;
-  out.stop_distance = stopDist;
-  out.stop_distance_pct = stopDist / entry * 100.0;
-  const planned = riskAmountFor(opts.equity, opts.riskMode, opts.riskValue);
-  out.risk_planned = planned;
-  if (lossPerUnit <= 0 || planned <= 0) { out.reason = 'The risk amount is zero, so no trade is possible.'; return out; }
-  const levSet = Math.max(1.0, Number(opts.leverage || 1.0));
-  const levMax = opts.leverageMax ? Number(opts.leverageMax) : levSet;
-  const levCap = Math.max(1.0, Math.min(levSet, levMax));
-  const levCapped = levCap < levSet - 1e-9;
-
-  let liqCapped = false;
-  let levUsed = levCap;
-  if (levUsed > 1.0) {
-    const levAllowed = Math.min(entry / (LIQ_GAP * stopDist), LIQ_STOP_FRACTION * entry / stopDist);
-    if (levAllowed < levUsed - 1e-9) {
-      liqCapped = true;
-      levUsed = Math.max(1.0, Math.floor(levAllowed * 100.0) / 100.0);
-    }
-  }
-  out.leverage_set = levSet;
-  out.leverage_max = levMax;
-  out.leverage_used = levUsed;
-  out.leverage_capped = levCapped;
-  out.liq_capped = liqCapped;
-
-  const cash = Number(opts.cash || 0.0);
-  const qtyRisk = planned / lossPerUnit;
-  const notionalRisk = qtyRisk * entry;
-  const maxNotional = Math.min(cash / (1.0 / levUsed + feeRate), cash * levMax);
-  let notional = Math.min(notionalRisk, maxNotional);
-  const qty = floorQty(notional / entry);
-  if (qty <= 0 || notional <= 0 || cash <= 0) {
-    out.reason = 'Not enough cash: the smallest whole unit needs more margin than the $' +
-      cash.toFixed(2) + ' available at ' + levUsed + 'x.';
-    return out;
-  }
-  notional = qty * entry;
-  const margin = notional / levUsed;
-  const borrowed = notional - margin;
-  const entryFee = notional * feeRate;
-  const exitFeeEst = qty * stop * exitFeeRate;
-  const roundTripFee = entryFee + exitFeeEst;
-  const liq = liquidationPrice(side, entry, levUsed);
-  const liqDist = liq ? Math.abs(entry - liq) : 0.0;
-  const riskAfter = qty * lossPerUnit;
-  if (riskAfter > planned * 1.000001 && notionalRisk <= maxNotional) {
-    out.reason = 'Risk amount is smaller than one unit at the stop.';
-    return out;
-  }
-  out.skip = false;
-  out.qty = qty;
-  out.notional = notional;
-  out.margin = margin;
-  out.borrowed = borrowed;
-  out.liquidation_price = liq;
-  out.liq_distance = liqDist;
-  out.liq_distance_pct = liq ? liqDist / entry * 100.0 : 0.0;
-  out.liq_gap = liq && stopDist > 0 ? liqDist / stopDist : null;
-  out.entry_fee = entryFee;
-  out.exit_fee_est = exitFeeEst;
-  out.round_trip_fee = roundTripFee;
-  out.funding_est_per_day = borrowed * fundingRate / 365.0;
-  out.risk_amount = planned;
-  out.risk_after = riskAfter;
-  out.capped_by_leverage = notional < notionalRisk - 1e-9;
-  out.reason = out.capped_by_leverage ? 'Size cut to fit ' + levUsed + 'x leverage and the cash available.' : '';
-  return out;
-}
 
 /* ------------------------------------------------------------------------- */
 /* Day trading rules (port of daytrade.py)                                   */
