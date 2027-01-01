@@ -80,6 +80,12 @@
    "ts": 1798781282,
    "e": 10000.0,
    "c": 10000.0
+  },
+  {
+   "t": "2027-01-01T08:10:20Z",
+   "ts": 1798791020,
+   "e": 10000.0,
+   "c": 10000.0
   }
  ],
  "fees_paid": 0.0,
@@ -88,35 +94,35 @@
  "peak_equity": 10000.0,
  "max_drawdown_pct": 0.0,
  "last_processed_candle": {
-  "BTC/USD": 1798779600
+  "BTC/USD": 1798789500
  },
  "market": {
   "BTC/USD": {
-   "price": 49093.4,
-   "candle_time": "2027-01-01T05:00:00Z",
-   "close": 49135.1,
+   "price": 49326.9,
+   "candle_time": "2027-01-01T07:45:00Z",
+   "close": 49352.3,
    "timeframe": "15m",
-   "ma": 47361.939000000006,
+   "ma": 47405.355,
    "ma_15m": null,
-   "prior_high": 49433.7,
+   "prior_high": 49397.4,
    "prior_low": 49041.7,
-   "atr": 116.70714285714348,
-   "as_of": "2027-01-01T05:28:02Z",
+   "atr": 80.88571428571595,
+   "as_of": "2027-01-01T08:10:20Z",
    "above_ma": true,
    "fresh_high": false,
    "ma_rising": true,
    "trend_4h": "long",
-   "filter_reason": "4h filter UP: close 49,161.20 is above the 100-bar average 47,361.94, and the average is rising (was 47,148.45 5 bars ago).",
-   "swing_low": 49041.7,
-   "swing_high": 49207.5,
+   "filter_reason": "4h filter UP: close 49,352.30 is above the 100-bar average 47,405.36, and the average is rising (was 47,190.78 5 bars ago).",
+   "swing_low": 49249.7,
+   "swing_high": 49343.8,
    "strategy": "daytrade"
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-01T05:28:02Z",
-  "ts": 1798781282,
+  "time": "2027-01-01T08:10:20Z",
+  "ts": 1798791020,
   "ok": true,
   "errors": []
  },
@@ -127,12 +133,12 @@
  "run_started_ts": 1798657688,
  "run_start_equity": 10000.0,
  "last_gap": {
-  "start": "2027-01-01T03:26:42Z",
-  "end": "2027-01-01T05:28:02Z",
-  "start_ts": 1798774002,
-  "end_ts": 1798781282,
-  "seconds": 7280,
-  "minutes": 121
+  "start": "2027-01-01T05:28:02Z",
+  "end": "2027-01-01T08:10:20Z",
+  "start_ts": 1798781282,
+  "end_ts": 1798791020,
+  "seconds": 9738,
+  "minutes": 162
  },
  "config": {
   "name": "Crypto BTC Day",
@@ -152,5 +158,14 @@
   "data_source": "kraken",
   "profile": "crypto-daytrade"
  },
- "config_changes": []
+ "config_changes": [],
+ "price_history": {
+  "BTC/USD": [
+   {
+    "t": "2027-01-01T08:10:20Z",
+    "ts": 1798791020,
+    "p": 49326.9
+   }
+  ]
+ }
 }

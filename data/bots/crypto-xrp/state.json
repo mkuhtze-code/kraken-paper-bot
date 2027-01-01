@@ -104,6 +104,12 @@
    "ts": 1798781282,
    "e": 10000.0,
    "c": 10000.0
+  },
+  {
+   "t": "2027-01-01T08:10:20Z",
+   "ts": 1798791020,
+   "e": 10000.0,
+   "c": 10000.0
   }
  ],
  "fees_paid": 0.0,
@@ -111,52 +117,52 @@
  "peak_equity": 10000.0,
  "max_drawdown_pct": 0.0,
  "last_processed_candle": {
-  "XRP/USD": 1798761600
+  "XRP/USD": 1798789500
  },
  "market": {
   "XRP/USD": {
-   "price": 0.7394,
-   "candle_time": "2027-01-01T00:00:00Z",
-   "close": 0.74025,
-   "timeframe": "4h",
-   "ma": 0.7715644,
-   "prior_high": 0.8323,
-   "atr": 0.012132857142857143,
+   "price": 0.74297,
+   "candle_time": "2027-01-01T07:45:00Z",
+   "close": 0.74161,
+   "timeframe": "15m",
+   "ma": 0.7459191,
+   "prior_high": 0.74406,
+   "atr": 0.00131714285714285,
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
-   "as_of": "2027-01-01T05:28:02Z"
+   "as_of": "2027-01-01T08:10:20Z"
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-01T05:28:02Z",
-  "ts": 1798781282,
+  "time": "2027-01-01T08:10:20Z",
+  "ts": 1798791020,
   "ok": true,
   "errors": []
  },
  "profile": "crypto",
- "timeframe": "4h",
+ "timeframe": "15m",
  "funding_paid": 0.0,
  "stopped": false,
- "run_started_at": "2026-12-30T19:08:08Z",
- "run_started_ts": 1798657688,
+ "run_started_at": "2027-01-01T08:10:20Z",
+ "run_started_ts": 1798791020,
  "run_start_equity": 10000.0,
  "last_gap": {
-  "start": "2027-01-01T03:26:42Z",
-  "end": "2027-01-01T05:28:02Z",
-  "start_ts": 1798774002,
-  "end_ts": 1798781282,
-  "seconds": 7280,
-  "minutes": 121
+  "start": "2027-01-01T05:28:02Z",
+  "end": "2027-01-01T08:10:20Z",
+  "start_ts": 1798781282,
+  "end_ts": 1798791020,
+  "seconds": 9738,
+  "minutes": 162
  },
  "config": {
   "name": "Crypto XRP",
   "symbols": [
    "XRP/USD"
   ],
-  "timeframe": "4h",
+  "timeframe": "15m",
   "wallet": 10000.0,
   "duration_days": null,
   "loss_cap_usd": null,
@@ -169,5 +175,25 @@
   "data_source": "kraken",
   "profile": "crypto"
  },
- "config_changes": []
+ "config_changes": [
+  {
+   "time": "2027-01-01T08:10:20Z",
+   "field": "timeframe",
+   "old": "4h",
+   "new": "15m"
+  }
+ ],
+ "stop_kind": "",
+ "stop_reason": "",
+ "stopped_at": "",
+ "last_restart_token": "2027-01-01T07:12:31.002Z-373621",
+ "price_history": {
+  "XRP/USD": [
+   {
+    "t": "2027-01-01T08:10:20Z",
+    "ts": 1798791020,
+    "p": 0.74297
+   }
+  ]
+ }
 }
