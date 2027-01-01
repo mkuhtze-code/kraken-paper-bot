@@ -14,14 +14,26 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 class StrategyLibraryTests(unittest.TestCase):
     def test_required_strategies_and_statuses(self):
         ids = strategies.strategy_ids()
-        for required in ("trend-breakout", "trend-volume-gated", "daytrade", "orb", "buy-hold"):
+        for required in ("trend-breakout", "trend-volume-gated", "daytrade", "orb", "buy-hold",
+                         "crypto-vwap", "crypto-volume-breakout", "crypto-funding-extreme",
+                         "crypto-oi-extreme", "crypto-rsi-divergence", "forex-session-breakout",
+                         "forex-support-resistance", "forex-ema-pullback"):
             self.assertIn(required, ids)
         by_id = {s["id"]: s for s in strategies.strategy_list()}
         self.assertEqual(by_id["trend-breakout"]["status"], "passed on unseen data")
+        self.assertEqual(by_id["crypto-volume-breakout"]["status"], "passed on unseen data")
         self.assertEqual(by_id["daytrade"]["status"], "rejected")
         self.assertEqual(by_id["orb"]["status"], "rejected")
         self.assertEqual(by_id["trend-volume-gated"]["status"], "rejected")
         self.assertEqual(by_id["buy-hold"]["status"], "not tested yet")
+        for sid in ("crypto-vwap", "crypto-funding-extreme", "crypto-oi-extreme",
+                    "crypto-rsi-divergence", "forex-session-breakout",
+                    "forex-support-resistance", "forex-ema-pullback"):
+            self.assertEqual(by_id[sid]["status"], "rejected")
+            self.assertFalse(strategies.is_bot_available(sid))
+        self.assertFalse(strategies.is_bot_available("crypto-volume-breakout"))
+        self.assertIn("1d BTC and ETH", by_id["crypto-volume-breakout"]["status_line"])
+        self.assertIn("breakout 55", by_id["crypto-volume-breakout"]["status_line"])
         for s in strategies.strategy_list():
             self.assertIn(s["status"], strategies.STATUS_VALUES)
             self.assertTrue(s["description"] and s["status_line"])
@@ -76,7 +88,7 @@ class StrategyLibraryTests(unittest.TestCase):
     def test_create_edit_and_backtest_share_the_strategy_list(self):
         doc = registry.load_registry(os.path.join(ROOT, "data", "bots.json"))
         for sid in strategies.strategy_ids():
-            if strategies.is_benchmark(sid):
+            if strategies.is_benchmark(sid) or not strategies.is_bot_available(sid):
                 continue
             sdef = strategies.get_strategy(sid)
             market = sdef["markets"][0]
@@ -106,6 +118,14 @@ class StrategyLibraryTests(unittest.TestCase):
         with self.assertRaises(registry.RegistryError):
             registry.normalise_bot({"id": "bh", "market": "crypto", "symbol": "BTC/USD",
                                     "strategy_id": "buy-hold"})
+        for sid in ("crypto-volume-breakout", "crypto-vwap", "forex-session-breakout"):
+            market = "crypto" if sid.startswith("crypto") else "forex"
+            symbol = "BTC/USD" if market == "crypto" else "EUR/USD"
+            source = "kraken" if market == "crypto" else "histdata"
+            with self.assertRaises(registry.RegistryError):
+                registry.normalise_bot({"id": "ro-" + sid[:12], "market": market, "symbol": symbol,
+                                        "data_source": source, "timeframe": "1d" if "crypto" in sid else "15m",
+                                        "strategy_id": sid})
         with self.assertRaises(strategies.StrategyError):
             strategies.validate_settings("trend-breakout", {"breakout": 1})
         with self.assertRaises(strategies.StrategyError):

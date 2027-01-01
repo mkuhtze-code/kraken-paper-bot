@@ -161,6 +161,8 @@ def normalise_bot(raw, index=0):
         raise RegistryError(f"bot {bid}: {exc}") from exc
     if strategies.is_benchmark(strategy_id):
         raise RegistryError(f"bot {bid}: {strategy_id} is a benchmark, not a trading strategy; pick another strategy")
+    if not strategies.is_bot_available(strategy_id):
+        raise RegistryError(f"bot {bid}: {strategy_id} is a research-only strategy and cannot be assigned to a bot")
     strategy = strategies.engine_for(strategy_id)
     sdef = strategies.get_strategy(strategy_id)
     if market not in sdef["markets"]:

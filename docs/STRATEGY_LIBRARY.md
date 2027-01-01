@@ -121,6 +121,31 @@ made +$17.95 per trade. The rule has not been tested as a live bot strategy.
 
 **Status: not tested yet.**
 
+## 5. Strategy ideas tested 2027-01-01 (research-only)
+
+Full rules, settings grids and per-split tables are in
+[`docs/STRATEGY_IDEAS_2027_01.md`](STRATEGY_IDEAS_2027_01.md). None of these is a
+live bot engine strategy; they are in the registry with `engine: research` and
+are hidden from the bot create/edit pickers (`bot_available: false`). All
+appear in the backtest page strategy list with their status and verdict line.
+
+| Id | Idea | Tested on | Status | Verdict in plain words |
+| --- | --- | --- | --- | --- |
+| `crypto-volume-breakout` | Close above prior N-bar high and volume above its 20-bar average times a factor; exit below the exit average or ATR stop | Crypto 15m and 1d; **pass on 1d BTC/ETH only** | **passed on unseen data** | 1d: all 8 settings positive in all three blocks; grid median +$217.68 / +$149.93 / +$54.75 per trade; sealed beats trend (+$17.95) and buy-and-hold. Exact passing setting: breakout 55, volume factor 1.5, exit average 20, stop 1.5 x ATR(14) (cluster breakout 20-55, factor 1.5-2.0, exit 20). 15m rejected. Research-only; live engine does not implement it yet. |
+| `crypto-vwap` | Rolling VWAP cross from candles; long above, short below, exit opposite cross | Crypto 15m and 1d | rejected | 15m loses every block; 1d fails prove and the 25% drawdown limit and trails trend. |
+| `crypto-funding-extreme` | Funding average at trailing 90-day high/low percentile: short crowded longs, buy crowded shorts | Crypto 1d BTC/ETH | rejected | Loses every block; 0 of 12 settings positive in all three blocks. |
+| `crypto-oi-extreme` | Open-interest change at trailing 90-day high percentile with price direction: fade the crowded side | Crypto 1d BTC/ETH | rejected | Loses every block; 0 of 12 settings positive in all three blocks. |
+| `crypto-rsi-divergence` | RSI swing divergence with W-bar pivots and a 60-bar lookback | Crypto 15m and 1d | rejected | Loses every block on 15m and 1d; 0 settings positive in all three blocks. |
+| `forex-session-breakout` | First 15m close outside the prior 4/8-hour range at London (07:00 UTC) or New York (13:30 UTC) open | Forex 15m | rejected | Loses every block; rollover variant also loses. |
+| `forex-support-resistance` | Fade a test of yesterday high/low or a 100-pip round number when the bar closes back on the same side | Forex 15m | rejected | Loses every block for both modes. |
+| `forex-ema-pullback` | 20/50 EMA trend pullback to EMA20/EMA50, exit on EMA50 cross | Forex 15m | rejected | Loses every block; fees and spread dwarf the bar range. |
+
+Stock relative volume, stock opening-range breakout, stock VWAP reclaim and news
+gaps, and forex economic releases could not be tested: the repo has no stock
+volume, no intraday stock bars, no earnings calendar and no economic calendar.
+The data each one needs is listed in
+[`docs/STRATEGY_IDEAS_2027_01.md`](STRATEGY_IDEAS_2027_01.md).
+
 ## Other named rules already in the engines (research catalogue)
 
 These families exist in the research loop or research harnesses. None are live
@@ -156,5 +181,6 @@ strategies and none are offered as a bot strategy.
 - Fees follow the venue of the candle series (Binance altcoin 15m 0.10%/0.10%,
   Coinbase BTC/ETH/XRP 0.40%/0.60%, stocks/forex 0.10%/0.10%, ORB fixed spread).
   Measured slippage is charged per fill.
-- A past result on unseen data is not a promise. Only the 1d trend baseline has
-  passed unseen data so far, and it is not promoted.
+- A past result on unseen data is not a promise. On the library list,
+  `trend-breakout` (1d BTC/ETH) and the research-only `crypto-volume-breakout`
+  (1d BTC/ETH) have passed unseen data; neither is promoted to a live bot.

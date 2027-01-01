@@ -1,6 +1,6 @@
 {
  "format": "strategies-1",
- "engine": "bt_engine.py + docs/backtest-engine.js (trend, volume-gated trend, ORB), daytrade.py (daytrade), profiles.py (live defaults). Buy and hold is the benchmark column, not a trading rule.",
+ "engine": "bt_engine.py + docs/backtest-engine.js (trend, volume-gated trend, ORB), daytrade.py (daytrade), profiles.py (live defaults). strategies with engine 'research' are research-only (tools/strategy_ideas_research.py) and cannot be assigned to a bot. Buy and hold is the benchmark column, not a trading rule.",
  "default_strategy": "trend-breakout",
  "status_values": [
   "passed on unseen data",
@@ -367,6 +367,391 @@
      "max": 50.0,
      "default": 6.0,
      "help": "Skip the day when the opening band is wider than this many ATRs."
+    }
+   ]
+  },
+  {
+   "id": "crypto-vwap",
+   "name": "Crypto VWAP cross",
+   "engine": "research",
+   "description": "Two-sided. Rolling VWAP from candles: typical price weighted by volume over N bars. Buy when a close crosses above VWAP; sell short when a close crosses below it. Exit on the opposite cross or a stop at a multiple of ATR(14).",
+   "markets": [
+    "crypto"
+   ],
+   "timeframes": [
+    "15m",
+    "1d"
+   ],
+   "status": "rejected",
+   "status_line": "Rejected: lost after fees in every block on 15m; on 1d it failed the prove block and the 25% drawdown limit and trailed the fixed trend rule.",
+   "tested_on": "8 Binance spot altcoin 15m files (2023-12 to 2026-12) and BTC/USD, ETH/USD 1d Coinbase (2016-2026); true venue fees from fees.py, measured slippage, next-open fills, long and short; rolling VWAP 20/50/100 bars, stop 1.5/2.0 x ATR(14).",
+   "evidence": "Docs/STRATEGY_IDEAS_2027_01.md. 15m default median money per trade after fees -$3.67 tune / -$3.89 prove / -$3.90 sealed, win rate 18.5% / 18.1% / 16.7%, drawdown about 100%; grid median -$5.71 / -$6.14 / -$6.23. 1d default +$2.23 / -$4.23 / +$19.86 with tune drawdown 29.8%; grid median +$33.34 / +$1.23 / +$54.91 but 2 of 6 settings lose in prove and the family trails the fixed trend baseline (+$190.32 / +$123.95 / +$17.95).",
+   "bot_available": false,
+   "settings": [
+    {
+     "name": "vwap_period",
+     "type": "int",
+     "min": 2,
+     "max": 400,
+     "default": 20,
+     "help": "Number of bars in the rolling VWAP. Bigger is slower."
+    },
+    {
+     "name": "stop_atr",
+     "type": "number",
+     "min": 0.1,
+     "max": 10.0,
+     "default": 1.5,
+     "help": "Stop distance in ATR(14) multiples. ATR period was fixed at 14 in the test."
+    }
+   ]
+  },
+  {
+   "id": "crypto-volume-breakout",
+   "name": "Crypto volume-backed breakout",
+   "engine": "research",
+   "description": "Long only. Buy when the close is above the prior N-bar high and the signal candle's volume is above its 20-bar average times a factor. Exit when a close falls below the exit average or on a stop at a multiple of ATR(14).",
+   "markets": [
+    "crypto"
+   ],
+   "timeframes": [
+    "15m",
+    "1d"
+   ],
+   "status": "passed on unseen data",
+   "status_line": "Passed on unseen data on 1d BTC and ETH with breakout 55, volume factor 1.5, exit average 20 and stop 1.5 x ATR(14) (cluster: breakout 20-55, factor 1.5-2.0, exit average 20). 15m lost in every block.",
+   "tested_on": "8 Binance spot altcoin 15m files and BTC/USD, ETH/USD 1d Coinbase; true venue fees (Binance 0.10%, Coinbase 0.60% taker), measured slippage, next-open fills; breakout 20/55 bars, volume factor 1.5/2.0, exit average 20/50 bars, stop 1.5 x ATR(14).",
+   "evidence": "Docs/STRATEGY_IDEAS_2027_01.md. 1d: all 8 tested settings have positive median money per trade across BTC and ETH in tune, prove and sealed; grid median +$217.68 / +$149.93 / +$54.75, and sealed beats the fixed trend baseline (+$17.95) and buy-and-hold (-46.18%). Passing setting breakout 55, factor 1.5, exit average 20, stop 1.5 x ATR(14): median +$190.41 / +$102.82 / +$58.28 per trade, win rate 47.1% / 52.3% / 67.5%, drawdown 14.7% / 4.3% / 2.6%, both BTC and ETH positive in every block. Neighbours breakout 55 factor 2.0 and breakout 20 factor 2.0 pass too. Exit-average-50 settings are positive but their tune drawdown is 48-52%, over the 25% limit. The pre-set default (breakout 20, factor 1.5, exit 20) is positive in all blocks (+$153.36 / +$141.35 / +$8.06) but does not beat trend on unseen data. 15m default -$12.17 / -$14.05 / -$14.96 per trade, drawdown 67-75%; rejected on 15m. Research only: the live bot engine does not implement this rule yet, so it is not offered as a bot.",
+   "bot_available": false,
+   "settings": [
+    {
+     "name": "breakout",
+     "type": "int",
+     "min": 2,
+     "max": 400,
+     "default": 55,
+     "help": "Prior N-bar high the close must clear. Passing cluster 20 to 55 bars."
+    },
+    {
+     "name": "volume_lookback",
+     "type": "int",
+     "min": 2,
+     "max": 400,
+     "default": 20,
+     "help": "Bars in the volume average ending at the signal candle. Tested fixed at 20."
+    },
+    {
+     "name": "volume_factor",
+     "type": "number",
+     "min": 1.0,
+     "max": 5.0,
+     "default": 1.5,
+     "help": "The signal candle's volume must be above the average times this factor. Passing cluster 1.5 to 2.0."
+    },
+    {
+     "name": "exit_ma",
+     "type": "int",
+     "min": 2,
+     "max": 400,
+     "default": 20,
+     "help": "Exit average; sell when a close falls below it. Passing cluster is 20 bars."
+    },
+    {
+     "name": "stop_atr",
+     "type": "number",
+     "min": 0.1,
+     "max": 10.0,
+     "default": 1.5,
+     "help": "Stop distance in ATR(14) multiples. Tested fixed at 1.5."
+    },
+    {
+     "name": "atr_period",
+     "type": "int",
+     "min": 2,
+     "max": 100,
+     "default": 14,
+     "help": "ATR length used for the stop. Tested fixed at 14."
+    }
+   ]
+  },
+  {
+   "id": "crypto-funding-extreme",
+   "name": "Crypto funding extreme",
+   "engine": "research",
+   "description": "Two-sided. At each daily close average the last N days of 8-hour funding rates. When the average is at or above its trailing 90-day high percentile (crowded longs), sell short; when at or below the low percentile (crowded shorts), buy. Exit when the average crosses its 90-day median, on a stop or after a time exit.",
+   "markets": [
+    "crypto"
+   ],
+   "timeframes": [
+    "1d"
+   ],
+   "status": "rejected",
+   "status_line": "Rejected: lost after fees in every block on 1d BTC and ETH; no setting was positive in all three blocks.",
+   "tested_on": "BTC/USD and ETH/USD 1d Coinbase with Binance USDT-M 8h funding files (2020-01 to 2026-11); true Coinbase 0.60% taker, measured slippage, next-open fills, long and short; XRP skipped for one missing price bar; lookback 3/7 days, percentile 0.8/0.9, hold until median / 3 / 7 days, stop 2 x ATR(14).",
+   "evidence": "Docs/STRATEGY_IDEAS_2027_01.md. Default median money per trade after fees -$5.58 tune / -$35.74 prove / -$4.51 sealed, win rate 44.6% / 35.7% / 42.6%, drawdown 10.0% / 13.6% / 6.4%; grid median -$8.54 / -$29.43 / -$5.32. Zero of 12 settings positive in all three blocks. Agrees with the earlier carry rejection in docs/FUNDING_CARRY.md.",
+   "bot_available": false,
+   "settings": [
+    {
+     "name": "lookback_days",
+     "type": "int",
+     "min": 1,
+     "max": 30,
+     "default": 3,
+     "help": "Days of 8-hour funding rates averaged at the daily close. Tested 3 and 7."
+    },
+    {
+     "name": "percentile",
+     "type": "number",
+     "min": 0.5,
+     "max": 0.99,
+     "default": 0.8,
+     "help": "Trailing 90-day high/low percentile that counts as an extreme. Tested 0.8 and 0.9."
+    },
+    {
+     "name": "hold",
+     "type": "choice",
+     "values": [
+      "until",
+      "3",
+      "7"
+     ],
+     "default": "until",
+     "help": "Hold until the average crosses the 90-day median, or exit after 3 or 7 days."
+    },
+    {
+     "name": "stop_atr",
+     "type": "number",
+     "min": 0.1,
+     "max": 10.0,
+     "default": 2.0,
+     "help": "Stop distance in ATR(14) multiples. Tested fixed at 2.0."
+    }
+   ]
+  },
+  {
+   "id": "crypto-oi-extreme",
+   "name": "Crypto open interest extreme",
+   "engine": "research",
+   "description": "Two-sided. Compare daily USDT open interest with N days back. When the change is at or above its trailing 90-day high percentile and price also rose (crowded longs), sell short; when price fell (crowded shorts), buy. Exit when the OI change falls below its trailing median, on a stop or after a time exit.",
+   "markets": [
+    "crypto"
+   ],
+   "timeframes": [
+    "1d"
+   ],
+   "status": "rejected",
+   "status_line": "Rejected: lost after fees in every block on 1d BTC and ETH; no setting was positive in all three blocks.",
+   "tested_on": "BTC/USD and ETH/USD 1d Coinbase with Binance USDT-M daily open interest files (2021-12 to 2026-11); true Coinbase 0.60% taker, measured slippage, next-open fills, long and short; XRP skipped for one missing price bar; lookback 1/3/7 days, percentile 0.8/0.9, hold until median / 7 days, stop 2 x ATR(14).",
+   "evidence": "Docs/STRATEGY_IDEAS_2027_01.md. Default median money per trade after fees -$15.62 tune / -$8.47 prove / -$16.34 sealed, win rate 29.1% / 35.3% / 27.4%, drawdown 22.5% / 8.2% / 13.0%; grid median -$17.37 / -$14.31 / -$17.63. Zero of 12 settings positive in all three blocks. Agrees with the earlier OI rejection in docs/FUNDING_CARRY.md.",
+   "bot_available": false,
+   "settings": [
+    {
+     "name": "lookback_days",
+     "type": "int",
+     "min": 1,
+     "max": 30,
+     "default": 1,
+     "help": "Days back used for the open interest and price change. Tested 1, 3 and 7."
+    },
+    {
+     "name": "percentile",
+     "type": "number",
+     "min": 0.5,
+     "max": 0.99,
+     "default": 0.8,
+     "help": "Trailing 90-day high percentile of the OI change that counts as an extreme. Tested 0.8 and 0.9."
+    },
+    {
+     "name": "hold",
+     "type": "choice",
+     "values": [
+      "until",
+      "7"
+     ],
+     "default": "until",
+     "help": "Hold until the OI change falls below its trailing median, or exit after 7 days."
+    },
+    {
+     "name": "stop_atr",
+     "type": "number",
+     "min": 0.1,
+     "max": 10.0,
+     "default": 2.0,
+     "help": "Stop distance in ATR(14) multiples. Tested fixed at 2.0."
+    }
+   ]
+  },
+  {
+   "id": "crypto-rsi-divergence",
+   "name": "Crypto RSI divergence",
+   "engine": "research",
+   "description": "Two-sided. RSI(14) with swing pivots W bars each side, confirmed W bars later. Compare each new swing with the previous swing no more than 60 bars back. Bearish divergence (higher price high, lower RSI high) sells short; bullish divergence (lower price low, higher RSI low) buys. Exit on the opposite divergence, a 32-bar time exit or a stop at a multiple of ATR(14).",
+   "markets": [
+    "crypto"
+   ],
+   "timeframes": [
+    "15m",
+    "1d"
+   ],
+   "status": "rejected",
+   "status_line": "Rejected: lost after fees on 15m and 1d in every block; no setting was positive in all three blocks.",
+   "tested_on": "8 Binance spot altcoin 15m files and BTC/USD, ETH/USD 1d Coinbase; true venue fees, measured slippage, next-open fills, long and short; RSI period 7/14, swing window 2/5 bars each side, divergence lookback 60 bars, stop 1.5/2.0 x ATR(14), time exit 32 bars.",
+   "evidence": "Docs/STRATEGY_IDEAS_2027_01.md. 15m default median money per trade after fees -$10.36 tune / -$11.08 prove / -$11.51 sealed, win rate 29.7% / 30.3% / 28.2%, drawdown 83-84%; grid median -$10.72 / -$11.61 / -$12.37. 1d default (RSI 14, swing 2, stop 1.5) -$16.57 / -$70.68 / -$3.06, grid median -$13.65 / -$60.27 / -$19.00; drawdown 7-17%.",
+   "bot_available": false,
+   "settings": [
+    {
+     "name": "rsi_period",
+     "type": "int",
+     "min": 2,
+     "max": 100,
+     "default": 14,
+     "help": "RSI length. Tested 7 and 14."
+    },
+    {
+     "name": "swing",
+     "type": "int",
+     "min": 1,
+     "max": 20,
+     "default": 2,
+     "help": "Bars higher/lower on each side needed to confirm a swing pivot. Tested 2 and 5."
+    },
+    {
+     "name": "stop_atr",
+     "type": "number",
+     "min": 0.1,
+     "max": 10.0,
+     "default": 1.5,
+     "help": "Stop distance in ATR(14) multiples. Tested 1.5 and 2.0."
+    }
+   ]
+  },
+  {
+   "id": "forex-session-breakout",
+   "name": "Forex session-open breakout",
+   "engine": "research",
+   "description": "Two-sided. At the London (07:00 UTC) or New York (13:30 UTC) open, take the high/low of the prior 4 or 8 hours as the range. Enter on the first 15m close outside it; stop at the other side of the range or 1.5 x ATR(14); exit at the session close. One trade per session per pair; a session with missing range bars is skipped.",
+   "markets": [
+    "forex"
+   ],
+   "timeframes": [
+    "15m"
+   ],
+   "status": "rejected",
+   "status_line": "Rejected: lost after cost in every block at London and New York opens; the earlier rollover variant also lost.",
+   "tested_on": "EUR/USD, GBP/USD, USD/JPY 15m HistData bid files (2021-2026); fees.py 0.10% taker plus fixed spread estimate and 0.05% slippage per fill, next-open fills, long and short; session London/New York/both, prior range 4/8 hours, stop range/1.5 x ATR(14).",
+   "evidence": "Docs/STRATEGY_IDEAS_2027_01.md. Default median money per trade after fees -$11.94 tune / -$18.01 prove / -$18.17 sealed, grid median -$12.47 / -$18.15 / -$18.19, drawdown 67-89%. Rollover variant (day open 22:00 UTC, last two 1h candles band, first 15m close outside, stop other side, day-close exit) -$15.57 / -$19.90 / -$20.45 per trade, win rate 6-8%, drawdown 62-81%. Zero of 12 settings positive in any block; agrees with docs/FOREX_ORB.md.",
+   "bot_available": false,
+   "settings": [
+    {
+     "name": "session",
+     "type": "choice",
+     "values": [
+      "london",
+      "ny",
+      "both"
+     ],
+     "default": "london",
+     "help": "Which session open to trade: London 07:00 UTC, New York 13:30 UTC, or both."
+    },
+    {
+     "name": "range_hours",
+     "type": "int",
+     "min": 1,
+     "max": 24,
+     "default": 4,
+     "help": "Hours before the open used for the prior high/low range. Tested 4 and 8."
+    },
+    {
+     "name": "stop_mode",
+     "type": "choice",
+     "values": [
+      "range",
+      "atr"
+     ],
+     "default": "range",
+     "help": "Stop at the other side of the range, or at 1.5 x ATR(14)."
+    }
+   ]
+  },
+  {
+   "id": "forex-support-resistance",
+   "name": "Forex support and resistance rejection",
+   "engine": "research",
+   "description": "Two-sided rejection at a level. At yesterday's high or low (or a 100-pip round number), when a 15m bar trades into the level within 5 or 10 pips and closes back on the same side, take the fade; stop at 1.5/2.0 x ATR(14); exit at the day close or the stop. One trade per level per day.",
+   "markets": [
+    "forex"
+   ],
+   "timeframes": [
+    "15m"
+   ],
+   "status": "rejected",
+   "status_line": "Rejected: lost after cost in every block for both yesterday high/low and 100-pip round numbers.",
+   "tested_on": "EUR/USD, GBP/USD, USD/JPY 15m HistData bid files (2021-2026); fees.py 0.10% taker plus fixed spread estimate and 0.05% slippage per fill, next-open fills, long and short; mode prior day high/low or 100-pip round numbers, zone 5/10 pips, stop 1.5/2.0 x ATR(14).",
+   "evidence": "Docs/STRATEGY_IDEAS_2027_01.md. Yesterday high/low default -$11.15 tune / -$17.01 prove / -$17.12 sealed per trade (grid -$10.75 / -$17.11 / -$16.78); round numbers default -$10.67 / -$18.78 / -$19.18 (grid -$10.39 / -$18.10 / -$18.62). Win rate 3-6%, drawdown 67-93%. Zero of 4 settings per mode positive in any block.",
+   "bot_available": false,
+   "settings": [
+    {
+     "name": "mode",
+     "type": "choice",
+     "values": [
+      "prior_day",
+      "round"
+     ],
+     "default": "prior_day",
+     "help": "Use yesterday's high and low, or 100-pip round numbers."
+    },
+    {
+     "name": "zone_pips",
+     "type": "int",
+     "min": 1,
+     "max": 50,
+     "default": 5,
+     "help": "How close to the level a bar must trade to count as a test. Tested 5 and 10 pips."
+    },
+    {
+     "name": "stop_atr",
+     "type": "number",
+     "min": 0.1,
+     "max": 10.0,
+     "default": 1.5,
+     "help": "Stop distance in ATR(14) multiples. Tested 1.5 and 2.0."
+    }
+   ]
+  },
+  {
+   "id": "forex-ema-pullback",
+   "name": "Forex 20/50 EMA pullback",
+   "engine": "research",
+   "description": "Two-sided. Trend up when EMA(20) is above EMA(50), down when it is below. In an uptrend buy when the 15m bar dips to or through the pullback average and closes back above it; mirror for shorts. Exit when the close crosses the other average (EMA50) or on a stop at a multiple of ATR(14).",
+   "markets": [
+    "forex"
+   ],
+   "timeframes": [
+    "15m"
+   ],
+   "status": "rejected",
+   "status_line": "Rejected: lost after cost in every block; fees and spread dwarf the 15m bar range.",
+   "tested_on": "EUR/USD, GBP/USD, USD/JPY 15m HistData bid files (2021-2026); fees.py 0.10% taker plus fixed spread estimate and 0.05% slippage per fill, next-open fills, long and short; pullback average EMA20/EMA50, trend EMA20/EMA50, stop 1.5/2.0 x ATR(14).",
+   "evidence": "Docs/STRATEGY_IDEAS_2027_01.md. Default median money per trade after fees -$2.00 tune / -$3.28 prove / -$3.37 sealed, grid median -$2.64 / -$4.65 / -$4.34; win rate 1.6-2.6%, drawdown near 100%, 3,000-5,000 trades per block. Zero of 4 settings positive in any block.",
+   "bot_available": false,
+   "settings": [
+    {
+     "name": "pullback_ema",
+     "type": "choice",
+     "values": [
+      20,
+      50
+     ],
+     "default": 20,
+     "help": "Moving average the price must dip back to before the entry. Trend filter is EMA20 vs EMA50."
+    },
+    {
+     "name": "stop_atr",
+     "type": "number",
+     "min": 0.1,
+     "max": 10.0,
+     "default": 1.5,
+     "help": "Stop distance in ATR(14) multiples. Tested 1.5 and 2.0."
     }
    ]
   },

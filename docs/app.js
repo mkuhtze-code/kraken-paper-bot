@@ -1407,7 +1407,7 @@
   }
   function strategyChoices(market) {
     return strategyList().filter(function (s) {
-      return s.engine !== "buy-hold" && (!market || (s.markets || []).indexOf(market) >= 0);
+      return s.engine !== "buy-hold" && s.bot_available !== false && (!market || (s.markets || []).indexOf(market) >= 0);
     });
   }
   function strategyOptionLabel(st) { return st.name + " \u00b7 " + st.status; }

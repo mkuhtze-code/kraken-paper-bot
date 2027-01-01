@@ -68,6 +68,7 @@ stopped bot stays stopped until restarted from its dashboard page.
 | Funding carry and open interest test and verdict (REJECT) | [`docs/FUNDING_CARRY.md`](docs/FUNDING_CARRY.md) |
 | Execution and liquidity edge test on real order-flow data and verdict (REJECT) | [`docs/EXECUTION_EDGE.md`](docs/EXECUTION_EDGE.md) |
 | Strategy library (named strategies, settings, honest status) | [`docs/STRATEGY_LIBRARY.md`](docs/STRATEGY_LIBRARY.md) |
+| Strategy ideas research 2027-01 (owner list, tests, verdicts, data gaps) | [`docs/STRATEGY_IDEAS_2027_01.md`](docs/STRATEGY_IDEAS_2027_01.md) |
 | Rule settings reference (backtest page and live bots) | [`docs/RULE_SETTINGS.md`](docs/RULE_SETTINGS.md) |
 | Bot list | [`data/bots.json`](data/bots.json) |
 | Bot 1 decision log (starts with the old single-bot log) | [`data/bots/crypto-btc-eth/log.jsonl`](data/bots/crypto-btc-eth/log.jsonl) |

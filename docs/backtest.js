@@ -247,6 +247,7 @@
     if (!st) { return 'Could not load the strategy list. Refresh the page.'; }
     if (st.engine === 'buy-hold') { return 'Buy and hold is the benchmark column, not a runnable strategy. Pick another strategy.'; }
     if (st.engine === 'daytrade') { return 'Day trading uses the precomputed table below. The interactive backtest runs the long-only trend rules.'; }
+    if (st.engine === 'research') { return 'Research only: tested in tools/strategy_ideas_research.py. The page does not run this rule and no bot can use it yet.'; }
     if (!state.inst) { return 'Pick an asset first.'; }
     if ((st.markets || []).indexOf(state.inst.market) < 0) {
       return st.name + ' works on ' + (st.markets || []).join(', ') + ', not ' + state.inst.market + '. Pick an asset from a matching market.';

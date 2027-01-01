@@ -34,6 +34,14 @@ ID_ENGINE = {
     "daytrade": "daytrade",
     "orb": "orb",
     "buy-hold": "buy-hold",
+    "crypto-vwap": "research",
+    "crypto-volume-breakout": "research",
+    "crypto-funding-extreme": "research",
+    "crypto-oi-extreme": "research",
+    "crypto-rsi-divergence": "research",
+    "forex-session-breakout": "research",
+    "forex-support-resistance": "research",
+    "forex-ema-pullback": "research",
 }
 BENCHMARK_IDS = ("buy-hold",)
 
@@ -163,6 +171,11 @@ def engine_for(strategy_id):
 
 def is_benchmark(strategy_id):
     return strategy_id in BENCHMARK_IDS
+
+
+def is_bot_available(strategy_id):
+    """False for research-only strategies that a bot cannot run yet."""
+    return bool(get_strategy(strategy_id).get("bot_available", True))
 
 
 def settings_schema(strategy_id):

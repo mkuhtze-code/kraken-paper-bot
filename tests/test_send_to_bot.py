@@ -57,7 +57,7 @@ class SendToBotUiTests(unittest.TestCase):
         search = html.index("backtest-search.js?v=2")
         auto = html.index("auto-tune.js?v=3")
         helper = html.index("backtest-send.js?v=2")
-        page = html.index("backtest.js?v=17")
+        page = html.index("backtest.js?v=18")
         self.assertLess(eng, search)
         self.assertLess(search, auto)
         self.assertLess(auto, helper)

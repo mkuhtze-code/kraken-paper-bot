@@ -579,6 +579,7 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
             "markets": st["markets"], "timeframes": st["timeframes"], "status": st["status"],
             "status_line": st["status_line"], "tested_on": st.get("tested_on", ""),
             "evidence": st.get("evidence", ""), "settings": st["settings"],
+            "bot_available": bool(st.get("bot_available", True)),
             "page_engine": page_engines.get(st["id"], "none"),
             "page_note": page_notes.get(st["id"], ""),
         })
