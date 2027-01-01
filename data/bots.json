@@ -31,35 +31,6 @@
       }
     },
     {
-      "id": "stock-nvda",
-      "name": "Stock NVDA",
-      "market": "stock",
-      "symbol": "NVDA",
-      "data_source": "yahoo",
-      "source_symbol": "NVDA",
-      "enabled": true,
-      "wallet": 10000,
-      "profile": "stock",
-      "leverage": 1,
-      "maker_entry": false,
-      "auto_tune": {
-        "source": "backtest-to-bot",
-        "at": "2027-01-01T11:55:32Z",
-        "action": "assigned",
-        "summary": "Sent from backtest: Fast average 10 bars, Slow average 60 bars, Entry lookback 100 bars, Stop 6 x ATR(20), ATR period 20, Slope lookback 15 bars. Search: Current settings win on unseen data, keep them. (144 settings tried, 4 unseen periods).",
-        "assigned": {
-          "ma_period": 10,
-          "exit_ma": 60,
-          "breakout": 100,
-          "stop_mode": "atr",
-          "stop_value": 6,
-          "atr_period": 20,
-          "slope_lb": 15
-        },
-        "verdict": "keep"
-      }
-    },
-    {
       "id": "forex-eurusd",
       "name": "Forex EUR/USD",
       "market": "forex",
