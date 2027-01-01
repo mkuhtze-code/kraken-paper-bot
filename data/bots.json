@@ -15,7 +15,20 @@
       "timeframe": "15m",
       "risk_mode": "pct",
       "risk_value": 0.01,
-      "restart_token": "2027-01-01T07:12:31.002Z-373621"
+      "restart_token": "2027-01-01T07:12:31.002Z-373621",
+      "auto_tune": {
+        "source": "backtest-to-bot",
+        "at": "2027-01-01T11:42:08Z",
+        "action": "assigned",
+        "summary": "Sent from backtest: Fast average 75 bars, Slow average 75 bars, Stop 6 x ATR(14). Search: Backtest result: +24.7% total return, 164 trades, worst stretch 19.3% (2025-12-29 to 2026-12-29).",
+        "assigned": {
+          "ma_period": 75,
+          "exit_ma": 75,
+          "stop_mode": "atr",
+          "stop_value": 6
+        },
+        "verdict": "backtest"
+      }
     },
     {
       "id": "stock-nvda",
