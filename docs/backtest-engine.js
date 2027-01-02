@@ -19,7 +19,7 @@
   // Engine (keep in step with bt_engine.py and rules.py)
   // =========================================================================
   var ENGINE_VERSION = 2; // v2: entries fill at the next candle's open after the signal candle
-  var MAX_RISK_PCT = 0.01;
+  var MAX_RISK_PCT = 0.02;
 
   var DEFAULT_PARAMS = {
     entry_ma: 100, breakout: 55, slope_lb: 5, exit_ma: 100,

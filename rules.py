@@ -5,6 +5,7 @@ from the profile, so a crypto bot, a stock bot and a forex bot can differ.
 PAPER ONLY. Trend rules are long only unless the bot sets allow_shorts true;
 short checks mirror the long checks. No leverage.
 """
+import datetime as dt
 
 
 def fmt_price(value):
@@ -273,6 +274,19 @@ def evaluate_exit(candles, p, side="long"):
                 "reason": f"Trend broken: candle closed at {fmt_price(close)}, below the {period}-bar average {fmt_price(ma)}."}
     return {"broken": False, "close": close, "ma": ma,
             "reason": f"Trend intact: close {fmt_price(close)} is above the {period}-bar average {fmt_price(ma)}."}
+
+
+
+def last_before_quiet_stretch(candle_ts, step_seconds):
+    """True for the last candle before the weekend quiet stretch.
+
+    A candle is the last one before the stretch when its end (candle start
+    plus one candle) is the first moment of Saturday UTC. The rule needs a
+    following active session, so the bot skips a new entry on that candle.
+    """
+    when = dt.datetime.fromtimestamp(int(candle_ts) + int(step_seconds), dt.timezone.utc)
+    return (when.weekday() == 5 and when.hour == 0 and when.minute == 0
+            and when.second == 0)
 
 
 def exit_plan(p, side="long", timeframe="15m", level=None, stop=None, entry=None,

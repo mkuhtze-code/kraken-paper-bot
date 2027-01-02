@@ -2375,6 +2375,7 @@
         '<div class="kv"><span>Entry mode</span><b>' + (p.fee_mode === "maker"
           ? "maker entry (" + Number(st.maker_fee_pct == null ? 0.10 : st.maker_fee_pct).toFixed(2) + "%)"
           : "taker entry (" + Number(st.taker_fee_pct == null ? 0.10 : st.taker_fee_pct).toFixed(2) + "%)") + "</b></div>" +
+        (p.stop_price != null ? '<div class="kv"><span>Current stop</span><b>' + price(p.stop_price, b.market) + "</b></div>" : "") +
         (p.exit_plan_lines && p.exit_plan_lines.length
           ? '<div class="kv exit-plan"><span>Exit plan</span><b>' + p.exit_plan_lines.map(function (line) { return esc(line); }).join("<br>") + "</b></div>" +
             (p.exit_level != null ? '<div class="kv"><span>Watching exit level</span><b>' + price(p.exit_level, b.market) + " on closed " + esc(b.timeframe) + " candles</b></div>" : "")
@@ -2475,6 +2476,7 @@
 
   var lastData = null;
   var currentBotId = null;
+  var editAggTouched = false;
 
   // Dashboard control: create, edit and restart bots through the GitHub API.
   // The owner's token stays in this browser localStorage only.
@@ -3142,6 +3144,7 @@
   function populateEditForm(b) {
     var fresh = currentBotId !== b.id;
     currentBotId = b.id;
+    editAggTouched = false;
     var info = MARKET_INFO[b.market] || MARKET_INFO.crypto;
     var symSel = $("bot-edit-symbol"), tfSel = $("bot-edit-timeframe");
     if (fresh) {
@@ -3176,6 +3179,7 @@
       var aggNote = $("bot-edit-aggressiveness-note");
       if (aggNote) aggNote.textContent = agg.summary + (agg.explicit ? "" : " (default: this bot has no saved level yet)") +
         " The rule pass test is the same at every level.";
+      editAggTouched = false;
       renderEditStrategy(b, false);
       var delConfirm = $("bot-delete-confirm");
       if (delConfirm) delConfirm.className = "hidden";
@@ -3203,8 +3207,10 @@
     }
     var multi = (botNow.symbols || []).length !== 1;
     var oldLevMax = Number(botNow.leverage_max || 5);
-    var aggressiveness = aggLevel(readRaw("bot-edit-aggressiveness"));
-    var agg = aggApply(aggressiveness, oldLevMax);
+    var aggressiveness = editAggTouched ? aggLevel(readRaw("bot-edit-aggressiveness"))
+      : (botNow.aggressiveness == null || botNow.aggressiveness === "" ? null : aggLevel(botNow.aggressiveness));
+    var agg = aggressiveness ? aggApply(aggressiveness, oldLevMax)
+      : { leverage_max: oldLevMax, drawdown_pause_pct: botNow.drawdown_pause_pct == null ? 25 : Number(botNow.drawdown_pause_pct) };
     var levMax = agg.leverage_max;
     var editLeverage = Math.min(readNum("bot-edit-leverage"), levMax);
     var v = {
@@ -3566,6 +3572,7 @@
     if ($("new-aggressiveness")) $("new-aggressiveness").addEventListener("change", function () { applyCreateAggressiveness(); });
     if ($("bot-edit-aggressiveness")) $("bot-edit-aggressiveness").addEventListener("change", function () {
       if (!lastData || !currentBotId) return;
+      editAggTouched = true;
       var bot = (lastData.bots || []).filter(function (x) { return x.id === currentBotId; })[0];
       applyEditAggressiveness(bot);
       ["bot-edit-risk-mode", "bot-edit-risk-value", "bot-edit-leverage"].forEach(function (id) {

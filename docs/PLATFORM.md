@@ -408,7 +408,7 @@ when the trend breaks.
 Details:
 
 - **Position size** comes from the stop distance. `qty = risk dollars /
-  (entry - stop + fees)`. Risk is 1% of that bot's equity at entry, capped at 1%
+  (entry - stop + fees)`. Risk defaults to 1% of that bot's equity at entry, capped at 2%
   in code (`profiles.py`). A wide stop gives a smaller position.
 - **Hard stop always set.** If a valid stop cannot be computed (not enough
   history, strange ATR), the bot logs a skip and does not buy.
@@ -423,7 +423,7 @@ Details:
   120 days at 4h, 720 days at 1d) with the unfinished candle dropped.
 - **Timeframe and stops:** the rule numbers stay the same on every timeframe.
   Stops and size come from the ATR(14) of that timeframe's candles, so a 15m
-  stop is much tighter than a 4h stop, and the 1% risk cap and hard stop always
+  stop is much tighter than a 4h stop, and the 2% risk cap and hard stop always
   apply. The 15m demo bot (`crypto-xrp-15m`, "Crypto XRP 15m") is XRP/USD on
   closed 15m candles with the `crypto` profile and a $10,000 paper wallet.
 - **Trades per day:** the dashboard shows closed trades per day (closed trades
@@ -818,7 +818,7 @@ Nothing on this page can place an order or move paper money.
 | Slow average (bars) | Sell when a candle closes below this average (trend break). | 100 (crypto), 50 (stock, forex) |
 | Entry lookback (bars) | A buy also needs a close above the highest high of this many bars before it. | 55 (crypto), 20 (stock, forex) |
 | Stop type and size | The hard stop, set at entry and never moved: a percent below entry, or a multiple of ATR(14). | bot 1: 5%; crypto: 3 x ATR; stock: 3 x ATR; forex: 2.5 x ATR |
-| Risk per trade (%) | How much of the bot's equity the stop may cost. Capped at 1%, same as live. | 1% |
+| Risk per trade (%) | How much of the bot's equity the stop may cost. Capped at 2%, same as live. | 1% |
 | Fee and slippage per fill (%) | Costs charged on every buy and sell fill. The default fee matches the data venue (Coinbase Exchange for crypto backtest candles: 0.40% maker / 0.60% taker; 0.10% for the others). Slippage is measured per symbol (BTC 0.30, ETH 0.75, XRP 1.55, SOL 1.32 bps; 1.55 default). | 0.60% / 0.0155% on Coinbase crypto, 0.10% / 0.0155% default |
 
 Fixed, same as live: the average slope check uses 5 bars, ATR uses 14 bars,
@@ -1032,7 +1032,7 @@ python3 -m unittest discover -s tests
 
 190 tests, no network needed. They cover: two bots running independently
 without sharing state; a paused bot does not trade while another bot does; the
-global kill switch; risk never over 1% per bot (all four profiles); the 25%
+global kill switch; risk never over 2% per bot (all four profiles); the 25%
 drawdown rule per bot; no duplicate trade for the same candle on reruns; stock
 and forex bots acting only on a new trading day (gap stop, stop, trend break);
 news filtering and dedupe; news fetch rate limit; AI off without a key; AI
@@ -1047,13 +1047,13 @@ tool give the same trades on fixed candles and settings; bot 1's default run
 matches the published backtest on the repo data; the browser engine (run
 under node) gives the same numbers as the Python engine; the engine calls
 `rules.py` for entry, exit and stop and its trades are the live strategy v2
-signals; risk is capped at 1% and the money at risk per trade never passes it;
+signals; risk is capped at 2% and the money at risk per trade never passes it;
 the page candle files match the CSV prices within rounding; the default
 settings equal the live bot settings; the venue and split dates are recorded.
 
 The fast-bot tests (19 more) check: the `timeframe` field (defaults keep the
 old bots as they are; crypto accepts 15m, 1h, 4h, 1d; stock and forex only 1d;
-bad values rejected); the profile keeps the same rules, ATR stop and 1% risk cap
+bad values rejected); the profile keeps the same rules, ATR stop and 2% risk cap
 on a new timeframe; the runner asks Kraken for the bot's own interval; a 15m bot
 trades once per closed 15m candle (reruns on the same candle and a rerun after a
 stop-out do nothing, a new candle can trade); the stop and size come from the
@@ -1076,9 +1076,9 @@ longs against a falling one), the 1.5 x ATR stop, registry leverage (default 2,
 check, day trading only for crypto 15m with the daytrade profile, the five
 original bots unchanged at 1x / trend / taker and the demo bot in
 `data/bots.json`; leverage maths (liquidation price long and short at 2x and
-5x, margin = notional / leverage, cash, borrowed part), the 1% risk cap under
+5x, margin = notional / leverage, cash, borrowed part), the 2% risk cap under
 1x to 5x, leverage capping the position (tight stop: 2x bigger than 1x) without
-raising risk above 1%, short position maths, stop-closer-than-liquidation
+raising risk above 2%, short position maths, stop-closer-than-liquidation
 flag, rejected bad stops and duplicate candles, funding estimate on the
 borrowed part (8% a year, 0 at 1x); maker fee maths (0.10% maker, 0.10% taker,
 1.55 bps slippage, 0.216% vs 0.231%); the simulator (taker/maker, 1x/2x, 1% risk on every trade,

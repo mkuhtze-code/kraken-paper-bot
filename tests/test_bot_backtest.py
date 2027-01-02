@@ -183,9 +183,9 @@ class ExactSettingsTests(unittest.TestCase):
         self.assertEqual(params["slope_lb"], 2)
         self.assertEqual(params["exit_ma"], 10)
         self.assertAlmostEqual(params["fee"], 0.001)
-        self.assertAlmostEqual(params["risk_pct"], 0.01)
-        self.assertEqual(params["leverage"], 1)
-        self.assertEqual(params["leverage_max"], 1)
+        self.assertAlmostEqual(params["risk_pct"], 0.02)
+        self.assertEqual(params["leverage"], 5)
+        self.assertEqual(params["leverage_max"], 5)
         self.assertAlmostEqual(params["starting_balance"], 50.0)
         self.assertAlmostEqual(params["slippage_by_symbol"]["BTC/USD"], 0.00003)
         self.assertEqual(used["fee_pct_used"], 0.1)
@@ -223,10 +223,10 @@ class ExactSettingsTests(unittest.TestCase):
         prof = bot_tools._effective_profile(bot)
         params, used, note = bot_tools.build_params_from_bot(bot, prof, 1000.0)
         self.assertAlmostEqual(params["fee"], 0.004)  # Kraken maker, from the bot's data_source
-        self.assertAlmostEqual(params["risk_pct"], 0.01)  # 2.5% saved is capped to the engine/live 1%
+        self.assertAlmostEqual(params["risk_pct"], 0.02)  # 2.5% saved is capped to the engine/live 2%
         self.assertIn("maker", note)
         self.assertIn("2.5%", note)
-        self.assertIn("1%", note)
+        self.assertIn("2%", note)
         self.assertEqual(params["slippage_by_symbol"], {"BTC/USD": 0.0, "ETH/USD": 0.0})
         self.assertEqual(used["slippage_mode"], "none")
         self.assertEqual(used["ma_period"], 50)

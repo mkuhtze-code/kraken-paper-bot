@@ -310,22 +310,22 @@ class LiveRulePath(unittest.TestCase):
 
 
 class Limits(unittest.TestCase):
-    def test_risk_is_capped_at_one_percent(self):
+    def test_risk_is_capped_at_two_percent(self):
         p = bt_engine.normalise_params({"risk_pct": 0.25})
-        self.assertEqual(p["risk_pct"], 0.01)
+        self.assertEqual(p["risk_pct"], 0.02)
         docs = fixture_docs()
         params = dict(bt_engine.DEFAULT_PARAMS, entry_ma=20, exit_ma=18, breakout=10, slope_lb=3,
                       stop_mode="pct", stop_value=0.05, risk_pct=0.25)
         res = bt_engine.simulate([bt_engine.decode_series(d) for d in docs], params,
                                  T0 + 60 * STEP_4H, T0 + 880 * STEP_4H)
         p = res["params"]
-        self.assertEqual(p["risk_pct"], 0.01)
+        self.assertEqual(p["risk_pct"], 0.02)
         curve = dict(res["curve"])
         stop_trades = [t for t in res["trades"] if t["exit_kind"] == "stop"]
         self.assertGreater(len(stop_trades), 0)
         for t in res["trades"]:
             # Money at risk at entry = what the stop-out costs, fees and stop slippage
-            # included. It can never be more than 1% of the equity at entry.
+            # included. It can never be more than 2% of the equity at entry.
             # The entry fills at the open of bar entry_i; the size uses the closes of
             # the bars before it (the signal bar close for this symbol, and the last
             # close of the other symbol seen at fill time). Curve values at the entry
@@ -334,15 +334,15 @@ class Limits(unittest.TestCase):
             equity_at_entry = curve[curve_prev_t(curve, t["entry_t"])]
             stop_fill = t["stop"] * (1.0 - p["slippage"])
             at_risk = t["qty"] * ((t["entry_price"] - stop_fill) + t["entry_price"] * p["fee"] + stop_fill * p["fee"])
-            self.assertLessEqual(at_risk, equity_at_entry * 0.01 * 1.05 + 1e-6)
-            self.assertGreater(at_risk, equity_at_entry * 0.01 * 0.85)
+            self.assertLessEqual(at_risk, equity_at_entry * 0.02 * 1.05 + 1e-6)
+            self.assertGreater(at_risk, equity_at_entry * 0.02 * 0.85)
         for t in stop_trades:
-            # A plain stop-out loses about 1% of the equity used for sizing ($100 on
+            # A plain stop-out loses about 2% of the equity used for sizing ($200 on
             # $10,000); the curve marks at bar closes, so allow for the move on the
             # fill bar.
             equity_at_entry = curve[curve_prev_t(curve, t["entry_t"])]
-            self.assertLess(-t["pnl"], equity_at_entry * 0.01 * 1.05 + 0.01)
-        # A gap through the stop can lose more than 1%; the reason says so.
+            self.assertLess(-t["pnl"], equity_at_entry * 0.02 * 1.05 + 0.01)
+        # A gap through the stop can lose more than 2%; the reason says so.
         for t in res["trades"]:
             if t["exit_kind"] == "stop_gap":
                 self.assertIn("Hard stop hit at the open", t["exit_reason"])

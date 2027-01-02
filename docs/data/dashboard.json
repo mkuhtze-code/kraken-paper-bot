@@ -1,6 +1,6 @@
 {
- "generated_at": "2027-01-02T11:41:02Z",
- "heartbeat_ts": 1798890062,
+ "generated_at": "2027-01-02T11:33:53Z",
+ "heartbeat_ts": 1798889633,
  "paper_only": true,
  "last_gap": null,
  "global_paused": false,
@@ -26,6 +26,46 @@
   }
  },
  "scorecards": [
+  {
+   "run_started_at": "2027-01-02T09:55:48Z",
+   "run_start_equity": 49.71,
+   "elapsed_days": 0.07,
+   "equity": 49.48,
+   "return_pct": -0.45,
+   "profit_factor": null,
+   "profit_factor_display": "n/a",
+   "win_rate_pct": null,
+   "trades": 0,
+   "wins": 0,
+   "losses": 0,
+   "trades_per_week": 0.0,
+   "max_drawdown_pct": 0.46,
+   "fees_usd": 0.11,
+   "fees_pct_of_start": 0.22,
+   "slippage_usd": 0.0,
+   "slippage_pct_of_start": 0.01,
+   "days_without_trade": 0.07,
+   "drawdown_pause_pct": 25.0,
+   "grade": "ok",
+   "grade_label": "OK",
+   "reason": "OK: no closed trades yet after 0.1 days; not enough record to grade.",
+   "auto_pause": {
+    "exempt": true,
+    "exempt_flag": true,
+    "eligible": false,
+    "would_pause": false,
+    "rule": null,
+    "reason": "",
+    "numbers": {},
+    "note": "Exempt from auto-pause while this pre-registered test runs. The scorecard still updates each tick."
+   },
+   "id": "challenge-50-to-1000",
+   "name": "Challenge 50 to 1000",
+   "enabled": true,
+   "paused": false,
+   "stopped": false,
+   "stop_reason": ""
+  },
   {
    "run_started_at": "2027-01-02T08:55:49Z",
    "run_start_equity": 10000.0,
@@ -60,46 +100,6 @@
    },
    "id": "pinbar-level-1d",
    "name": "Pin Bar Level 1d",
-   "enabled": true,
-   "paused": false,
-   "stopped": false,
-   "stop_reason": ""
-  },
-  {
-   "run_started_at": "2027-01-02T09:55:48Z",
-   "run_start_equity": 49.71,
-   "elapsed_days": 0.07,
-   "equity": 49.97,
-   "return_pct": 0.53,
-   "profit_factor": null,
-   "profit_factor_display": "n/a",
-   "win_rate_pct": null,
-   "trades": 0,
-   "wins": 0,
-   "losses": 0,
-   "trades_per_week": 0.0,
-   "max_drawdown_pct": 0.54,
-   "fees_usd": 0.11,
-   "fees_pct_of_start": 0.22,
-   "slippage_usd": 0.0,
-   "slippage_pct_of_start": 0.01,
-   "days_without_trade": 0.07,
-   "drawdown_pause_pct": 25.0,
-   "grade": "ok",
-   "grade_label": "OK",
-   "reason": "OK: no closed trades yet after 0.1 days; not enough record to grade.",
-   "auto_pause": {
-    "exempt": true,
-    "exempt_flag": true,
-    "eligible": false,
-    "would_pause": false,
-    "rule": null,
-    "reason": "",
-    "numbers": {},
-    "note": "Exempt from auto-pause while this pre-registered test runs. The scorecard still updates each tick."
-   },
-   "id": "challenge-50-to-1000",
-   "name": "Challenge 50 to 1000",
    "enabled": true,
    "paused": false,
    "stopped": false,
@@ -698,11 +698,11 @@
  ],
  "total": {
   "starting": 10050.0,
-  "equity": 10049.97,
-  "pnl": -0.03,
-  "pnl_pct": -0.00029850746269308295,
-  "today_pnl": -0.03,
-  "today_pnl_pct": -0.00029850746268656717,
+  "equity": 10049.48,
+  "pnl": -0.52,
+  "pnl_pct": -0.005174129353238175,
+  "today_pnl": -0.52,
+  "today_pnl_pct": -0.0051741293532338315,
   "bots": 2,
   "bots_on": 2,
   "open_positions": 1,
@@ -713,7 +713,7 @@
   "pool_free_cash": 40000.0,
   "pool_invariant_ok": true,
   "pool_member_equity": 10000.0,
-  "challenge_equity": 49.97
+  "challenge_equity": 49.48
  },
  "curve": [
   {
@@ -1587,109 +1587,9 @@
    "e": 10049.66
   },
   {
-   "ts": 1798884048,
-   "t": "2027-01-02T10:00:48Z",
+   "ts": 1798889633,
+   "t": "2027-01-02T11:33:53Z",
    "e": 10049.48
-  },
-  {
-   "ts": 1798884348,
-   "t": "2027-01-02T10:05:48Z",
-   "e": 10049.55
-  },
-  {
-   "ts": 1798884667,
-   "t": "2027-01-02T10:11:07Z",
-   "e": 10049.54
-  },
-  {
-   "ts": 1798884946,
-   "t": "2027-01-02T10:15:46Z",
-   "e": 10049.79
-  },
-  {
-   "ts": 1798885245,
-   "t": "2027-01-02T10:20:45Z",
-   "e": 10050.09
-  },
-  {
-   "ts": 1798885549,
-   "t": "2027-01-02T10:25:49Z",
-   "e": 10050.14
-  },
-  {
-   "ts": 1798885847,
-   "t": "2027-01-02T10:30:47Z",
-   "e": 10050.22
-  },
-  {
-   "ts": 1798886147,
-   "t": "2027-01-02T10:35:47Z",
-   "e": 10049.95
-  },
-  {
-   "ts": 1798886447,
-   "t": "2027-01-02T10:40:47Z",
-   "e": 10049.99
-  },
-  {
-   "ts": 1798886745,
-   "t": "2027-01-02T10:45:45Z",
-   "e": 10050.03
-  },
-  {
-   "ts": 1798887047,
-   "t": "2027-01-02T10:50:47Z",
-   "e": 10049.96
-  },
-  {
-   "ts": 1798887346,
-   "t": "2027-01-02T10:55:46Z",
-   "e": 10050.08
-  },
-  {
-   "ts": 1798887647,
-   "t": "2027-01-02T11:00:47Z",
-   "e": 10050.11
-  },
-  {
-   "ts": 1798887948,
-   "t": "2027-01-02T11:05:48Z",
-   "e": 10050.13
-  },
-  {
-   "ts": 1798888247,
-   "t": "2027-01-02T11:10:47Z",
-   "e": 10050.12
-  },
-  {
-   "ts": 1798888556,
-   "t": "2027-01-02T11:15:56Z",
-   "e": 10050.02
-  },
-  {
-   "ts": 1798888847,
-   "t": "2027-01-02T11:20:47Z",
-   "e": 10050.12
-  },
-  {
-   "ts": 1798889147,
-   "t": "2027-01-02T11:25:47Z",
-   "e": 10050.24
-  },
-  {
-   "ts": 1798889447,
-   "t": "2027-01-02T11:30:47Z",
-   "e": 10050.18
-  },
-  {
-   "ts": 1798889746,
-   "t": "2027-01-02T11:35:46Z",
-   "e": 10050.04
-  },
-  {
-   "ts": 1798890062,
-   "t": "2027-01-02T11:41:02Z",
-   "e": 10049.97
   }
  ],
  "feed": [
@@ -1710,8 +1610,8 @@
    "exit_price": null,
    "exit_time": null,
    "exit_kind": null,
-   "pnl": 0.32,
-   "pnl_pct": 1.4132548669083616,
+   "pnl": -0.17,
+   "pnl_pct": -0.7769976424022181,
    "fees": 0.11,
    "manual": false,
    "entry_reason": "Trend up: close 47,003.61 is above the 10-bar average 46,909.71; fresh 3-bar higher high (beat the 46,960.37 high of the last 3 candles); 10-bar average is rising. BUY signal.",
@@ -1776,129 +1676,9 @@
      "ts": 1798884048,
      "price": 46928.39,
      "unrealized_pnl": -0.17
-    },
-    {
-     "t": "2027-01-02T10:05:48Z",
-     "ts": 1798884348,
-     "price": 46957.89,
-     "unrealized_pnl": -0.1
-    },
-    {
-     "t": "2027-01-02T10:11:07Z",
-     "ts": 1798884667,
-     "price": 46954.31,
-     "unrealized_pnl": -0.11
-    },
-    {
-     "t": "2027-01-02T10:15:46Z",
-     "ts": 1798884946,
-     "price": 47057.78,
-     "unrealized_pnl": 0.13
-    },
-    {
-     "t": "2027-01-02T10:20:45Z",
-     "ts": 1798885245,
-     "price": 47184.73,
-     "unrealized_pnl": 0.44
-    },
-    {
-     "t": "2027-01-02T10:25:49Z",
-     "ts": 1798885549,
-     "price": 47206.93,
-     "unrealized_pnl": 0.49
-    },
-    {
-     "t": "2027-01-02T10:30:47Z",
-     "ts": 1798885847,
-     "price": 47240.58,
-     "unrealized_pnl": 0.57
-    },
-    {
-     "t": "2027-01-02T10:35:47Z",
-     "ts": 1798886147,
-     "price": 47126.24,
-     "unrealized_pnl": 0.3
-    },
-    {
-     "t": "2027-01-02T10:40:47Z",
-     "ts": 1798886447,
-     "price": 47143.14,
-     "unrealized_pnl": 0.34
-    },
-    {
-     "t": "2027-01-02T10:45:45Z",
-     "ts": 1798886745,
-     "price": 47157.69,
-     "unrealized_pnl": 0.37
-    },
-    {
-     "t": "2027-01-02T10:50:47Z",
-     "ts": 1798887047,
-     "price": 47130.93,
-     "unrealized_pnl": 0.31
-    },
-    {
-     "t": "2027-01-02T10:55:46Z",
-     "ts": 1798887346,
-     "price": 47181.0,
-     "unrealized_pnl": 0.43
-    },
-    {
-     "t": "2027-01-02T11:00:47Z",
-     "ts": 1798887647,
-     "price": 47192.43,
-     "unrealized_pnl": 0.45
-    },
-    {
-     "t": "2027-01-02T11:05:48Z",
-     "ts": 1798887948,
-     "price": 47199.99,
-     "unrealized_pnl": 0.47
-    },
-    {
-     "t": "2027-01-02T11:10:47Z",
-     "ts": 1798888247,
-     "price": 47197.12,
-     "unrealized_pnl": 0.47
-    },
-    {
-     "t": "2027-01-02T11:15:56Z",
-     "ts": 1798888556,
-     "price": 47154.92,
-     "unrealized_pnl": 0.37
-    },
-    {
-     "t": "2027-01-02T11:20:47Z",
-     "ts": 1798888847,
-     "price": 47195.61,
-     "unrealized_pnl": 0.46
-    },
-    {
-     "t": "2027-01-02T11:25:47Z",
-     "ts": 1798889147,
-     "price": 47245.94,
-     "unrealized_pnl": 0.58
-    },
-    {
-     "t": "2027-01-02T11:30:47Z",
-     "ts": 1798889447,
-     "price": 47220.33,
-     "unrealized_pnl": 0.52
-    },
-    {
-     "t": "2027-01-02T11:35:46Z",
-     "ts": 1798889746,
-     "price": 47164.32,
-     "unrealized_pnl": 0.39
-    },
-    {
-     "t": "2027-01-02T11:41:02Z",
-     "ts": 1798890062,
-     "price": 47134.28,
-     "unrealized_pnl": 0.32
     }
    ],
-   "sort_ts": 1798890062
+   "sort_ts": 1798884048
   },
   {
    "key": "closed|challenge-50-to-1000|BTC/USD|1798875000|2027-01-02T07:45:47Z",
@@ -2264,7 +2044,7 @@
     "margin": 22.37,
     "leverage_used": 5.0,
     "leverage_set": 5.0,
-    "leverage_max": 1.0,
+    "leverage_max": 5.0,
     "liquidation_price": 37789.1497204824,
     "liq_distance_pct": 19.6,
     "liq_gap": 28.496540765916524,
@@ -2295,7 +2075,7 @@
     "exit_plan": {
      "side": "long",
      "timeframe": "15m",
-     "level": 47095.801,
+     "level": 46923.596999999994,
      "stop": 46678.152857742854,
      "entry": 47001.4300006,
      "exit_ma": 10,
@@ -2304,23 +2084,23 @@
      "break_even": false,
      "trail_atr": 0.0,
      "break_even_price": null,
-     "exit_rule": "exits if a 15m candle closes below 47,096",
+     "exit_rule": "exits if a 15m candle closes below 46,924",
      "stop_line": "stop at 46,678",
      "trailing_line": "",
      "take_profit_line": "",
      "lines": [
-      "exits if a 15m candle closes below 47,096",
+      "exits if a 15m candle closes below 46,924",
       "stop at 46,678"
      ],
-     "text": "exits if a 15m candle closes below 47,096; stop at 46,678."
+     "text": "exits if a 15m candle closes below 46,924; stop at 46,678."
     },
-    "exit_plan_text": "exits if a 15m candle closes below 47,096; stop at 46,678.",
+    "exit_plan_text": "exits if a 15m candle closes below 46,924; stop at 46,678.",
     "exit_plan_lines": [
-     "exits if a 15m candle closes below 47,096",
+     "exits if a 15m candle closes below 46,924",
      "stop at 46,678"
     ],
-    "exit_level": 47095.801,
-    "exit_rule": "exits if a 15m candle closes below 47,096",
+    "exit_level": 46923.596999999994,
+    "exit_rule": "exits if a 15m candle closes below 46,924",
     "stop_line": "stop at 46,678",
     "trailing_line": ""
    },
@@ -2342,7 +2122,7 @@
     "margin": 22.37,
     "leverage_used": 5.0,
     "leverage_set": 5.0,
-    "leverage_max": 1.0,
+    "leverage_max": 5.0,
     "liquidation_price": 37789.1497204824,
     "liq_distance_pct": 19.6,
     "liq_gap": 28.496540765916524,
@@ -2373,7 +2153,7 @@
     "exit_plan": {
      "side": "long",
      "timeframe": "15m",
-     "level": 47095.801,
+     "level": 46923.596999999994,
      "stop": 46678.152857742854,
      "entry": 47001.4300006,
      "exit_ma": 10,
@@ -2382,23 +2162,23 @@
      "break_even": false,
      "trail_atr": 0.0,
      "break_even_price": null,
-     "exit_rule": "exits if a 15m candle closes below 47,096",
+     "exit_rule": "exits if a 15m candle closes below 46,924",
      "stop_line": "stop at 46,678",
      "trailing_line": "",
      "take_profit_line": "",
      "lines": [
-      "exits if a 15m candle closes below 47,096",
+      "exits if a 15m candle closes below 46,924",
       "stop at 46,678"
      ],
-     "text": "exits if a 15m candle closes below 47,096; stop at 46,678."
+     "text": "exits if a 15m candle closes below 46,924; stop at 46,678."
     },
-    "exit_plan_text": "exits if a 15m candle closes below 47,096; stop at 46,678.",
+    "exit_plan_text": "exits if a 15m candle closes below 46,924; stop at 46,678.",
     "exit_plan_lines": [
-     "exits if a 15m candle closes below 47,096",
+     "exits if a 15m candle closes below 46,924",
      "stop at 46,678"
     ],
-    "exit_level": 47095.801,
-    "exit_rule": "exits if a 15m candle closes below 47,096",
+    "exit_level": 46923.596999999994,
+    "exit_rule": "exits if a 15m candle closes below 46,924",
     "stop_line": "stop at 46,678",
     "trailing_line": ""
    },
@@ -2406,10 +2186,10 @@
     {
      "pair": "BTC/USD",
      "symbol": "BTCUSDT",
-     "leverage_set": 1.0,
-     "leverage_max": 1.0,
+     "leverage_set": 5.0,
+     "leverage_max": 5.0,
      "reference_notional": 111.83,
-     "effective_leverage_cap": 1.0,
+     "effective_leverage_cap": 5.0,
      "bracket_max_leverage": 150.0,
      "maintenance_margin_rate": 0.004,
      "bracket": {
@@ -2434,7 +2214,7 @@
        "maintenance_margin_rate": 0.004,
        "maintenance_margin_pct": 0.4,
        "cumulative_maintenance": 0.0,
-       "effective_cap": 1.0
+       "effective_cap": 5.0
       },
       {
        "seq": 2,
@@ -2444,7 +2224,7 @@
        "maintenance_margin_rate": 0.005,
        "maintenance_margin_pct": 0.5,
        "cumulative_maintenance": 300.0,
-       "effective_cap": 1.0
+       "effective_cap": 5.0
       },
       {
        "seq": 3,
@@ -2454,7 +2234,7 @@
        "maintenance_margin_rate": 0.0065,
        "maintenance_margin_pct": 0.65,
        "cumulative_maintenance": 1500.0,
-       "effective_cap": 1.0
+       "effective_cap": 5.0
       },
       {
        "seq": 4,
@@ -2464,7 +2244,7 @@
        "maintenance_margin_rate": 0.01,
        "maintenance_margin_pct": 1.0,
        "cumulative_maintenance": 12000.0,
-       "effective_cap": 1.0
+       "effective_cap": 5.0
       },
       {
        "seq": 5,
@@ -2474,7 +2254,7 @@
        "maintenance_margin_rate": 0.02,
        "maintenance_margin_pct": 2.0,
        "cumulative_maintenance": 132000.0,
-       "effective_cap": 1.0
+       "effective_cap": 5.0
       },
       {
        "seq": 6,
@@ -2484,7 +2264,7 @@
        "maintenance_margin_rate": 0.025,
        "maintenance_margin_pct": 2.5,
        "cumulative_maintenance": 482000.0,
-       "effective_cap": 1.0
+       "effective_cap": 5.0
       },
       {
        "seq": 7,
@@ -2494,7 +2274,7 @@
        "maintenance_margin_rate": 0.05,
        "maintenance_margin_pct": 5.0,
        "cumulative_maintenance": 2982000.0,
-       "effective_cap": 1.0
+       "effective_cap": 5.0
       },
       {
        "seq": 8,
@@ -2504,7 +2284,7 @@
        "maintenance_margin_rate": 0.1,
        "maintenance_margin_pct": 10.0,
        "cumulative_maintenance": 14482000.0,
-       "effective_cap": 1.0
+       "effective_cap": 5.0
       },
       {
        "seq": 9,
@@ -2514,7 +2294,7 @@
        "maintenance_margin_rate": 0.125,
        "maintenance_margin_pct": 12.5,
        "cumulative_maintenance": 26482000.0,
-       "effective_cap": 1.0
+       "effective_cap": 4.0
       },
       {
        "seq": 10,
@@ -2524,7 +2304,7 @@
        "maintenance_margin_rate": 0.15,
        "maintenance_margin_pct": 15.0,
        "cumulative_maintenance": 41482000.0,
-       "effective_cap": 1.0
+       "effective_cap": 3.0
       },
       {
        "seq": 11,
@@ -2534,7 +2314,7 @@
        "maintenance_margin_rate": 0.25,
        "maintenance_margin_pct": 25.0,
        "cumulative_maintenance": 121482000.0,
-       "effective_cap": 1.0
+       "effective_cap": 2.0
       },
       {
        "seq": 12,
@@ -2558,7 +2338,7 @@
      "maintenance_margin_rate": 0.004,
      "maintenance_margin_pct": 0.4,
      "cumulative_maintenance": 0.0,
-     "effective_cap": 1.0
+     "effective_cap": 5.0
     },
     {
      "seq": 2,
@@ -2568,7 +2348,7 @@
      "maintenance_margin_rate": 0.005,
      "maintenance_margin_pct": 0.5,
      "cumulative_maintenance": 300.0,
-     "effective_cap": 1.0
+     "effective_cap": 5.0
     },
     {
      "seq": 3,
@@ -2578,7 +2358,7 @@
      "maintenance_margin_rate": 0.0065,
      "maintenance_margin_pct": 0.65,
      "cumulative_maintenance": 1500.0,
-     "effective_cap": 1.0
+     "effective_cap": 5.0
     },
     {
      "seq": 4,
@@ -2588,7 +2368,7 @@
      "maintenance_margin_rate": 0.01,
      "maintenance_margin_pct": 1.0,
      "cumulative_maintenance": 12000.0,
-     "effective_cap": 1.0
+     "effective_cap": 5.0
     },
     {
      "seq": 5,
@@ -2598,7 +2378,7 @@
      "maintenance_margin_rate": 0.02,
      "maintenance_margin_pct": 2.0,
      "cumulative_maintenance": 132000.0,
-     "effective_cap": 1.0
+     "effective_cap": 5.0
     },
     {
      "seq": 6,
@@ -2608,7 +2388,7 @@
      "maintenance_margin_rate": 0.025,
      "maintenance_margin_pct": 2.5,
      "cumulative_maintenance": 482000.0,
-     "effective_cap": 1.0
+     "effective_cap": 5.0
     },
     {
      "seq": 7,
@@ -2618,7 +2398,7 @@
      "maintenance_margin_rate": 0.05,
      "maintenance_margin_pct": 5.0,
      "cumulative_maintenance": 2982000.0,
-     "effective_cap": 1.0
+     "effective_cap": 5.0
     },
     {
      "seq": 8,
@@ -2628,7 +2408,7 @@
      "maintenance_margin_rate": 0.1,
      "maintenance_margin_pct": 10.0,
      "cumulative_maintenance": 14482000.0,
-     "effective_cap": 1.0
+     "effective_cap": 5.0
     },
     {
      "seq": 9,
@@ -2638,7 +2418,7 @@
      "maintenance_margin_rate": 0.125,
      "maintenance_margin_pct": 12.5,
      "cumulative_maintenance": 26482000.0,
-     "effective_cap": 1.0
+     "effective_cap": 4.0
     },
     {
      "seq": 10,
@@ -2648,7 +2428,7 @@
      "maintenance_margin_rate": 0.15,
      "maintenance_margin_pct": 15.0,
      "cumulative_maintenance": 41482000.0,
-     "effective_cap": 1.0
+     "effective_cap": 3.0
     },
     {
      "seq": 11,
@@ -2658,7 +2438,7 @@
      "maintenance_margin_rate": 0.25,
      "maintenance_margin_pct": 25.0,
      "cumulative_maintenance": 121482000.0,
-     "effective_cap": 1.0
+     "effective_cap": 2.0
     },
     {
      "seq": 12,
@@ -2671,7 +2451,7 @@
      "effective_cap": 1.0
     }
    ],
-   "effective_leverage_cap": 1.0,
+   "effective_leverage_cap": 5.0,
    "bracket": {
     "bracketSeq": 1,
     "notional_floor": 0.0,
@@ -5338,23 +5118,23 @@
    "pool_total": 50000.0,
    "pool_allocated": 10000.0,
    "slice_lost": false,
-   "slice_equity": 49.97,
+   "slice_equity": 49.48,
    "slice_cash": 27.29,
-   "carried_pnl": -0.03,
-   "raw_equity": 49.97,
+   "carried_pnl": -0.52,
+   "raw_equity": 49.48,
    "raw_cash": 27.29,
    "legacy_starting_balance": 50.0,
    "risk_mode": "pct",
-   "risk_value": 0.01,
-   "risk_note": "1% of equity $49.97 = $0.50",
-   "aggressiveness": "balanced",
+   "risk_value": 0.02,
+   "risk_note": "2% of equity $49.48 = $0.99",
+   "aggressiveness": null,
    "drawdown_pause_pct": 25.0,
    "day_entry": "current",
    "day_exit": "filter_flip",
    "liq_gap": 1.6,
-   "leverage": 1.0,
-   "leverage_max": 1.0,
-   "leverage_warning": "",
+   "leverage": 5.0,
+   "leverage_max": 5.0,
+   "leverage_warning": "WARNING: this bot can use up to 5x leverage (set to 5x now). A 20.0% move against the position reaches the liquidation price at 5x and can lose the margin in that position. Funding is charged on the borrowed part (paper estimate 8% a year, about $0.22 per $1,000 borrowed per day). Risk per trade is 2% of equity $49.48 = $0.99; that only holds if the stop fills. Gaps and fast moves can lose more.",
    "maker_entry": false,
    "entry_mode": "taker",
    "entry_mode_label": "taker entry (market at the next candle open, 0.10% fee)",
@@ -5410,7 +5190,7 @@
    "run_ends_at": null,
    "run_ends_ts": null,
    "time_left_seconds": null,
-   "loss_cap_used_usd": 0.0,
+   "loss_cap_used_usd": 0.23,
    "loss_cap_remaining_usd": null,
    "pending_orders": [],
    "funding_paid": 0.0,
@@ -5424,8 +5204,8 @@
     "run_started_at": "2027-01-02T09:55:48Z",
     "run_start_equity": 49.71,
     "elapsed_days": 0.07,
-    "equity": 49.97,
-    "return_pct": 0.53,
+    "equity": 49.48,
+    "return_pct": -0.45,
     "profit_factor": null,
     "profit_factor_display": "n/a",
     "win_rate_pct": null,
@@ -5433,7 +5213,7 @@
     "wins": 0,
     "losses": 0,
     "trades_per_week": 0.0,
-    "max_drawdown_pct": 0.54,
+    "max_drawdown_pct": 0.46,
     "fees_usd": 0.11,
     "fees_pct_of_start": 0.22,
     "slippage_usd": 0.0,
@@ -5462,38 +5242,38 @@
     "timezone": "Pacific/Auckland",
     "start_balance": 50.0,
     "target": 1000.0,
-    "equity": 49.97,
-    "pnl": -0.03,
-    "pnl_pct": -0.0582,
+    "equity": 49.48,
+    "pnl": -0.52,
+    "pnl_pct": -1.0352,
     "down": true,
     "reached": false,
     "days_total": 30,
     "days_done": 1,
     "days_left": 29,
-    "needed_usd": 950.03,
-    "needed_pct": 1901.1639,
-    "per_day_pct": 10.8847,
+    "needed_usd": 950.52,
+    "needed_pct": 1920.9198,
+    "per_day_pct": 10.9223,
     "bot_id": "challenge-50-to-1000",
     "bot_name": "Challenge 50 to 1000"
    },
    "profile": "crypto",
    "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. Auto-tuned: fast avg 10, lookback 3, slope lookback 2, exit avg 10, stop 2 x ATR, ATR period 14, entry breakout, volume lookback 20, volume factor 1",
    "starting_balance": 50.0,
-   "equity": 49.97,
+   "equity": 49.48,
    "cash": 27.29,
-   "pnl": -0.03,
-   "pnl_pct": -0.0581624956528799,
-   "today_pnl": -0.03,
-   "today_pnl_pct": -0.0581624956528799,
+   "pnl": -0.52,
+   "pnl_pct": -1.0351603416955868,
+   "today_pnl": -0.52,
+   "today_pnl_pct": -1.0351603416955868,
    "fees_paid": 0.31,
-   "peak_equity": 50.24,
+   "peak_equity": 50.22,
    "max_drawdown_pct": 1.4624970329369096,
    "drawdown_limit_pct": 25.0,
    "entries_blocked_by_drawdown": false,
    "rules_version": 2,
    "last_check": {
-    "time": "2027-01-02T11:41:02Z",
-    "ts": 1798890062,
+    "time": "2027-01-02T10:00:48Z",
+    "ts": 1798884048,
     "ok": true,
     "errors": []
    },
@@ -5512,20 +5292,20 @@
      "entry_candle": 1798880400,
      "stop_price": 46678.152857742854,
      "take_profit": null,
-     "last_price": 47134.28,
+     "last_price": 46928.39,
      "leverage": 5.0,
      "notional": 111.83,
      "margin_used": 22.37,
      "market_value": 111.83,
-     "unrealized_pnl": 0.32,
-     "unrealized_pnl_pct": 1.4132548669083616,
-     "distance_to_stop_pct": 0.9677184890851084,
-     "distance_to_stop_usd": 456.13,
+     "unrealized_pnl": -0.17,
+     "unrealized_pnl_pct": -0.7769976424022181,
+     "distance_to_stop_pct": 0.5332318927991031,
+     "distance_to_stop_usd": 250.24,
      "stop_distance_pct": 0.6878027814324296,
      "liquidation_price": 37789.1497204824,
-     "distance_to_liquidation_pct": 19.826610864783767,
+     "distance_to_liquidation_pct": 19.474864318843245,
      "distance_to_liquidation_pct_entry": 19.6,
-     "distance_to_liquidation_usd": 9345.13,
+     "distance_to_liquidation_usd": 9139.24,
      "liq_before_stop": false,
      "liq_gap": 28.496540765916524,
      "bracket_capped": false,
@@ -5567,7 +5347,7 @@
      "exit_plan": {
       "side": "long",
       "timeframe": "15m",
-      "level": 47095.801,
+      "level": 46923.596999999994,
       "stop": 46678.152857742854,
       "entry": 47001.4300006,
       "exit_ma": 10,
@@ -5576,23 +5356,23 @@
       "break_even": false,
       "trail_atr": 0.0,
       "break_even_price": null,
-      "exit_rule": "exits if a 15m candle closes below 47,096",
+      "exit_rule": "exits if a 15m candle closes below 46,924",
       "stop_line": "stop at 46,678",
       "trailing_line": "",
       "take_profit_line": "",
       "lines": [
-       "exits if a 15m candle closes below 47,096",
+       "exits if a 15m candle closes below 46,924",
        "stop at 46,678"
       ],
-      "text": "exits if a 15m candle closes below 47,096; stop at 46,678."
+      "text": "exits if a 15m candle closes below 46,924; stop at 46,678."
      },
-     "exit_plan_text": "exits if a 15m candle closes below 47,096; stop at 46,678.",
+     "exit_plan_text": "exits if a 15m candle closes below 46,924; stop at 46,678.",
      "exit_plan_lines": [
-      "exits if a 15m candle closes below 47,096",
+      "exits if a 15m candle closes below 46,924",
       "stop at 46,678"
      ],
-     "exit_level": 47095.801,
-     "exit_rule": "exits if a 15m candle closes below 47,096",
+     "exit_level": 46923.596999999994,
+     "exit_rule": "exits if a 15m candle closes below 46,924",
      "stop_line": "stop at 46,678",
      "trailing_line": "",
      "marks": [
@@ -5655,126 +5435,6 @@
        "ts": 1798884048,
        "price": 46928.39,
        "unrealized_pnl": -0.17
-      },
-      {
-       "t": "2027-01-02T10:05:48Z",
-       "ts": 1798884348,
-       "price": 46957.89,
-       "unrealized_pnl": -0.1
-      },
-      {
-       "t": "2027-01-02T10:11:07Z",
-       "ts": 1798884667,
-       "price": 46954.31,
-       "unrealized_pnl": -0.11
-      },
-      {
-       "t": "2027-01-02T10:15:46Z",
-       "ts": 1798884946,
-       "price": 47057.78,
-       "unrealized_pnl": 0.13
-      },
-      {
-       "t": "2027-01-02T10:20:45Z",
-       "ts": 1798885245,
-       "price": 47184.73,
-       "unrealized_pnl": 0.44
-      },
-      {
-       "t": "2027-01-02T10:25:49Z",
-       "ts": 1798885549,
-       "price": 47206.93,
-       "unrealized_pnl": 0.49
-      },
-      {
-       "t": "2027-01-02T10:30:47Z",
-       "ts": 1798885847,
-       "price": 47240.58,
-       "unrealized_pnl": 0.57
-      },
-      {
-       "t": "2027-01-02T10:35:47Z",
-       "ts": 1798886147,
-       "price": 47126.24,
-       "unrealized_pnl": 0.3
-      },
-      {
-       "t": "2027-01-02T10:40:47Z",
-       "ts": 1798886447,
-       "price": 47143.14,
-       "unrealized_pnl": 0.34
-      },
-      {
-       "t": "2027-01-02T10:45:45Z",
-       "ts": 1798886745,
-       "price": 47157.69,
-       "unrealized_pnl": 0.37
-      },
-      {
-       "t": "2027-01-02T10:50:47Z",
-       "ts": 1798887047,
-       "price": 47130.93,
-       "unrealized_pnl": 0.31
-      },
-      {
-       "t": "2027-01-02T10:55:46Z",
-       "ts": 1798887346,
-       "price": 47181.0,
-       "unrealized_pnl": 0.43
-      },
-      {
-       "t": "2027-01-02T11:00:47Z",
-       "ts": 1798887647,
-       "price": 47192.43,
-       "unrealized_pnl": 0.45
-      },
-      {
-       "t": "2027-01-02T11:05:48Z",
-       "ts": 1798887948,
-       "price": 47199.99,
-       "unrealized_pnl": 0.47
-      },
-      {
-       "t": "2027-01-02T11:10:47Z",
-       "ts": 1798888247,
-       "price": 47197.12,
-       "unrealized_pnl": 0.47
-      },
-      {
-       "t": "2027-01-02T11:15:56Z",
-       "ts": 1798888556,
-       "price": 47154.92,
-       "unrealized_pnl": 0.37
-      },
-      {
-       "t": "2027-01-02T11:20:47Z",
-       "ts": 1798888847,
-       "price": 47195.61,
-       "unrealized_pnl": 0.46
-      },
-      {
-       "t": "2027-01-02T11:25:47Z",
-       "ts": 1798889147,
-       "price": 47245.94,
-       "unrealized_pnl": 0.58
-      },
-      {
-       "t": "2027-01-02T11:30:47Z",
-       "ts": 1798889447,
-       "price": 47220.33,
-       "unrealized_pnl": 0.52
-      },
-      {
-       "t": "2027-01-02T11:35:46Z",
-       "ts": 1798889746,
-       "price": 47164.32,
-       "unrealized_pnl": 0.39
-      },
-      {
-       "t": "2027-01-02T11:41:02Z",
-       "ts": 1798890062,
-       "price": 47134.28,
-       "unrealized_pnl": 0.32
       }
      ]
     }
@@ -6194,22 +5854,22 @@
    ],
    "market_checks": [
     {
-     "price": 47134.28,
-     "candle_time": "2027-01-02T11:15:00Z",
-     "close": 47225.89,
+     "price": 46928.39,
+     "candle_time": "2027-01-02T09:45:00Z",
+     "close": 46938.29,
      "timeframe": "15m",
-     "ma": 47095.801,
-     "prior_high": 47307.2,
-     "atr": 144.53071428571482,
+     "ma": 46923.596999999994,
+     "prior_high": 47093.98,
+     "atr": 140.2128571428584,
      "above_ma": true,
      "fresh_high": false,
      "ma_rising": true,
-     "as_of": "2027-01-02T11:41:02Z",
-     "exit_level": 47095.801,
+     "as_of": "2027-01-02T10:00:48Z",
+     "exit_level": 46923.596999999994,
      "exit_plan": {
       "side": "long",
       "timeframe": "15m",
-      "level": 47095.801,
+      "level": 46923.596999999994,
       "stop": 46678.152857742854,
       "entry": 47001.4300006,
       "exit_ma": 10,
@@ -6218,25 +5878,25 @@
       "break_even": false,
       "trail_atr": 0.0,
       "break_even_price": null,
-      "exit_rule": "exits if a 15m candle closes below 47,096",
+      "exit_rule": "exits if a 15m candle closes below 46,924",
       "stop_line": "stop at 46,678",
       "trailing_line": "",
       "take_profit_line": "",
       "lines": [
-       "exits if a 15m candle closes below 47,096",
+       "exits if a 15m candle closes below 46,924",
        "stop at 46,678"
       ],
-      "text": "exits if a 15m candle closes below 47,096; stop at 46,678."
+      "text": "exits if a 15m candle closes below 46,924; stop at 46,678."
      },
      "allow_shorts": true,
-     "prior_low": 47121.63,
+     "prior_low": 46929.78,
      "below_ma": false,
      "fresh_low": false,
      "ma_falling": false,
      "long_ok": false,
      "short_ok": false,
-     "long_reason": "No entry: close 47,225.89 is not a fresh higher high (last 3-bar high is 47,307.20).",
-     "short_reason": "No short: close 47,225.89 is not below the 10-bar average 47,095.80; close 47,225.89 is not a fresh lower low (last 3-bar low is 47,121.63); 10-bar average 47,095.80 is not falling (was 47,040.18 2 bars ago).",
+     "long_reason": "No entry: close 46,938.29 is not a fresh higher high (last 3-bar high is 47,093.98).",
+     "short_reason": "No short: close 46,938.29 is not below the 10-bar average 46,923.60; close 46,938.29 is not a fresh lower low (last 3-bar low is 46,929.78); 10-bar average 46,923.60 is not falling (was 46,921.95 2 bars ago).",
      "pair": "BTC/USD"
     }
    ],
@@ -7112,109 +6772,9 @@
      "e": 49.66
     },
     {
-     "t": "2027-01-02T10:00:48Z",
-     "ts": 1798884048,
+     "t": "2027-01-02T11:33:53Z",
+     "ts": 1798889633,
      "e": 49.48
-    },
-    {
-     "t": "2027-01-02T10:05:48Z",
-     "ts": 1798884348,
-     "e": 49.55
-    },
-    {
-     "t": "2027-01-02T10:11:07Z",
-     "ts": 1798884667,
-     "e": 49.54
-    },
-    {
-     "t": "2027-01-02T10:15:46Z",
-     "ts": 1798884946,
-     "e": 49.79
-    },
-    {
-     "t": "2027-01-02T10:20:45Z",
-     "ts": 1798885245,
-     "e": 50.09
-    },
-    {
-     "t": "2027-01-02T10:25:49Z",
-     "ts": 1798885549,
-     "e": 50.14
-    },
-    {
-     "t": "2027-01-02T10:30:47Z",
-     "ts": 1798885847,
-     "e": 50.22
-    },
-    {
-     "t": "2027-01-02T10:35:47Z",
-     "ts": 1798886147,
-     "e": 49.95
-    },
-    {
-     "t": "2027-01-02T10:40:47Z",
-     "ts": 1798886447,
-     "e": 49.99
-    },
-    {
-     "t": "2027-01-02T10:45:45Z",
-     "ts": 1798886745,
-     "e": 50.03
-    },
-    {
-     "t": "2027-01-02T10:50:47Z",
-     "ts": 1798887047,
-     "e": 49.96
-    },
-    {
-     "t": "2027-01-02T10:55:46Z",
-     "ts": 1798887346,
-     "e": 50.08
-    },
-    {
-     "t": "2027-01-02T11:00:47Z",
-     "ts": 1798887647,
-     "e": 50.11
-    },
-    {
-     "t": "2027-01-02T11:05:48Z",
-     "ts": 1798887948,
-     "e": 50.13
-    },
-    {
-     "t": "2027-01-02T11:10:47Z",
-     "ts": 1798888247,
-     "e": 50.12
-    },
-    {
-     "t": "2027-01-02T11:15:56Z",
-     "ts": 1798888556,
-     "e": 50.02
-    },
-    {
-     "t": "2027-01-02T11:20:47Z",
-     "ts": 1798888847,
-     "e": 50.12
-    },
-    {
-     "t": "2027-01-02T11:25:47Z",
-     "ts": 1798889147,
-     "e": 50.24
-    },
-    {
-     "t": "2027-01-02T11:30:47Z",
-     "ts": 1798889447,
-     "e": 50.18
-    },
-    {
-     "t": "2027-01-02T11:35:46Z",
-     "ts": 1798889746,
-     "e": 50.04
-    },
-    {
-     "t": "2027-01-02T11:41:02Z",
-     "ts": 1798890062,
-     "e": 49.97
     }
    ],
    "price_history": {
@@ -8093,106 +7653,6 @@
       "t": "2027-01-02T10:00:48Z",
       "ts": 1798884048,
       "p": 46928.39
-     },
-     {
-      "t": "2027-01-02T10:05:48Z",
-      "ts": 1798884348,
-      "p": 46957.89
-     },
-     {
-      "t": "2027-01-02T10:11:07Z",
-      "ts": 1798884667,
-      "p": 46954.31
-     },
-     {
-      "t": "2027-01-02T10:15:46Z",
-      "ts": 1798884946,
-      "p": 47057.78
-     },
-     {
-      "t": "2027-01-02T10:20:45Z",
-      "ts": 1798885245,
-      "p": 47184.73
-     },
-     {
-      "t": "2027-01-02T10:25:49Z",
-      "ts": 1798885549,
-      "p": 47206.93
-     },
-     {
-      "t": "2027-01-02T10:30:47Z",
-      "ts": 1798885847,
-      "p": 47240.58
-     },
-     {
-      "t": "2027-01-02T10:35:47Z",
-      "ts": 1798886147,
-      "p": 47126.24
-     },
-     {
-      "t": "2027-01-02T10:40:47Z",
-      "ts": 1798886447,
-      "p": 47143.14
-     },
-     {
-      "t": "2027-01-02T10:45:45Z",
-      "ts": 1798886745,
-      "p": 47157.69
-     },
-     {
-      "t": "2027-01-02T10:50:47Z",
-      "ts": 1798887047,
-      "p": 47130.93
-     },
-     {
-      "t": "2027-01-02T10:55:46Z",
-      "ts": 1798887346,
-      "p": 47181.0
-     },
-     {
-      "t": "2027-01-02T11:00:47Z",
-      "ts": 1798887647,
-      "p": 47192.43
-     },
-     {
-      "t": "2027-01-02T11:05:48Z",
-      "ts": 1798887948,
-      "p": 47199.99
-     },
-     {
-      "t": "2027-01-02T11:10:47Z",
-      "ts": 1798888247,
-      "p": 47197.12
-     },
-     {
-      "t": "2027-01-02T11:15:56Z",
-      "ts": 1798888556,
-      "p": 47154.92
-     },
-     {
-      "t": "2027-01-02T11:20:47Z",
-      "ts": 1798888847,
-      "p": 47195.61
-     },
-     {
-      "t": "2027-01-02T11:25:47Z",
-      "ts": 1798889147,
-      "p": 47245.94
-     },
-     {
-      "t": "2027-01-02T11:30:47Z",
-      "ts": 1798889447,
-      "p": 47220.33
-     },
-     {
-      "t": "2027-01-02T11:35:46Z",
-      "ts": 1798889746,
-      "p": 47164.32
-     },
-     {
-      "t": "2027-01-02T11:41:02Z",
-      "ts": 1798890062,
-      "p": 47134.28
      }
     ]
    },
@@ -8226,30 +7686,6 @@
    "manual_positions": [],
    "manual_result": null,
    "news": [
-    {
-     "title": "Bitcoin Price Falls to $47,000 After U.S. and Israel Strike Iran - Bitcoin Magazine",
-     "link": "https://news.google.com/rss/articles/CBMifEFVX3lxTE9hZjJLN01DUE9CVDNTVE1RT0hiNlVqQ3VjRy1nOTR1WnRBYTJlaWFiSFVZU2ZRUS1kUzhNd1ZmUUJSMnZCZzJmNXJnOFRHUmxESFByeTVYYzZkWHhOenR0Vy1JU2VWZFBadUlJWnJBSU52dEYtakRod3hodTU?oc=5",
-     "published": "Sat, 02 Jan 2027 01:56:51 GMT",
-     "source": "Bitcoin Magazine",
-     "matched": "BTC/USD",
-     "first_seen": "2027-01-02T11:20:47Z"
-    },
-    {
-     "title": "BTC price range on Jan 2, 2027 at 6am EST Crypto Prediction Market - Robinhood",
-     "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNbTB2UmtTYlZSaGVVX1ZNQXdybFQyaHN3UFEtT2VjYnZJOHZHb0xCSUpHYmZrdk1zMG5tY21FTndLT2UzOFJfeHdjQVhzQ0hkQVRrbEpaTmpfcUM5OXNNQm9jZ2pHLWxVRjNFUFhkak13WW1yTmM1eHREN1gwWE9SVUl5S2YwbFB5OURvcGgzNE8xYmppeWlwRk9NTDctOWRiUEJibDlkWlRmQ0lYN3ZFSEg0Z3g?oc=5",
-     "published": "Sat, 02 Jan 2027 10:10:04 GMT",
-     "source": "Robinhood",
-     "matched": "BTC/USD",
-     "first_seen": "2027-01-02T10:20:45Z"
-    },
-    {
-     "title": "Top 3 Price Prediction: Bitcoin, Ethereum, Ripple \u2013 BTC, ETH stall below $50,000 and $1,600 as XRP slips - FXStreet",
-     "link": "https://news.google.com/rss/articles/CBMi7AFBVV95cUxOc21ZZ0p2VDAzTGJTZEZ0dHg3ZmlCdlBKcDlhcHhFb0tla1FyN2wxaUxhcFNob0E0dk5oLUZQT2NfNFVWZjh3QjJNT0NkVkRZMUdBX05JcWFxd1RoU1VTbFoxUms0M2o0N3g3eG5FSEQ5aFZlM01hN05qYTJ1N2ZKaHc2bWpDclRfN0tFMDZQS1VkXzJEWC0wVkdsRkdiVmJlOEdtQkFuZjFmOFVtVGludDJFaU1iVjMyMno3Z0UtaUxZVGhIdFJ2R2c1dndPd3BERHdNekllSUxhd2hodmJSMC13UDB3WElwakNvWQ?oc=5",
-     "published": "Mon, 28 Dec 2026 03:54:16 GMT",
-     "source": "FXStreet",
-     "matched": "BTC/USD",
-     "first_seen": "2027-01-02T10:20:45Z"
-    },
     {
      "title": "Bitcoin Falls Below $48K After Trump Announces US Strike on Cuba \u2014 How Low Can It Go? - CCN.com",
      "link": "https://news.google.com/rss/articles/CBMilAFBVV95cUxNbExQeGFkYVVMTWlfSVJjNjIzOVN4RC15ZV9nRF95eXlMUmJ2YUxYRXplMTJWTTd1ajZnamduZ002Ym1EYjBzb0EtZ1JrVUt4ekMycjNuQWZvb1dlLTdVZ0txRmVmdWl3Q1NCMUFEWmFkMjZaeWdrZFFzNmNZSFVsRk5sX3Qtbktfb21GajhNdmNJUkFI?oc=5",
@@ -8321,9 +7757,33 @@
      "source": "Yahoo Finance",
      "matched": "BTC/USD",
      "first_seen": "2027-01-02T08:01:09Z"
+    },
+    {
+     "title": "Bitdeer sells 280.3 BTC as Bitcoin reserves stay empty - Crypto News",
+     "link": "https://news.google.com/rss/articles/CBMibkFVX3lxTFBLYU13SkRxNHpNWTV6T3lzdTRRZ1NvUFN0WXcxaHpROXlHZWRFRkhBa2lmcHNzYjZIekdXTDVCcDdNcWlkcG1vdFdZbW9ZcnY3V2FROHpTeVNXanNZWmZpd1F5S3Q0N1NicTltRGF3?oc=5",
+     "published": "Sat, 02 Jan 2027 07:09:00 GMT",
+     "source": "Crypto News",
+     "matched": "BTC/USD",
+     "first_seen": "2027-01-02T08:01:09Z"
+    },
+    {
+     "title": "Bitcoin ETFs to Buy on the Dip as 2027 Price Forecasts Stretch to $150,000 - Yahoo Finance",
+     "link": "https://news.google.com/rss/articles/CBMilAFBVV95cUxNenprZzFqWXJ1V1dKbDNEcmpObWdQN3VyZkdkUFlwVTBicHNVc2xhbzVPSDZ6OVpVQ3REeUEza2g2Ykx2a09NTDFNRWNtemhHY2d1MnRjc1RFSUJTVEFmVm9oaHRRbXRfaVpwdHl4R0dPMDZWUHNhSEZocF9yWi1Oa3RTa2w5TEs5ZU1tcUdFa1FjMjdv?oc=5",
+     "published": "Wed, 30 Dec 2026 14:36:00 GMT",
+     "source": "Yahoo Finance",
+     "matched": "BTC/USD",
+     "first_seen": "2027-01-02T08:01:09Z"
+    },
+    {
+     "title": "Peter Schiff Says Bitcoin's New Year's Plunge Is An 'Ominous Start' To 2027, Warns BTC Could Be Headed For 'Another Disastrous Year'",
+     "link": "https://stocktwits.com/news-articles/markets/cryptocurrency/peter-schiff-bitcoin-new-year-plunge-2027-btc-another-disastrous-year/cAuXs76RaWW?.tsrc=rss",
+     "published": "Sat, 02 Jan 2027 07:44:01 +0000",
+     "source": "",
+     "matched": "BTC/USD",
+     "first_seen": "2027-01-02T08:01:09Z"
     }
    ],
-   "news_updated_at": "2027-01-02T11:41:02Z",
+   "news_updated_at": "2027-01-02T09:55:48Z",
    "ai": {
     "note": "",
     "at": "",
@@ -8334,35 +7794,26 @@
    },
    "recent_log": [
     {
-     "ts": "2027-01-02T11:35:46Z",
-     "run": "2027-01-02T11:35:46Z",
-     "bot": "challenge-50-to-1000",
-     "pair": "BTC/USD",
-     "kind": "check",
-     "action": "HOLD",
-     "reason": "Open position: 0.00237925 BTC/USD bought at $47,001.43. Hard stop $46,678.15 is 1.03% below the live price $47,164.32. Trend intact: close 47,225.89 is above the 10-bar average 47,095.80. Exit plan: exits if a 15m candle closes below 47,096; stop at 46,678. Watching 10-bar average $47,095.80 on the live price $47,164.32. No exit."
-    },
-    {
-     "ts": "2027-01-02T11:35:46Z",
-     "run": "2027-01-02T11:35:46Z",
-     "bot": "challenge-50-to-1000",
-     "pair": "BTC/USD",
-     "kind": "skip",
-     "action": "SKIP",
-     "reason": "No new closed 15m candle since the last check (last closed: 2027-01-02T11:15:00Z). Exits still run; entry waits for the next closed 15m candle."
-    },
-    {
-     "ts": "2027-01-02T11:35:46Z",
-     "run": "2027-01-02T11:35:46Z",
+     "ts": "2027-01-02T09:55:48Z",
+     "run": "2027-01-02T09:55:48Z",
      "bot": "challenge-50-to-1000",
      "pair": "ALL",
      "kind": "system",
      "action": "DONE",
-     "reason": "Check finished. Equity $50.04 (cash $27.29, positions $22.75). Open positions: 1. API errors: 0."
+     "reason": "Check finished. Equity $49.66 (cash $27.29, positions $22.37). Open positions: 1. API errors: 0."
     },
     {
-     "ts": "2027-01-02T11:35:46Z",
-     "run": "2027-01-02T11:35:46Z",
+     "ts": "2027-01-02T09:55:48Z",
+     "run": "2027-01-02T09:55:48Z",
+     "bot": "challenge-50-to-1000",
+     "pair": "NEWS",
+     "kind": "news",
+     "action": "NEWS",
+     "reason": "No new headlines about BTC/USD (matched 106 of 120 fetched)."
+    },
+    {
+     "ts": "2027-01-02T09:55:48Z",
+     "run": "2027-01-02T09:55:48Z",
      "bot": "challenge-50-to-1000",
      "pair": "NEWS",
      "kind": "ai",
@@ -8370,53 +7821,68 @@
      "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
     },
     {
-     "ts": "2027-01-02T11:41:02Z",
-     "run": "2027-01-02T11:41:02Z",
+     "ts": "2027-01-02T10:00:48Z",
+     "run": "2027-01-02T10:00:48Z",
      "bot": "challenge-50-to-1000",
      "pair": "ALL",
      "kind": "system",
      "action": "START",
-     "reason": "Paper check started 2027-01-02T11:41:02Z UTC. PAPER ONLY: no real orders, no keys. Bot: Challenge 50 to 1000 (challenge-50-to-1000). Market: crypto. Symbols: BTC/USD. Data source: binance. Timeframe: 15m closed candles. Strategy: trend (long AND short (shorts labelled; borrow cost 0.03% of the short notional per day (10.95% a year; paper assumption))). Leverage: 1x (paper, bot ceiling 1x, hard max 50x). Risk per trade: 1% of equity (1% of equity $50.04 = $0.50). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.10% fee. Day entry rule: current. Day exit rule: filter_flip. Run: no time limit, no loss cap. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker for data_source binance (Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. Auto-tuned: fast avg 10, lookback 3, slope lookback 2, exit avg 10, stop 2 x ATR, ATR period 14, entry breakout, volume lookback 20, volume factor 1. The stop distance comes from each trade's own range (2 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Slippage mode: measured. Entries fill at the next candle open after the signal candle."
+     "reason": "Paper check started 2027-01-02T10:00:48Z UTC. PAPER ONLY: no real orders, no keys. Bot: Challenge 50 to 1000 (challenge-50-to-1000). Market: crypto. Symbols: BTC/USD. Data source: binance. Timeframe: 15m closed candles. Strategy: trend (long AND short (shorts labelled; borrow cost 0.03% of the short notional per day (10.95% a year; paper assumption))). Leverage: 1x (paper, bot ceiling 1x, hard max 50x). Risk per trade: 1% of equity (1% of equity $49.66 = $0.50). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.10% fee. Day entry rule: current. Day exit rule: filter_flip. Run: no time limit, no loss cap. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker for data_source binance (Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. Auto-tuned: fast avg 10, lookback 3, slope lookback 2, exit avg 10, stop 2 x ATR, ATR period 14, entry breakout, volume lookback 20, volume factor 1. The stop distance comes from each trade's own range (2 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Slippage mode: measured. Entries fill at the next candle open after the signal candle."
     },
     {
-     "ts": "2027-01-02T11:41:02Z",
-     "run": "2027-01-02T11:41:02Z",
+     "ts": "2027-01-02T10:00:48Z",
+     "run": "2027-01-02T10:00:48Z",
+     "bot": "challenge-50-to-1000",
+     "pair": "BTC/USD",
+     "kind": "check",
+     "action": "CANDLE",
+     "reason": "Latest closed 15m candle (2027-01-02T09:45:00Z) closed at $46,938.29. Live price $46,928.39.",
+     "candle_time": "2027-01-02T09:45:00Z"
+    },
+    {
+     "ts": "2027-01-02T10:00:48Z",
+     "run": "2027-01-02T10:00:48Z",
      "bot": "challenge-50-to-1000",
      "pair": "BTC/USD",
      "kind": "check",
      "action": "HOLD",
-     "reason": "Open position: 0.00237925 BTC/USD bought at $47,001.43. Hard stop $46,678.15 is 0.97% below the live price $47,134.28. Trend intact: close 47,225.89 is above the 10-bar average 47,095.80. Exit plan: exits if a 15m candle closes below 47,096; stop at 46,678. Watching 10-bar average $47,095.80 on the live price $47,134.28. No exit."
+     "reason": "Open position: 0.00237925 BTC/USD bought at $47,001.43. Hard stop $46,678.15 is 0.53% below the live price $46,928.39. Trend intact: close 46,938.29 is above the 10-bar average 46,923.60. Exit plan: exits if a 15m candle closes below 46,924; stop at 46,678. Watching 10-bar average $46,923.60 on the live price $46,928.39. No exit."
     },
     {
-     "ts": "2027-01-02T11:41:02Z",
-     "run": "2027-01-02T11:41:02Z",
+     "ts": "2027-01-02T10:00:48Z",
+     "run": "2027-01-02T10:00:48Z",
+     "bot": "challenge-50-to-1000",
+     "pair": "BTC/USD",
+     "kind": "check",
+     "action": "SIGNAL",
+     "reason": "No entry: close 46,938.29 is not a fresh higher high (last 3-bar high is 47,093.98). No short: close 46,938.29 is not below the 10-bar average 46,923.60; close 46,938.29 is not a fresh lower low (last 3-bar low is 46,929.78); 10-bar average 46,923.60 is not falling (was 46,921.95 2 bars ago).",
+     "candle_time": "2027-01-02T09:45:00Z",
+     "close": 46938.29,
+     "ma": 46923.596999999994,
+     "prior_high": 47093.98,
+     "prior_low": 46929.78
+    },
+    {
+     "ts": "2027-01-02T10:00:48Z",
+     "run": "2027-01-02T10:00:48Z",
      "bot": "challenge-50-to-1000",
      "pair": "BTC/USD",
      "kind": "skip",
      "action": "SKIP",
-     "reason": "No new closed 15m candle since the last check (last closed: 2027-01-02T11:15:00Z). Exits still run; entry waits for the next closed 15m candle."
+     "reason": "Already in a position in BTC/USD. One position per pair, so no new buy."
     },
     {
-     "ts": "2027-01-02T11:41:02Z",
-     "run": "2027-01-02T11:41:02Z",
+     "ts": "2027-01-02T10:00:48Z",
+     "run": "2027-01-02T10:00:48Z",
      "bot": "challenge-50-to-1000",
      "pair": "ALL",
      "kind": "system",
      "action": "DONE",
-     "reason": "Check finished. Equity $49.97 (cash $27.29, positions $22.68). Open positions: 1. API errors: 0."
+     "reason": "Check finished. Equity $49.48 (cash $27.29, positions $22.19). Open positions: 1. API errors: 0."
     },
     {
-     "ts": "2027-01-02T11:41:02Z",
-     "run": "2027-01-02T11:41:02Z",
-     "bot": "challenge-50-to-1000",
-     "pair": "NEWS",
-     "kind": "news",
-     "action": "NEWS",
-     "reason": "No new headlines about BTC/USD (matched 105 of 119 fetched)."
-    },
-    {
-     "ts": "2027-01-02T11:41:02Z",
-     "run": "2027-01-02T11:41:02Z",
+     "ts": "2027-01-02T10:00:48Z",
+     "run": "2027-01-02T10:00:48Z",
      "bot": "challenge-50-to-1000",
      "pair": "NEWS",
      "kind": "ai",
@@ -8465,10 +7931,10 @@
     "strategy": "trend",
     "allow_shorts": true,
     "short_borrow_rate_daily_pct": 0.03,
-    "leverage": 1.0,
-    "leverage_max": 1.0,
+    "leverage": 5.0,
+    "leverage_max": 5.0,
     "risk_mode": "pct",
-    "risk_value": 0.01,
+    "risk_value": 0.02,
     "liq_gap": 1.6,
     "day_entry": "current",
     "day_exit": "filter_flip",
@@ -9739,8 +9205,8 @@
    "entries_blocked_by_drawdown": false,
    "rules_version": 2,
    "last_check": {
-    "time": "2027-01-02T11:41:02Z",
-    "ts": 1798890062,
+    "time": "2027-01-02T10:00:48Z",
+    "ts": 1798884048,
     "ok": true,
     "errors": []
    },
@@ -9761,7 +9227,7 @@
      "trend_ma": 47377.536,
      "exit_ma": 47377.536,
      "level": null,
-     "as_of": "2027-01-02T11:41:02Z",
+     "as_of": "2027-01-02T10:00:48Z",
      "long_ok": false,
      "short_ok": false,
      "pair": "BTC/USD",
@@ -9800,7 +9266,7 @@
      "trend_ma": 1519.144,
      "exit_ma": 1519.144,
      "level": null,
-     "as_of": "2027-01-02T11:41:02Z",
+     "as_of": "2027-01-02T10:00:48Z",
      "long_ok": false,
      "short_ok": false,
      "pair": "ETH/USD",
@@ -9839,7 +9305,7 @@
      "trend_ma": 58.722500000000004,
      "exit_ma": 58.722500000000004,
      "level": null,
-     "as_of": "2027-01-02T11:41:02Z",
+     "as_of": "2027-01-02T10:00:48Z",
      "long_ok": false,
      "short_ok": false,
      "pair": "SOL/USD",
@@ -9878,7 +9344,7 @@
      "trend_ma": 0.769775,
      "exit_ma": 0.769775,
      "level": null,
-     "as_of": "2027-01-02T11:41:02Z",
+     "as_of": "2027-01-02T10:00:48Z",
      "long_ok": false,
      "short_ok": false,
      "pair": "XRP/USD",
@@ -9917,7 +9383,7 @@
      "trend_ma": 452.34,
      "exit_ma": 452.34,
      "level": null,
-     "as_of": "2027-01-02T11:41:02Z",
+     "as_of": "2027-01-02T10:00:48Z",
      "long_ok": false,
      "short_ok": false,
      "pair": "BNB/USD",
@@ -9956,7 +9422,7 @@
      "trend_ma": 0.0475885,
      "exit_ma": 0.0475885,
      "level": null,
-     "as_of": "2027-01-02T11:41:02Z",
+     "as_of": "2027-01-02T10:00:48Z",
      "long_ok": false,
      "short_ok": false,
      "pair": "DOGE/USD",
@@ -9995,7 +9461,7 @@
      "trend_ma": 0.126155,
      "exit_ma": 0.126155,
      "level": null,
-     "as_of": "2027-01-02T11:41:02Z",
+     "as_of": "2027-01-02T10:00:48Z",
      "long_ok": false,
      "short_ok": false,
      "pair": "ADA/USD",
@@ -10105,128 +9571,8 @@
      "c": 10000.0
     },
     {
-     "t": "2027-01-02T10:00:48Z",
-     "ts": 1798884048,
-     "e": 10000.0,
-     "c": 10000.0
-    },
-    {
-     "t": "2027-01-02T10:05:48Z",
-     "ts": 1798884348,
-     "e": 10000.0,
-     "c": 10000.0
-    },
-    {
-     "t": "2027-01-02T10:11:07Z",
-     "ts": 1798884667,
-     "e": 10000.0,
-     "c": 10000.0
-    },
-    {
-     "t": "2027-01-02T10:15:46Z",
-     "ts": 1798884946,
-     "e": 10000.0,
-     "c": 10000.0
-    },
-    {
-     "t": "2027-01-02T10:20:45Z",
-     "ts": 1798885245,
-     "e": 10000.0,
-     "c": 10000.0
-    },
-    {
-     "t": "2027-01-02T10:25:49Z",
-     "ts": 1798885549,
-     "e": 10000.0,
-     "c": 10000.0
-    },
-    {
-     "t": "2027-01-02T10:30:47Z",
-     "ts": 1798885847,
-     "e": 10000.0,
-     "c": 10000.0
-    },
-    {
-     "t": "2027-01-02T10:35:47Z",
-     "ts": 1798886147,
-     "e": 10000.0,
-     "c": 10000.0
-    },
-    {
-     "t": "2027-01-02T10:40:47Z",
-     "ts": 1798886447,
-     "e": 10000.0,
-     "c": 10000.0
-    },
-    {
-     "t": "2027-01-02T10:45:45Z",
-     "ts": 1798886745,
-     "e": 10000.0,
-     "c": 10000.0
-    },
-    {
-     "t": "2027-01-02T10:50:47Z",
-     "ts": 1798887047,
-     "e": 10000.0,
-     "c": 10000.0
-    },
-    {
-     "t": "2027-01-02T10:55:46Z",
-     "ts": 1798887346,
-     "e": 10000.0,
-     "c": 10000.0
-    },
-    {
-     "t": "2027-01-02T11:00:47Z",
-     "ts": 1798887647,
-     "e": 10000.0,
-     "c": 10000.0
-    },
-    {
-     "t": "2027-01-02T11:05:48Z",
-     "ts": 1798887948,
-     "e": 10000.0,
-     "c": 10000.0
-    },
-    {
-     "t": "2027-01-02T11:10:47Z",
-     "ts": 1798888247,
-     "e": 10000.0,
-     "c": 10000.0
-    },
-    {
-     "t": "2027-01-02T11:15:56Z",
-     "ts": 1798888556,
-     "e": 10000.0,
-     "c": 10000.0
-    },
-    {
-     "t": "2027-01-02T11:20:47Z",
-     "ts": 1798888847,
-     "e": 10000.0,
-     "c": 10000.0
-    },
-    {
-     "t": "2027-01-02T11:25:47Z",
-     "ts": 1798889147,
-     "e": 10000.0,
-     "c": 10000.0
-    },
-    {
-     "t": "2027-01-02T11:30:47Z",
-     "ts": 1798889447,
-     "e": 10000.0,
-     "c": 10000.0
-    },
-    {
-     "t": "2027-01-02T11:35:46Z",
-     "ts": 1798889746,
-     "e": 10000.0,
-     "c": 10000.0
-    },
-    {
-     "t": "2027-01-02T11:41:02Z",
-     "ts": 1798890062,
+     "t": "2027-01-02T11:33:53Z",
+     "ts": 1798889633,
      "e": 10000.0
     }
    ],
@@ -10301,106 +9647,6 @@
       "t": "2027-01-02T10:00:48Z",
       "ts": 1798884048,
       "p": 47381.01
-     },
-     {
-      "t": "2027-01-02T10:05:48Z",
-      "ts": 1798884348,
-      "p": 47381.01
-     },
-     {
-      "t": "2027-01-02T10:11:07Z",
-      "ts": 1798884667,
-      "p": 47381.01
-     },
-     {
-      "t": "2027-01-02T10:15:46Z",
-      "ts": 1798884946,
-      "p": 47381.01
-     },
-     {
-      "t": "2027-01-02T10:20:45Z",
-      "ts": 1798885245,
-      "p": 47381.01
-     },
-     {
-      "t": "2027-01-02T10:25:49Z",
-      "ts": 1798885549,
-      "p": 47381.01
-     },
-     {
-      "t": "2027-01-02T10:30:47Z",
-      "ts": 1798885847,
-      "p": 47381.01
-     },
-     {
-      "t": "2027-01-02T10:35:47Z",
-      "ts": 1798886147,
-      "p": 47381.01
-     },
-     {
-      "t": "2027-01-02T10:40:47Z",
-      "ts": 1798886447,
-      "p": 47381.01
-     },
-     {
-      "t": "2027-01-02T10:45:45Z",
-      "ts": 1798886745,
-      "p": 47381.01
-     },
-     {
-      "t": "2027-01-02T10:50:47Z",
-      "ts": 1798887047,
-      "p": 47381.01
-     },
-     {
-      "t": "2027-01-02T10:55:46Z",
-      "ts": 1798887346,
-      "p": 47381.01
-     },
-     {
-      "t": "2027-01-02T11:00:47Z",
-      "ts": 1798887647,
-      "p": 47381.01
-     },
-     {
-      "t": "2027-01-02T11:05:48Z",
-      "ts": 1798887948,
-      "p": 47381.01
-     },
-     {
-      "t": "2027-01-02T11:10:47Z",
-      "ts": 1798888247,
-      "p": 47381.01
-     },
-     {
-      "t": "2027-01-02T11:15:56Z",
-      "ts": 1798888556,
-      "p": 47381.01
-     },
-     {
-      "t": "2027-01-02T11:20:47Z",
-      "ts": 1798888847,
-      "p": 47381.01
-     },
-     {
-      "t": "2027-01-02T11:25:47Z",
-      "ts": 1798889147,
-      "p": 47381.01
-     },
-     {
-      "t": "2027-01-02T11:30:47Z",
-      "ts": 1798889447,
-      "p": 47381.01
-     },
-     {
-      "t": "2027-01-02T11:35:46Z",
-      "ts": 1798889746,
-      "p": 47381.01
-     },
-     {
-      "t": "2027-01-02T11:41:02Z",
-      "ts": 1798890062,
-      "p": 47381.01
      }
     ],
     "ETH/USD": [
@@ -10472,106 +9718,6 @@
      {
       "t": "2027-01-02T10:00:48Z",
       "ts": 1798884048,
-      "p": 1550.28
-     },
-     {
-      "t": "2027-01-02T10:05:48Z",
-      "ts": 1798884348,
-      "p": 1550.28
-     },
-     {
-      "t": "2027-01-02T10:11:07Z",
-      "ts": 1798884667,
-      "p": 1550.28
-     },
-     {
-      "t": "2027-01-02T10:15:46Z",
-      "ts": 1798884946,
-      "p": 1550.28
-     },
-     {
-      "t": "2027-01-02T10:20:45Z",
-      "ts": 1798885245,
-      "p": 1550.28
-     },
-     {
-      "t": "2027-01-02T10:25:49Z",
-      "ts": 1798885549,
-      "p": 1550.28
-     },
-     {
-      "t": "2027-01-02T10:30:47Z",
-      "ts": 1798885847,
-      "p": 1550.28
-     },
-     {
-      "t": "2027-01-02T10:35:47Z",
-      "ts": 1798886147,
-      "p": 1550.28
-     },
-     {
-      "t": "2027-01-02T10:40:47Z",
-      "ts": 1798886447,
-      "p": 1550.28
-     },
-     {
-      "t": "2027-01-02T10:45:45Z",
-      "ts": 1798886745,
-      "p": 1550.28
-     },
-     {
-      "t": "2027-01-02T10:50:47Z",
-      "ts": 1798887047,
-      "p": 1550.28
-     },
-     {
-      "t": "2027-01-02T10:55:46Z",
-      "ts": 1798887346,
-      "p": 1550.28
-     },
-     {
-      "t": "2027-01-02T11:00:47Z",
-      "ts": 1798887647,
-      "p": 1550.28
-     },
-     {
-      "t": "2027-01-02T11:05:48Z",
-      "ts": 1798887948,
-      "p": 1550.28
-     },
-     {
-      "t": "2027-01-02T11:10:47Z",
-      "ts": 1798888247,
-      "p": 1550.28
-     },
-     {
-      "t": "2027-01-02T11:15:56Z",
-      "ts": 1798888556,
-      "p": 1550.28
-     },
-     {
-      "t": "2027-01-02T11:20:47Z",
-      "ts": 1798888847,
-      "p": 1550.28
-     },
-     {
-      "t": "2027-01-02T11:25:47Z",
-      "ts": 1798889147,
-      "p": 1550.28
-     },
-     {
-      "t": "2027-01-02T11:30:47Z",
-      "ts": 1798889447,
-      "p": 1550.28
-     },
-     {
-      "t": "2027-01-02T11:35:46Z",
-      "ts": 1798889746,
-      "p": 1550.28
-     },
-     {
-      "t": "2027-01-02T11:41:02Z",
-      "ts": 1798890062,
       "p": 1550.28
      }
     ],
@@ -10645,106 +9791,6 @@
       "t": "2027-01-02T10:00:48Z",
       "ts": 1798884048,
       "p": 58.63
-     },
-     {
-      "t": "2027-01-02T10:05:48Z",
-      "ts": 1798884348,
-      "p": 58.63
-     },
-     {
-      "t": "2027-01-02T10:11:07Z",
-      "ts": 1798884667,
-      "p": 58.63
-     },
-     {
-      "t": "2027-01-02T10:15:46Z",
-      "ts": 1798884946,
-      "p": 58.63
-     },
-     {
-      "t": "2027-01-02T10:20:45Z",
-      "ts": 1798885245,
-      "p": 58.63
-     },
-     {
-      "t": "2027-01-02T10:25:49Z",
-      "ts": 1798885549,
-      "p": 58.63
-     },
-     {
-      "t": "2027-01-02T10:30:47Z",
-      "ts": 1798885847,
-      "p": 58.63
-     },
-     {
-      "t": "2027-01-02T10:35:47Z",
-      "ts": 1798886147,
-      "p": 58.63
-     },
-     {
-      "t": "2027-01-02T10:40:47Z",
-      "ts": 1798886447,
-      "p": 58.63
-     },
-     {
-      "t": "2027-01-02T10:45:45Z",
-      "ts": 1798886745,
-      "p": 58.63
-     },
-     {
-      "t": "2027-01-02T10:50:47Z",
-      "ts": 1798887047,
-      "p": 58.63
-     },
-     {
-      "t": "2027-01-02T10:55:46Z",
-      "ts": 1798887346,
-      "p": 58.63
-     },
-     {
-      "t": "2027-01-02T11:00:47Z",
-      "ts": 1798887647,
-      "p": 58.63
-     },
-     {
-      "t": "2027-01-02T11:05:48Z",
-      "ts": 1798887948,
-      "p": 58.63
-     },
-     {
-      "t": "2027-01-02T11:10:47Z",
-      "ts": 1798888247,
-      "p": 58.63
-     },
-     {
-      "t": "2027-01-02T11:15:56Z",
-      "ts": 1798888556,
-      "p": 58.63
-     },
-     {
-      "t": "2027-01-02T11:20:47Z",
-      "ts": 1798888847,
-      "p": 58.63
-     },
-     {
-      "t": "2027-01-02T11:25:47Z",
-      "ts": 1798889147,
-      "p": 58.63
-     },
-     {
-      "t": "2027-01-02T11:30:47Z",
-      "ts": 1798889447,
-      "p": 58.63
-     },
-     {
-      "t": "2027-01-02T11:35:46Z",
-      "ts": 1798889746,
-      "p": 58.63
-     },
-     {
-      "t": "2027-01-02T11:41:02Z",
-      "ts": 1798890062,
-      "p": 58.63
      }
     ],
     "XRP/USD": [
@@ -10816,106 +9862,6 @@
      {
       "t": "2027-01-02T10:00:48Z",
       "ts": 1798884048,
-      "p": 0.7298
-     },
-     {
-      "t": "2027-01-02T10:05:48Z",
-      "ts": 1798884348,
-      "p": 0.7298
-     },
-     {
-      "t": "2027-01-02T10:11:07Z",
-      "ts": 1798884667,
-      "p": 0.7298
-     },
-     {
-      "t": "2027-01-02T10:15:46Z",
-      "ts": 1798884946,
-      "p": 0.7298
-     },
-     {
-      "t": "2027-01-02T10:20:45Z",
-      "ts": 1798885245,
-      "p": 0.7298
-     },
-     {
-      "t": "2027-01-02T10:25:49Z",
-      "ts": 1798885549,
-      "p": 0.7298
-     },
-     {
-      "t": "2027-01-02T10:30:47Z",
-      "ts": 1798885847,
-      "p": 0.7298
-     },
-     {
-      "t": "2027-01-02T10:35:47Z",
-      "ts": 1798886147,
-      "p": 0.7298
-     },
-     {
-      "t": "2027-01-02T10:40:47Z",
-      "ts": 1798886447,
-      "p": 0.7298
-     },
-     {
-      "t": "2027-01-02T10:45:45Z",
-      "ts": 1798886745,
-      "p": 0.7298
-     },
-     {
-      "t": "2027-01-02T10:50:47Z",
-      "ts": 1798887047,
-      "p": 0.7298
-     },
-     {
-      "t": "2027-01-02T10:55:46Z",
-      "ts": 1798887346,
-      "p": 0.7298
-     },
-     {
-      "t": "2027-01-02T11:00:47Z",
-      "ts": 1798887647,
-      "p": 0.7298
-     },
-     {
-      "t": "2027-01-02T11:05:48Z",
-      "ts": 1798887948,
-      "p": 0.7298
-     },
-     {
-      "t": "2027-01-02T11:10:47Z",
-      "ts": 1798888247,
-      "p": 0.7298
-     },
-     {
-      "t": "2027-01-02T11:15:56Z",
-      "ts": 1798888556,
-      "p": 0.7298
-     },
-     {
-      "t": "2027-01-02T11:20:47Z",
-      "ts": 1798888847,
-      "p": 0.7298
-     },
-     {
-      "t": "2027-01-02T11:25:47Z",
-      "ts": 1798889147,
-      "p": 0.7298
-     },
-     {
-      "t": "2027-01-02T11:30:47Z",
-      "ts": 1798889447,
-      "p": 0.7298
-     },
-     {
-      "t": "2027-01-02T11:35:46Z",
-      "ts": 1798889746,
-      "p": 0.7298
-     },
-     {
-      "t": "2027-01-02T11:41:02Z",
-      "ts": 1798890062,
       "p": 0.7298
      }
     ],
@@ -10989,106 +9935,6 @@
       "t": "2027-01-02T10:00:48Z",
       "ts": 1798884048,
       "p": 449.7
-     },
-     {
-      "t": "2027-01-02T10:05:48Z",
-      "ts": 1798884348,
-      "p": 449.7
-     },
-     {
-      "t": "2027-01-02T10:11:07Z",
-      "ts": 1798884667,
-      "p": 449.7
-     },
-     {
-      "t": "2027-01-02T10:15:46Z",
-      "ts": 1798884946,
-      "p": 449.7
-     },
-     {
-      "t": "2027-01-02T10:20:45Z",
-      "ts": 1798885245,
-      "p": 449.7
-     },
-     {
-      "t": "2027-01-02T10:25:49Z",
-      "ts": 1798885549,
-      "p": 449.7
-     },
-     {
-      "t": "2027-01-02T10:30:47Z",
-      "ts": 1798885847,
-      "p": 449.7
-     },
-     {
-      "t": "2027-01-02T10:35:47Z",
-      "ts": 1798886147,
-      "p": 449.7
-     },
-     {
-      "t": "2027-01-02T10:40:47Z",
-      "ts": 1798886447,
-      "p": 449.7
-     },
-     {
-      "t": "2027-01-02T10:45:45Z",
-      "ts": 1798886745,
-      "p": 449.7
-     },
-     {
-      "t": "2027-01-02T10:50:47Z",
-      "ts": 1798887047,
-      "p": 449.7
-     },
-     {
-      "t": "2027-01-02T10:55:46Z",
-      "ts": 1798887346,
-      "p": 449.7
-     },
-     {
-      "t": "2027-01-02T11:00:47Z",
-      "ts": 1798887647,
-      "p": 449.7
-     },
-     {
-      "t": "2027-01-02T11:05:48Z",
-      "ts": 1798887948,
-      "p": 449.7
-     },
-     {
-      "t": "2027-01-02T11:10:47Z",
-      "ts": 1798888247,
-      "p": 449.7
-     },
-     {
-      "t": "2027-01-02T11:15:56Z",
-      "ts": 1798888556,
-      "p": 449.7
-     },
-     {
-      "t": "2027-01-02T11:20:47Z",
-      "ts": 1798888847,
-      "p": 449.7
-     },
-     {
-      "t": "2027-01-02T11:25:47Z",
-      "ts": 1798889147,
-      "p": 449.7
-     },
-     {
-      "t": "2027-01-02T11:30:47Z",
-      "ts": 1798889447,
-      "p": 449.7
-     },
-     {
-      "t": "2027-01-02T11:35:46Z",
-      "ts": 1798889746,
-      "p": 449.7
-     },
-     {
-      "t": "2027-01-02T11:41:02Z",
-      "ts": 1798890062,
-      "p": 449.7
      }
     ],
     "DOGE/USD": [
@@ -11160,106 +10006,6 @@
      {
       "t": "2027-01-02T10:00:48Z",
       "ts": 1798884048,
-      "p": 0.04401
-     },
-     {
-      "t": "2027-01-02T10:05:48Z",
-      "ts": 1798884348,
-      "p": 0.04401
-     },
-     {
-      "t": "2027-01-02T10:11:07Z",
-      "ts": 1798884667,
-      "p": 0.04401
-     },
-     {
-      "t": "2027-01-02T10:15:46Z",
-      "ts": 1798884946,
-      "p": 0.04401
-     },
-     {
-      "t": "2027-01-02T10:20:45Z",
-      "ts": 1798885245,
-      "p": 0.04401
-     },
-     {
-      "t": "2027-01-02T10:25:49Z",
-      "ts": 1798885549,
-      "p": 0.04401
-     },
-     {
-      "t": "2027-01-02T10:30:47Z",
-      "ts": 1798885847,
-      "p": 0.04401
-     },
-     {
-      "t": "2027-01-02T10:35:47Z",
-      "ts": 1798886147,
-      "p": 0.04401
-     },
-     {
-      "t": "2027-01-02T10:40:47Z",
-      "ts": 1798886447,
-      "p": 0.04401
-     },
-     {
-      "t": "2027-01-02T10:45:45Z",
-      "ts": 1798886745,
-      "p": 0.04401
-     },
-     {
-      "t": "2027-01-02T10:50:47Z",
-      "ts": 1798887047,
-      "p": 0.04401
-     },
-     {
-      "t": "2027-01-02T10:55:46Z",
-      "ts": 1798887346,
-      "p": 0.04401
-     },
-     {
-      "t": "2027-01-02T11:00:47Z",
-      "ts": 1798887647,
-      "p": 0.04401
-     },
-     {
-      "t": "2027-01-02T11:05:48Z",
-      "ts": 1798887948,
-      "p": 0.04401
-     },
-     {
-      "t": "2027-01-02T11:10:47Z",
-      "ts": 1798888247,
-      "p": 0.04401
-     },
-     {
-      "t": "2027-01-02T11:15:56Z",
-      "ts": 1798888556,
-      "p": 0.04401
-     },
-     {
-      "t": "2027-01-02T11:20:47Z",
-      "ts": 1798888847,
-      "p": 0.04401
-     },
-     {
-      "t": "2027-01-02T11:25:47Z",
-      "ts": 1798889147,
-      "p": 0.04401
-     },
-     {
-      "t": "2027-01-02T11:30:47Z",
-      "ts": 1798889447,
-      "p": 0.04401
-     },
-     {
-      "t": "2027-01-02T11:35:46Z",
-      "ts": 1798889746,
-      "p": 0.04401
-     },
-     {
-      "t": "2027-01-02T11:41:02Z",
-      "ts": 1798890062,
       "p": 0.04401
      }
     ],
@@ -11333,106 +10079,6 @@
       "t": "2027-01-02T10:00:48Z",
       "ts": 1798884048,
       "p": 0.1225
-     },
-     {
-      "t": "2027-01-02T10:05:48Z",
-      "ts": 1798884348,
-      "p": 0.1225
-     },
-     {
-      "t": "2027-01-02T10:11:07Z",
-      "ts": 1798884667,
-      "p": 0.1225
-     },
-     {
-      "t": "2027-01-02T10:15:46Z",
-      "ts": 1798884946,
-      "p": 0.1225
-     },
-     {
-      "t": "2027-01-02T10:20:45Z",
-      "ts": 1798885245,
-      "p": 0.1225
-     },
-     {
-      "t": "2027-01-02T10:25:49Z",
-      "ts": 1798885549,
-      "p": 0.1225
-     },
-     {
-      "t": "2027-01-02T10:30:47Z",
-      "ts": 1798885847,
-      "p": 0.1225
-     },
-     {
-      "t": "2027-01-02T10:35:47Z",
-      "ts": 1798886147,
-      "p": 0.1225
-     },
-     {
-      "t": "2027-01-02T10:40:47Z",
-      "ts": 1798886447,
-      "p": 0.1225
-     },
-     {
-      "t": "2027-01-02T10:45:45Z",
-      "ts": 1798886745,
-      "p": 0.1225
-     },
-     {
-      "t": "2027-01-02T10:50:47Z",
-      "ts": 1798887047,
-      "p": 0.1225
-     },
-     {
-      "t": "2027-01-02T10:55:46Z",
-      "ts": 1798887346,
-      "p": 0.1225
-     },
-     {
-      "t": "2027-01-02T11:00:47Z",
-      "ts": 1798887647,
-      "p": 0.1225
-     },
-     {
-      "t": "2027-01-02T11:05:48Z",
-      "ts": 1798887948,
-      "p": 0.1225
-     },
-     {
-      "t": "2027-01-02T11:10:47Z",
-      "ts": 1798888247,
-      "p": 0.1225
-     },
-     {
-      "t": "2027-01-02T11:15:56Z",
-      "ts": 1798888556,
-      "p": 0.1225
-     },
-     {
-      "t": "2027-01-02T11:20:47Z",
-      "ts": 1798888847,
-      "p": 0.1225
-     },
-     {
-      "t": "2027-01-02T11:25:47Z",
-      "ts": 1798889147,
-      "p": 0.1225
-     },
-     {
-      "t": "2027-01-02T11:30:47Z",
-      "ts": 1798889447,
-      "p": 0.1225
-     },
-     {
-      "t": "2027-01-02T11:35:46Z",
-      "ts": 1798889746,
-      "p": 0.1225
-     },
-     {
-      "t": "2027-01-02T11:41:02Z",
-      "ts": 1798890062,
-      "p": 0.1225
      }
     ]
    },
@@ -11460,103 +10106,103 @@
    "manual_result": null,
    "news": [
     {
-     "title": "ETH price range on Jan 2, 2027 at 7am EST Prediction Market - Robinhood",
-     "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxQZUtGY3oyNzNMSnllOUg0dXg1ZnJvRjBUNFdlbUZfSldJbUJnZ1NVakhDVGJ3LTNRb0N0RU9FQm4zU1VySzlhMXlnQWlHZjlodXAxMV9tcld0dUg4ZHFxWmRaVTNoVUhGSDhfZXZ6N19pUGt3cmR4VDlRTFpNb1h6c2ZjUDRpd0RhNjRFUVdEZ1ByblhoNmk5Y1RJcG4xaWVVY21IY1R4WDFaaXhVNnpIQ1lPVUo?oc=5",
-     "published": "Sat, 02 Jan 2027 11:04:09 GMT",
-     "source": "Robinhood",
+     "title": "Ethereum Price, ETH to USD, Research, News & Fundraising | Blockworks Intel - Blockworks",
+     "link": "https://news.google.com/rss/articles/CBMiV0FVX3lxTFBWOHpob09nb0ZlWXRkbDNRZDVXRElrdjFWV1NOeHVrMnNOeFpfRFRNRDZJeVp5Zmt4SEp4QS0tZjRzR2lSTzJ0ajFWNE5BbkJ1WVVEakYxQQ?oc=5",
+     "published": "Fri, 01 Jan 2027 08:00:09 GMT",
+     "source": "Blockworks",
      "matched": "ETH/USD",
-     "first_seen": "2027-01-02T11:30:47Z"
+     "first_seen": "2027-01-02T10:00:48Z"
     },
     {
-     "title": "Ethereum futures open interest falls to $19.52 billion as ETH-denominated positions near a one-year low - PrimeXBT",
-     "link": "https://news.google.com/rss/articles/CBMixwFBVV95cUxPNG1qN2U3TXN1N29FRm9zQ0FyVzBxU3dPWVN6N0Q2b1ZURnlGY2p3bjE1SjJSa1EwOUxVOVYtNVdNb3owWWVyUHk3QncwQ01LejVJaWc4elFReEJibDctOElKX3hTUGV2M1hpQldwNGJDRHdRWVk1MmMxNGxwdXJWMVl3eVhtNjJLdkRsSnB2SDQzTGVWOWVCejNqcjh5dDBPVnNqTE9uWUNqODVjaFRyNjhrTS0xcm5NYWlaM3ByaWdkbjlManY0?oc=5",
-     "published": "Fri, 01 Jan 2027 09:02:09 GMT",
-     "source": "PrimeXBT",
+     "title": "Ethereum Price Prediction: NSA Statement Could Help ETH Recapture $1.8K - Yahoo Finance Singapore",
+     "link": "https://news.google.com/rss/articles/CBMikgFBVV95cUxOMENtdlRteTJYS1FQRkZvMlJqR1dOUDdhUTVuSV94a1lPcXBkSFpqclhEbUdrU2ZkcURVMktrX1JEMy1reXFLZTNPLTFGV1hDTWVxVzlQRlJqUThyRU01WXdaQ0FqN3hLN0JMZ2I2RkFXb1d3RzhyUUpaOFlxQUtJNm12YW5oX0hJRkwzcGVpZjNjZw?oc=5",
+     "published": "Thu, 31 Dec 2026 14:09:17 GMT",
+     "source": "Yahoo Finance Singapore",
      "matched": "ETH/USD",
-     "first_seen": "2027-01-02T11:30:47Z"
+     "first_seen": "2027-01-02T10:00:48Z"
     },
     {
-     "title": "SOL to USD: Convert Solana to USD - Bybit",
-     "link": "https://news.google.com/rss/articles/CBMiV0FVX3lxTFBubWkybWxSdV9HRU9IWGhLd0RBenlVdUNrMnRsbVRMQlZiZG01M3JWNnlXOXNWZEY0aUtyWk5hb2FPdldrd2phTVlQVERKV0JiN2dmX3Zzbw?oc=5",
-     "published": "Fri, 01 Jan 2027 07:51:10 GMT",
-     "source": "Bybit",
-     "matched": "SOL/USD",
-     "first_seen": "2027-01-02T11:30:47Z"
+     "title": "ETH news: Lido pulls $400 million in ether (ETH) from Launchnodes after security scare - CoinDesk",
+     "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxOdmRURkxib1JuaUNxRUZxMzQydFladFVoVjJoUEZ4b1QzT0FXdndWcGZVU1JJRW04bzViYl9OT2lXMFhOUW1vQTAzTnVWMTRGVTFaQ3Ztc2o1bHhoa251aUc3RVZkOTlhd0NqYWd4SEhlVW1URWVTbG45UkRDOFg2SDhwZmVhU3hDcDZfcnVsVlA2ckxXdGNHQWpqT1VsSHFsWHRob2pRR0JwV29XUjB4cjRTMG5CTzVfWlZiUDdHS0w?oc=5",
+     "published": "Mon, 28 Dec 2026 10:20:49 GMT",
+     "source": "CoinDesk",
+     "matched": "ETH/USD",
+     "first_seen": "2027-01-02T10:00:48Z"
     },
     {
-     "title": "Solana Price Forecast \u2014 SOL-USD ($59.45) $66 Upside Target on Faster Disinflation and $832M ETF Base - TradingNEWS",
-     "link": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxNTTNFckcxd09ldkhURjdyRnBpcHNCbnFLRGdrVU5pcFZSUFk5b3M0SmVWcDloTm5ZaFZYRUVob0NHSmtyTkEzei10QzhKNkpCdWlicFE1ZTN6bDB3YkZmQ2NTekNrR25WU0ZRUTJSTGJZUzZtTUdjT3NHTjBQYWhtUk93N2x0MVFUdVgtalhNd3BIOHpPUG1fWFY4Nmw2MTNUSm9ZeXRfRld6QVphZkVmUWJUNl9mYlg1?oc=5",
-     "published": "Mon, 28 Dec 2026 21:33:26 GMT",
+     "title": "Ethereum Price Forecast: Whales accumulate 537K ETH as US demand remains weak - FXStreet",
+     "link": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxNajRBaWp6b2p6Q0h4RkMxU3JGWXFhMTF5ZVp6OWhvNG93VHhSM2k4Y0hVaGNlUUhTSzlXb00tYWx1dkFuSTl1T29YMGQ3UnhOR29lQllxOWdoZjhfRFNXLTVzNkhIa1NxU3VxczdTSjMtcGxET1VrU1hxX05KMURZTk5Gd21kYnhHXzJhdW5fY1J3MHdFc3dMMnA4eUl0Uk82NGNCNGFQQjB6dk90RFVxWEhLTmk0Zm5mUTZ4NUhsSU5QSm9kelJrb3VHME1DWlA1V3c?oc=5",
+     "published": "Tue, 29 Dec 2026 18:55:05 GMT",
+     "source": "FXStreet",
+     "matched": "ETH/USD",
+     "first_seen": "2027-01-02T10:00:48Z"
+    },
+    {
+     "title": "Current price of Ethereum for December 29, 2026 - Fortune",
+     "link": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE02bG00bEttdWcxZ2tPaTVmc1g5ZWw3Ymh2bGl0TktQSzBlTTlLeVRfdjFGQUI4UzhuTTFTN3lLaG5ZZ1FXVzF2cEVIWVlwLWp0QlhQaHMxT09oNDVNQUo4WnZpdXU3QXpr?oc=5",
+     "published": "Tue, 29 Dec 2026 14:00:00 GMT",
+     "source": "Fortune",
+     "matched": "ETH/USD",
+     "first_seen": "2027-01-02T10:00:48Z"
+    },
+    {
+     "title": "Ethereum price gains 3.3% in a week, can ETH repeat its 250% rally? - Crypto News",
+     "link": "https://news.google.com/rss/articles/CBMic0FVX3lxTE4tRXdzSnM2VG5CUTA0dm5TdmdCNzlFeEdMNmtENE5jT1JZdkdhYkdOSnIxTExjSFg1T0o3VDNFMjdBdjhpdGJDWXZVU2F4N3puWGJHY1p2V1IycWZkZWNPZW5Cb2t6ZHVYX3pqR1lZWnVlbjQ?oc=5",
+     "published": "Wed, 30 Dec 2026 15:55:22 GMT",
+     "source": "Crypto News",
+     "matched": "ETH/USD",
+     "first_seen": "2027-01-02T10:00:48Z"
+    },
+    {
+     "title": "0x00 Validators Are Going Away, Starting with Heze - ethereum.org",
+     "link": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1UdzlDYU5jbFZweV94US1UdjIxVHVFYjgybTVZcGJUVUEyS1NfMXNXdUQtWE1OVUZXU2VoS1hmdHgyUjJGT21VeTZsTGFxeG5hdng4Ti12cHJKSGJERG15eVd4dXRyX0JaN1VlOFJFVklSclE?oc=5",
+     "published": "Thu, 31 Dec 2026 15:36:53 GMT",
+     "source": "ethereum.org",
+     "matched": "ETH/USD",
+     "first_seen": "2027-01-02T10:00:48Z"
+    },
+    {
+     "title": "Ethereum Price Prediction: NSA Statement Could Help ETH Recapture $1.8K - FXEmpire",
+     "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQNW5LS3doaGRtRVBhVkh5WU5aRjRmX05FdDRMNjBmVlBHU25SeURJM1k0YzZ1MDd4QkRDYXVUaWFjUWprWlBQSnRxNEh6S1hSeUJQd0JjTnkwdGotalA0ZGc3YThzcXhYamJIa183U2gycXNXZmFza0NXMk8zUXlEQkRvUUlrVERFdHVMN2JsSWIteGJuNmx1QU5GY3lTbmZKRHYxdjRKZkVoQ21CSWl2UGplRWt4OFZnZTVCeg?oc=5",
+     "published": "Thu, 31 Dec 2026 14:09:17 GMT",
+     "source": "FXEmpire",
+     "matched": "ETH/USD",
+     "first_seen": "2027-01-02T10:00:48Z"
+    },
+    {
+     "title": "$Ethereum (ETH.CC)$ That was fun - Moomoo",
+     "link": "https://news.google.com/rss/articles/CBMi2wJBVV95cUxPYnpkdHlUb241bnJhbDZsaE1MZEd0WEMzQTRaSGZmZV84d2hKUi1kMUlWOEJlWndId2xtZGx6dVNjcWEtUWRzcUFWWDBRTTFpV3V2VGVkYXBRWWFzMnhoN2FaZHNORmFyRmppUVZHcTQwZVFpMDh1d1RHOVctM0JpSGVxMThuQngzSmZRSlpNZzItbDFPeXBTVXFLRm1XbmxhVjJzd1pFbGItbFA4OWE4QUtKdFhYaFBJNjA4NzZxRzR3RVJROUVSdzlPck9zSlhMdURBcXFhQWw2aHJUdEY5d05zTEJOcU8tY3BKLXVISDlyVDJ2YmVwZks3V3k4Zk40MzEzVlBoQlJnNjBBUjh0VExGWjdUeHQyY1gyZ0ZVd2xXV3F6OElXSS1BMkpjaFpvbGhDLXBqXzdhakNUWkdrM3RwMXBEcVlfZkNCekh5Zlp5dUNYajlZVmNOOA?oc=5",
+     "published": "Wed, 30 Dec 2026 14:22:41 GMT",
+     "source": "Moomoo",
+     "matched": "ETH/USD",
+     "first_seen": "2027-01-02T10:00:48Z"
+    },
+    {
+     "title": "What Could $10,000 in XRP or Ethereum Be Worth by 2029? - 24/7 Wall St.",
+     "link": "https://news.google.com/rss/articles/CBMisAFBVV95cUxOZGcxVXFyZEI5SGU0RGE4ZnR6cmt4ZGZsTGFDc2o0c3ZVY0Z6Uy1QX3c5LTVZZ28yX01YTXAxR3k1ZmtaeXp4Q1BZS0JISk5WUlZGdHh1d2NqVVIzb01qTFpWT0ttWXBKTXVMRm93WV9XdTZ3emptSzNUTmtBVE9IaXBCdS1CeVhqak04ZW0yQnZIYzlaMGxDMmVIRUdydkdQcGl4Y3NNZF9UNnItR3VHRQ?oc=5",
+     "published": "Thu, 31 Dec 2026 21:27:00 GMT",
+     "source": "24/7 Wall St.",
+     "matched": "ETH/USD",
+     "first_seen": "2027-01-02T10:00:48Z"
+    },
+    {
+     "title": "Ethereum Price Forecast \u2014 ETH-USD ($1,612) $1,850 Upside Target on Glamsterdam Upgrade and $1.8B ETF Outflow - TradingNEWS",
+     "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQZ3FGTHJXRTJjcW1IazROalVCMkt4OUZ6czQ2bW91MUpUTTVabjAxR2pTOGZvbUJib2haTk5WdXAwSVoxY3F5bURnQjR2cGlSVkxBeHNwdG53Zng5MGdrZVhJbFhwcjRZSE5SXzZ3ZHZjZlZhVTQzdDlDNVJyT24xdURBTGdJWXVUcEpwejNSYjAybUowSTdKRXEtU0RfN2ZDQ1B5WE4wek5HbmdweEZXMHFlYnpmS1dEeXdzMg?oc=5",
+     "published": "Fri, 01 Jan 2027 18:26:37 GMT",
      "source": "TradingNEWS",
-     "matched": "SOL/USD",
-     "first_seen": "2027-01-02T11:30:47Z"
-    },
-    {
-     "title": "Solana SOL (SOL-EUR) Live Price, News, Chart & Price History - Yahoo! Finance Canada",
-     "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9TMy1rYktpYVhnZDlvVnFqQ1NvNU1zcU5YMTBJZE9rckJUaVhvX2ZYbnZkOGdTV3ZYS2NtZV9iY3I4djY5R1pCWDB3a1I4UnU1aEFsTEVn?oc=5",
-     "published": "Thu, 31 Dec 2026 22:45:47 GMT",
-     "source": "Yahoo! Finance Canada",
-     "matched": "SOL/USD",
-     "first_seen": "2027-01-02T11:30:47Z"
-    },
-    {
-     "title": "Convert 100 SOL (Solana) to USD (United States Dollar) - Bybit",
-     "link": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE9kekp0OU5zY3ZVeU96LUkxaXI3UmR2VUdvRnYxWm1SS0t5eFZMUTh2SVBvMHY4TFEyd3RneVg2aUNJSWRpTElPOVIyc0hfRHRsNHFJamRhNnJBN0hi?oc=5",
-     "published": "Fri, 01 Jan 2027 05:48:00 GMT",
-     "source": "Bybit",
-     "matched": "SOL/USD",
-     "first_seen": "2027-01-02T11:30:47Z"
-    },
-    {
-     "title": "Convert 1 SOL (Solana) to ETH (Ethereum) - Bybit",
-     "link": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE5pQUxlNFpCSG9ZWWZNZTBZZm51UUU4S05tcnE4U3ZNZi16RlZZQ1NOVXpMbk53RzJ4LU53QlNJaXEyc0JiU1FzV0FNRURMMGZ1WEQ4OWZ1WQ?oc=5",
-     "published": "Fri, 01 Jan 2027 07:59:00 GMT",
-     "source": "Bybit",
      "matched": "ETH/USD",
-     "first_seen": "2027-01-02T11:30:47Z"
+     "first_seen": "2027-01-02T10:00:48Z"
     },
     {
-     "title": "BlazeStake Staked SOL Price (BSOL/USD) Today | Live Price, Market Cap & Chart - Binance",
-     "link": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9tSW5kMm5rSjNfLWt4dDhBWlBRX292U2hVWXY2Vm1mdFJHOEY0c0FKRFZTdUhEcDFMQUVFdkVsbkltNDM2ZXc5dVRmbGprSXJyMXpuUkU1NE1JWWJ1NXdwQ3pubHI?oc=5",
-     "published": "Tue, 29 Dec 2026 02:15:00 GMT",
-     "source": "Binance",
-     "matched": "SOL/USD",
-     "first_seen": "2027-01-02T11:30:47Z"
-    },
-    {
-     "title": "SOL Perp - OG Prediction Markets",
-     "link": "https://news.google.com/rss/articles/CBMiQkFVX3lxTFBsekxqYlUwSHJnTV9XcHQ0Y2FxZEJmdFk2RjdpMzF6V3VzbG9LdFpsWWNGeV9ZY1huT2xhck9BaU55UQ?oc=5",
-     "published": "Fri, 01 Jan 2027 19:47:34 GMT",
-     "source": "OG Prediction Markets",
-     "matched": "SOL/USD",
-     "first_seen": "2027-01-02T11:30:47Z"
-    },
-    {
-     "title": "Convert 1 EUR (EUR) to SOL (Solana) - Bybit",
-     "link": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5NOF9pek5sYmlscWRvWVVvRDduVThGUnozWmZmd1BoejJYbExzSjl5a1hHY1NlVE16MDZNVkdQZkFRUEZCVFo3ci1TbVBaZXMzRGw0TzQ3SlBRZw?oc=5",
-     "published": "Thu, 31 Dec 2026 16:36:08 GMT",
-     "source": "Bybit",
-     "matched": "SOL/USD",
-     "first_seen": "2027-01-02T11:30:47Z"
-    },
-    {
-     "title": "Solana Price Today | Live SOL Price, Chart & Market Data - Binance",
-     "link": "https://news.google.com/rss/articles/CBMiVEFVX3lxTFBpazdFSklDVmRZVG5LOEljOUpTcmM0NXllRnRxdk5rbGk4ZkdZakRuLXdEVnZzMUZlYUpmZGdiTWR6OVJvMjB6U1diQTJVWVBvS1ZEVw?oc=5",
-     "published": "Wed, 30 Dec 2026 16:54:00 GMT",
-     "source": "Binance",
-     "matched": "SOL/USD",
-     "first_seen": "2027-01-02T11:30:47Z"
-    },
-    {
-     "title": "Convert 1 TRX (TRON) to SOL (Solana) - Bybit",
-     "link": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE51WnNjSVB3YTJxYVhCZHJFMm5BdTJ2aExzbDdXNTE5N2lPQnBjOWxFblZ5Y2tYbW1vNkRmeEFUajl1LXVnM1lkS3JtZnhjRUxhc0pNOVVhcw?oc=5",
-     "published": "Mon, 28 Dec 2026 03:30:10 GMT",
-     "source": "Bybit",
-     "matched": "SOL/USD",
-     "first_seen": "2027-01-02T11:30:47Z"
+     "title": "Ethereum Lost 46% in 2026. Whales Are Now Buying the Wreckage - BeInCrypto",
+     "link": "https://news.google.com/rss/articles/CBMib0FVX3lxTFBWbjdiNjZXbmFzMVl1M2JXSFZQaTJMV2s1elFwbzV6X2QtZ2RMTGIxYXRZbWtHckpicFZXTkZFMlJzU2lFdU9hTmhxb21DRkdwRmg4TnlrQ1RWYmhmeGtBWXVoNk9sMWx2REkzWWlCbw?oc=5",
+     "published": "Fri, 01 Jan 2027 18:47:23 GMT",
+     "source": "BeInCrypto",
+     "matched": "ETH/USD",
+     "first_seen": "2027-01-02T10:00:48Z"
     }
    ],
-   "news_updated_at": "2027-01-02T11:30:47Z",
+   "news_updated_at": "2027-01-02T10:00:48Z",
    "ai": {
     "note": "",
     "at": "",
@@ -11567,27 +10213,8 @@
    },
    "recent_log": [
     {
-     "ts": "2027-01-02T11:41:02Z",
-     "run": "2027-01-02T11:41:02Z",
-     "bot": "pinbar-level-1d",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "START",
-     "reason": "Paper check started 2027-01-02T11:41:02Z UTC. PAPER ONLY: no real orders, no keys. Bot: Pin Bar Level 1d (pinbar-level-1d). Market: crypto. Symbols: BTC/USD, ETH/USD, SOL/USD, XRP/USD, BNB/USD, DOGE/USD, ADA/USD. Data source: binance. Timeframe: 1d closed candles. Strategy: pinbar (pin bar at a level; long and short (short only when allowed); swing plus prior day/week levels, wick ratio 2, trend filter 20 bars, stop 0.25 x ATR beyond the pin, exit beyond the 20-bar average). Leverage: 1x (paper, bot ceiling 1x, hard max 50x). Risk per trade: 1% of equity (1% of equity $10,000.00 = $100.00). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.10% fee. Day entry rule: current. Day exit rule: filter_flip. Run: no time limit, no loss cap. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker for data_source binance (Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: crypto pin bar at a level: daily or 1d, 3-bar swing plus prior day/week levels, lower/upper wick at least 2 x body and 60% of range, 20-bar trend filter, stop 0.25 x ATR(14) beyond the pin, exit on a close below/above the 20-bar average. Auto-tuned: swing pivot 3, trend average 20, exit average 20, ATR period 14, wick ratio 2, stop ATR buffer 0.25. The hard stop is 0.25 x ATR(14) beyond the pin candle low/high, set at entry and never moved; size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Slippage mode: measured. Entries fill at the next candle open after the signal candle."
-    },
-    {
-     "ts": "2027-01-02T11:41:02Z",
-     "run": "2027-01-02T11:41:02Z",
-     "bot": "pinbar-level-1d",
-     "pair": "BTC/USD",
-     "kind": "skip",
-     "action": "SKIP",
-     "reason": "No new 1d candle for BTC/USD since the last check (last closed: 2027-01-01). The pin bar rule checks closed 1d candles only and does not trade the same candle twice. Last rule check: No entry: no pin bar shape on this closed candle.",
-     "candle_time": "2027-01-01"
-    },
-    {
-     "ts": "2027-01-02T11:41:02Z",
-     "run": "2027-01-02T11:41:02Z",
+     "ts": "2027-01-02T10:00:48Z",
+     "run": "2027-01-02T10:00:48Z",
      "bot": "pinbar-level-1d",
      "pair": "ETH/USD",
      "kind": "skip",
@@ -11596,8 +10223,8 @@
      "candle_time": "2027-01-01"
     },
     {
-     "ts": "2027-01-02T11:41:02Z",
-     "run": "2027-01-02T11:41:02Z",
+     "ts": "2027-01-02T10:00:48Z",
+     "run": "2027-01-02T10:00:48Z",
      "bot": "pinbar-level-1d",
      "pair": "SOL/USD",
      "kind": "skip",
@@ -11606,8 +10233,8 @@
      "candle_time": "2027-01-01"
     },
     {
-     "ts": "2027-01-02T11:41:02Z",
-     "run": "2027-01-02T11:41:02Z",
+     "ts": "2027-01-02T10:00:48Z",
+     "run": "2027-01-02T10:00:48Z",
      "bot": "pinbar-level-1d",
      "pair": "XRP/USD",
      "kind": "skip",
@@ -11616,8 +10243,8 @@
      "candle_time": "2027-01-01"
     },
     {
-     "ts": "2027-01-02T11:41:02Z",
-     "run": "2027-01-02T11:41:02Z",
+     "ts": "2027-01-02T10:00:48Z",
+     "run": "2027-01-02T10:00:48Z",
      "bot": "pinbar-level-1d",
      "pair": "BNB/USD",
      "kind": "skip",
@@ -11626,8 +10253,8 @@
      "candle_time": "2027-01-01"
     },
     {
-     "ts": "2027-01-02T11:41:02Z",
-     "run": "2027-01-02T11:41:02Z",
+     "ts": "2027-01-02T10:00:48Z",
+     "run": "2027-01-02T10:00:48Z",
      "bot": "pinbar-level-1d",
      "pair": "DOGE/USD",
      "kind": "skip",
@@ -11636,8 +10263,8 @@
      "candle_time": "2027-01-01"
     },
     {
-     "ts": "2027-01-02T11:41:02Z",
-     "run": "2027-01-02T11:41:02Z",
+     "ts": "2027-01-02T10:00:48Z",
+     "run": "2027-01-02T10:00:48Z",
      "bot": "pinbar-level-1d",
      "pair": "ADA/USD",
      "kind": "skip",
@@ -11646,8 +10273,8 @@
      "candle_time": "2027-01-01"
     },
     {
-     "ts": "2027-01-02T11:41:02Z",
-     "run": "2027-01-02T11:41:02Z",
+     "ts": "2027-01-02T10:00:48Z",
+     "run": "2027-01-02T10:00:48Z",
      "bot": "pinbar-level-1d",
      "pair": "ALL",
      "kind": "system",
@@ -11655,8 +10282,26 @@
      "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
     },
     {
-     "ts": "2027-01-02T11:41:02Z",
-     "run": "2027-01-02T11:41:02Z",
+     "ts": "2027-01-02T10:00:48Z",
+     "run": "2027-01-02T10:00:48Z",
+     "bot": "pinbar-level-1d",
+     "pair": "NEWS",
+     "kind": "news",
+     "action": "NEWS_ERROR",
+     "reason": "Some news feeds failed (news.google.com: HTTPError). The other feeds still work."
+    },
+    {
+     "ts": "2027-01-02T10:00:48Z",
+     "run": "2027-01-02T10:00:48Z",
+     "bot": "pinbar-level-1d",
+     "pair": "NEWS",
+     "kind": "news",
+     "action": "NEWS",
+     "reason": "352 new headline(s) about BTC/USD, ETH/USD, SOL/USD, XRP/USD, BNB/USD, DOGE/USD, ADA/USD; newest 30 stored, rest dropped (matched 355 of 481 fetched): \"Ethereum Price, ETH to USD, Research, News & Fundraising | Blockworks Intel - Blockworks\"; \"Ethereum Price Prediction: NSA Statement Could Help ETH Recapture $1.8K - Yahoo Finance Singapore\"; \"ETH news: Lido pulls $400 million in ether (ETH) from Launchnodes after security scare - CoinDesk\"; \"Ethereum Price Forecast: Whales accumulate 537K ETH as US demand remains weak - FXStreet\" ..."
+    },
+    {
+     "ts": "2027-01-02T10:00:48Z",
+     "run": "2027-01-02T10:00:48Z",
      "bot": "pinbar-level-1d",
      "pair": "NEWS",
      "kind": "ai",

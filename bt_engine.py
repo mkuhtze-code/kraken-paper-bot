@@ -11,7 +11,7 @@ How it is tied to the live rules
     runner calls for every bot.
   * The hard stop price is rules.stop_for (percent or ATR multiple), always
     set at entry and never moved.
-  * Risk per trade is capped at 1% of the bot's equity (MAX_RISK_PCT), which
+  * Risk per trade is capped at 2% of the bot's equity (MAX_RISK_PCT), which
     is the same cap as profiles.py.
 
 How it fills (same as the backtest tool, tools/research.py)
@@ -39,7 +39,7 @@ import rules
 from config import FUNDING_RATE_ANNUAL, SHORT_BORROW_RATE_DAILY
 
 ENGINE_VERSION = 2  # v2: entries fill at the next candle's open after the signal candle
-MAX_RISK_PCT = 0.01  # never risk more than 1% of equity per trade
+MAX_RISK_PCT = 0.02  # never risk more than 2% of equity per trade
 
 DEFAULT_PARAMS = {
     "entry_ma": 100, "breakout": 55, "slope_lb": 5, "exit_ma": 100,
@@ -159,7 +159,7 @@ def volume_signal_ok(bars, i, lookback, factor, direction=False):
 
 
 def normalise_params(params=None):
-    """Return a clean parameter dict. Risk is capped at 1% (same as live)."""
+    """Return a clean parameter dict. Risk is capped at 2% (same as live maximum)."""
     raw = dict(params or {})
     strategy = str(raw.get("strategy") or "trend").strip().lower()
     if strategy in ("crypto-volume-breakout", "volume_breakout", "volume-breakout"):
@@ -1260,7 +1260,7 @@ ORB_TARGET_MULT = {"target_1.5": 1.5, "target_2": 2.0, "target_3": 3.0}
 
 
 def normalise_orb_params(params=None):
-    """Clean ORB settings. Risk is capped at 1%; fee is always 0 (cost = spread + slippage)."""
+    """Clean ORB settings. Risk is capped at 2%; fee is always 0 (cost = spread + slippage)."""
     p = dict(ORB_DEFAULT_PARAMS)
     p.update({k: v for k, v in (params or {}).items() if v is not None})
     out = {"strategy": "orb"}

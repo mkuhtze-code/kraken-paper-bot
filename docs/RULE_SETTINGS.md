@@ -16,7 +16,7 @@ default" unless a row says otherwise.
 | Entry lookback (bars) | `breakout` | 55 | 2 to 400 | The close must be above the prior N-bar high. Longer = only strong breakouts. |
 | Stop type | `stop_mode` | `atr` | `pct` or `atr` | Percent stop or ATR multiple stop. |
 | Stop size | `stop_value` | 3 (ATR) / 5% (pct) | 0.1 to 10 (ATR) or 0.0001 to 0.5 (pct, i.e. 0.01% to 50%) | Bigger stop multiple = fewer stop-outs, smaller position for the same risk. Smaller stop = bigger position, more stop-outs. |
-| Risk per trade (%) | `risk_pct` | 1% | 0.01% to 1% | Share of equity risked to the stop. The backtest caps it at 1%. |
+| Risk per trade (%) | `risk_pct` | 1% | 0.01% to 2% | Share of equity risked to the stop. The backtest caps it at 2%. |
 | Fee per fill (%) | `fee` | follows the data venue | 0 to 5 | Charged on entry and exit. Filled automatically from the venue of the chosen candle series: Binance spot 0.10%, Coinbase Exchange 0.60% taker, stocks/forex default 0.10%. You can type another number to compare, but the fee line shows the true venue fee. |
 | Slippage per fill (%) | `slippage` | 0.0155% (1.55 bps) | 0 to 5 | Charged on every fill against you. Measured per symbol on live bots: BTC 0.30, ETH 0.75, XRP 1.55, SOL 1.32 bps; 1.55 bps where no measured line exists. |
 | Slope lookback (fixed on page) | `slope_lb` | 5 | 1 to 60 | Compares the average with N bars ago to check it is rising. |
@@ -33,7 +33,7 @@ default" unless a row says otherwise.
 | ATR period | `atr_period` | 14 | 2 to 100 | Bars in the ATR average. |
 | Exit | `exit_mode` | `day_close` | `day_close`, `target_1.5`, `target_2`, `target_3` | Exit at the day close or at a fixed multiple of the stop. |
 | Max band width (ATR) | `max_band_atr` | 6.0 | 0.5 to 50 | Skips days when the band is too wide. |
-| Risk per trade (% of pair wallet) | `risk_pct` | 1% | 0.01% to 1% | Risked to the stop; size follows stop distance, capped at 1x cash. |
+| Risk per trade (% of pair wallet) | `risk_pct` | 1% | 0.01% to 2% | Risked to the stop; size follows stop distance, capped at 1x cash. |
 | Slippage per fill (%) | `slippage` | 0.05% | 0 to 5 | Added to the fixed spread estimate (EUR/USD 0.8, GBP/USD 1.2, USD/JPY 1.0 pips). No taker fee. |
 
 ### Day trading

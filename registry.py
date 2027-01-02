@@ -269,7 +269,13 @@ def normalise_bot(raw, index=0):
         agg_level = config.aggressiveness_level(raw.get("aggressiveness"))
     except ValueError as exc:
         raise RegistryError(f"bot {bid}: {exc}") from exc
-    if agg_level:
+    # A saved explicit percent risk and leverage are the bot's real settings.
+    # Aggressiveness levels only fill them when no explicit percent pair was
+    # saved. Without this, a stale level label (for example balanced) silently
+    # dropped a 5x / 2% bot to 1x / 1% on the next start.
+    explicit_pct = (str(raw.get("risk_mode") or RISK_MODE_DEFAULT).strip().lower() == "pct"
+                    and "risk_value" in raw and "leverage" in raw)
+    if agg_level and not explicit_pct:
         lev = config.aggressiveness_settings(agg_level, lev_max)["leverage"]
     if lev > lev_max_int:
         raise RegistryError(f"bot {bid}: leverage {lev:g} is above this bot's leverage_max of {lev_max_int:g}")
@@ -304,8 +310,9 @@ def normalise_bot(raw, index=0):
             raise RegistryError(f"bot {bid}: drawdown_pause_pct must be a number between 1 and 95")
     if agg_level:
         agg = config.aggressiveness_settings(agg_level, lev_max)
-        risk_mode = "pct"
-        risk_value = float(agg["risk_value"])
+        if not explicit_pct:
+            risk_mode = "pct"
+            risk_value = float(agg["risk_value"])
         drawdown_pause_pct = float(agg["drawdown_pause_pct"])
     # Day trading variants (day mode only; defaults are the current rules).
     day_entry = str(raw.get("day_entry") or raw.get("entry_mode") or "current").strip().lower()
@@ -456,7 +463,7 @@ def normalise_bot(raw, index=0):
                  "filter_slope_lb", "confirm_candles", "entry_mode",
                  "volume_gate", "volume_lookback", "volume_factor",
                  "volume_direction", "take_profit_r", "break_even", "trail_atr", "trailing_atr",
-                 "pivot_n", "wick_ratio", "trend_ma")
+                 "pivot_n", "wick_ratio", "trend_ma", "quiet_last")
     rule_settings = {}
     src_maps = []
     if isinstance(raw.get("settings"), dict):
@@ -475,6 +482,8 @@ def normalise_bot(raw, index=0):
                     rule_settings[key] = value
                 continue
             elif isinstance(value, bool):
+                if key == "quiet_last":
+                    rule_settings[key] = value
                 continue
             elif isinstance(value, (int, float)) and value == value:
                 rule_settings[key] = int(value) if float(value).is_integer() else float(value)

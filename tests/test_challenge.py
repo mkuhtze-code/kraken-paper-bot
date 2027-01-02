@@ -242,6 +242,49 @@ class ChallengeRunTests(unittest.TestCase):
             self.assertIn("BTC/USD", state["positions"])
             self.assertFalse(any("kill switch" in r["reason"] for r in rec2.records))
 
+    def test_restart_keeps_5x_2pct_and_sizes_new_trade_at_5x_2pct(self):
+        bot = challenge_bot()
+        bot["restart_token"] = "restart-check-1"
+        # A stale level label must not silently drop the saved 5x / 2% settings.
+        bot["aggressiveness"] = "balanced"
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = runner.Paths(tmp)
+            save_registry(paths, bot)
+            state = ledger.new_state("2027-01-01T23:00:00Z", 50.0)
+            state["run_started_at"] = "2027-01-01T23:00:00Z"
+            state["run_started_ts"] = TS - 3600
+            state["config"] = {"leverage": 1, "leverage_max": 1, "risk_mode": "pct",
+                               "risk_value": 0.01, "aggressiveness": "balanced"}
+            runner.save_state(paths.bot_state(BOT_ID), state)
+            recs = runner.tick_bot(bot, paths, NOW_UTC, TS, {"binance": FakeBinance()})
+            start = next(r for r in recs if r["action"] == "START")
+            self.assertIn("Leverage: 5x", start["reason"])
+            self.assertIn("Risk per trade: 2% of equity", start["reason"])
+            with open(paths.bot_state(BOT_ID), encoding="utf-8") as fh:
+                saved = json.load(fh)
+            self.assertEqual(saved["config"]["leverage"], 5)
+            self.assertEqual(saved["config"]["leverage_max"], 5)
+            self.assertEqual(saved["config"]["risk_value"], 0.02)
+            pos = saved["positions"]["BTC/USD"]
+            self.assertEqual(pos["leverage_set"], 5)
+            self.assertAlmostEqual(pos["risk_setting"], 0.02)
+            self.assertAlmostEqual(pos["risk_pct_of_equity"], 2.0, places=2)
+            self.assertAlmostEqual(pos["risk_planned"], 1.0, places=2)
+
+    def test_quiet_last_rule_skips_only_last_candle_before_weekend(self):
+        import datetime
+        import rules
+        bot = challenge_bot()
+        self.assertTrue(bot["rule_settings"]["quiet_last"])
+        profile = runner.get_profile(bot["profile"], bot["market"], bot["timeframe"],
+                                     overrides=bot.get("rule_settings"))
+        fri = int(datetime.datetime(2027, 1, 1, 23, 45, tzinfo=datetime.timezone.utc).timestamp())
+        thu = int(datetime.datetime(2026, 12, 31, 23, 45, tzinfo=datetime.timezone.utc).timestamp())
+        self.assertTrue(rules.last_before_quiet_stretch(fri, 900))
+        self.assertFalse(rules.last_before_quiet_stretch(thu, 900))
+        self.assertTrue(runner._quiet_last_blocked(bot, {"t": fri}, profile))
+        self.assertFalse(runner._quiet_last_blocked(bot, {"t": thu}, profile))
+
     def test_dashboard_html_and_js_have_compact_challenge_card(self):
         html = open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8").read()
         js = open(os.path.join(ROOT, "docs", "app.js"), encoding="utf-8").read()

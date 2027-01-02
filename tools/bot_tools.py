@@ -202,8 +202,9 @@ def build_params_from_bot(bot, profile, starting_balance, pool_member=False):
     risk_pct = min(max(float(risk_pct_saved), 0.0001), bt_engine.MAX_RISK_PCT)
     risk_note = ""
     if risk_pct_saved > bt_engine.MAX_RISK_PCT + 1e-12:
-        risk_note = ("Saved risk %.4g%% is above the engine/live 1%% cap; the backtest uses 1%% like the live ledger."
-                     % (risk_pct_saved * 100.0))
+        risk_note = ("Saved risk %.4g%% is above the engine/live %.4g%% cap; the backtest uses %.4g%% like the live ledger."
+                     % (risk_pct_saved * 100.0, bt_engine.MAX_RISK_PCT * 100.0,
+                        bt_engine.MAX_RISK_PCT * 100.0))
     if risk_mode == "usd":
         risk_note = ((risk_note + " ") if risk_note else "") + (
             "Saved %s risk is converted to %.4g%% of the starting slice; the engine sizes from current equity."

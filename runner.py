@@ -756,6 +756,17 @@ def _check_pending(state, bot, symbol, candles, rec, now_iso, prices, profile, t
     return pos
 
 
+def _quiet_last_rule(bot):
+    return bool((bot.get("rule_settings") or {}).get("quiet_last") or bot.get("quiet_last"))
+
+
+def _quiet_last_blocked(bot, last, profile):
+    if not _quiet_last_rule(bot):
+        return False
+    step = int(profile.get("candle_minutes") or 15) * 60
+    return rules.last_before_quiet_stretch(last["t"], step)
+
+
 def _try_entry(state, bot, profile, symbol, price, candle_ts, candle_time, entry_chk, rec, now_iso, prices, in_position, ts=None, side=None):
     """Shared trend entry check (long, or short when allow_shorts is on). Returns True when filled."""
     side = side or entry_chk.get("side") or "long"
@@ -946,6 +957,12 @@ def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, price
         extra["prior_low"] = short_chk.get("prior_low")
     rec.add(symbol, "check", "SIGNAL", entry_chk["reason"], candle_time=candle_time, **extra)
     state["last_processed_candle"][symbol] = last["t"]
+    if entry_chk.get("ok") and _quiet_last_blocked(bot, last, profile):
+        rec.add(symbol, "skip", "SKIP",
+                f"No new entry: the {tf} candle {candle_time} is the last candle before the weekend quiet stretch. "
+                f"The entry rule needs a following candle to follow through, so this signal is skipped. "
+                f"The exit plan and hard stop still run for any open position.")
+        return
     _try_entry(state, bot, profile, symbol, price, last["t"], candle_time, entry_chk, rec, now_iso, prices, bool(pos), ts,
                side=entry_chk.get("side") or "long")
 
@@ -1257,6 +1274,11 @@ def _tick_symbol_pinbar(state, bot, profile, symbol, source, rec, now_iso, price
     if (state.get("pending_entry") or {}).get(symbol):
         return
     if not entry_chk.get("ok"):
+        return
+    if _quiet_last_blocked(bot, last, profile):
+        rec.add(symbol, "skip", "SKIP",
+                f"No new entry: the {tf} candle {candle_time} is the last candle before the weekend quiet stretch. "
+                f"The entry rule needs a following candle to follow through, so this signal is skipped.")
         return
     side = entry_chk.get("side") or "long"
     if side == "short" and not allow_shorts:
