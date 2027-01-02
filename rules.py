@@ -336,3 +336,175 @@ def exit_plan(p, side="long", timeframe="15m", level=None, stop=None, entry=None
         "trailing_line": trailing_line, "take_profit_line": tp_line,
         "lines": lines, "text": text,
     }
+
+
+# ---------------------------------------------------------------------------
+# Pin bar at a level (daily / 4h swing + prior day/week levels)
+# ---------------------------------------------------------------------------
+def _pinbar_pivot_levels(candles, lookback=200, pivot_n=3):
+    """Confirmed swing highs/lows still active on the last closed candle."""
+    n = len(candles)
+    i = n - 1
+    highs, lows = [], []
+    lo_p = max(pivot_n, i - lookback - pivot_n)
+    for p in range(lo_p, i - pivot_n + 1):
+        hv = candles[p]["h"]
+        lv = candles[p]["l"]
+        before = candles[p - pivot_n:p]
+        after = candles[p + 1:p + pivot_n + 1]
+        if len(before) < pivot_n or len(after) < pivot_n:
+            continue
+        if hv > max(c["h"] for c in before) and hv > max(c["h"] for c in after):
+            highs.append(hv)
+        if lv < min(c["l"] for c in before) and lv < min(c["l"] for c in after):
+            lows.append(lv)
+    return highs, lows
+
+
+def _prior_day_week_levels(candles):
+    """Prior completed UTC day and Monday-Sunday week high/low."""
+    n = len(candles)
+    if n < 2:
+        return None, None, None, None
+    last_t = candles[-1]["t"]
+    day_key = last_t // 86400
+    week_key = (last_t + 3 * 86400) // (7 * 86400)
+    prev_day = prev_week = None
+    day_h = day_l = week_h = week_l = None
+    seen_day = seen_week = False
+    for j in range(n - 2, -1, -1):
+        t = candles[j]["t"]
+        dk = t // 86400
+        wk = (t + 3 * 86400) // (7 * 86400)
+        if not seen_day and dk != day_key:
+            day_h = candles[j]["h"]; day_l = candles[j]["l"]
+            prev_day = (day_h, day_l)
+            start_day = dk
+            seen_day = True
+            # collect the rest of that same UTC day
+            for k in range(j - 1, -1, -1):
+                if candles[k]["t"] // 86400 != start_day:
+                    break
+                day_h = max(day_h, candles[k]["h"]); day_l = min(day_l, candles[k]["l"])
+            prev_day = (day_h, day_l)
+        if not seen_week and wk != week_key:
+            week_h = candles[j]["h"]; week_l = candles[j]["l"]
+            start_week = wk
+            seen_week = True
+            for k in range(j - 1, -1, -1):
+                kk = (candles[k]["t"] + 3 * 86400) // (7 * 86400)
+                if kk != start_week:
+                    break
+                week_h = max(week_h, candles[k]["h"]); week_l = min(week_l, candles[k]["l"])
+            prev_week = (week_h, week_l)
+        if seen_day and seen_week:
+            break
+    pdh, pdl = prev_day if prev_day else (None, None)
+    pwh, pwl = prev_week if prev_week else (None, None)
+    return pdh, pdl, pwh, pwl
+
+
+def pinbar_min_candles(p):
+    return max(int(p.get("atr_period", 14)) + 1, int(p.get("trend_ma", 20)) + 1,
+               int(p.get("exit_ma", 20)) + 1, 3 + 200 + 3)
+
+
+def evaluate_pinbar_entry(candles, p, allow_shorts=False):
+    """Pin bar at a level on the last closed candle.
+
+    Bullish pin: lower wick >= wick_ratio x body, >= 60% of range, close in
+    the top third; trend filter close above trend_ma; low within 0.5 ATR above
+    a confirmed swing or prior day/week low and close back above it.
+    Bearish pin mirrors this. Stop sits stop_atr x ATR beyond the pin extreme.
+    """
+    trend_ma = int(p.get("trend_ma", 20))
+    exit_ma = int(p.get("exit_ma", 20))
+    wick_ratio = float(p.get("wick_ratio", 2.0))
+    stop_atr = float(p.get("stop_atr", 0.25))
+    pivot_n = int(p.get("pivot_n", 3))
+    need = pinbar_min_candles(p)
+    n = len(candles)
+    if n < need:
+        return {"ok": False, "side": None, "reason": f"Not enough history: need {need} closed candles, have {n}.",
+                "close": candles[-1]["c"] if n else None, "high": None, "low": None,
+                "atr": None, "trend_ma": None, "level": None, "stop": None}
+    last = candles[-1]
+    closes = [c["c"] for c in candles]
+    a = atr(candles, int(p.get("atr_period", 14)))
+    sma_t = sma(closes, trend_ma)
+    o, h, l, c = last["o"], last["h"], last["l"], last["c"]
+    rng = h - l
+    body = abs(c - o)
+    hi_levels, lo_levels = _pinbar_pivot_levels(candles, 200, pivot_n)
+    pdh, pdl, pwh, pwl = _prior_day_week_levels(candles)
+    for v in (pdl, pwl):
+        if v is not None:
+            lo_levels.append(v)
+    for v in (pdh, pwh):
+        if v is not None:
+            hi_levels.append(v)
+    base = {"close": c, "high": h, "low": l, "atr": a, "trend_ma": sma_t,
+            "wick_ratio": wick_ratio, "stop_atr": stop_atr, "exit_ma": exit_ma,
+            "pivot_n": pivot_n, "trend_filter": trend_ma, "level": None, "stop": None}
+    if a is None or a <= 0 or sma_t is None or rng <= 0:
+        base.update({"ok": False, "side": None, "reason": "No entry: ATR or trend average is not ready."})
+        return base
+    low_wick = min(o, c) - l
+    up_wick = h - max(o, c)
+    bull = (low_wick >= wick_ratio * body and low_wick >= 0.6 * rng
+            and c >= l + (2.0 / 3.0) * rng)
+    bear = (up_wick >= wick_ratio * body and up_wick >= 0.6 * rng
+            and c <= l + (1.0 / 3.0) * rng)
+    if bull and c > sma_t:
+        for lvl in lo_levels:
+            if lvl <= l <= lvl + 0.5 * a and c > lvl:
+                base.update({"ok": True, "side": "long", "level": lvl,
+                             "stop": l - stop_atr * a,
+                             "reason": (f"Pin bar long at level {fmt_price(lvl)}: close {fmt_price(c)} is above the "
+                                        f"{trend_ma}-bar average {fmt_price(sma_t)}; lower wick {low_wick:g} is at least "
+                                        f"{wick_ratio:g} x body and 60% of range; low {fmt_price(l)} tested the level. BUY signal.")})
+                return base
+    if bear and c < sma_t and allow_shorts:
+        for lvl in hi_levels:
+            if lvl - 0.5 * a <= h <= lvl and c < lvl:
+                base.update({"ok": True, "side": "short", "level": lvl,
+                             "stop": h + stop_atr * a,
+                             "reason": (f"Pin bar short at level {fmt_price(lvl)}: close {fmt_price(c)} is below the "
+                                        f"{trend_ma}-bar average {fmt_price(sma_t)}; upper wick {up_wick:g} is at least "
+                                        f"{wick_ratio:g} x body and 60% of range; high {fmt_price(h)} tested the level. SHORT signal.")})
+                return base
+    if not bull and not bear:
+        why = "no pin bar shape on this closed candle"
+    elif bull:
+        why = "bullish pin shape, but trend filter or level location is missing"
+    elif bear:
+        why = ("bearish pin shape, but shorting is off" if not allow_shorts
+               else "bearish pin shape, but trend filter or level location is missing")
+    else:
+        why = "no qualifying pin bar"
+    base.update({"ok": False, "side": None, "reason": f"No entry: {why}."})
+    return base
+
+
+def evaluate_pinbar_exit(candles, p):
+    """Exit when the close breaks the exit average against the open trade."""
+    exit_ma = int(p.get("exit_ma", 20))
+    closes = [c["c"] for c in candles]
+    ma = sma(closes, exit_ma)
+    close = candles[-1]["c"] if candles else None
+    long_broken = bool(ma is not None and close is not None and close < ma)
+    short_broken = bool(ma is not None and close is not None and close > ma)
+    if ma is None:
+        return {"broken": False, "broken_long": False, "broken_short": False,
+                "ma": None, "close": close, "reason": f"Exit average not ready (need {exit_ma} closed candles)."}
+    long_reason = (f"Long exit: close {fmt_price(close)} is below the {exit_ma}-bar average {fmt_price(ma)}."
+                   if long_broken else
+                   f"Trend intact for a long: close {fmt_price(close)} is above the {exit_ma}-bar average {fmt_price(ma)}.")
+    short_reason = (f"Short exit: close {fmt_price(close)} is above the {exit_ma}-bar average {fmt_price(ma)}."
+                    if short_broken else
+                    f"Trend intact for a short: close {fmt_price(close)} is below the {exit_ma}-bar average {fmt_price(ma)}.")
+    reason = long_reason if long_broken else (short_reason if short_broken else
+                                              f"Trend intact: close {fmt_price(close)} is at the {exit_ma}-bar average {fmt_price(ma)}.")
+    return {"broken": long_broken or short_broken, "broken_long": long_broken,
+            "broken_short": short_broken, "ma": ma, "close": close,
+            "long_reason": long_reason, "short_reason": short_reason, "reason": reason}

@@ -27,6 +27,7 @@ ENGINE_DEFAULT_ID = {
     "trend": "trend-breakout",
     "daytrade": "daytrade",
     "orb": "orb",
+    "pinbar": "crypto-pinbar",
 }
 ID_ENGINE = {
     "trend-breakout": "trend",
@@ -36,6 +37,7 @@ ID_ENGINE = {
     "buy-hold": "buy-hold",
     "crypto-vwap": "research",
     "crypto-volume-breakout": "volume-breakout",
+    "crypto-pinbar": "pinbar",
     "crypto-funding-extreme": "research",
     "crypto-oi-extreme": "research",
     "crypto-rsi-divergence": "research",

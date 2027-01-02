@@ -1104,6 +1104,180 @@ def _tick_symbol_volume(state, bot, profile, symbol, source, rec, now_iso, price
             f"(not at this close), with normal fee and slippage. {entry_chk['reason']}", candle_time=candle_time)
 
 
+
+def _tick_symbol_pinbar(state, bot, profile, symbol, source, rec, now_iso, prices, ts):
+    """Pin bar at a level: closed 1d or 4h candles, one check per new candle.
+
+    Entry fills at the next candle open with fee and measured slippage. The
+    hard stop is fixed at the signal pin extreme plus/minus stop_atr x ATR.
+    A close beyond the exit average queues a next-open exit. Long and short
+    in the tested rule; shorting only when the bot allows shorts.
+    """
+    tf = profile.get("timeframe", "1d")
+    tf_min = int(profile.get("candle_minutes", 1440))
+    try:
+        if tf == "1d" and hasattr(source, "daily"):
+            candles = source.daily(bot["market"], symbol)
+        else:
+            candles = source.candles(symbol, tf_min)
+    except Exception as exc:  # noqa: BLE001
+        rec.add(symbol, "error", "ERROR", f"Could not get {tf} candles ({exc}). No action for {symbol} this run.")
+        return
+    if not candles:
+        rec.add(symbol, "error", "ERROR", f"No {tf} candles for {symbol} this run. No action.")
+        return
+    last = candles[-1]
+    candle_time = day_str(last["t"]) if tf == "1d" else iso_from_ts(last["t"])
+    price = last["c"]
+    prices[symbol] = price
+    allow_shorts = _short_allowed(bot)
+    entry_chk = rules.evaluate_pinbar_entry(candles, profile, allow_shorts=allow_shorts)
+    exit_chk = rules.evaluate_pinbar_exit(candles, profile)
+    market_info = {
+        "price": price, "candle_time": candle_time, "close": price,
+        "high": last["h"], "low": last["l"], "atr": entry_chk.get("atr"),
+        "trend_ma": entry_chk.get("trend_ma"), "exit_ma": exit_chk.get("ma"),
+        "level": entry_chk.get("level"), "as_of": now_iso,
+        "long_ok": bool(entry_chk.get("ok") and entry_chk.get("side") == "long"),
+        "short_ok": bool(entry_chk.get("ok") and entry_chk.get("side") == "short"),
+    }
+    state.setdefault("market", {})[symbol] = market_info
+    if state["last_processed_candle"].get(symbol) == last["t"]:
+        rec.add(symbol, "skip", "SKIP",
+                f"No new {tf} candle for {symbol} since the last check (last closed: {candle_time}). "
+                f"The pin bar rule checks closed {tf} candles only and does not trade the same candle twice. "
+                f"Last rule check: {entry_chk['reason']}", candle_time=candle_time)
+        return
+    state["last_processed_candle"][symbol] = last["t"]
+    rec.add(symbol, "check", "NEW_CANDLE",
+            f"New closed {tf} candle {candle_time} for {symbol}: close {price_text(bot, price)}, "
+            f"open {price_text(bot, last['o'])}, high {price_text(bot, last['h'])}, low {price_text(bot, last['l'])}. "
+            f"Closed {tf} candles only (no live price for the rule).", candle_time=candle_time)
+
+    # 1) A pending exit from the previous close fills at this candle's open.
+    pexit = (state.get("pending_exit") or {}).get(symbol)
+    if pexit and state["positions"].get(symbol) and last["t"] > int(pexit.get("signal_ts") or 0):
+        state["pending_exit"].pop(symbol, None)
+        reason = (f"PIN BAR EXIT: {pexit.get('reason')} Closed at the next {tf} open "
+                  f"{price_text(bot, last['o'])}.")
+        _close(state, symbol, last["o"], now_iso, "pinbar_exit", reason, rec, candle_time, bot=bot)
+
+    # 2) A pending entry from the previous close fills at this candle's open.
+    pe = (state.get("pending_entry") or {}).get(symbol)
+    if pe and not state["positions"].get(symbol) and last["t"] > int(pe.get("signal_ts") or 0):
+        state["pending_entry"].pop(symbol, None)
+        side = pe.get("side", "long")
+        short = side == "short"
+        slip = _slip_rate(bot, symbol)
+        slip_bps = round(slip * 10000.0, 3) if slip else 0.0
+        entry_fill = last["o"] * (1.0 - slip) if short else last["o"] * (1.0 + slip)
+        stop = float(pe.get("stop"))
+        valid_stop = (stop > entry_fill) if short else (stop < entry_fill and stop > 0)
+        if not valid_stop:
+            rec.add(symbol, "skip", "SKIP",
+                    f"Next-open pin bar entry for {symbol} skipped: stop {rules.fmt_price(stop)} is not on the "
+                    f"correct side of the open {price_text(bot, entry_fill)}.")
+        else:
+            risk_mode, risk_value = _risk_args(bot, profile)
+            maker_fee, taker_fee = _fee_rates(bot)
+            pos_new, msg = _open_bot_position(
+                state, bot, symbol, entry_fill, now_iso, last["t"], pe["reason"], fee_rate=taker_fee,
+                risk_pct=profile["risk_pct"], stop=stop, side=side, leverage=_leverage(bot),
+                fee_mode="taker", ts=int(ts), risk_mode=risk_mode, risk_value=risk_value,
+                leverage_max=_leverage_max(bot), exit_fee_rate=taker_fee, exit_slippage=slip,
+                short_borrow=(short and allow_shorts))
+            if pos_new:
+                entry_slip_usd = pos_new["qty"] * entry_fill * slip if slip else 0.0
+                pos_new["entry_slippage_usd"] = entry_slip_usd
+                pos_new["slippage_bps"] = slip_bps
+                slip_txt = (f" Entry fill {price_text(bot, entry_fill)} includes measured slippage "
+                            f"{slip_bps:g} bps (${entry_slip_usd:,.2f})." if slip else "")
+                rec.add(symbol, "trade", "BUY" if side == "long" else "SHORT",
+                        f"{'BUY' if side == 'long' else 'SHORT'} {pos_new['qty']} {symbol} at "
+                        f"{price_text(bot, entry_fill)} at the next {tf} candle open ({candle_time}). "
+                        f"{pe['reason']} Hard stop at {price_text(bot, pos_new['stop_price'])} "
+                        f"({float(profile.get('stop_atr', 0.25)):g} x ATR beyond the pin extreme). "
+                        f"{_risk_text(pos_new, bot, profile)}. Fee {fee_pct_text(taker_fee)} taker.{slip_txt} "
+                        f"Leverage {pos_new['leverage']:g}x, position ${pos_new['notional']:,.2f}, "
+                        f"margin ${pos_new['margin']:,.2f}.",
+                        price=entry_fill, qty=pos_new["qty"], stop=round(pos_new["stop_price"], 6),
+                        risk=round(pos_new["risk_amount"], 3), fee=round(pos_new["entry_fee"], 2),
+                        slippage=round(entry_slip_usd, 2), slippage_bps=slip_bps, candle_time=candle_time,
+                        side=side, equity_after=round(ledger.current_equity(state, prices), 2))
+            else:
+                rec.add(symbol, "skip", "SKIP", f"Next-open pin bar entry for {symbol} not filled: {msg}")
+
+    # 3) Stop and exit-signal checks on this closed candle.
+    exit_queued = False
+    pos = state["positions"].get(symbol)
+    if pos:
+        side = pos.get("side", "long")
+        short = side == "short"
+        stop = pos["stop_price"]
+        if (short and last["o"] >= stop) or (not short and last["o"] <= stop):
+            reason = (f"STOP HIT (gap): the {tf} candle opened at {price_text(bot, last['o'])}, "
+                      f"{'above' if short else 'below'} the hard stop {price_text(bot, stop)}. "
+                      f"Closed at the {tf} open.")
+            _close(state, symbol, last["o"], now_iso, "stop_gap", reason, rec, candle_time, bot=bot)
+            pos = None
+        elif (short and last["h"] >= stop) or (not short and last["l"] <= stop):
+            reason = (f"STOP HIT: the {tf} candle {'high' if short else 'low'} "
+                      f"{price_text(bot, last['h'] if short else last['l'])} reached the hard stop "
+                      f"{price_text(bot, stop)}. Closed at the stop.")
+            _close(state, symbol, stop, now_iso, "stop", reason, rec, candle_time, bot=bot)
+            pos = None
+        else:
+            broken = exit_chk["broken_short"] if short else exit_chk["broken_long"]
+            if broken:
+                er = exit_chk["short_reason"] if short else exit_chk["long_reason"]
+                state.setdefault("pending_exit", {})[symbol] = {
+                    "signal_ts": int(last["t"]), "reason": er}
+                exit_queued = True
+                rec.add(symbol, "check", "NEXT_OPEN",
+                        f"PIN BAR EXIT signal on the {tf} close of {candle_time}: {er} "
+                        f"The exit fills at the open of the NEXT {tf} candle, with normal fee and slippage.",
+                        candle_time=candle_time)
+            else:
+                dist = ((stop - price) if short else (price - stop)) / price * 100.0 if price > 0 else 0.0
+                rec.add(symbol, "check", "HOLD",
+                        f"Open {'SHORT' if short else 'LONG'} position: {pos['qty']} {symbol}. "
+                        f"Hard stop {price_text(bot, stop)} is {dist:.2f}% "
+                        f"{'above' if short else 'below'} the close {price_text(bot, price)}. "
+                        f"{exit_chk['short_reason'] if short else exit_chk['long_reason']} No exit.",
+                        candle_time=candle_time)
+
+    # 4) Entry signal check on every new closed candle (plain reason always).
+    rec.add(symbol, "check", "SIGNAL", entry_chk["reason"], candle_time=candle_time,
+            close=last["c"], high=last["h"], low=last["l"], level=entry_chk.get("level"),
+            atr=entry_chk.get("atr"))
+    if exit_queued:
+        return
+    if state["positions"].get(symbol):
+        return
+    if (state.get("pending_entry") or {}).get(symbol):
+        return
+    if not entry_chk.get("ok"):
+        return
+    side = entry_chk.get("side") or "long"
+    if side == "short" and not allow_shorts:
+        rec.add(symbol, "skip", "SKIP", f"Short pin bar signal ignored: shorting is off for {symbol}.")
+        return
+    eq = ledger.current_equity(state, prices)
+    peak = state["peak_equity"]
+    dd_now = (peak - eq) / peak * 100.0 if peak > 0 else 0.0
+    dd_limit = _drawdown_limit(bot)
+    if not _is_challenge(bot) and max(state["max_drawdown_pct"], dd_now) >= dd_limit:
+        rec.add(symbol, "skip", "SKIP",
+                f"Pin bar signal ignored: this bot's drawdown has reached the {dd_limit:g}% kill switch.")
+        return
+    state.setdefault("pending_entry", {})[symbol] = {
+        "signal_ts": int(last["t"]), "reason": entry_chk["reason"], "atr": entry_chk.get("atr"),
+        "side": side, "stop": entry_chk.get("stop"), "level": entry_chk.get("level")}
+    rec.add(symbol, "check", "NEXT_OPEN",
+            f"{'SHORT' if side == 'short' else 'BUY'} pin bar signal on the {tf} close of {candle_time}. "
+            f"The entry fills at the open of the NEXT {tf} candle (not at this close), with normal fee and "
+            f"slippage. {entry_chk['reason']}", candle_time=candle_time)
+
 def _tick_symbol_daily(state, bot, profile, symbol, source, rec, now_iso, prices, ts):
     """Stock and forex symbol: closed daily candles only, one action per new trading day."""
     try:
@@ -1585,12 +1759,21 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
     elif profile.get("strategy") == "volume-breakout":
         strategy_text = ("daily volume-backed breakout; long only; 55-day high with volume above 1.5 x its 20-day average, "
                          "exit on a close below the 20-day average or a 1.5 x ATR(14) stop")
+    elif profile.get("strategy") == "pinbar":
+        strategy_text = ("pin bar at a level; long and short (short only when allowed); swing plus prior day/week levels, "
+                         f"wick ratio {float(profile.get('wick_ratio', 2.0)):g}, trend filter {profile.get('trend_ma', 20)} bars, "
+                         f"stop {float(profile.get('stop_atr', 0.25)):g} x ATR beyond the pin, exit beyond the "
+                         f"{profile.get('exit_ma', 20)}-bar average")
     else:
         strategy_text = ("long AND short (shorts labelled; borrow cost " + _short_borrow_text() + ")"
                          if _short_allowed(bot) else "long only")
     if profile.get("strategy") == "volume-breakout":
         stop_rule_text = ("The hard stop is 1.5 x ATR(14) at the signal daily candle, set at entry and never moved; "
                           "size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap.")
+    elif profile.get("strategy") == "pinbar":
+        stop_rule_text = (f"The hard stop is {float(profile.get('stop_atr', 0.25)):g} x ATR({profile.get('atr_period', 14)}) "
+                          f"beyond the pin candle low/high, set at entry and never moved; size = risk amount / stop distance, "
+                          f"then cut to the bot's leverage ceiling and the liquidation gap.")
     else:
         stop_rule_text = (f"The stop distance comes from each trade's own range "
                           f"({float(profile.get('stop_value', 1.5)):g} x ATR({profile.get('atr_period', 14)}) of the signal timeframe "
@@ -1729,6 +1912,8 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
                     _tick_symbol_day(state, bot, profile, symbol, source, rec, now_iso, prices, ts)
                 elif profile.get("strategy") == "volume-breakout":
                     _tick_symbol_volume(state, bot, profile, symbol, source, rec, now_iso, prices, ts)
+                elif profile.get("strategy") == "pinbar":
+                    _tick_symbol_pinbar(state, bot, profile, symbol, source, rec, now_iso, prices, ts)
                 elif bot["market"] == "crypto" or bot["data_source"] == "histdata":
                     _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, prices, ts)
                 else:
@@ -2267,7 +2452,8 @@ def bot_snapshot(bot, paths, now):
     return {
         "id": bid, "name": bot["name"], "market": bot["market"], "symbols": bot["symbols"],
         "strategy": strategy, "strategy_id": (bot.get("strategy_id") or
-            ("crypto-volume-breakout" if strategy == "volume-breakout" else strategies_module.strategy_for_engine(strategy))),
+            ("crypto-volume-breakout" if strategy == "volume-breakout" else
+             ("crypto-pinbar" if strategy == "pinbar" else strategies_module.strategy_for_engine(strategy)))),
         "short_allowed": short_allowed, "allow_shorts": bool(bot.get("allow_shorts")),
         "short_borrow_rate_daily_pct": SHORT_BORROW_RATE_DAILY * 100.0,
         "short_borrow_note": ("Paper assumption: " + _short_borrow_text() + " while a short is open. Not a real borrow rate."),

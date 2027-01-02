@@ -215,6 +215,8 @@ def normalise_bot(raw, index=0):
         profile_name = "forex-orb"
     elif strategy == "volume-breakout" and (not profile_name or profile_name == "crypto"):
         profile_name = "crypto-volume-breakout"
+    elif strategy == "pinbar" and (not profile_name or profile_name == "crypto"):
+        profile_name = "crypto-pinbar"
     try:
         profile = get_profile(profile_name, market, timeframe)
     except ProfileError as exc:
@@ -231,6 +233,10 @@ def normalise_bot(raw, index=0):
         raise RegistryError(f"bot {bid}: volume breakout bots use profile 'crypto-volume-breakout' (got {profile['name']!r})")
     if strategy != "volume-breakout" and profile.get("strategy") == "volume-breakout":
         raise RegistryError(f"bot {bid}: profile 'crypto-volume-breakout' needs strategy 'volume-breakout'")
+    if strategy == "pinbar" and profile.get("strategy") != "pinbar":
+        raise RegistryError(f"bot {bid}: pin bar bots use profile 'crypto-pinbar' (got {profile['name']!r})")
+    if strategy != "pinbar" and profile.get("strategy") == "pinbar":
+        raise RegistryError(f"bot {bid}: profile 'crypto-pinbar' needs strategy 'pinbar'")
     lev_raw = raw.get("leverage", LEVERAGE_DEFAULT)
     if isinstance(lev_raw, bool):
         raise RegistryError(f"bot {bid}: leverage must be a number between 1 and {LEVERAGE_MAX:g}")
@@ -449,7 +455,8 @@ def normalise_bot(raw, index=0):
                  "exit_mode", "max_band_atr", "pullback", "filter_ma",
                  "filter_slope_lb", "confirm_candles", "entry_mode",
                  "volume_gate", "volume_lookback", "volume_factor",
-                 "volume_direction", "take_profit_r", "break_even", "trail_atr", "trailing_atr")
+                 "volume_direction", "take_profit_r", "break_even", "trail_atr", "trailing_atr",
+                 "pivot_n", "wick_ratio", "trend_ma")
     rule_settings = {}
     src_maps = []
     if isinstance(raw.get("settings"), dict):

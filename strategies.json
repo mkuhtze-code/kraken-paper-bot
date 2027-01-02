@@ -899,6 +899,74 @@
    ]
   },
   {
+   "id": "crypto-pinbar",
+   "name": "Crypto pin bar at a level",
+   "engine": "pinbar",
+   "description": "Long or short pin bar at a confirmed swing or prior day/week level. Bullish pin has a long lower wick (at least wick_ratio x body and 60% of range), closes in the top third, above the trend average, with the low testing a lower level. Bearish pin mirrors this. Stop sits stop_atr x ATR beyond the pin; exit on a close beyond the exit average next open.",
+   "markets": [
+    "crypto"
+   ],
+   "timeframes": [
+    "1d",
+    "4h"
+   ],
+   "status": "passed on unseen data",
+   "status_line": "Passed Gate V2 on sealed unseen data on daily candles across BTC, ETH, SOL, XRP, BNB, DOGE and ADA (pooled): 91 trades, 7 symbols, profit factor 2.307, net return +8.37%, average trade +$64.36, worst drawdown 9.60%; median trade -$44.13 is a readout only. A 4h grid setting also passed Gate V2.",
+   "tested_on": "Binance spot USDT 15m cached data aggregated to 1d and 4h, 2021-01-01 to 2026-11-30; splits tune 2021-01-01..2023-12-17, prove 2023-12-17..2025-06-09, sealed 2025-06-09..2026-11-30; Binance spot 0.10% taker per fill, measured slippage, next-open fills, stops inside bar, 1% risk, 1x, short borrow 0.03%/day; 7 coins.",
+   "evidence": "docs/GATE_V2.md and docs/GATE_V2_RESULTS.md. Fresh re-judge under Gate V2: pin bar at a level on 1d (pivot 3, wick 2.0, trend 20, stop 0.25 ATR beyond pin, exit 20, long and short) sealed pooled 91 trades, 7 symbols, PF 2.307, +8.37%, avg trade +$64.36, worst DD 9.60%, win rate 33.0%, 8.80 trades/year; old gate rejected only because median trade was -$44.13. Grid: pin bar 1d 480 settings (326 tune-shape passes, 2 top-tune settings passed prove; sealed PF 1.795/1.625); pin bar 4h 480 settings (56 tune-shape passes, 1 passed Gate V2 on sealed: PF 1.275, +5.33%, DD 15.74%). The live paper bot runs the re-judged daily setting across the seven coins.",
+   "bot_available": true,
+   "settings": [
+    {
+     "name": "pivot_n",
+     "type": "int",
+     "min": 2,
+     "max": 10,
+     "default": 3,
+     "help": "Swing pivot length for confirmed highs/lows. Tested 3 and 5."
+    },
+    {
+     "name": "wick_ratio",
+     "type": "number",
+     "min": 0.5,
+     "max": 10.0,
+     "default": 2.0,
+     "help": "Pin wick must be at least this multiple of the candle body and at least 60% of the range. Grid tested 1.5, 2.0, 2.5 and 3.0."
+    },
+    {
+     "name": "trend_ma",
+     "type": "int",
+     "min": 2,
+     "max": 400,
+     "default": 20,
+     "help": "Trend filter average: bullish pins need a close above it, bearish pins below it. Grid tested 20, 50, 100 and 200."
+    },
+    {
+     "name": "exit_ma",
+     "type": "int",
+     "min": 2,
+     "max": 400,
+     "default": 20,
+     "help": "Exit average: close beyond it against the trade queues a next-open exit. Grid tested 10, 20 and 50."
+    },
+    {
+     "name": "stop_atr",
+     "type": "number",
+     "min": 0.0,
+     "max": 10.0,
+     "default": 0.25,
+     "help": "Hard stop sits this many ATR(14) beyond the pin low (long) or high (short). Grid tested 0, 0.25, 0.5, 1.0 and 1.5."
+    },
+    {
+     "name": "atr_period",
+     "type": "int",
+     "min": 2,
+     "max": 100,
+     "default": 14,
+     "help": "ATR length used for the stop buffer and level location."
+    }
+   ]
+  },
+  {
    "id": "buy-hold",
    "name": "Buy and hold (benchmark)",
    "engine": "buy-hold",

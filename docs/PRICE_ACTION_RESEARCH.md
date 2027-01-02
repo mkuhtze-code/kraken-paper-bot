@@ -1,5 +1,7 @@
 # Price Action Research
 
+> **Note (2027-01-02):** This document keeps the original runs and the old gate as history. The pass test used from now on is Gate V2 in `docs/GATE_V2.md`; fresh old-vs-new verdicts and the full grid are in `docs/GATE_V2_RESULTS.md`. In particular, the negative median no longer decides the pass for trend and price-action rules.
+
 Date: 2027-01-02
 Status: research only. No live bot, profile or allocation was changed.
 

@@ -53,6 +53,41 @@
         "verdict": "error"
       },
       "restart_token": "2027-01-02T05:15:55.343Z-487010"
+    },
+    {
+      "id": "pinbar-level-1d",
+      "name": "Pin Bar Level 1d",
+      "market": "crypto",
+      "symbol": [
+        "BTC/USD",
+        "ETH/USD",
+        "SOL/USD",
+        "XRP/USD",
+        "BNB/USD",
+        "DOGE/USD",
+        "ADA/USD"
+      ],
+      "data_source": "binance",
+      "timeframe": "1d",
+      "strategy": "pinbar",
+      "strategy_id": "crypto-pinbar",
+      "profile": "crypto-pinbar",
+      "wallet": 10000,
+      "leverage": 1,
+      "leverage_max": 1,
+      "risk_mode": "pct",
+      "risk_value": 0.01,
+      "maker_entry": false,
+      "slippage_mode": "measured",
+      "allow_shorts": true,
+      "enabled": true,
+      "pivot_n": 3,
+      "wick_ratio": 2.0,
+      "trend_ma": 20,
+      "exit_ma": 20,
+      "stop_atr": 0.25,
+      "atr_period": 14,
+      "note": "Gate V2 pass (docs/GATE_V2.md, docs/GATE_V2_RESULTS.md): daily pin bar at a level across BTC, ETH, SOL, XRP, BNB, DOGE and ADA. Sealed unseen pooled: 91 trades, 7 symbols, profit factor 2.307, net return +8.37%, average trade +$64.36, worst drawdown 9.60%, win rate 33.0%, 8.80 trades/year; median trade -$44.13 is a readout only. Binance spot 0.10% taker per fill, measured slippage, next-open fills, 1% risk, 1x leverage, long and short (paper short borrow 0.03%/day). $10,000 of the $50,000 pool."
     }
   ]
 }

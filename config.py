@@ -22,7 +22,7 @@ ALLOWED_TIMEFRAMES = {"crypto": ("15m", "1h", "4h", "1d"), "stock": ("1d",), "fo
 
 # Symbols with data in this repo, per market. A bot may use only these.
 SUPPORTED_SYMBOLS = {
-    "crypto": ("BTC/USD", "ETH/USD", "XRP/USD", "SOL/USD", "ADA/USD", "DOGE/USD",
+    "crypto": ("BTC/USD", "ETH/USD", "XRP/USD", "SOL/USD", "ADA/USD", "DOGE/USD", "BNB/USD",
                "AVAX/USD", "LINK/USD", "DOT/USD", "LTC/USD", "BCH/USD"),
     "forex": ("EUR/USD", "GBP/USD", "USD/JPY"),
     "stock": ("NVDA", "AAPL", "MSFT", "AMZN", "GOOGL", "META", "SPY"),

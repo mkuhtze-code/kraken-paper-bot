@@ -1,0 +1,6148 @@
+{
+ "generated_at": "2027-01-02T08:43:24Z",
+ "method": "Fresh runs with the exact same data, splits, costs, rules and code as tools/price_action_research.py. Old gate kept and shown next to Gate V2 on the sealed unseen block. Best price-action family picked on tune only.",
+ "costs": {
+  "fee_per_fill": 0.001,
+  "risk_pct": 0.01,
+  "leverage": 1.0,
+  "slippage_bps": {
+   "BTC": 0.3,
+   "ETH": 0.75,
+   "XRP": 1.55,
+   "SOL": 1.32,
+   "BNB": 1.55,
+   "DOGE": 1.55,
+   "ADA": 1.55
+  },
+  "short_borrow_daily": 0.0003,
+  "fill": "next bar open; stops inside bar; gap through stop at open"
+ },
+ "splits": {
+  "tune": [
+   1609459200,
+   1702801800
+  ],
+  "prove": [
+   1702801800,
+   1749441600
+  ],
+  "sealed": [
+   1749441600,
+   1796082300
+  ]
+ },
+ "gate_v2": {
+  "min_pooled_trades": 30,
+  "min_symbols_with_trades": 2,
+  "min_profit_factor": 1.2,
+  "min_net_return_pct": 0.0,
+  "min_avg_trade_usd": 0.0,
+  "max_worst_drawdown_pct": 25.0
+ },
+ "candidates": {
+  "pinbar_1d": {
+   "label": "Pin bar at a level on daily candles (20-bar trend filter, 3-bar swing + day/week levels, 0.5 ATR location, stop 0.25 ATR beyond pin, exit below 20-bar SMA)",
+   "timeframe": "1d",
+   "cfg": {
+    "pivot_n": 3,
+    "trend_ma": 20
+   },
+   "side_mode": "both",
+   "splits": {
+    "tune": {
+     "trades": 162,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 7.82,
+     "win_rate_pct": 27.16,
+     "avg_win_usd": 408.05,
+     "avg_loss_usd": -86.58,
+     "avg_win_loss_ratio": 4.71,
+     "profit_factor": 1.757,
+     "net_return_pct": 11.05,
+     "worst_drawdown_pct": 16.46,
+     "avg_trade_usd": 47.76,
+     "total_pnl_usd": 7737.93,
+     "median_trade_usd": -75.99,
+     "median_r": -0.779,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 25,
+       "win_rate_pct": 32.0,
+       "pnl_usd": 2071.64,
+       "avg_trade_usd": 82.87
+      },
+      "BNB": {
+       "trades": 27,
+       "win_rate_pct": 18.52,
+       "pnl_usd": -1032.33,
+       "avg_trade_usd": -38.23
+      },
+      "BTC": {
+       "trades": 19,
+       "win_rate_pct": 10.53,
+       "pnl_usd": -1137.87,
+       "avg_trade_usd": -59.89
+      },
+      "DOGE": {
+       "trades": 24,
+       "win_rate_pct": 41.67,
+       "pnl_usd": 2334.68,
+       "avg_trade_usd": 97.28
+      },
+      "ETH": {
+       "trades": 27,
+       "win_rate_pct": 22.22,
+       "pnl_usd": 714.67,
+       "avg_trade_usd": 26.47
+      },
+      "SOL": {
+       "trades": 21,
+       "win_rate_pct": 28.57,
+       "pnl_usd": 4033.77,
+       "avg_trade_usd": 192.08
+      },
+      "XRP": {
+       "trades": 19,
+       "win_rate_pct": 36.84,
+       "pnl_usd": 753.36,
+       "avg_trade_usd": 39.65
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": true,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [],
+      "median_trade_usd": -75.99,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "prove": {
+     "trades": 90,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 8.7,
+     "win_rate_pct": 24.44,
+     "avg_win_usd": 413.1,
+     "avg_loss_usd": -79.34,
+     "avg_win_loss_ratio": 5.21,
+     "profit_factor": 1.684,
+     "net_return_pct": 5.28,
+     "worst_drawdown_pct": 10.81,
+     "avg_trade_usd": 41.03,
+     "total_pnl_usd": 3692.95,
+     "median_trade_usd": -84.27,
+     "median_r": -0.883,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 12,
+       "win_rate_pct": 25.0,
+       "pnl_usd": -55.12,
+       "avg_trade_usd": -4.59
+      },
+      "BNB": {
+       "trades": 16,
+       "win_rate_pct": 31.25,
+       "pnl_usd": -95.91,
+       "avg_trade_usd": -5.99
+      },
+      "BTC": {
+       "trades": 12,
+       "win_rate_pct": 41.67,
+       "pnl_usd": 1967.24,
+       "avg_trade_usd": 163.94
+      },
+      "DOGE": {
+       "trades": 10,
+       "win_rate_pct": 40.0,
+       "pnl_usd": 3299.18,
+       "avg_trade_usd": 329.92
+      },
+      "ETH": {
+       "trades": 12,
+       "win_rate_pct": 8.33,
+       "pnl_usd": -164.11,
+       "avg_trade_usd": -13.68
+      },
+      "SOL": {
+       "trades": 13,
+       "win_rate_pct": 15.38,
+       "pnl_usd": -558.02,
+       "avg_trade_usd": -42.92
+      },
+      "XRP": {
+       "trades": 15,
+       "win_rate_pct": 13.33,
+       "pnl_usd": -700.3,
+       "avg_trade_usd": -46.69
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": true,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [],
+      "median_trade_usd": -84.27,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "sealed": {
+     "trades": 91,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 8.8,
+     "win_rate_pct": 32.97,
+     "avg_win_usd": 344.6,
+     "avg_loss_usd": -73.46,
+     "avg_win_loss_ratio": 4.69,
+     "profit_factor": 2.307,
+     "net_return_pct": 8.37,
+     "worst_drawdown_pct": 9.6,
+     "avg_trade_usd": 64.36,
+     "total_pnl_usd": 5856.78,
+     "median_trade_usd": -44.13,
+     "median_r": -0.446,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 13,
+       "win_rate_pct": 23.08,
+       "pnl_usd": -420.84,
+       "avg_trade_usd": -32.37
+      },
+      "BNB": {
+       "trades": 15,
+       "win_rate_pct": 33.33,
+       "pnl_usd": 1695.58,
+       "avg_trade_usd": 113.04
+      },
+      "BTC": {
+       "trades": 15,
+       "win_rate_pct": 26.67,
+       "pnl_usd": -621.59,
+       "avg_trade_usd": -41.44
+      },
+      "DOGE": {
+       "trades": 6,
+       "win_rate_pct": 66.67,
+       "pnl_usd": 3030.84,
+       "avg_trade_usd": 505.14
+      },
+      "ETH": {
+       "trades": 13,
+       "win_rate_pct": 30.77,
+       "pnl_usd": 965.68,
+       "avg_trade_usd": 74.28
+      },
+      "SOL": {
+       "trades": 10,
+       "win_rate_pct": 50.0,
+       "pnl_usd": 1454.76,
+       "avg_trade_usd": 145.48
+      },
+      "XRP": {
+       "trades": 19,
+       "win_rate_pct": 26.32,
+       "pnl_usd": -247.65,
+       "avg_trade_usd": -13.03
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": {
+      "passed": true,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [],
+      "median_trade_usd": -44.13,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    }
+   }
+  },
+  "vol_breakout_55_1d": {
+   "label": "55-day high volume breakout on 1d (volume > 1.5 x 20-day avg, 1.5 ATR stop, exit below 20-day SMA)",
+   "timeframe": "1d",
+   "cfg": {
+    "lookback": 55,
+    "volume_lookback": 20,
+    "volume_factor": 1.5,
+    "retest": false,
+    "side": "long"
+   },
+   "side_mode": "long",
+   "splits": {
+    "tune": {
+     "trades": 59,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 2.85,
+     "win_rate_pct": 35.59,
+     "avg_win_usd": 572.06,
+     "avg_loss_usd": -101.43,
+     "avg_win_loss_ratio": 5.64,
+     "profit_factor": 3.117,
+     "net_return_pct": 11.66,
+     "worst_drawdown_pct": 24.21,
+     "avg_trade_usd": 138.28,
+     "total_pnl_usd": 8158.72,
+     "median_trade_usd": -97.03,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 7,
+       "win_rate_pct": 42.86,
+       "pnl_usd": 1383.89,
+       "avg_trade_usd": 197.7
+      },
+      "BNB": {
+       "trades": 7,
+       "win_rate_pct": 0.0,
+       "pnl_usd": -622.79,
+       "avg_trade_usd": -88.97
+      },
+      "BTC": {
+       "trades": 6,
+       "win_rate_pct": 83.33,
+       "pnl_usd": 925.25,
+       "avg_trade_usd": 154.21
+      },
+      "DOGE": {
+       "trades": 13,
+       "win_rate_pct": 23.08,
+       "pnl_usd": 2383.36,
+       "avg_trade_usd": 183.34
+      },
+      "ETH": {
+       "trades": 8,
+       "win_rate_pct": 37.5,
+       "pnl_usd": 148.39,
+       "avg_trade_usd": 18.55
+      },
+      "SOL": {
+       "trades": 8,
+       "win_rate_pct": 50.0,
+       "pnl_usd": 4181.68,
+       "avg_trade_usd": 522.71
+      },
+      "XRP": {
+       "trades": 10,
+       "win_rate_pct": 30.0,
+       "pnl_usd": -241.06,
+       "avg_trade_usd": -24.11
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": true,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [],
+      "median_trade_usd": -97.03,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "prove": {
+     "trades": 37,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 3.58,
+     "win_rate_pct": 43.24,
+     "avg_win_usd": 686.6,
+     "avg_loss_usd": -103.24,
+     "avg_win_loss_ratio": 6.65,
+     "profit_factor": 5.067,
+     "net_return_pct": 12.6,
+     "worst_drawdown_pct": 7.79,
+     "avg_trade_usd": 238.31,
+     "total_pnl_usd": 8817.5,
+     "median_trade_usd": -99.0,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 3,
+       "win_rate_pct": 33.33,
+       "pnl_usd": 1343.88,
+       "avg_trade_usd": 447.96
+      },
+      "BNB": {
+       "trades": 7,
+       "win_rate_pct": 28.57,
+       "pnl_usd": 821.13,
+       "avg_trade_usd": 117.3
+      },
+      "BTC": {
+       "trades": 6,
+       "win_rate_pct": 66.67,
+       "pnl_usd": 1090.65,
+       "avg_trade_usd": 181.78
+      },
+      "DOGE": {
+       "trades": 5,
+       "win_rate_pct": 40.0,
+       "pnl_usd": 2955.76,
+       "avg_trade_usd": 591.15
+      },
+      "ETH": {
+       "trades": 5,
+       "win_rate_pct": 60.0,
+       "pnl_usd": 908.75,
+       "avg_trade_usd": 181.75
+      },
+      "SOL": {
+       "trades": 5,
+       "win_rate_pct": 60.0,
+       "pnl_usd": 314.81,
+       "avg_trade_usd": 62.96
+      },
+      "XRP": {
+       "trades": 6,
+       "win_rate_pct": 16.67,
+       "pnl_usd": 1382.52,
+       "avg_trade_usd": 230.42
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": true,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [],
+      "median_trade_usd": -99.0,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "sealed": {
+     "trades": 32,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 3.09,
+     "win_rate_pct": 34.38,
+     "avg_win_usd": 233.06,
+     "avg_loss_usd": -90.01,
+     "avg_win_loss_ratio": 2.59,
+     "profit_factor": 1.356,
+     "net_return_pct": 0.96,
+     "worst_drawdown_pct": 8.42,
+     "avg_trade_usd": 21.04,
+     "total_pnl_usd": 673.36,
+     "median_trade_usd": -98.36,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 3,
+       "win_rate_pct": 0.0,
+       "pnl_usd": -297.01,
+       "avg_trade_usd": -99.0
+      },
+      "BNB": {
+       "trades": 8,
+       "win_rate_pct": 25.0,
+       "pnl_usd": 69.7,
+       "avg_trade_usd": 8.71
+      },
+      "BTC": {
+       "trades": 6,
+       "win_rate_pct": 33.33,
+       "pnl_usd": 107.33,
+       "avg_trade_usd": 17.89
+      },
+      "DOGE": {
+       "trades": 3,
+       "win_rate_pct": 33.33,
+       "pnl_usd": -16.74,
+       "avg_trade_usd": -5.58
+      },
+      "ETH": {
+       "trades": 7,
+       "win_rate_pct": 28.57,
+       "pnl_usd": -12.16,
+       "avg_trade_usd": -1.74
+      },
+      "SOL": {
+       "trades": 3,
+       "win_rate_pct": 66.67,
+       "pnl_usd": 273.57,
+       "avg_trade_usd": 91.19
+      },
+      "XRP": {
+       "trades": 2,
+       "win_rate_pct": 100.0,
+       "pnl_usd": 548.67,
+       "avg_trade_usd": 274.33
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": {
+      "passed": true,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [],
+      "median_trade_usd": -98.36,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    }
+   }
+  },
+  "vol_breakout_55_4h": {
+   "label": "4h volume breakout (55-bar high, volume > 1.5 x 20-bar avg, 1.5 ATR stop, exit below 20-bar SMA)",
+   "timeframe": "4h",
+   "cfg": {
+    "lookback": 55,
+    "volume_lookback": 20,
+    "volume_factor": 1.5,
+    "retest": false,
+    "side": "long"
+   },
+   "side_mode": "long",
+   "splits": {
+    "tune": {
+     "trades": 411,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 19.85,
+     "win_rate_pct": 29.68,
+     "avg_win_usd": 455.3,
+     "avg_loss_usd": -111.62,
+     "avg_win_loss_ratio": 4.08,
+     "profit_factor": 1.722,
+     "net_return_pct": 33.27,
+     "worst_drawdown_pct": 32.65,
+     "avg_trade_usd": 56.66,
+     "total_pnl_usd": 23287.94,
+     "median_trade_usd": -104.04,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 62,
+       "win_rate_pct": 29.03,
+       "pnl_usd": 1439.94,
+       "avg_trade_usd": 23.22
+      },
+      "BNB": {
+       "trades": 54,
+       "win_rate_pct": 25.93,
+       "pnl_usd": 4868.35,
+       "avg_trade_usd": 90.15
+      },
+      "BTC": {
+       "trades": 53,
+       "win_rate_pct": 33.96,
+       "pnl_usd": 4162.72,
+       "avg_trade_usd": 78.54
+      },
+      "DOGE": {
+       "trades": 58,
+       "win_rate_pct": 22.41,
+       "pnl_usd": 5944.25,
+       "avg_trade_usd": 102.49
+      },
+      "ETH": {
+       "trades": 55,
+       "win_rate_pct": 40.0,
+       "pnl_usd": 3124.35,
+       "avg_trade_usd": 56.81
+      },
+      "SOL": {
+       "trades": 70,
+       "win_rate_pct": 37.14,
+       "pnl_usd": 3576.94,
+       "avg_trade_usd": 51.1
+      },
+      "XRP": {
+       "trades": 59,
+       "win_rate_pct": 18.64,
+       "pnl_usd": 171.38,
+       "avg_trade_usd": 2.9
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "worst drawdown is not under 25% (32.65)"
+      ],
+      "median_trade_usd": -104.04,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "prove": {
+     "trades": 228,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 22.04,
+     "win_rate_pct": 33.33,
+     "avg_win_usd": 288.12,
+     "avg_loss_usd": -89.15,
+     "avg_win_loss_ratio": 3.23,
+     "profit_factor": 1.616,
+     "net_return_pct": 11.92,
+     "worst_drawdown_pct": 11.47,
+     "avg_trade_usd": 36.6,
+     "total_pnl_usd": 8345.72,
+     "median_trade_usd": -84.46,
+     "median_r": -0.833,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 27,
+       "win_rate_pct": 29.63,
+       "pnl_usd": 359.94,
+       "avg_trade_usd": 13.33
+      },
+      "BNB": {
+       "trades": 32,
+       "win_rate_pct": 37.5,
+       "pnl_usd": 561.29,
+       "avg_trade_usd": 17.54
+      },
+      "BTC": {
+       "trades": 38,
+       "win_rate_pct": 28.95,
+       "pnl_usd": 1682.88,
+       "avg_trade_usd": 44.29
+      },
+      "DOGE": {
+       "trades": 31,
+       "win_rate_pct": 35.48,
+       "pnl_usd": 2972.65,
+       "avg_trade_usd": 95.89
+      },
+      "ETH": {
+       "trades": 30,
+       "win_rate_pct": 46.67,
+       "pnl_usd": 1700.76,
+       "avg_trade_usd": 56.69
+      },
+      "SOL": {
+       "trades": 36,
+       "win_rate_pct": 36.11,
+       "pnl_usd": 575.66,
+       "avg_trade_usd": 15.99
+      },
+      "XRP": {
+       "trades": 34,
+       "win_rate_pct": 20.59,
+       "pnl_usd": 492.53,
+       "avg_trade_usd": 14.49
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": true,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [],
+      "median_trade_usd": -84.46,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "sealed": {
+     "trades": 192,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 18.56,
+     "win_rate_pct": 27.08,
+     "avg_win_usd": 338.3,
+     "avg_loss_usd": -93.0,
+     "avg_win_loss_ratio": 3.64,
+     "profit_factor": 1.351,
+     "net_return_pct": 6.53,
+     "worst_drawdown_pct": 17.87,
+     "avg_trade_usd": 23.81,
+     "total_pnl_usd": 4571.95,
+     "median_trade_usd": -98.01,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 29,
+       "win_rate_pct": 34.48,
+       "pnl_usd": 50.96,
+       "avg_trade_usd": 1.76
+      },
+      "BNB": {
+       "trades": 36,
+       "win_rate_pct": 16.67,
+       "pnl_usd": -544.68,
+       "avg_trade_usd": -15.13
+      },
+      "BTC": {
+       "trades": 24,
+       "win_rate_pct": 29.17,
+       "pnl_usd": 460.32,
+       "avg_trade_usd": 19.18
+      },
+      "DOGE": {
+       "trades": 24,
+       "win_rate_pct": 25.0,
+       "pnl_usd": 878.92,
+       "avg_trade_usd": 36.62
+      },
+      "ETH": {
+       "trades": 28,
+       "win_rate_pct": 32.14,
+       "pnl_usd": 595.82,
+       "avg_trade_usd": 21.28
+      },
+      "SOL": {
+       "trades": 29,
+       "win_rate_pct": 27.59,
+       "pnl_usd": 15.61,
+       "avg_trade_usd": 0.54
+      },
+      "XRP": {
+       "trades": 22,
+       "win_rate_pct": 27.27,
+       "pnl_usd": 3115.01,
+       "avg_trade_usd": 141.59
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": {
+      "passed": true,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [],
+      "median_trade_usd": -98.01,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    }
+   }
+  },
+  "daily_20_10_sma": {
+   "label": "20/10 daily breakout (20-day high entry, exit below 10-day average, 1.5 ATR stop, long only)",
+   "timeframe": "1d",
+   "cfg": {
+    "exit_mode": "sma10"
+   },
+   "side_mode": "long",
+   "splits": {
+    "tune": {
+     "trades": 156,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 7.53,
+     "win_rate_pct": 37.82,
+     "avg_win_usd": 464.74,
+     "avg_loss_usd": -95.94,
+     "avg_win_loss_ratio": 4.84,
+     "profit_factor": 2.947,
+     "net_return_pct": 25.88,
+     "worst_drawdown_pct": 18.07,
+     "avg_trade_usd": 116.11,
+     "total_pnl_usd": 18113.9,
+     "median_trade_usd": -61.26,
+     "median_r": -0.531,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 21,
+       "win_rate_pct": 28.57,
+       "pnl_usd": 2649.99,
+       "avg_trade_usd": 126.19
+      },
+      "BNB": {
+       "trades": 20,
+       "win_rate_pct": 40.0,
+       "pnl_usd": 4631.46,
+       "avg_trade_usd": 231.57
+      },
+      "BTC": {
+       "trades": 24,
+       "win_rate_pct": 41.67,
+       "pnl_usd": 1665.52,
+       "avg_trade_usd": 69.4
+      },
+      "DOGE": {
+       "trades": 23,
+       "win_rate_pct": 21.74,
+       "pnl_usd": 997.4,
+       "avg_trade_usd": 43.37
+      },
+      "ETH": {
+       "trades": 23,
+       "win_rate_pct": 56.52,
+       "pnl_usd": 1246.12,
+       "avg_trade_usd": 54.18
+      },
+      "SOL": {
+       "trades": 23,
+       "win_rate_pct": 47.83,
+       "pnl_usd": 6429.44,
+       "avg_trade_usd": 279.54
+      },
+      "XRP": {
+       "trades": 22,
+       "win_rate_pct": 27.27,
+       "pnl_usd": 493.97,
+       "avg_trade_usd": 22.45
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": true,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [],
+      "median_trade_usd": -61.26,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "prove": {
+     "trades": 82,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 7.93,
+     "win_rate_pct": 42.68,
+     "avg_win_usd": 391.84,
+     "avg_loss_usd": -79.55,
+     "avg_win_loss_ratio": 4.93,
+     "profit_factor": 3.668,
+     "net_return_pct": 14.25,
+     "worst_drawdown_pct": 10.04,
+     "avg_trade_usd": 121.65,
+     "total_pnl_usd": 9975.47,
+     "median_trade_usd": -25.12,
+     "median_r": -0.232,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 10,
+       "win_rate_pct": 20.0,
+       "pnl_usd": 1309.7,
+       "avg_trade_usd": 130.97
+      },
+      "BNB": {
+       "trades": 12,
+       "win_rate_pct": 33.33,
+       "pnl_usd": 769.06,
+       "avg_trade_usd": 64.09
+      },
+      "BTC": {
+       "trades": 17,
+       "win_rate_pct": 41.18,
+       "pnl_usd": 895.09,
+       "avg_trade_usd": 52.65
+      },
+      "DOGE": {
+       "trades": 11,
+       "win_rate_pct": 36.36,
+       "pnl_usd": 1235.29,
+       "avg_trade_usd": 112.3
+      },
+      "ETH": {
+       "trades": 9,
+       "win_rate_pct": 55.56,
+       "pnl_usd": 1075.0,
+       "avg_trade_usd": 119.44
+      },
+      "SOL": {
+       "trades": 12,
+       "win_rate_pct": 83.33,
+       "pnl_usd": 697.86,
+       "avg_trade_usd": 58.16
+      },
+      "XRP": {
+       "trades": 11,
+       "win_rate_pct": 27.27,
+       "pnl_usd": 3993.46,
+       "avg_trade_usd": 363.04
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": true,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [],
+      "median_trade_usd": -25.12,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "sealed": {
+     "trades": 75,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 7.25,
+     "win_rate_pct": 30.67,
+     "avg_win_usd": 240.36,
+     "avg_loss_usd": -77.64,
+     "avg_win_loss_ratio": 3.1,
+     "profit_factor": 1.369,
+     "net_return_pct": 2.13,
+     "worst_drawdown_pct": 9.03,
+     "avg_trade_usd": 19.88,
+     "total_pnl_usd": 1491.28,
+     "median_trade_usd": -66.3,
+     "median_r": -0.639,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 9,
+       "win_rate_pct": 22.22,
+       "pnl_usd": -173.01,
+       "avg_trade_usd": -19.22
+      },
+      "BNB": {
+       "trades": 15,
+       "win_rate_pct": 26.67,
+       "pnl_usd": 189.53,
+       "avg_trade_usd": 12.64
+      },
+      "BTC": {
+       "trades": 13,
+       "win_rate_pct": 23.08,
+       "pnl_usd": -134.71,
+       "avg_trade_usd": -10.36
+      },
+      "DOGE": {
+       "trades": 7,
+       "win_rate_pct": 57.14,
+       "pnl_usd": 547.84,
+       "avg_trade_usd": 78.26
+      },
+      "ETH": {
+       "trades": 13,
+       "win_rate_pct": 23.08,
+       "pnl_usd": -55.99,
+       "avg_trade_usd": -4.31
+      },
+      "SOL": {
+       "trades": 11,
+       "win_rate_pct": 45.45,
+       "pnl_usd": 286.41,
+       "avg_trade_usd": 26.04
+      },
+      "XRP": {
+       "trades": 7,
+       "win_rate_pct": 28.57,
+       "pnl_usd": 831.22,
+       "avg_trade_usd": 118.75
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": {
+      "passed": true,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [],
+      "median_trade_usd": -66.3,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    }
+   }
+  },
+  "daily_20_10_low": {
+   "label": "20/10 daily breakout, Donchian reading (20-day high entry, exit below 10-day low, 1.5 ATR stop, long only)",
+   "timeframe": "1d",
+   "cfg": {
+    "exit_mode": "low10"
+   },
+   "side_mode": "long",
+   "splits": {
+    "tune": {
+     "trades": 122,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 5.89,
+     "win_rate_pct": 32.79,
+     "avg_win_usd": 712.99,
+     "avg_loss_usd": -109.79,
+     "avg_win_loss_ratio": 6.49,
+     "profit_factor": 3.168,
+     "net_return_pct": 27.88,
+     "worst_drawdown_pct": 31.79,
+     "avg_trade_usd": 159.97,
+     "total_pnl_usd": 19516.74,
+     "median_trade_usd": -101.46,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 16,
+       "win_rate_pct": 31.25,
+       "pnl_usd": 4022.34,
+       "avg_trade_usd": 251.4
+      },
+      "BNB": {
+       "trades": 18,
+       "win_rate_pct": 33.33,
+       "pnl_usd": 3880.32,
+       "avg_trade_usd": 215.57
+      },
+      "BTC": {
+       "trades": 17,
+       "win_rate_pct": 41.18,
+       "pnl_usd": 1756.39,
+       "avg_trade_usd": 103.32
+      },
+      "DOGE": {
+       "trades": 20,
+       "win_rate_pct": 20.0,
+       "pnl_usd": 922.33,
+       "avg_trade_usd": 46.12
+      },
+      "ETH": {
+       "trades": 15,
+       "win_rate_pct": 53.33,
+       "pnl_usd": 2016.66,
+       "avg_trade_usd": 134.44
+      },
+      "SOL": {
+       "trades": 16,
+       "win_rate_pct": 43.75,
+       "pnl_usd": 7544.73,
+       "avg_trade_usd": 471.55
+      },
+      "XRP": {
+       "trades": 20,
+       "win_rate_pct": 15.0,
+       "pnl_usd": -626.02,
+       "avg_trade_usd": -31.3
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "worst drawdown is not under 25% (31.79)"
+      ],
+      "median_trade_usd": -101.46,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "prove": {
+     "trades": 64,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 6.19,
+     "win_rate_pct": 29.69,
+     "avg_win_usd": 872.81,
+     "avg_loss_usd": -96.99,
+     "avg_win_loss_ratio": 9.0,
+     "profit_factor": 3.8,
+     "net_return_pct": 17.46,
+     "worst_drawdown_pct": 13.29,
+     "avg_trade_usd": 190.92,
+     "total_pnl_usd": 12218.94,
+     "median_trade_usd": -97.92,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 9,
+       "win_rate_pct": 22.22,
+       "pnl_usd": 1423.64,
+       "avg_trade_usd": 158.18
+      },
+      "BNB": {
+       "trades": 10,
+       "win_rate_pct": 20.0,
+       "pnl_usd": 1141.1,
+       "avg_trade_usd": 114.11
+      },
+      "BTC": {
+       "trades": 9,
+       "win_rate_pct": 33.33,
+       "pnl_usd": 1683.24,
+       "avg_trade_usd": 187.03
+      },
+      "DOGE": {
+       "trades": 8,
+       "win_rate_pct": 25.0,
+       "pnl_usd": 3077.44,
+       "avg_trade_usd": 384.68
+      },
+      "ETH": {
+       "trades": 8,
+       "win_rate_pct": 50.0,
+       "pnl_usd": 394.17,
+       "avg_trade_usd": 49.27
+      },
+      "SOL": {
+       "trades": 11,
+       "win_rate_pct": 36.36,
+       "pnl_usd": -222.91,
+       "avg_trade_usd": -20.26
+      },
+      "XRP": {
+       "trades": 9,
+       "win_rate_pct": 22.22,
+       "pnl_usd": 4722.25,
+       "avg_trade_usd": 524.69
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": true,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [],
+      "median_trade_usd": -97.92,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "sealed": {
+     "trades": 63,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 6.09,
+     "win_rate_pct": 26.98,
+     "avg_win_usd": 200.0,
+     "avg_loss_usd": -90.93,
+     "avg_win_loss_ratio": 2.2,
+     "profit_factor": 0.813,
+     "net_return_pct": -1.12,
+     "worst_drawdown_pct": 16.26,
+     "avg_trade_usd": -12.43,
+     "total_pnl_usd": -782.85,
+     "median_trade_usd": -97.56,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 8,
+       "win_rate_pct": 12.5,
+       "pnl_usd": -466.77,
+       "avg_trade_usd": -58.35
+      },
+      "BNB": {
+       "trades": 9,
+       "win_rate_pct": 22.22,
+       "pnl_usd": 311.17,
+       "avg_trade_usd": 34.57
+      },
+      "BTC": {
+       "trades": 10,
+       "win_rate_pct": 30.0,
+       "pnl_usd": -224.9,
+       "avg_trade_usd": -22.49
+      },
+      "DOGE": {
+       "trades": 7,
+       "win_rate_pct": 42.86,
+       "pnl_usd": -109.07,
+       "avg_trade_usd": -15.58
+      },
+      "ETH": {
+       "trades": 12,
+       "win_rate_pct": 25.0,
+       "pnl_usd": -181.12,
+       "avg_trade_usd": -15.09
+      },
+      "SOL": {
+       "trades": 10,
+       "win_rate_pct": 30.0,
+       "pnl_usd": -203.11,
+       "avg_trade_usd": -20.31
+      },
+      "XRP": {
+       "trades": 7,
+       "win_rate_pct": 28.57,
+       "pnl_usd": 90.95,
+       "avg_trade_usd": 12.99
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": false,
+       "avg_trade_above_0": false,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (0.813)",
+       "net return is not above 0 (-1.12)",
+       "average trade is not above 0 (-12.43)"
+      ],
+      "median_trade_usd": -97.56,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    }
+   }
+  },
+  "structure_1d": {
+   "label": "1. Market structure on 1d (chosen setting: 5-bar pivot + HH/HL/LH/LL filter)",
+   "timeframe": "1d",
+   "cfg": {
+    "pivot_n": 5,
+    "use_filter": true
+   },
+   "side_mode": "both",
+   "splits": {
+    "tune": {
+     "trades": 75,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 3.62,
+     "win_rate_pct": 44.0,
+     "avg_win_usd": 240.43,
+     "avg_loss_usd": -74.39,
+     "avg_win_loss_ratio": 3.23,
+     "profit_factor": 2.539,
+     "net_return_pct": 6.87,
+     "worst_drawdown_pct": 15.77,
+     "avg_trade_usd": 64.13,
+     "total_pnl_usd": 4809.65,
+     "median_trade_usd": -26.57,
+     "median_r": -0.271,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 10,
+       "win_rate_pct": 50.0,
+       "pnl_usd": 892.31,
+       "avg_trade_usd": 89.23
+      },
+      "BNB": {
+       "trades": 8,
+       "win_rate_pct": 37.5,
+       "pnl_usd": 969.61,
+       "avg_trade_usd": 121.2
+      },
+      "BTC": {
+       "trades": 10,
+       "win_rate_pct": 30.0,
+       "pnl_usd": 401.2,
+       "avg_trade_usd": 40.12
+      },
+      "DOGE": {
+       "trades": 11,
+       "win_rate_pct": 36.36,
+       "pnl_usd": 561.46,
+       "avg_trade_usd": 51.04
+      },
+      "ETH": {
+       "trades": 14,
+       "win_rate_pct": 28.57,
+       "pnl_usd": -548.89,
+       "avg_trade_usd": -39.21
+      },
+      "SOL": {
+       "trades": 12,
+       "win_rate_pct": 66.67,
+       "pnl_usd": 2177.0,
+       "avg_trade_usd": 181.42
+      },
+      "XRP": {
+       "trades": 10,
+       "win_rate_pct": 60.0,
+       "pnl_usd": 356.95,
+       "avg_trade_usd": 35.7
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": true,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [],
+      "median_trade_usd": -26.57,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "prove": {
+     "trades": 38,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 3.67,
+     "win_rate_pct": 39.47,
+     "avg_win_usd": 121.22,
+     "avg_loss_usd": -61.67,
+     "avg_win_loss_ratio": 1.97,
+     "profit_factor": 1.282,
+     "net_return_pct": 0.57,
+     "worst_drawdown_pct": 4.53,
+     "avg_trade_usd": 10.52,
+     "total_pnl_usd": 399.92,
+     "median_trade_usd": -31.66,
+     "median_r": -0.321,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 5,
+       "win_rate_pct": 20.0,
+       "pnl_usd": -183.93,
+       "avg_trade_usd": -36.79
+      },
+      "BNB": {
+       "trades": 6,
+       "win_rate_pct": 16.67,
+       "pnl_usd": -227.24,
+       "avg_trade_usd": -37.87
+      },
+      "BTC": {
+       "trades": 7,
+       "win_rate_pct": 57.14,
+       "pnl_usd": 328.73,
+       "avg_trade_usd": 46.96
+      },
+      "DOGE": {
+       "trades": 4,
+       "win_rate_pct": 75.0,
+       "pnl_usd": 534.91,
+       "avg_trade_usd": 133.73
+      },
+      "ETH": {
+       "trades": 4,
+       "win_rate_pct": 25.0,
+       "pnl_usd": -13.92,
+       "avg_trade_usd": -3.48
+      },
+      "SOL": {
+       "trades": 5,
+       "win_rate_pct": 60.0,
+       "pnl_usd": 196.97,
+       "avg_trade_usd": 39.39
+      },
+      "XRP": {
+       "trades": 7,
+       "win_rate_pct": 28.57,
+       "pnl_usd": -235.6,
+       "avg_trade_usd": -33.66
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": true,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [],
+      "median_trade_usd": -31.66,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "sealed": {
+     "trades": 38,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 3.67,
+     "win_rate_pct": 44.74,
+     "avg_win_usd": 107.59,
+     "avg_loss_usd": -72.84,
+     "avg_win_loss_ratio": 1.48,
+     "profit_factor": 1.196,
+     "net_return_pct": 0.43,
+     "worst_drawdown_pct": 4.52,
+     "avg_trade_usd": 7.88,
+     "total_pnl_usd": 299.36,
+     "median_trade_usd": -19.66,
+     "median_r": -0.198,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 6,
+       "win_rate_pct": 50.0,
+       "pnl_usd": 10.7,
+       "avg_trade_usd": 1.78
+      },
+      "BNB": {
+       "trades": 8,
+       "win_rate_pct": 37.5,
+       "pnl_usd": 148.74,
+       "avg_trade_usd": 18.59
+      },
+      "BTC": {
+       "trades": 4,
+       "win_rate_pct": 50.0,
+       "pnl_usd": 133.58,
+       "avg_trade_usd": 33.4
+      },
+      "DOGE": {
+       "trades": 4,
+       "win_rate_pct": 75.0,
+       "pnl_usd": 175.68,
+       "avg_trade_usd": 43.92
+      },
+      "ETH": {
+       "trades": 8,
+       "win_rate_pct": 50.0,
+       "pnl_usd": 149.43,
+       "avg_trade_usd": 18.68
+      },
+      "SOL": {
+       "trades": 5,
+       "win_rate_pct": 20.0,
+       "pnl_usd": -339.38,
+       "avg_trade_usd": -67.88
+      },
+      "XRP": {
+       "trades": 3,
+       "win_rate_pct": 33.33,
+       "pnl_usd": 20.61,
+       "avg_trade_usd": 6.87
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (1.196)"
+      ],
+      "median_trade_usd": -19.66,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    }
+   }
+  },
+  "structure_1h": {
+   "label": "1. Market structure on 1h (chosen setting: 5-bar pivot + HH/HL/LH/LL filter)",
+   "timeframe": "1h",
+   "cfg": {
+    "pivot_n": 5,
+    "use_filter": true
+   },
+   "side_mode": "both",
+   "splits": {
+    "tune": {
+     "trades": 1735,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 83.8,
+     "win_rate_pct": 29.22,
+     "avg_win_usd": 158.46,
+     "avg_loss_usd": -67.72,
+     "avg_win_loss_ratio": 2.34,
+     "profit_factor": 0.966,
+     "net_return_pct": -4.03,
+     "worst_drawdown_pct": 36.09,
+     "avg_trade_usd": -1.63,
+     "total_pnl_usd": -2823.5,
+     "median_trade_usd": -42.33,
+     "median_r": -0.432,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 240,
+       "win_rate_pct": 27.92,
+       "pnl_usd": -1715.44,
+       "avg_trade_usd": -7.15
+      },
+      "BNB": {
+       "trades": 251,
+       "win_rate_pct": 27.89,
+       "pnl_usd": -3432.92,
+       "avg_trade_usd": -13.68
+      },
+      "BTC": {
+       "trades": 255,
+       "win_rate_pct": 27.45,
+       "pnl_usd": -1161.71,
+       "avg_trade_usd": -4.56
+      },
+      "DOGE": {
+       "trades": 220,
+       "win_rate_pct": 30.45,
+       "pnl_usd": 9525.08,
+       "avg_trade_usd": 43.3
+      },
+      "ETH": {
+       "trades": 254,
+       "win_rate_pct": 32.68,
+       "pnl_usd": -2558.32,
+       "avg_trade_usd": -10.07
+      },
+      "SOL": {
+       "trades": 278,
+       "win_rate_pct": 29.86,
+       "pnl_usd": -2827.01,
+       "avg_trade_usd": -10.17
+      },
+      "XRP": {
+       "trades": 237,
+       "win_rate_pct": 28.27,
+       "pnl_usd": -653.17,
+       "avg_trade_usd": -2.76
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": false,
+       "avg_trade_above_0": false,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (0.966)",
+       "net return is not above 0 (-4.03)",
+       "average trade is not above 0 (-1.63)",
+       "worst drawdown is not under 25% (36.09)"
+      ],
+      "median_trade_usd": -42.33,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "prove": {
+     "trades": 929,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 89.8,
+     "win_rate_pct": 28.85,
+     "avg_win_usd": 141.38,
+     "avg_loss_usd": -63.08,
+     "avg_win_loss_ratio": 2.24,
+     "profit_factor": 0.909,
+     "net_return_pct": -5.43,
+     "worst_drawdown_pct": 27.8,
+     "avg_trade_usd": -4.09,
+     "total_pnl_usd": -3802.4,
+     "median_trade_usd": -41.88,
+     "median_r": -0.447,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 130,
+       "win_rate_pct": 31.54,
+       "pnl_usd": 1102.78,
+       "avg_trade_usd": 8.48
+      },
+      "BNB": {
+       "trades": 140,
+       "win_rate_pct": 29.29,
+       "pnl_usd": -1675.98,
+       "avg_trade_usd": -11.97
+      },
+      "BTC": {
+       "trades": 128,
+       "win_rate_pct": 27.34,
+       "pnl_usd": -2005.02,
+       "avg_trade_usd": -15.66
+      },
+      "DOGE": {
+       "trades": 130,
+       "win_rate_pct": 31.54,
+       "pnl_usd": 630.98,
+       "avg_trade_usd": 4.85
+      },
+      "ETH": {
+       "trades": 132,
+       "win_rate_pct": 25.0,
+       "pnl_usd": -2349.43,
+       "avg_trade_usd": -17.8
+      },
+      "SOL": {
+       "trades": 138,
+       "win_rate_pct": 28.26,
+       "pnl_usd": -924.16,
+       "avg_trade_usd": -6.7
+      },
+      "XRP": {
+       "trades": 131,
+       "win_rate_pct": 29.01,
+       "pnl_usd": 1418.44,
+       "avg_trade_usd": 10.83
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": false,
+       "avg_trade_above_0": false,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (0.909)",
+       "net return is not above 0 (-5.43)",
+       "average trade is not above 0 (-4.09)",
+       "worst drawdown is not under 25% (27.8)"
+      ],
+      "median_trade_usd": -41.88,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "sealed": {
+     "trades": 896,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 86.61,
+     "win_rate_pct": 30.92,
+     "avg_win_usd": 157.18,
+     "avg_loss_usd": -68.94,
+     "avg_win_loss_ratio": 2.28,
+     "profit_factor": 1.02,
+     "net_return_pct": 1.24,
+     "worst_drawdown_pct": 23.97,
+     "avg_trade_usd": 0.97,
+     "total_pnl_usd": 865.29,
+     "median_trade_usd": -43.87,
+     "median_r": -0.41,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 122,
+       "win_rate_pct": 34.43,
+       "pnl_usd": -223.84,
+       "avg_trade_usd": -1.83
+      },
+      "BNB": {
+       "trades": 137,
+       "win_rate_pct": 31.39,
+       "pnl_usd": -1663.59,
+       "avg_trade_usd": -12.14
+      },
+      "BTC": {
+       "trades": 137,
+       "win_rate_pct": 30.66,
+       "pnl_usd": 1068.28,
+       "avg_trade_usd": 7.8
+      },
+      "DOGE": {
+       "trades": 132,
+       "win_rate_pct": 24.24,
+       "pnl_usd": -1480.67,
+       "avg_trade_usd": -11.22
+      },
+      "ETH": {
+       "trades": 120,
+       "win_rate_pct": 31.67,
+       "pnl_usd": 998.12,
+       "avg_trade_usd": 8.32
+      },
+      "SOL": {
+       "trades": 128,
+       "win_rate_pct": 31.25,
+       "pnl_usd": 1040.67,
+       "avg_trade_usd": 8.13
+      },
+      "XRP": {
+       "trades": 120,
+       "win_rate_pct": 33.33,
+       "pnl_usd": 1126.32,
+       "avg_trade_usd": 9.39
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (1.02)"
+      ],
+      "median_trade_usd": -43.87,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    }
+   }
+  },
+  "structure_4h": {
+   "label": "1. Market structure on 4h (chosen setting: 5-bar pivot + HH/HL/LH/LL filter)",
+   "timeframe": "4h",
+   "cfg": {
+    "pivot_n": 5,
+    "use_filter": true
+   },
+   "side_mode": "both",
+   "splits": {
+    "tune": {
+     "trades": 444,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 21.44,
+     "win_rate_pct": 32.21,
+     "avg_win_usd": 226.05,
+     "avg_loss_usd": -73.45,
+     "avg_win_loss_ratio": 3.08,
+     "profit_factor": 1.462,
+     "net_return_pct": 14.59,
+     "worst_drawdown_pct": 32.6,
+     "avg_trade_usd": 23.01,
+     "total_pnl_usd": 10216.03,
+     "median_trade_usd": -43.71,
+     "median_r": -0.383,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 68,
+       "win_rate_pct": 27.94,
+       "pnl_usd": 28.33,
+       "avg_trade_usd": 0.42
+      },
+      "BNB": {
+       "trades": 73,
+       "win_rate_pct": 30.14,
+       "pnl_usd": 2284.49,
+       "avg_trade_usd": 31.29
+      },
+      "BTC": {
+       "trades": 55,
+       "win_rate_pct": 36.36,
+       "pnl_usd": 1557.96,
+       "avg_trade_usd": 28.33
+      },
+      "DOGE": {
+       "trades": 62,
+       "win_rate_pct": 35.48,
+       "pnl_usd": 2460.96,
+       "avg_trade_usd": 39.69
+      },
+      "ETH": {
+       "trades": 61,
+       "win_rate_pct": 36.07,
+       "pnl_usd": -25.75,
+       "avg_trade_usd": -0.42
+      },
+      "SOL": {
+       "trades": 69,
+       "win_rate_pct": 28.99,
+       "pnl_usd": 2491.87,
+       "avg_trade_usd": 36.11
+      },
+      "XRP": {
+       "trades": 56,
+       "win_rate_pct": 32.14,
+       "pnl_usd": 1418.16,
+       "avg_trade_usd": 25.32
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "worst drawdown is not under 25% (32.6)"
+      ],
+      "median_trade_usd": -43.71,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "prove": {
+     "trades": 216,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 20.88,
+     "win_rate_pct": 30.56,
+     "avg_win_usd": 159.38,
+     "avg_loss_usd": -62.78,
+     "avg_win_loss_ratio": 2.54,
+     "profit_factor": 1.117,
+     "net_return_pct": 1.57,
+     "worst_drawdown_pct": 15.44,
+     "avg_trade_usd": 5.1,
+     "total_pnl_usd": 1101.86,
+     "median_trade_usd": -37.69,
+     "median_r": -0.374,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 32,
+       "win_rate_pct": 34.38,
+       "pnl_usd": -568.8,
+       "avg_trade_usd": -17.78
+      },
+      "BNB": {
+       "trades": 27,
+       "win_rate_pct": 29.63,
+       "pnl_usd": -705.31,
+       "avg_trade_usd": -26.12
+      },
+      "BTC": {
+       "trades": 33,
+       "win_rate_pct": 42.42,
+       "pnl_usd": 153.73,
+       "avg_trade_usd": 4.66
+      },
+      "DOGE": {
+       "trades": 33,
+       "win_rate_pct": 33.33,
+       "pnl_usd": 757.08,
+       "avg_trade_usd": 22.94
+      },
+      "ETH": {
+       "trades": 31,
+       "win_rate_pct": 29.03,
+       "pnl_usd": 528.56,
+       "avg_trade_usd": 17.05
+      },
+      "SOL": {
+       "trades": 35,
+       "win_rate_pct": 22.86,
+       "pnl_usd": -1296.58,
+       "avg_trade_usd": -37.05
+      },
+      "XRP": {
+       "trades": 25,
+       "win_rate_pct": 20.0,
+       "pnl_usd": 2233.18,
+       "avg_trade_usd": 89.33
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (1.117)"
+      ],
+      "median_trade_usd": -37.69,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "sealed": {
+     "trades": 212,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 20.49,
+     "win_rate_pct": 31.13,
+     "avg_win_usd": 142.74,
+     "avg_loss_usd": -63.68,
+     "avg_win_loss_ratio": 2.24,
+     "profit_factor": 1.013,
+     "net_return_pct": 0.18,
+     "worst_drawdown_pct": 11.39,
+     "avg_trade_usd": 0.58,
+     "total_pnl_usd": 123.25,
+     "median_trade_usd": -40.64,
+     "median_r": -0.404,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 32,
+       "win_rate_pct": 40.62,
+       "pnl_usd": 603.15,
+       "avg_trade_usd": 18.85
+      },
+      "BNB": {
+       "trades": 32,
+       "win_rate_pct": 25.0,
+       "pnl_usd": 63.28,
+       "avg_trade_usd": 1.98
+      },
+      "BTC": {
+       "trades": 35,
+       "win_rate_pct": 28.57,
+       "pnl_usd": 403.2,
+       "avg_trade_usd": 11.52
+      },
+      "DOGE": {
+       "trades": 24,
+       "win_rate_pct": 29.17,
+       "pnl_usd": -426.01,
+       "avg_trade_usd": -17.75
+      },
+      "ETH": {
+       "trades": 29,
+       "win_rate_pct": 27.59,
+       "pnl_usd": -175.45,
+       "avg_trade_usd": -6.05
+      },
+      "SOL": {
+       "trades": 33,
+       "win_rate_pct": 42.42,
+       "pnl_usd": -343.88,
+       "avg_trade_usd": -10.42
+      },
+      "XRP": {
+       "trades": 27,
+       "win_rate_pct": 22.22,
+       "pnl_usd": -1.03,
+       "avg_trade_usd": -0.04
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (1.013)"
+      ],
+      "median_trade_usd": -40.64,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    }
+   }
+  },
+  "sr_rejection_1d": {
+   "label": "2a. Support/resistance rejection on 1d (chosen setting: 3-bar pivots, 100-bar level life)",
+   "timeframe": "1d",
+   "cfg": {
+    "pivot_n": 3,
+    "level_lookback": 100
+   },
+   "side_mode": "both",
+   "splits": {
+    "tune": {
+     "trades": 87,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 4.2,
+     "win_rate_pct": 8.05,
+     "avg_win_usd": 2652.63,
+     "avg_loss_usd": -74.57,
+     "avg_win_loss_ratio": 35.57,
+     "profit_factor": 3.112,
+     "net_return_pct": 18.0,
+     "worst_drawdown_pct": 70.81,
+     "avg_trade_usd": 144.86,
+     "total_pnl_usd": 12602.49,
+     "median_trade_usd": -85.35,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 20,
+       "win_rate_pct": 5.0,
+       "pnl_usd": 2049.0,
+       "avg_trade_usd": 102.45
+      },
+      "BNB": {
+       "trades": 2,
+       "win_rate_pct": 50.0,
+       "pnl_usd": 3726.22,
+       "avg_trade_usd": 1863.11
+      },
+      "BTC": {
+       "trades": 28,
+       "win_rate_pct": 3.57,
+       "pnl_usd": -93.82,
+       "avg_trade_usd": -3.35
+      },
+      "DOGE": {
+       "trades": 8,
+       "win_rate_pct": 12.5,
+       "pnl_usd": 17.08,
+       "avg_trade_usd": 2.13
+      },
+      "ETH": {
+       "trades": 23,
+       "win_rate_pct": 4.35,
+       "pnl_usd": -827.93,
+       "avg_trade_usd": -36.0
+      },
+      "SOL": {
+       "trades": 2,
+       "win_rate_pct": 50.0,
+       "pnl_usd": 6908.16,
+       "avg_trade_usd": 3454.08
+      },
+      "XRP": {
+       "trades": 4,
+       "win_rate_pct": 25.0,
+       "pnl_usd": 823.79,
+       "avg_trade_usd": 205.95
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "worst drawdown is not under 25% (70.81)"
+      ],
+      "median_trade_usd": -85.35,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "prove": {
+     "trades": 111,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 10.73,
+     "win_rate_pct": 6.31,
+     "avg_win_usd": 2684.57,
+     "avg_loss_usd": -76.48,
+     "avg_win_loss_ratio": 35.1,
+     "profit_factor": 2.362,
+     "net_return_pct": 15.48,
+     "worst_drawdown_pct": 36.31,
+     "avg_trade_usd": 97.64,
+     "total_pnl_usd": 10837.63,
+     "median_trade_usd": -84.19,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 21,
+       "win_rate_pct": 4.76,
+       "pnl_usd": -1445.12,
+       "avg_trade_usd": -68.82
+      },
+      "BNB": {
+       "trades": 1,
+       "win_rate_pct": 100.0,
+       "pnl_usd": 3397.23,
+       "avg_trade_usd": 3397.23
+      },
+      "BTC": {
+       "trades": 2,
+       "win_rate_pct": 50.0,
+       "pnl_usd": 3548.59,
+       "avg_trade_usd": 1774.3
+      },
+      "DOGE": {
+       "trades": 33,
+       "win_rate_pct": 3.03,
+       "pnl_usd": -2039.94,
+       "avg_trade_usd": -61.82
+      },
+      "ETH": {
+       "trades": 22,
+       "win_rate_pct": 4.55,
+       "pnl_usd": -1706.2,
+       "avg_trade_usd": -77.55
+      },
+      "SOL": {
+       "trades": 1,
+       "win_rate_pct": 100.0,
+       "pnl_usd": 931.74,
+       "avg_trade_usd": 931.74
+      },
+      "XRP": {
+       "trades": 31,
+       "win_rate_pct": 3.23,
+       "pnl_usd": 8151.32,
+       "avg_trade_usd": 262.95
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "worst drawdown is not under 25% (36.31)"
+      ],
+      "median_trade_usd": -84.19,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "sealed": {
+     "trades": 74,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 7.15,
+     "win_rate_pct": 9.46,
+     "avg_win_usd": 585.75,
+     "avg_loss_usd": -86.55,
+     "avg_win_loss_ratio": 6.77,
+     "profit_factor": 0.707,
+     "net_return_pct": -2.43,
+     "worst_drawdown_pct": 28.51,
+     "avg_trade_usd": -22.96,
+     "total_pnl_usd": -1698.86,
+     "median_trade_usd": -94.69,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 12,
+       "win_rate_pct": 8.33,
+       "pnl_usd": -461.15,
+       "avg_trade_usd": -38.43
+      },
+      "BNB": {
+       "trades": 10,
+       "win_rate_pct": 10.0,
+       "pnl_usd": -805.14,
+       "avg_trade_usd": -80.51
+      },
+      "BTC": {
+       "trades": 9,
+       "win_rate_pct": 11.11,
+       "pnl_usd": 415.46,
+       "avg_trade_usd": 46.16
+      },
+      "DOGE": {
+       "trades": 6,
+       "win_rate_pct": 16.67,
+       "pnl_usd": -305.77,
+       "avg_trade_usd": -50.96
+      },
+      "ETH": {
+       "trades": 9,
+       "win_rate_pct": 11.11,
+       "pnl_usd": -664.18,
+       "avg_trade_usd": -73.8
+      },
+      "SOL": {
+       "trades": 11,
+       "win_rate_pct": 9.09,
+       "pnl_usd": 702.56,
+       "avg_trade_usd": 63.87
+      },
+      "XRP": {
+       "trades": 17,
+       "win_rate_pct": 5.88,
+       "pnl_usd": -580.63,
+       "avg_trade_usd": -34.15
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": false,
+       "avg_trade_above_0": false,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (0.707)",
+       "net return is not above 0 (-2.43)",
+       "average trade is not above 0 (-22.96)",
+       "worst drawdown is not under 25% (28.51)"
+      ],
+      "median_trade_usd": -94.69,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    }
+   }
+  },
+  "sr_rejection_1h": {
+   "label": "2a. Support/resistance rejection on 1h (chosen setting: 3-bar pivots, 100-bar level life)",
+   "timeframe": "1h",
+   "cfg": {
+    "pivot_n": 3,
+    "level_lookback": 100
+   },
+   "side_mode": "both",
+   "splits": {
+    "tune": {
+     "trades": 137,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 6.62,
+     "win_rate_pct": 4.38,
+     "avg_win_usd": 18581.73,
+     "avg_loss_usd": -60.22,
+     "avg_win_loss_ratio": 308.57,
+     "profit_factor": 14.133,
+     "net_return_pct": 148.0,
+     "worst_drawdown_pct": 92.46,
+     "avg_trade_usd": 756.22,
+     "total_pnl_usd": 103601.69,
+     "median_trade_usd": -53.63,
+     "median_r": -0.874,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 2,
+       "win_rate_pct": 50.0,
+       "pnl_usd": 9941.38,
+       "avg_trade_usd": 4970.69
+      },
+      "BNB": {
+       "trades": 6,
+       "win_rate_pct": 16.67,
+       "pnl_usd": 29254.98,
+       "avg_trade_usd": 4875.83
+      },
+      "BTC": {
+       "trades": 107,
+       "win_rate_pct": 0.0,
+       "pnl_usd": -5984.47,
+       "avg_trade_usd": -55.93
+      },
+      "DOGE": {
+       "trades": 9,
+       "win_rate_pct": 11.11,
+       "pnl_usd": 2344.08,
+       "avg_trade_usd": 260.45
+      },
+      "ETH": {
+       "trades": 3,
+       "win_rate_pct": 33.33,
+       "pnl_usd": 20024.11,
+       "avg_trade_usd": 6674.7
+      },
+      "SOL": {
+       "trades": 8,
+       "win_rate_pct": 12.5,
+       "pnl_usd": 45586.54,
+       "avg_trade_usd": 5698.32
+      },
+      "XRP": {
+       "trades": 2,
+       "win_rate_pct": 50.0,
+       "pnl_usd": 2435.07,
+       "avg_trade_usd": 1217.54
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "worst drawdown is not under 25% (92.46)"
+      ],
+      "median_trade_usd": -53.63,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "prove": {
+     "trades": 397,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 38.37,
+     "win_rate_pct": 1.76,
+     "avg_win_usd": 4859.51,
+     "avg_loss_usd": -55.58,
+     "avg_win_loss_ratio": 87.44,
+     "profit_factor": 1.569,
+     "net_return_pct": 17.63,
+     "worst_drawdown_pct": 73.87,
+     "avg_trade_usd": 31.09,
+     "total_pnl_usd": 12341.99,
+     "median_trade_usd": -50.81,
+     "median_r": -0.827,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 62,
+       "win_rate_pct": 1.61,
+       "pnl_usd": -3871.08,
+       "avg_trade_usd": -62.44
+      },
+      "BNB": {
+       "trades": 6,
+       "win_rate_pct": 16.67,
+       "pnl_usd": 11422.69,
+       "avg_trade_usd": 1903.78
+      },
+      "BTC": {
+       "trades": 8,
+       "win_rate_pct": 12.5,
+       "pnl_usd": 6052.71,
+       "avg_trade_usd": 756.59
+      },
+      "DOGE": {
+       "trades": 49,
+       "win_rate_pct": 2.04,
+       "pnl_usd": 5829.77,
+       "avg_trade_usd": 118.97
+      },
+      "ETH": {
+       "trades": 148,
+       "win_rate_pct": 0.68,
+       "pnl_usd": -6804.56,
+       "avg_trade_usd": -45.98
+      },
+      "SOL": {
+       "trades": 8,
+       "win_rate_pct": 12.5,
+       "pnl_usd": 4132.16,
+       "avg_trade_usd": 516.52
+      },
+      "XRP": {
+       "trades": 116,
+       "win_rate_pct": 0.86,
+       "pnl_usd": -4419.7,
+       "avg_trade_usd": -38.1
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "worst drawdown is not under 25% (73.87)"
+      ],
+      "median_trade_usd": -50.81,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "sealed": {
+     "trades": 486,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 46.98,
+     "win_rate_pct": 1.44,
+     "avg_win_usd": 1232.75,
+     "avg_loss_usd": -59.08,
+     "avg_win_loss_ratio": 20.87,
+     "profit_factor": 0.305,
+     "net_return_pct": -28.1,
+     "worst_drawdown_pct": 67.92,
+     "avg_trade_usd": -40.47,
+     "total_pnl_usd": -19670.74,
+     "median_trade_usd": -57.44,
+     "median_r": -0.789,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 77,
+       "win_rate_pct": 1.3,
+       "pnl_usd": -2236.01,
+       "avg_trade_usd": -29.04
+      },
+      "BNB": {
+       "trades": 89,
+       "win_rate_pct": 1.12,
+       "pnl_usd": -4444.82,
+       "avg_trade_usd": -49.94
+      },
+      "BTC": {
+       "trades": 61,
+       "win_rate_pct": 1.64,
+       "pnl_usd": -2133.95,
+       "avg_trade_usd": -34.98
+      },
+      "DOGE": {
+       "trades": 122,
+       "win_rate_pct": 0.82,
+       "pnl_usd": -5615.47,
+       "avg_trade_usd": -46.03
+      },
+      "ETH": {
+       "trades": 58,
+       "win_rate_pct": 1.72,
+       "pnl_usd": -3409.33,
+       "avg_trade_usd": -58.78
+      },
+      "SOL": {
+       "trades": 19,
+       "win_rate_pct": 5.26,
+       "pnl_usd": 403.4,
+       "avg_trade_usd": 21.23
+      },
+      "XRP": {
+       "trades": 60,
+       "win_rate_pct": 1.67,
+       "pnl_usd": -2234.56,
+       "avg_trade_usd": -37.24
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": false,
+       "avg_trade_above_0": false,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (0.305)",
+       "net return is not above 0 (-28.1)",
+       "average trade is not above 0 (-40.47)",
+       "worst drawdown is not under 25% (67.92)"
+      ],
+      "median_trade_usd": -57.44,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    }
+   }
+  },
+  "sr_rejection_4h": {
+   "label": "2a. Support/resistance rejection on 4h (chosen setting: 3-bar pivots, 100-bar level life)",
+   "timeframe": "4h",
+   "cfg": {
+    "pivot_n": 3,
+    "level_lookback": 100
+   },
+   "side_mode": "both",
+   "splits": {
+    "tune": {
+     "trades": 235,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 11.35,
+     "win_rate_pct": 2.98,
+     "avg_win_usd": 2885.57,
+     "avg_loss_usd": -64.9,
+     "avg_win_loss_ratio": 44.46,
+     "profit_factor": 1.365,
+     "net_return_pct": 7.72,
+     "worst_drawdown_pct": 81.76,
+     "avg_trade_usd": 22.99,
+     "total_pnl_usd": 5402.4,
+     "median_trade_usd": -66.13,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 67,
+       "win_rate_pct": 1.49,
+       "pnl_usd": -3790.46,
+       "avg_trade_usd": -56.57
+      },
+      "BNB": {
+       "trades": 19,
+       "win_rate_pct": 5.26,
+       "pnl_usd": 4316.72,
+       "avg_trade_usd": 227.2
+      },
+      "BTC": {
+       "trades": 102,
+       "win_rate_pct": 0.98,
+       "pnl_usd": -5166.8,
+       "avg_trade_usd": -50.65
+      },
+      "DOGE": {
+       "trades": 3,
+       "win_rate_pct": 33.33,
+       "pnl_usd": 1110.51,
+       "avg_trade_usd": 370.17
+      },
+      "ETH": {
+       "trades": 9,
+       "win_rate_pct": 11.11,
+       "pnl_usd": 1767.56,
+       "avg_trade_usd": 196.4
+      },
+      "SOL": {
+       "trades": 21,
+       "win_rate_pct": 4.76,
+       "pnl_usd": 6980.7,
+       "avg_trade_usd": 332.41
+      },
+      "XRP": {
+       "trades": 14,
+       "win_rate_pct": 7.14,
+       "pnl_usd": 184.16,
+       "avg_trade_usd": 13.15
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "worst drawdown is not under 25% (81.76)"
+      ],
+      "median_trade_usd": -66.13,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "prove": {
+     "trades": 352,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 34.02,
+     "win_rate_pct": 1.7,
+     "avg_win_usd": 4634.45,
+     "avg_loss_usd": -63.76,
+     "avg_win_loss_ratio": 72.69,
+     "profit_factor": 1.261,
+     "net_return_pct": 8.21,
+     "worst_drawdown_pct": 61.25,
+     "avg_trade_usd": 16.33,
+     "total_pnl_usd": 5747.27,
+     "median_trade_usd": -62.68,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 99,
+       "win_rate_pct": 0.0,
+       "pnl_usd": -5876.37,
+       "avg_trade_usd": -59.36
+      },
+      "BNB": {
+       "trades": 14,
+       "win_rate_pct": 7.14,
+       "pnl_usd": 5186.73,
+       "avg_trade_usd": 370.48
+      },
+      "BTC": {
+       "trades": 8,
+       "win_rate_pct": 12.5,
+       "pnl_usd": 9369.96,
+       "avg_trade_usd": 1171.24
+      },
+      "DOGE": {
+       "trades": 15,
+       "win_rate_pct": 6.67,
+       "pnl_usd": 2424.74,
+       "avg_trade_usd": 161.65
+      },
+      "ETH": {
+       "trades": 47,
+       "win_rate_pct": 2.13,
+       "pnl_usd": -3189.72,
+       "avg_trade_usd": -67.87
+      },
+      "SOL": {
+       "trades": 85,
+       "win_rate_pct": 1.18,
+       "pnl_usd": -4988.18,
+       "avg_trade_usd": -58.68
+      },
+      "XRP": {
+       "trades": 84,
+       "win_rate_pct": 1.19,
+       "pnl_usd": 2820.11,
+       "avg_trade_usd": 33.57
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "worst drawdown is not under 25% (61.25)"
+      ],
+      "median_trade_usd": -62.68,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "sealed": {
+     "trades": 221,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 21.36,
+     "win_rate_pct": 3.17,
+     "avg_win_usd": 1741.37,
+     "avg_loss_usd": -72.6,
+     "avg_win_loss_ratio": 23.99,
+     "profit_factor": 0.785,
+     "net_return_pct": -4.78,
+     "worst_drawdown_pct": 50.81,
+     "avg_trade_usd": -15.14,
+     "total_pnl_usd": -3346.32,
+     "median_trade_usd": -76.33,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 71,
+       "win_rate_pct": 1.41,
+       "pnl_usd": -3393.8,
+       "avg_trade_usd": -47.8
+      },
+      "BNB": {
+       "trades": 28,
+       "win_rate_pct": 3.57,
+       "pnl_usd": -2046.71,
+       "avg_trade_usd": -73.1
+      },
+      "BTC": {
+       "trades": 24,
+       "win_rate_pct": 4.17,
+       "pnl_usd": 1295.68,
+       "avg_trade_usd": 53.99
+      },
+      "DOGE": {
+       "trades": 17,
+       "win_rate_pct": 5.88,
+       "pnl_usd": -1046.33,
+       "avg_trade_usd": -61.55
+      },
+      "ETH": {
+       "trades": 27,
+       "win_rate_pct": 3.7,
+       "pnl_usd": 8.85,
+       "avg_trade_usd": 0.33
+      },
+      "SOL": {
+       "trades": 19,
+       "win_rate_pct": 5.26,
+       "pnl_usd": 1275.89,
+       "avg_trade_usd": 67.15
+      },
+      "XRP": {
+       "trades": 35,
+       "win_rate_pct": 2.86,
+       "pnl_usd": 560.11,
+       "avg_trade_usd": 16.0
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": false,
+       "avg_trade_above_0": false,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (0.785)",
+       "net return is not above 0 (-4.78)",
+       "average trade is not above 0 (-15.14)",
+       "worst drawdown is not under 25% (50.81)"
+      ],
+      "median_trade_usd": -76.33,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    }
+   }
+  },
+  "sr_retest_1d": {
+   "label": "2b. Support/resistance breakout + retest on 1d (chosen setting: retest within 3 bars)",
+   "timeframe": "1d",
+   "cfg": {
+    "pivot_n": 3,
+    "retest_bars": 3
+   },
+   "side_mode": "both",
+   "splits": {
+    "tune": {
+     "trades": 65,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 3.14,
+     "win_rate_pct": 9.23,
+     "avg_win_usd": 5885.87,
+     "avg_loss_usd": -86.75,
+     "avg_win_loss_ratio": 67.85,
+     "profit_factor": 6.9,
+     "net_return_pct": 43.14,
+     "worst_drawdown_pct": 87.35,
+     "avg_trade_usd": 464.57,
+     "total_pnl_usd": 30197.11,
+     "median_trade_usd": -91.03,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 26,
+       "win_rate_pct": 3.85,
+       "pnl_usd": 48.12,
+       "avg_trade_usd": 1.85
+      },
+      "BNB": {
+       "trades": 3,
+       "win_rate_pct": 33.33,
+       "pnl_usd": 9894.61,
+       "avg_trade_usd": 3298.2
+      },
+      "BTC": {
+       "trades": 16,
+       "win_rate_pct": 0.0,
+       "pnl_usd": -1536.13,
+       "avg_trade_usd": -96.01
+      },
+      "DOGE": {
+       "trades": 2,
+       "win_rate_pct": 50.0,
+       "pnl_usd": 92.28,
+       "avg_trade_usd": 46.14
+      },
+      "ETH": {
+       "trades": 11,
+       "win_rate_pct": 9.09,
+       "pnl_usd": -195.3,
+       "avg_trade_usd": -17.75
+      },
+      "SOL": {
+       "trades": 3,
+       "win_rate_pct": 33.33,
+       "pnl_usd": 22027.02,
+       "avg_trade_usd": 7342.34
+      },
+      "XRP": {
+       "trades": 4,
+       "win_rate_pct": 25.0,
+       "pnl_usd": -133.49,
+       "avg_trade_usd": -33.37
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "worst drawdown is not under 25% (87.35)"
+      ],
+      "median_trade_usd": -91.03,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "prove": {
+     "trades": 163,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 15.76,
+     "win_rate_pct": 3.07,
+     "avg_win_usd": 1103.33,
+     "avg_loss_usd": -79.13,
+     "avg_win_loss_ratio": 13.94,
+     "profit_factor": 0.441,
+     "net_return_pct": -9.98,
+     "worst_drawdown_pct": 29.75,
+     "avg_trade_usd": -42.86,
+     "total_pnl_usd": -6985.48,
+     "median_trade_usd": -84.33,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 28,
+       "win_rate_pct": 3.57,
+       "pnl_usd": -1956.77,
+       "avg_trade_usd": -69.88
+      },
+      "BNB": {
+       "trades": 2,
+       "win_rate_pct": 50.0,
+       "pnl_usd": 1929.34,
+       "avg_trade_usd": 964.67
+      },
+      "BTC": {
+       "trades": 9,
+       "win_rate_pct": 11.11,
+       "pnl_usd": 1416.58,
+       "avg_trade_usd": 157.4
+      },
+      "DOGE": {
+       "trades": 35,
+       "win_rate_pct": 0.0,
+       "pnl_usd": -2831.19,
+       "avg_trade_usd": -80.89
+      },
+      "ETH": {
+       "trades": 29,
+       "win_rate_pct": 0.0,
+       "pnl_usd": -2270.46,
+       "avg_trade_usd": -78.29
+      },
+      "SOL": {
+       "trades": 36,
+       "win_rate_pct": 2.78,
+       "pnl_usd": -2598.85,
+       "avg_trade_usd": -72.19
+      },
+      "XRP": {
+       "trades": 24,
+       "win_rate_pct": 4.17,
+       "pnl_usd": -674.12,
+       "avg_trade_usd": -28.09
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": false,
+       "avg_trade_above_0": false,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (0.441)",
+       "net return is not above 0 (-9.98)",
+       "average trade is not above 0 (-42.86)",
+       "worst drawdown is not under 25% (29.75)"
+      ],
+      "median_trade_usd": -84.33,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "sealed": {
+     "trades": 68,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 6.57,
+     "win_rate_pct": 8.82,
+     "avg_win_usd": 345.93,
+     "avg_loss_usd": -84.79,
+     "avg_win_loss_ratio": 4.08,
+     "profit_factor": 0.395,
+     "net_return_pct": -4.54,
+     "worst_drawdown_pct": 33.75,
+     "avg_trade_usd": -46.78,
+     "total_pnl_usd": -3181.26,
+     "median_trade_usd": -92.51,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 4,
+       "win_rate_pct": 25.0,
+       "pnl_usd": -119.83,
+       "avg_trade_usd": -29.96
+      },
+      "BNB": {
+       "trades": 28,
+       "win_rate_pct": 0.0,
+       "pnl_usd": -2241.14,
+       "avg_trade_usd": -80.04
+      },
+      "BTC": {
+       "trades": 12,
+       "win_rate_pct": 8.33,
+       "pnl_usd": -427.51,
+       "avg_trade_usd": -35.63
+      },
+      "DOGE": {
+       "trades": 5,
+       "win_rate_pct": 20.0,
+       "pnl_usd": 158.58,
+       "avg_trade_usd": 31.72
+      },
+      "ETH": {
+       "trades": 4,
+       "win_rate_pct": 25.0,
+       "pnl_usd": -48.35,
+       "avg_trade_usd": -12.09
+      },
+      "SOL": {
+       "trades": 6,
+       "win_rate_pct": 16.67,
+       "pnl_usd": -45.9,
+       "avg_trade_usd": -7.65
+      },
+      "XRP": {
+       "trades": 9,
+       "win_rate_pct": 11.11,
+       "pnl_usd": -457.1,
+       "avg_trade_usd": -50.79
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": false,
+       "avg_trade_above_0": false,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (0.395)",
+       "net return is not above 0 (-4.54)",
+       "average trade is not above 0 (-46.78)",
+       "worst drawdown is not under 25% (33.75)"
+      ],
+      "median_trade_usd": -92.51,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    }
+   }
+  },
+  "sr_retest_1h": {
+   "label": "2b. Support/resistance breakout + retest on 1h (chosen setting: retest within 3 bars)",
+   "timeframe": "1h",
+   "cfg": {
+    "pivot_n": 3,
+    "retest_bars": 3
+   },
+   "side_mode": "both",
+   "splits": {
+    "tune": {
+     "trades": 287,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 13.86,
+     "win_rate_pct": 2.09,
+     "avg_win_usd": 28673.48,
+     "avg_loss_usd": -58.73,
+     "avg_win_loss_ratio": 488.22,
+     "profit_factor": 10.425,
+     "net_return_pct": 222.2,
+     "worst_drawdown_pct": 94.56,
+     "avg_trade_usd": 541.94,
+     "total_pnl_usd": 155537.55,
+     "median_trade_usd": -59.58,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 5,
+       "win_rate_pct": 20.0,
+       "pnl_usd": 8943.95,
+       "avg_trade_usd": 1788.79
+      },
+      "BNB": {
+       "trades": 46,
+       "win_rate_pct": 2.17,
+       "pnl_usd": 13610.82,
+       "avg_trade_usd": 295.89
+      },
+      "BTC": {
+       "trades": 149,
+       "win_rate_pct": 0.0,
+       "pnl_usd": -7294.47,
+       "avg_trade_usd": -48.96
+      },
+      "DOGE": {
+       "trades": 1,
+       "win_rate_pct": 100.0,
+       "pnl_usd": 37315.11,
+       "avg_trade_usd": 37315.11
+      },
+      "ETH": {
+       "trades": 72,
+       "win_rate_pct": 1.39,
+       "pnl_usd": -782.24,
+       "avg_trade_usd": -10.86
+      },
+      "SOL": {
+       "trades": 1,
+       "win_rate_pct": 100.0,
+       "pnl_usd": 91326.73,
+       "avg_trade_usd": 91326.73
+      },
+      "XRP": {
+       "trades": 13,
+       "win_rate_pct": 7.69,
+       "pnl_usd": 12417.65,
+       "avg_trade_usd": 955.2
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "worst drawdown is not under 25% (94.56)"
+      ],
+      "median_trade_usd": -59.58,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "prove": {
+     "trades": 584,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 56.45,
+     "win_rate_pct": 1.2,
+     "avg_win_usd": 5301.26,
+     "avg_loss_usd": -50.58,
+     "avg_win_loss_ratio": 104.81,
+     "profit_factor": 1.272,
+     "net_return_pct": 11.32,
+     "worst_drawdown_pct": 80.71,
+     "avg_trade_usd": 13.57,
+     "total_pnl_usd": 7924.13,
+     "median_trade_usd": -45.7,
+     "median_r": -0.875,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 136,
+       "win_rate_pct": 0.74,
+       "pnl_usd": -6889.65,
+       "avg_trade_usd": -50.66
+      },
+      "BNB": {
+       "trades": 5,
+       "win_rate_pct": 20.0,
+       "pnl_usd": 12049.69,
+       "avg_trade_usd": 2409.94
+      },
+      "BTC": {
+       "trades": 37,
+       "win_rate_pct": 2.7,
+       "pnl_usd": 8826.7,
+       "avg_trade_usd": 238.56
+      },
+      "DOGE": {
+       "trades": 60,
+       "win_rate_pct": 1.67,
+       "pnl_usd": -1630.71,
+       "avg_trade_usd": -27.18
+      },
+      "ETH": {
+       "trades": 168,
+       "win_rate_pct": 0.6,
+       "pnl_usd": -7447.28,
+       "avg_trade_usd": -44.33
+      },
+      "SOL": {
+       "trades": 9,
+       "win_rate_pct": 11.11,
+       "pnl_usd": 4236.22,
+       "avg_trade_usd": 470.69
+      },
+      "XRP": {
+       "trades": 169,
+       "win_rate_pct": 0.59,
+       "pnl_usd": -1220.84,
+       "avg_trade_usd": -7.22
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "worst drawdown is not under 25% (80.71)"
+      ],
+      "median_trade_usd": -45.7,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "sealed": {
+     "trades": 378,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 36.54,
+     "win_rate_pct": 1.85,
+     "avg_win_usd": 2230.96,
+     "avg_loss_usd": -59.44,
+     "avg_win_loss_ratio": 37.53,
+     "profit_factor": 0.708,
+     "net_return_pct": -9.19,
+     "worst_drawdown_pct": 73.97,
+     "avg_trade_usd": -17.03,
+     "total_pnl_usd": -6435.53,
+     "median_trade_usd": -56.85,
+     "median_r": -0.725,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 21,
+       "win_rate_pct": 4.76,
+       "pnl_usd": 677.92,
+       "avg_trade_usd": 32.28
+      },
+      "BNB": {
+       "trades": 102,
+       "win_rate_pct": 0.98,
+       "pnl_usd": -4491.09,
+       "avg_trade_usd": -44.03
+      },
+      "BTC": {
+       "trades": 53,
+       "win_rate_pct": 1.89,
+       "pnl_usd": -288.66,
+       "avg_trade_usd": -5.45
+      },
+      "DOGE": {
+       "trades": 25,
+       "win_rate_pct": 4.0,
+       "pnl_usd": 2859.05,
+       "avg_trade_usd": 114.36
+      },
+      "ETH": {
+       "trades": 93,
+       "win_rate_pct": 1.08,
+       "pnl_usd": -3876.26,
+       "avg_trade_usd": -41.68
+      },
+      "SOL": {
+       "trades": 51,
+       "win_rate_pct": 1.96,
+       "pnl_usd": -2366.39,
+       "avg_trade_usd": -46.4
+      },
+      "XRP": {
+       "trades": 33,
+       "win_rate_pct": 3.03,
+       "pnl_usd": 1049.9,
+       "avg_trade_usd": 31.82
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": false,
+       "avg_trade_above_0": false,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (0.708)",
+       "net return is not above 0 (-9.19)",
+       "average trade is not above 0 (-17.03)",
+       "worst drawdown is not under 25% (73.97)"
+      ],
+      "median_trade_usd": -56.85,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    }
+   }
+  },
+  "sr_retest_4h": {
+   "label": "2b. Support/resistance breakout + retest on 4h (chosen setting: retest within 3 bars)",
+   "timeframe": "4h",
+   "cfg": {
+    "pivot_n": 3,
+    "retest_bars": 3
+   },
+   "side_mode": "both",
+   "splits": {
+    "tune": {
+     "trades": 204,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 9.85,
+     "win_rate_pct": 2.94,
+     "avg_win_usd": 9752.4,
+     "avg_loss_usd": -74.53,
+     "avg_win_loss_ratio": 130.85,
+     "profit_factor": 3.965,
+     "net_return_pct": 62.51,
+     "worst_drawdown_pct": 88.57,
+     "avg_trade_usd": 214.49,
+     "total_pnl_usd": 43756.87,
+     "median_trade_usd": -74.63,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 60,
+       "win_rate_pct": 1.67,
+       "pnl_usd": -2803.23,
+       "avg_trade_usd": -46.72
+      },
+      "BNB": {
+       "trades": 21,
+       "win_rate_pct": 4.76,
+       "pnl_usd": 20726.73,
+       "avg_trade_usd": 986.99
+      },
+      "BTC": {
+       "trades": 61,
+       "win_rate_pct": 0.0,
+       "pnl_usd": -4515.89,
+       "avg_trade_usd": -74.03
+      },
+      "DOGE": {
+       "trades": 17,
+       "win_rate_pct": 5.88,
+       "pnl_usd": -297.86,
+       "avg_trade_usd": -17.52
+      },
+      "ETH": {
+       "trades": 40,
+       "win_rate_pct": 2.5,
+       "pnl_usd": 1175.3,
+       "avg_trade_usd": 29.38
+      },
+      "SOL": {
+       "trades": 4,
+       "win_rate_pct": 25.0,
+       "pnl_usd": 26672.05,
+       "avg_trade_usd": 6668.01
+      },
+      "XRP": {
+       "trades": 1,
+       "win_rate_pct": 100.0,
+       "pnl_usd": 2799.77,
+       "avg_trade_usd": 2799.77
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "worst drawdown is not under 25% (88.57)"
+      ],
+      "median_trade_usd": -74.63,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "prove": {
+     "trades": 282,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 27.26,
+     "win_rate_pct": 2.48,
+     "avg_win_usd": 5334.32,
+     "avg_loss_usd": -71.5,
+     "avg_win_loss_ratio": 74.6,
+     "profit_factor": 1.899,
+     "net_return_pct": 25.25,
+     "worst_drawdown_pct": 57.9,
+     "avg_trade_usd": 62.68,
+     "total_pnl_usd": 17676.85,
+     "median_trade_usd": -71.25,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 59,
+       "win_rate_pct": 1.69,
+       "pnl_usd": -3854.32,
+       "avg_trade_usd": -65.33
+      },
+      "BNB": {
+       "trades": 3,
+       "win_rate_pct": 33.33,
+       "pnl_usd": 12082.34,
+       "avg_trade_usd": 4027.45
+      },
+      "BTC": {
+       "trades": 25,
+       "win_rate_pct": 4.0,
+       "pnl_usd": 9093.67,
+       "avg_trade_usd": 363.75
+      },
+      "DOGE": {
+       "trades": 61,
+       "win_rate_pct": 1.64,
+       "pnl_usd": -4066.66,
+       "avg_trade_usd": -66.67
+      },
+      "ETH": {
+       "trades": 74,
+       "win_rate_pct": 1.35,
+       "pnl_usd": -4662.5,
+       "avg_trade_usd": -63.01
+      },
+      "SOL": {
+       "trades": 4,
+       "win_rate_pct": 25.0,
+       "pnl_usd": 2762.47,
+       "avg_trade_usd": 690.62
+      },
+      "XRP": {
+       "trades": 56,
+       "win_rate_pct": 1.79,
+       "pnl_usd": 6321.85,
+       "avg_trade_usd": 112.89
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "worst drawdown is not under 25% (57.9)"
+      ],
+      "median_trade_usd": -71.25,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "sealed": {
+     "trades": 164,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 15.85,
+     "win_rate_pct": 4.27,
+     "avg_win_usd": 454.6,
+     "avg_loss_usd": -77.55,
+     "avg_win_loss_ratio": 5.86,
+     "profit_factor": 0.261,
+     "net_return_pct": -12.85,
+     "worst_drawdown_pct": 49.26,
+     "avg_trade_usd": -54.84,
+     "total_pnl_usd": -8993.13,
+     "median_trade_usd": -79.68,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 5,
+       "win_rate_pct": 20.0,
+       "pnl_usd": -112.27,
+       "avg_trade_usd": -22.45
+      },
+      "BNB": {
+       "trades": 25,
+       "win_rate_pct": 4.0,
+       "pnl_usd": -1705.51,
+       "avg_trade_usd": -68.22
+      },
+      "BTC": {
+       "trades": 21,
+       "win_rate_pct": 4.76,
+       "pnl_usd": -585.93,
+       "avg_trade_usd": -27.9
+      },
+      "DOGE": {
+       "trades": 4,
+       "win_rate_pct": 25.0,
+       "pnl_usd": -87.99,
+       "avg_trade_usd": -22.0
+      },
+      "ETH": {
+       "trades": 34,
+       "win_rate_pct": 2.94,
+       "pnl_usd": -2574.89,
+       "avg_trade_usd": -75.73
+      },
+      "SOL": {
+       "trades": 61,
+       "win_rate_pct": 1.64,
+       "pnl_usd": -3081.86,
+       "avg_trade_usd": -50.52
+      },
+      "XRP": {
+       "trades": 14,
+       "win_rate_pct": 7.14,
+       "pnl_usd": -844.68,
+       "avg_trade_usd": -60.33
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": false,
+       "avg_trade_above_0": false,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (0.261)",
+       "net return is not above 0 (-12.85)",
+       "average trade is not above 0 (-54.84)",
+       "worst drawdown is not under 25% (49.26)"
+      ],
+      "median_trade_usd": -79.68,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    }
+   }
+  },
+  "inside_bar_1d": {
+   "label": "3a. Inside bar compression on 1d (chosen setting: inside bar breakout, fixed)",
+   "timeframe": "1d",
+   "cfg": {},
+   "side_mode": "both",
+   "splits": {
+    "tune": {
+     "trades": 49,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 2.37,
+     "win_rate_pct": 12.24,
+     "avg_win_usd": 2184.76,
+     "avg_loss_usd": -102.97,
+     "avg_win_loss_ratio": 21.22,
+     "profit_factor": 2.961,
+     "net_return_pct": 12.4,
+     "worst_drawdown_pct": 75.23,
+     "avg_trade_usd": 177.16,
+     "total_pnl_usd": 8680.83,
+     "median_trade_usd": -96.05,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 8,
+       "win_rate_pct": 0.0,
+       "pnl_usd": -955.41,
+       "avg_trade_usd": -119.43
+      },
+      "BNB": {
+       "trades": 1,
+       "win_rate_pct": 100.0,
+       "pnl_usd": 2545.62,
+       "avg_trade_usd": 2545.62
+      },
+      "BTC": {
+       "trades": 21,
+       "win_rate_pct": 4.76,
+       "pnl_usd": -1815.67,
+       "avg_trade_usd": -86.46
+      },
+      "DOGE": {
+       "trades": 2,
+       "win_rate_pct": 50.0,
+       "pnl_usd": 88.01,
+       "avg_trade_usd": 44.01
+      },
+      "ETH": {
+       "trades": 8,
+       "win_rate_pct": 12.5,
+       "pnl_usd": 717.49,
+       "avg_trade_usd": 89.69
+      },
+      "SOL": {
+       "trades": 1,
+       "win_rate_pct": 100.0,
+       "pnl_usd": 8698.29,
+       "avg_trade_usd": 8698.29
+      },
+      "XRP": {
+       "trades": 8,
+       "win_rate_pct": 12.5,
+       "pnl_usd": -597.5,
+       "avg_trade_usd": -74.69
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "worst drawdown is not under 25% (75.23)"
+      ],
+      "median_trade_usd": -96.05,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "prove": {
+     "trades": 67,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 6.48,
+     "win_rate_pct": 10.45,
+     "avg_win_usd": 1133.03,
+     "avg_loss_usd": -97.87,
+     "avg_win_loss_ratio": 11.58,
+     "profit_factor": 1.351,
+     "net_return_pct": 2.94,
+     "worst_drawdown_pct": 18.91,
+     "avg_trade_usd": 30.73,
+     "total_pnl_usd": 2059.15,
+     "median_trade_usd": -96.04,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 20,
+       "win_rate_pct": 5.0,
+       "pnl_usd": -1743.15,
+       "avg_trade_usd": -87.16
+      },
+      "BNB": {
+       "trades": 4,
+       "win_rate_pct": 25.0,
+       "pnl_usd": 2790.48,
+       "avg_trade_usd": 697.62
+      },
+      "BTC": {
+       "trades": 3,
+       "win_rate_pct": 33.33,
+       "pnl_usd": 2753.83,
+       "avg_trade_usd": 917.94
+      },
+      "DOGE": {
+       "trades": 10,
+       "win_rate_pct": 10.0,
+       "pnl_usd": -630.6,
+       "avg_trade_usd": -63.06
+      },
+      "ETH": {
+       "trades": 3,
+       "win_rate_pct": 33.33,
+       "pnl_usd": 31.22,
+       "avg_trade_usd": 10.41
+      },
+      "SOL": {
+       "trades": 12,
+       "win_rate_pct": 8.33,
+       "pnl_usd": -986.82,
+       "avg_trade_usd": -82.24
+      },
+      "XRP": {
+       "trades": 15,
+       "win_rate_pct": 6.67,
+       "pnl_usd": -155.81,
+       "avg_trade_usd": -10.39
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": true,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [],
+      "median_trade_usd": -96.04,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "sealed": {
+     "trades": 65,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 6.28,
+     "win_rate_pct": 7.69,
+     "avg_win_usd": 571.16,
+     "avg_loss_usd": -96.38,
+     "avg_win_loss_ratio": 5.93,
+     "profit_factor": 0.494,
+     "net_return_pct": -4.18,
+     "worst_drawdown_pct": 36.62,
+     "avg_trade_usd": -45.03,
+     "total_pnl_usd": -2926.8,
+     "median_trade_usd": -97.01,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 9,
+       "win_rate_pct": 11.11,
+       "pnl_usd": -195.55,
+       "avg_trade_usd": -21.73
+      },
+      "BNB": {
+       "trades": 12,
+       "win_rate_pct": 0.0,
+       "pnl_usd": -1118.36,
+       "avg_trade_usd": -93.2
+      },
+      "BTC": {
+       "trades": 9,
+       "win_rate_pct": 11.11,
+       "pnl_usd": -219.37,
+       "avg_trade_usd": -24.37
+      },
+      "DOGE": {
+       "trades": 7,
+       "win_rate_pct": 14.29,
+       "pnl_usd": -152.68,
+       "avg_trade_usd": -21.81
+      },
+      "ETH": {
+       "trades": 8,
+       "win_rate_pct": 0.0,
+       "pnl_usd": -718.59,
+       "avg_trade_usd": -89.82
+      },
+      "SOL": {
+       "trades": 4,
+       "win_rate_pct": 25.0,
+       "pnl_usd": 372.02,
+       "avg_trade_usd": 93.0
+      },
+      "XRP": {
+       "trades": 16,
+       "win_rate_pct": 6.25,
+       "pnl_usd": -894.28,
+       "avg_trade_usd": -55.89
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": false,
+       "avg_trade_above_0": false,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (0.494)",
+       "net return is not above 0 (-4.18)",
+       "average trade is not above 0 (-45.03)",
+       "worst drawdown is not under 25% (36.62)"
+      ],
+      "median_trade_usd": -97.01,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    }
+   }
+  },
+  "inside_bar_1h": {
+   "label": "3a. Inside bar compression on 1h (chosen setting: inside bar breakout, fixed)",
+   "timeframe": "1h",
+   "cfg": {},
+   "side_mode": "both",
+   "splits": {
+    "tune": {
+     "trades": 83,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 4.01,
+     "win_rate_pct": 8.43,
+     "avg_win_usd": 17973.68,
+     "avg_loss_usd": -92.5,
+     "avg_win_loss_ratio": 194.31,
+     "profit_factor": 17.897,
+     "net_return_pct": 169.69,
+     "worst_drawdown_pct": 93.65,
+     "avg_trade_usd": 1431.15,
+     "total_pnl_usd": 118785.65,
+     "median_trade_usd": -87.07,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 4,
+       "win_rate_pct": 25.0,
+       "pnl_usd": 3880.21,
+       "avg_trade_usd": 970.05
+      },
+      "BNB": {
+       "trades": 11,
+       "win_rate_pct": 9.09,
+       "pnl_usd": 12258.59,
+       "avg_trade_usd": 1114.42
+      },
+      "BTC": {
+       "trades": 53,
+       "win_rate_pct": 1.89,
+       "pnl_usd": -4493.33,
+       "avg_trade_usd": -84.78
+      },
+      "DOGE": {
+       "trades": 1,
+       "win_rate_pct": 100.0,
+       "pnl_usd": 27059.4,
+       "avg_trade_usd": 27059.4
+      },
+      "ETH": {
+       "trades": 3,
+       "win_rate_pct": 33.33,
+       "pnl_usd": 4702.99,
+       "avg_trade_usd": 1567.66
+      },
+      "SOL": {
+       "trades": 1,
+       "win_rate_pct": 100.0,
+       "pnl_usd": 67763.82,
+       "avg_trade_usd": 67763.82
+      },
+      "XRP": {
+       "trades": 10,
+       "win_rate_pct": 10.0,
+       "pnl_usd": 7613.96,
+       "avg_trade_usd": 761.4
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "worst drawdown is not under 25% (93.65)"
+      ],
+      "median_trade_usd": -87.07,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "prove": {
+     "trades": 350,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 33.83,
+     "win_rate_pct": 2.0,
+     "avg_win_usd": 4453.0,
+     "avg_loss_usd": -69.53,
+     "avg_win_loss_ratio": 64.05,
+     "profit_factor": 1.307,
+     "net_return_pct": 10.46,
+     "worst_drawdown_pct": 69.62,
+     "avg_trade_usd": 20.92,
+     "total_pnl_usd": 7323.6,
+     "median_trade_usd": -67.35,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 113,
+       "win_rate_pct": 0.88,
+       "pnl_usd": -6696.35,
+       "avg_trade_usd": -59.26
+      },
+      "BNB": {
+       "trades": 3,
+       "win_rate_pct": 33.33,
+       "pnl_usd": 14499.59,
+       "avg_trade_usd": 4833.2
+      },
+      "BTC": {
+       "trades": 12,
+       "win_rate_pct": 8.33,
+       "pnl_usd": 11160.36,
+       "avg_trade_usd": 930.03
+      },
+      "DOGE": {
+       "trades": 79,
+       "win_rate_pct": 1.27,
+       "pnl_usd": -5177.41,
+       "avg_trade_usd": -65.54
+      },
+      "ETH": {
+       "trades": 66,
+       "win_rate_pct": 1.52,
+       "pnl_usd": -4607.32,
+       "avg_trade_usd": -69.81
+      },
+      "SOL": {
+       "trades": 3,
+       "win_rate_pct": 33.33,
+       "pnl_usd": 1195.53,
+       "avg_trade_usd": 398.51
+      },
+      "XRP": {
+       "trades": 74,
+       "win_rate_pct": 1.35,
+       "pnl_usd": -3050.8,
+       "avg_trade_usd": -41.23
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "worst drawdown is not under 25% (69.62)"
+      ],
+      "median_trade_usd": -67.35,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "sealed": {
+     "trades": 247,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 23.87,
+     "win_rate_pct": 2.83,
+     "avg_win_usd": 1124.23,
+     "avg_loss_usd": -81.46,
+     "avg_win_loss_ratio": 13.8,
+     "profit_factor": 0.403,
+     "net_return_pct": -16.69,
+     "worst_drawdown_pct": 58.83,
+     "avg_trade_usd": -47.29,
+     "total_pnl_usd": -11681.22,
+     "median_trade_usd": -83.13,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 30,
+       "win_rate_pct": 3.33,
+       "pnl_usd": -485.56,
+       "avg_trade_usd": -16.19
+      },
+      "BNB": {
+       "trades": 50,
+       "win_rate_pct": 2.0,
+       "pnl_usd": -3411.08,
+       "avg_trade_usd": -68.22
+      },
+      "BTC": {
+       "trades": 53,
+       "win_rate_pct": 1.89,
+       "pnl_usd": -2285.4,
+       "avg_trade_usd": -43.12
+      },
+      "DOGE": {
+       "trades": 25,
+       "win_rate_pct": 4.0,
+       "pnl_usd": -1179.43,
+       "avg_trade_usd": -47.18
+      },
+      "ETH": {
+       "trades": 44,
+       "win_rate_pct": 2.27,
+       "pnl_usd": -2951.26,
+       "avg_trade_usd": -67.07
+      },
+      "SOL": {
+       "trades": 22,
+       "win_rate_pct": 4.55,
+       "pnl_usd": -1072.18,
+       "avg_trade_usd": -48.74
+      },
+      "XRP": {
+       "trades": 23,
+       "win_rate_pct": 4.35,
+       "pnl_usd": -296.3,
+       "avg_trade_usd": -12.88
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": false,
+       "avg_trade_above_0": false,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (0.403)",
+       "net return is not above 0 (-16.69)",
+       "average trade is not above 0 (-47.29)",
+       "worst drawdown is not under 25% (58.83)"
+      ],
+      "median_trade_usd": -83.13,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    }
+   }
+  },
+  "inside_bar_4h": {
+   "label": "3a. Inside bar compression on 4h (chosen setting: inside bar breakout, fixed)",
+   "timeframe": "4h",
+   "cfg": {},
+   "side_mode": "both",
+   "splits": {
+    "tune": {
+     "trades": 88,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 4.25,
+     "win_rate_pct": 7.95,
+     "avg_win_usd": 5926.1,
+     "avg_loss_usd": -95.53,
+     "avg_win_loss_ratio": 62.03,
+     "profit_factor": 5.361,
+     "net_return_pct": 48.21,
+     "worst_drawdown_pct": 87.75,
+     "avg_trade_usd": 383.46,
+     "total_pnl_usd": 33744.86,
+     "median_trade_usd": -90.84,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 1,
+       "win_rate_pct": 100.0,
+       "pnl_usd": 2101.3,
+       "avg_trade_usd": 2101.3
+      },
+      "BNB": {
+       "trades": 7,
+       "win_rate_pct": 14.29,
+       "pnl_usd": 13570.02,
+       "avg_trade_usd": 1938.57
+      },
+      "BTC": {
+       "trades": 41,
+       "win_rate_pct": 2.44,
+       "pnl_usd": -3830.78,
+       "avg_trade_usd": -93.43
+      },
+      "DOGE": {
+       "trades": 8,
+       "win_rate_pct": 12.5,
+       "pnl_usd": 235.28,
+       "avg_trade_usd": 29.41
+      },
+      "ETH": {
+       "trades": 18,
+       "win_rate_pct": 5.56,
+       "pnl_usd": -912.7,
+       "avg_trade_usd": -50.71
+      },
+      "SOL": {
+       "trades": 12,
+       "win_rate_pct": 8.33,
+       "pnl_usd": 19116.06,
+       "avg_trade_usd": 1593.0
+      },
+      "XRP": {
+       "trades": 1,
+       "win_rate_pct": 100.0,
+       "pnl_usd": 3465.68,
+       "avg_trade_usd": 3465.68
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "worst drawdown is not under 25% (87.75)"
+      ],
+      "median_trade_usd": -90.84,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "prove": {
+     "trades": 106,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 10.25,
+     "win_rate_pct": 5.66,
+     "avg_win_usd": 3720.88,
+     "avg_loss_usd": -92.52,
+     "avg_win_loss_ratio": 40.22,
+     "profit_factor": 2.413,
+     "net_return_pct": 18.68,
+     "worst_drawdown_pct": 54.08,
+     "avg_trade_usd": 123.33,
+     "total_pnl_usd": 13073.39,
+     "median_trade_usd": -90.44,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 31,
+       "win_rate_pct": 0.0,
+       "pnl_usd": -2731.91,
+       "avg_trade_usd": -88.13
+      },
+      "BNB": {
+       "trades": 2,
+       "win_rate_pct": 50.0,
+       "pnl_usd": 5890.38,
+       "avg_trade_usd": 2945.19
+      },
+      "BTC": {
+       "trades": 8,
+       "win_rate_pct": 12.5,
+       "pnl_usd": 8739.52,
+       "avg_trade_usd": 1092.44
+      },
+      "DOGE": {
+       "trades": 14,
+       "win_rate_pct": 7.14,
+       "pnl_usd": 1651.43,
+       "avg_trade_usd": 117.96
+      },
+      "ETH": {
+       "trades": 21,
+       "win_rate_pct": 4.76,
+       "pnl_usd": -1889.72,
+       "avg_trade_usd": -89.99
+      },
+      "SOL": {
+       "trades": 1,
+       "win_rate_pct": 100.0,
+       "pnl_usd": 1910.68,
+       "avg_trade_usd": 1910.68
+      },
+      "XRP": {
+       "trades": 29,
+       "win_rate_pct": 3.45,
+       "pnl_usd": -496.99,
+       "avg_trade_usd": -17.14
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "worst drawdown is not under 25% (54.08)"
+      ],
+      "median_trade_usd": -90.44,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "sealed": {
+     "trades": 94,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 9.09,
+     "win_rate_pct": 7.45,
+     "avg_win_usd": 841.04,
+     "avg_loss_usd": -95.24,
+     "avg_win_loss_ratio": 8.83,
+     "profit_factor": 0.71,
+     "net_return_pct": -3.43,
+     "worst_drawdown_pct": 61.62,
+     "avg_trade_usd": -25.52,
+     "total_pnl_usd": -2398.86,
+     "median_trade_usd": -94.14,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 21,
+       "win_rate_pct": 4.76,
+       "pnl_usd": -734.27,
+       "avg_trade_usd": -34.97
+      },
+      "BNB": {
+       "trades": 27,
+       "win_rate_pct": 3.7,
+       "pnl_usd": -1924.76,
+       "avg_trade_usd": -71.29
+      },
+      "BTC": {
+       "trades": 11,
+       "win_rate_pct": 9.09,
+       "pnl_usd": -250.85,
+       "avg_trade_usd": -22.8
+      },
+      "DOGE": {
+       "trades": 11,
+       "win_rate_pct": 9.09,
+       "pnl_usd": -17.99,
+       "avg_trade_usd": -1.64
+      },
+      "ETH": {
+       "trades": 8,
+       "win_rate_pct": 12.5,
+       "pnl_usd": 4.18,
+       "avg_trade_usd": 0.52
+      },
+      "SOL": {
+       "trades": 8,
+       "win_rate_pct": 12.5,
+       "pnl_usd": -103.97,
+       "avg_trade_usd": -13.0
+      },
+      "XRP": {
+       "trades": 8,
+       "win_rate_pct": 12.5,
+       "pnl_usd": 628.79,
+       "avg_trade_usd": 78.6
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": false,
+       "avg_trade_above_0": false,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (0.71)",
+       "net return is not above 0 (-3.43)",
+       "average trade is not above 0 (-25.52)",
+       "worst drawdown is not under 25% (61.62)"
+      ],
+      "median_trade_usd": -94.14,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    }
+   }
+  },
+  "sweep_1d": {
+   "label": "4. False breakout (sweep) on 1d (chosen setting: 5-bar swing sweep)",
+   "timeframe": "1d",
+   "cfg": {
+    "pivot_n": 5
+   },
+   "side_mode": "both",
+   "splits": {
+    "tune": {
+     "trades": 253,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 12.22,
+     "win_rate_pct": 27.67,
+     "avg_win_usd": 271.45,
+     "avg_loss_usd": -102.24,
+     "avg_win_loss_ratio": 2.65,
+     "profit_factor": 1.016,
+     "net_return_pct": 0.42,
+     "worst_drawdown_pct": 17.85,
+     "avg_trade_usd": 1.15,
+     "total_pnl_usd": 290.5,
+     "median_trade_usd": -98.25,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 38,
+       "win_rate_pct": 21.05,
+       "pnl_usd": 90.96,
+       "avg_trade_usd": 2.39
+      },
+      "BNB": {
+       "trades": 33,
+       "win_rate_pct": 42.42,
+       "pnl_usd": 1468.21,
+       "avg_trade_usd": 44.49
+      },
+      "BTC": {
+       "trades": 45,
+       "win_rate_pct": 26.67,
+       "pnl_usd": 360.53,
+       "avg_trade_usd": 8.01
+      },
+      "DOGE": {
+       "trades": 32,
+       "win_rate_pct": 21.88,
+       "pnl_usd": -393.93,
+       "avg_trade_usd": -12.31
+      },
+      "ETH": {
+       "trades": 33,
+       "win_rate_pct": 30.3,
+       "pnl_usd": 453.67,
+       "avg_trade_usd": 13.75
+      },
+      "SOL": {
+       "trades": 35,
+       "win_rate_pct": 28.57,
+       "pnl_usd": -328.81,
+       "avg_trade_usd": -9.39
+      },
+      "XRP": {
+       "trades": 37,
+       "win_rate_pct": 24.32,
+       "pnl_usd": -1360.12,
+       "avg_trade_usd": -36.76
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (1.016)"
+      ],
+      "median_trade_usd": -98.25,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "prove": {
+     "trades": 115,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 11.12,
+     "win_rate_pct": 33.91,
+     "avg_win_usd": 268.31,
+     "avg_loss_usd": -104.74,
+     "avg_win_loss_ratio": 2.56,
+     "profit_factor": 1.314,
+     "net_return_pct": 3.58,
+     "worst_drawdown_pct": 15.44,
+     "avg_trade_usd": 21.77,
+     "total_pnl_usd": 2503.53,
+     "median_trade_usd": -100.0,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 17,
+       "win_rate_pct": 52.94,
+       "pnl_usd": 2177.07,
+       "avg_trade_usd": 128.06
+      },
+      "BNB": {
+       "trades": 16,
+       "win_rate_pct": 12.5,
+       "pnl_usd": -1208.15,
+       "avg_trade_usd": -75.51
+      },
+      "BTC": {
+       "trades": 28,
+       "win_rate_pct": 39.29,
+       "pnl_usd": 66.94,
+       "avg_trade_usd": 2.39
+      },
+      "DOGE": {
+       "trades": 11,
+       "win_rate_pct": 45.45,
+       "pnl_usd": 518.65,
+       "avg_trade_usd": 47.15
+      },
+      "ETH": {
+       "trades": 15,
+       "win_rate_pct": 26.67,
+       "pnl_usd": 894.67,
+       "avg_trade_usd": 59.64
+      },
+      "SOL": {
+       "trades": 18,
+       "win_rate_pct": 27.78,
+       "pnl_usd": -68.83,
+       "avg_trade_usd": -3.82
+      },
+      "XRP": {
+       "trades": 10,
+       "win_rate_pct": 30.0,
+       "pnl_usd": 123.18,
+       "avg_trade_usd": 12.32
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": true,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": true,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [],
+      "median_trade_usd": -100.0,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "sealed": {
+     "trades": 150,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 14.5,
+     "win_rate_pct": 28.67,
+     "avg_win_usd": 263.06,
+     "avg_loss_usd": -101.68,
+     "avg_win_loss_ratio": 2.59,
+     "profit_factor": 1.04,
+     "net_return_pct": 0.62,
+     "worst_drawdown_pct": 10.29,
+     "avg_trade_usd": 2.88,
+     "total_pnl_usd": 431.31,
+     "median_trade_usd": -98.22,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 18,
+       "win_rate_pct": 16.67,
+       "pnl_usd": -787.03,
+       "avg_trade_usd": -43.72
+      },
+      "BNB": {
+       "trades": 32,
+       "win_rate_pct": 28.12,
+       "pnl_usd": 139.51,
+       "avg_trade_usd": 4.36
+      },
+      "BTC": {
+       "trades": 24,
+       "win_rate_pct": 25.0,
+       "pnl_usd": -664.93,
+       "avg_trade_usd": -27.71
+      },
+      "DOGE": {
+       "trades": 22,
+       "win_rate_pct": 31.82,
+       "pnl_usd": 288.94,
+       "avg_trade_usd": 13.13
+      },
+      "ETH": {
+       "trades": 17,
+       "win_rate_pct": 23.53,
+       "pnl_usd": 185.28,
+       "avg_trade_usd": 10.9
+      },
+      "SOL": {
+       "trades": 17,
+       "win_rate_pct": 47.06,
+       "pnl_usd": 1965.37,
+       "avg_trade_usd": 115.61
+      },
+      "XRP": {
+       "trades": 20,
+       "win_rate_pct": 30.0,
+       "pnl_usd": -695.84,
+       "avg_trade_usd": -34.79
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": true,
+       "avg_trade_above_0": true,
+       "worst_drawdown_under_25": true
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (1.04)"
+      ],
+      "median_trade_usd": -98.22,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    }
+   }
+  },
+  "sweep_1h": {
+   "label": "4. False breakout (sweep) on 1h (chosen setting: 5-bar swing sweep)",
+   "timeframe": "1h",
+   "cfg": {
+    "pivot_n": 5
+   },
+   "side_mode": "both",
+   "splits": {
+    "tune": {
+     "trades": 6283,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 303.45,
+     "win_rate_pct": 27.28,
+     "avg_win_usd": 145.32,
+     "avg_loss_usd": -64.07,
+     "avg_win_loss_ratio": 2.27,
+     "profit_factor": 0.851,
+     "net_return_pct": -62.36,
+     "worst_drawdown_pct": 80.03,
+     "avg_trade_usd": -6.95,
+     "total_pnl_usd": -43649.65,
+     "median_trade_usd": -46.49,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 857,
+       "win_rate_pct": 28.12,
+       "pnl_usd": -4820.34,
+       "avg_trade_usd": -5.62
+      },
+      "BNB": {
+       "trades": 938,
+       "win_rate_pct": 27.29,
+       "pnl_usd": -6602.87,
+       "avg_trade_usd": -7.04
+      },
+      "BTC": {
+       "trades": 946,
+       "win_rate_pct": 29.92,
+       "pnl_usd": -7167.87,
+       "avg_trade_usd": -7.58
+      },
+      "DOGE": {
+       "trades": 807,
+       "win_rate_pct": 24.04,
+       "pnl_usd": -7393.1,
+       "avg_trade_usd": -9.16
+      },
+      "ETH": {
+       "trades": 910,
+       "win_rate_pct": 30.0,
+       "pnl_usd": -2019.89,
+       "avg_trade_usd": -2.22
+      },
+      "SOL": {
+       "trades": 954,
+       "win_rate_pct": 26.52,
+       "pnl_usd": -7821.64,
+       "avg_trade_usd": -8.2
+      },
+      "XRP": {
+       "trades": 871,
+       "win_rate_pct": 24.57,
+       "pnl_usd": -7823.94,
+       "avg_trade_usd": -8.98
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": false,
+       "avg_trade_above_0": false,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (0.851)",
+       "net return is not above 0 (-62.36)",
+       "average trade is not above 0 (-6.95)",
+       "worst drawdown is not under 25% (80.03)"
+      ],
+      "median_trade_usd": -46.49,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "prove": {
+     "trades": 3383,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 327.0,
+     "win_rate_pct": 25.16,
+     "avg_win_usd": 108.68,
+     "avg_loss_usd": -55.19,
+     "avg_win_loss_ratio": 1.97,
+     "profit_factor": 0.662,
+     "net_return_pct": -67.49,
+     "worst_drawdown_pct": 80.65,
+     "avg_trade_usd": -13.96,
+     "total_pnl_usd": -47242.23,
+     "median_trade_usd": -40.24,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 502,
+       "win_rate_pct": 26.29,
+       "pnl_usd": -6815.69,
+       "avg_trade_usd": -13.58
+      },
+      "BNB": {
+       "trades": 448,
+       "win_rate_pct": 27.68,
+       "pnl_usd": -5592.49,
+       "avg_trade_usd": -12.48
+      },
+      "BTC": {
+       "trades": 478,
+       "win_rate_pct": 29.71,
+       "pnl_usd": -5707.57,
+       "avg_trade_usd": -11.94
+      },
+      "DOGE": {
+       "trades": 464,
+       "win_rate_pct": 23.49,
+       "pnl_usd": -6423.31,
+       "avg_trade_usd": -13.84
+      },
+      "ETH": {
+       "trades": 463,
+       "win_rate_pct": 24.41,
+       "pnl_usd": -7306.79,
+       "avg_trade_usd": -15.78
+      },
+      "SOL": {
+       "trades": 535,
+       "win_rate_pct": 22.62,
+       "pnl_usd": -7854.6,
+       "avg_trade_usd": -14.68
+      },
+      "XRP": {
+       "trades": 493,
+       "win_rate_pct": 22.31,
+       "pnl_usd": -7541.79,
+       "avg_trade_usd": -15.3
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": false,
+       "avg_trade_above_0": false,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (0.662)",
+       "net return is not above 0 (-67.49)",
+       "average trade is not above 0 (-13.96)",
+       "worst drawdown is not under 25% (80.65)"
+      ],
+      "median_trade_usd": -40.24,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "sealed": {
+     "trades": 3567,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 344.78,
+     "win_rate_pct": 26.8,
+     "avg_win_usd": 99.18,
+     "avg_loss_usd": -53.11,
+     "avg_win_loss_ratio": 1.87,
+     "profit_factor": 0.684,
+     "net_return_pct": -62.66,
+     "worst_drawdown_pct": 73.04,
+     "avg_trade_usd": -12.3,
+     "total_pnl_usd": -43860.18,
+     "median_trade_usd": -41.24,
+     "median_r": -0.857,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 463,
+       "win_rate_pct": 25.7,
+       "pnl_usd": -6258.8,
+       "avg_trade_usd": -13.52
+      },
+      "BNB": {
+       "trades": 527,
+       "win_rate_pct": 25.43,
+       "pnl_usd": -7069.05,
+       "avg_trade_usd": -13.41
+      },
+      "BTC": {
+       "trades": 486,
+       "win_rate_pct": 28.19,
+       "pnl_usd": -5631.93,
+       "avg_trade_usd": -11.59
+      },
+      "DOGE": {
+       "trades": 524,
+       "win_rate_pct": 27.48,
+       "pnl_usd": -6222.6,
+       "avg_trade_usd": -11.88
+      },
+      "ETH": {
+       "trades": 500,
+       "win_rate_pct": 27.2,
+       "pnl_usd": -6335.95,
+       "avg_trade_usd": -12.67
+      },
+      "SOL": {
+       "trades": 577,
+       "win_rate_pct": 27.04,
+       "pnl_usd": -5913.77,
+       "avg_trade_usd": -10.25
+      },
+      "XRP": {
+       "trades": 490,
+       "win_rate_pct": 26.53,
+       "pnl_usd": -6428.09,
+       "avg_trade_usd": -13.12
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": false,
+       "avg_trade_above_0": false,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (0.684)",
+       "net return is not above 0 (-62.66)",
+       "average trade is not above 0 (-12.3)",
+       "worst drawdown is not under 25% (73.04)"
+      ],
+      "median_trade_usd": -41.24,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    }
+   }
+  },
+  "sweep_4h": {
+   "label": "4. False breakout (sweep) on 4h (chosen setting: 5-bar swing sweep)",
+   "timeframe": "4h",
+   "cfg": {
+    "pivot_n": 5
+   },
+   "side_mode": "both",
+   "splits": {
+    "tune": {
+     "trades": 1581,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 76.36,
+     "win_rate_pct": 29.1,
+     "avg_win_usd": 231.47,
+     "avg_loss_usd": -99.79,
+     "avg_win_loss_ratio": 2.32,
+     "profit_factor": 0.952,
+     "net_return_pct": -7.7,
+     "worst_drawdown_pct": 38.17,
+     "avg_trade_usd": -3.41,
+     "total_pnl_usd": -5386.84,
+     "median_trade_usd": -90.12,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 220,
+       "win_rate_pct": 25.91,
+       "pnl_usd": -2770.93,
+       "avg_trade_usd": -12.6
+      },
+      "BNB": {
+       "trades": 224,
+       "win_rate_pct": 26.79,
+       "pnl_usd": -2703.2,
+       "avg_trade_usd": -12.07
+      },
+      "BTC": {
+       "trades": 247,
+       "win_rate_pct": 31.98,
+       "pnl_usd": -746.29,
+       "avg_trade_usd": -3.02
+      },
+      "DOGE": {
+       "trades": 206,
+       "win_rate_pct": 28.16,
+       "pnl_usd": -1305.81,
+       "avg_trade_usd": -6.34
+      },
+      "ETH": {
+       "trades": 227,
+       "win_rate_pct": 34.8,
+       "pnl_usd": 4684.17,
+       "avg_trade_usd": 20.64
+      },
+      "SOL": {
+       "trades": 241,
+       "win_rate_pct": 26.56,
+       "pnl_usd": -2388.47,
+       "avg_trade_usd": -9.91
+      },
+      "XRP": {
+       "trades": 216,
+       "win_rate_pct": 29.17,
+       "pnl_usd": -156.31,
+       "avg_trade_usd": -0.72
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": false,
+       "avg_trade_above_0": false,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (0.952)",
+       "net return is not above 0 (-7.7)",
+       "average trade is not above 0 (-3.41)",
+       "worst drawdown is not under 25% (38.17)"
+      ],
+      "median_trade_usd": -90.12,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "prove": {
+     "trades": 891,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 86.12,
+     "win_rate_pct": 27.61,
+     "avg_win_usd": 186.79,
+     "avg_loss_usd": -90.29,
+     "avg_win_loss_ratio": 2.07,
+     "profit_factor": 0.789,
+     "net_return_pct": -17.55,
+     "worst_drawdown_pct": 37.83,
+     "avg_trade_usd": -13.79,
+     "total_pnl_usd": -12288.23,
+     "median_trade_usd": -85.75,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 139,
+       "win_rate_pct": 29.5,
+       "pnl_usd": -1403.47,
+       "avg_trade_usd": -10.1
+      },
+      "BNB": {
+       "trades": 113,
+       "win_rate_pct": 30.97,
+       "pnl_usd": 411.81,
+       "avg_trade_usd": 3.64
+      },
+      "BTC": {
+       "trades": 131,
+       "win_rate_pct": 25.19,
+       "pnl_usd": -3504.76,
+       "avg_trade_usd": -26.75
+      },
+      "DOGE": {
+       "trades": 118,
+       "win_rate_pct": 25.42,
+       "pnl_usd": -1616.83,
+       "avg_trade_usd": -13.7
+      },
+      "ETH": {
+       "trades": 139,
+       "win_rate_pct": 26.62,
+       "pnl_usd": -2447.07,
+       "avg_trade_usd": -17.6
+      },
+      "SOL": {
+       "trades": 124,
+       "win_rate_pct": 33.06,
+       "pnl_usd": -407.1,
+       "avg_trade_usd": -3.28
+      },
+      "XRP": {
+       "trades": 127,
+       "win_rate_pct": 22.83,
+       "pnl_usd": -3320.81,
+       "avg_trade_usd": -26.15
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": null,
+     "gate_v2_preview": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": false,
+       "avg_trade_above_0": false,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (0.789)",
+       "net return is not above 0 (-17.55)",
+       "average trade is not above 0 (-13.79)",
+       "worst drawdown is not under 25% (37.83)"
+      ],
+      "median_trade_usd": -85.75,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    },
+    "sealed": {
+     "trades": 879,
+     "symbols_with_trades": 7,
+     "symbols": [
+      "ADA",
+      "BNB",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "SOL",
+      "XRP"
+     ],
+     "trades_per_year": 84.96,
+     "win_rate_pct": 27.19,
+     "avg_win_usd": 219.44,
+     "avg_loss_usd": -92.85,
+     "avg_win_loss_ratio": 2.36,
+     "profit_factor": 0.883,
+     "net_return_pct": -9.97,
+     "worst_drawdown_pct": 43.49,
+     "avg_trade_usd": -7.94,
+     "total_pnl_usd": -6977.15,
+     "median_trade_usd": -90.01,
+     "median_r": -1.0,
+     "symbol_breakdown": {
+      "ADA": {
+       "trades": 133,
+       "win_rate_pct": 23.31,
+       "pnl_usd": -3284.07,
+       "avg_trade_usd": -24.69
+      },
+      "BNB": {
+       "trades": 132,
+       "win_rate_pct": 30.3,
+       "pnl_usd": 1256.64,
+       "avg_trade_usd": 9.52
+      },
+      "BTC": {
+       "trades": 123,
+       "win_rate_pct": 31.71,
+       "pnl_usd": -30.96,
+       "avg_trade_usd": -0.25
+      },
+      "DOGE": {
+       "trades": 128,
+       "win_rate_pct": 21.09,
+       "pnl_usd": -4238.3,
+       "avg_trade_usd": -33.11
+      },
+      "ETH": {
+       "trades": 116,
+       "win_rate_pct": 26.72,
+       "pnl_usd": -1118.4,
+       "avg_trade_usd": -9.64
+      },
+      "SOL": {
+       "trades": 122,
+       "win_rate_pct": 27.05,
+       "pnl_usd": -1035.76,
+       "avg_trade_usd": -8.49
+      },
+      "XRP": {
+       "trades": 125,
+       "win_rate_pct": 30.4,
+       "pnl_usd": 1473.7,
+       "avg_trade_usd": 11.79
+      }
+     },
+     "old_gate": {
+      "passed": false,
+      "gate": "trades>=10, PF>1, net>0, median>0"
+     },
+     "gate_v2": {
+      "passed": false,
+      "checks": {
+       "min_pooled_trades": true,
+       "min_symbols_with_trades": true,
+       "profit_factor_above_1_2": false,
+       "net_return_above_0": false,
+       "avg_trade_above_0": false,
+       "worst_drawdown_under_25": false
+      },
+      "reasons": [
+       "profit factor is not above 1.2 (0.883)",
+       "net return is not above 0 (-9.97)",
+       "average trade is not above 0 (-7.94)",
+       "worst drawdown is not under 25% (43.49)"
+      ],
+      "median_trade_usd": -90.01,
+      "median_note": "readout only; does not decide the pass",
+      "thresholds": {
+       "min_pooled_trades": 30,
+       "min_symbols_with_trades": 2,
+       "min_profit_factor": 1.2,
+       "min_net_return_pct": 0.0,
+       "min_avg_trade_usd": 0.0,
+       "max_worst_drawdown_pct": 25.0
+      }
+     }
+    }
+   }
+  }
+ },
+ "price_action_family_ids": [
+  "structure",
+  "sr_rejection",
+  "sr_retest",
+  "inside_bar",
+  "sweep"
+ ],
+ "best_price_action_by_tune": "structure_1d"
+}

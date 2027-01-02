@@ -40,6 +40,18 @@ PROFILES = {
         "exit_ma": 20, "stop_mode": "atr", "stop_value": 1.5, "atr_period": 14,
         "risk_pct": 0.01, "take_profit_r": 0.0, "daily_only": True, "strategy": "volume-breakout",
     },
+    # Pin bar at a level (daily or 4h): swing + prior day/week levels, wick
+    # ratio, trend filter, ATR-buffer stop and close-below-exit-average exit.
+    "crypto-pinbar": {
+        "market": "crypto",
+        "label": ("crypto pin bar at a level: daily or 4h, 3-bar swing plus prior day/week levels, "
+                  "lower/upper wick at least 2 x body and 60% of range, 20-bar trend filter, "
+                  "stop 0.25 x ATR(14) beyond the pin, exit on a close below/above the 20-bar average"),
+        "candle_minutes": 1440, "strategy": "pinbar", "pivot_n": 3, "wick_ratio": 2.0,
+        "trend_ma": 20, "exit_ma": 20, "stop_atr": 0.25, "stop_mode": "atr",
+        "stop_value": 0.25, "atr_period": 14, "risk_pct": 0.01, "take_profit_r": 0.0,
+        "daily_only": False,
+    },
     # Day trading profile: 15m entries filtered by the 4h trend. Shorts allowed
     # here only. The rules live in daytrade.py; these numbers are the same ones.
     "crypto-daytrade": {
@@ -175,6 +187,20 @@ def apply_auto_tune(p, assigned):
             if v is not None:
                 out["max_band_atr"] = v
                 parts.append(f"max band {v:g} ATR")
+    elif strategy == "pinbar":
+        for key, lo, hi, label in (("pivot_n", 2, 10, "swing pivot"), ("trend_ma", 2, 400, "trend average"),
+                                   ("exit_ma", 2, 400, "exit average"), ("atr_period", 2, 100, "ATR period")):
+            if key in assigned:
+                v = _auto_tune_int(assigned.get(key), lo, hi)
+                if v is not None:
+                    out[key] = v
+                    parts.append(f"{label} {v}")
+        for key, lo, hi, label in (("wick_ratio", 0.5, 10.0, "wick ratio"), ("stop_atr", 0.0, 10.0, "stop ATR buffer")):
+            if key in assigned:
+                v = _auto_tune_float(assigned.get(key), lo, hi)
+                if v is not None:
+                    out[key] = v
+                    parts.append(f"{label} {v:g}")
     elif strategy == "daytrade":
         for key, lo, hi, label in (("filter_ma", 2, 400, "4h filter avg"), ("filter_slope_lb", 1, 60, "4h slope"),
                                    ("pullback", 1, 10, "pullback candles"), ("breakout", 2, 400, "breakout lookback"),
@@ -316,6 +342,8 @@ def get_profile(name, market=None, timeframe=None, overrides=None):
             raise ProfileError("day trading uses 15m entries with a 4h trend filter (timeframe 15m)")
         if p.get("strategy") == "volume-breakout" and tf != "1d":
             raise ProfileError("the volume breakout rule uses daily candles (timeframe 1d)")
+        if p.get("strategy") == "pinbar" and tf not in ("1d", "4h"):
+            raise ProfileError("the pin bar rule uses daily or 4h candles (timeframe 1d or 4h)")
         p["timeframe"] = tf
     else:
         p["timeframe"] = base_tf
