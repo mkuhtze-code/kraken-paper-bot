@@ -4,7 +4,7 @@
  "mode": "paper",
  "created_at": "2027-01-01T19:50:46Z",
  "starting_balance": 50.0,
- "cash": -2.1161347628334548e-05,
+ "cash": -3.590349909220285e-05,
  "positions": {
   "BTC/USD": {
    "pair": "BTC/USD",
@@ -24,7 +24,7 @@
    "risk_pct_of_equity": 0.8890379785662839,
    "equity_at_entry": 50.0,
    "entry_reason": "Trend down: close 47,032.12 is below the 10-bar average 47,230.72; fresh 3-bar lower low (fell below the 47,103.57 low of the last 3 candles); 10-bar average is falling. SHORT signal.",
-   "last_price": 46999.99,
+   "last_price": 46997.74,
    "leverage": 1.0,
    "leverage_set": 1.0,
    "leverage_max": 1.0,
@@ -43,8 +43,8 @@
    "funding_paid": 0.0,
    "funding_ts": 1798865146,
    "borrow_rate_daily": 0.0003,
-   "borrow_paid": 0.00019338233979074304,
-   "borrow_ts": 1798866261,
+   "borrow_paid": 0.00020812449125461133,
+   "borrow_ts": 1798866346,
    "fee_mode": "taker",
    "capped_by_leverage": true,
    "liq_capped": false,
@@ -79,6 +79,12 @@
      "t": "2027-01-02T05:04:21Z",
      "ts": 1798866261,
      "price": 46999.99,
+     "unrealized_pnl": 0.06
+    },
+    {
+     "t": "2027-01-02T05:05:46Z",
+     "ts": 1798866346,
+     "price": 46997.74,
      "unrealized_pnl": 0.06
     }
    ]
@@ -778,6 +784,12 @@
    "ts": 1798866261,
    "e": 50.01,
    "c": -0.0
+  },
+  {
+   "t": "2027-01-02T05:05:46Z",
+   "ts": 1798866346,
+   "e": 50.01,
+   "c": -0.0
   }
  ],
  "fees_paid": 0.049949877901106735,
@@ -790,7 +802,7 @@
  },
  "market": {
   "BTC/USD": {
-   "price": 46999.99,
+   "price": 46997.74,
    "candle_time": "2027-01-02T04:45:00Z",
    "close": 46992.9,
    "timeframe": "15m",
@@ -800,7 +812,7 @@
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
-   "as_of": "2027-01-02T05:04:21Z",
+   "as_of": "2027-01-02T05:05:46Z",
    "allow_shorts": true,
    "prior_low": 47000.0,
    "below_ma": true,
@@ -815,8 +827,8 @@
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T05:04:21Z",
-  "ts": 1798866261,
+  "time": "2027-01-02T05:05:46Z",
+  "ts": 1798866346,
   "ok": true,
   "errors": []
  },
@@ -1424,6 +1436,11 @@
     "t": "2027-01-02T05:04:21Z",
     "ts": 1798866261,
     "p": 46999.99
+   },
+   {
+    "t": "2027-01-02T05:05:46Z",
+    "ts": 1798866346,
+    "p": 46997.74
    }
   ]
  },
@@ -1441,5 +1458,5 @@
    "new": 1
   }
  ],
- "borrow_paid": 0.00019338233979074304
+ "borrow_paid": 0.00020812449125461133
 }
