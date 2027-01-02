@@ -254,6 +254,18 @@ def normalise_params(params=None):
         out["stop_value"] = 0.5  # a percent stop of 100% or more is not a stop
     out["risk_pct"] = min(out["risk_pct"], MAX_RISK_PCT)
     out["strategy"] = strategy
+    raw_sbs = raw.get("slippage_by_symbol")
+    if isinstance(raw_sbs, dict):
+        sbs = {}
+        for k, v in raw_sbs.items():
+            try:
+                fv = float(v)
+            except (TypeError, ValueError) as exc:
+                raise ParamError("slippage_by_symbol values must be numbers") from exc
+            if not math.isfinite(fv) or fv < 0:
+                raise ParamError("slippage_by_symbol values must be finite and non-negative")
+            sbs[str(k)] = min(fv, 0.05)
+        out["slippage_by_symbol"] = sbs
     return out
 
 
@@ -277,6 +289,59 @@ def stop_text(params, stop, entry, atr_value):
         return (f"Hard stop at {rules.fmt_price(stop)} = {p['stop_value']:g} x ATR({p['atr_period']}) "
                 f"({rules.fmt_price(atr_value)} below the {rules.fmt_price(entry)} entry); never moved")
     return f"Hard stop at {rules.fmt_price(stop)} = {p['stop_value'] * 100:g}% below the {rules.fmt_price(entry)} entry; never moved"
+
+
+def trade_extra_stats(trades):
+    """Trade-quality stats used by every result and the bot score card.
+
+    A losing streak is consecutive losing closed trades in exit order.
+    Worst losing days is the longest run of trading days (UTC exit date)
+    whose summed P&L is below zero; a profitable or flat trading day resets
+    the run, and days with no closed trade are skipped.
+    """
+    ordered = sorted(trades, key=lambda x: (x.get("exit_t", 0), x.get("entry_t", 0)))
+    wins = [x for x in ordered if x.get("pnl", 0.0) > 0]
+    losses = [x for x in ordered if x.get("pnl", 0.0) <= 0]
+    gp = sum(x.get("pnl", 0.0) for x in wins)
+    gl = -sum(x.get("pnl", 0.0) for x in losses)
+    avg_win = (gp / len(wins)) if wins else 0.0
+    avg_loss = (gl / len(losses)) if losses else 0.0
+    avg_trade = (sum(x.get("pnl", 0.0) for x in ordered) / len(ordered)) if ordered else 0.0
+    streak = longest = 0
+    for x in ordered:
+        if x.get("pnl", 0.0) <= 0:
+            streak += 1
+            if streak > longest:
+                longest = streak
+        else:
+            streak = 0
+    by_day = {}
+    for x in ordered:
+        day = int(x.get("exit_t", 0) // 86400)
+        by_day[day] = by_day.get(day, 0.0) + x.get("pnl", 0.0)
+    day_streak = worst_days = 0
+    for day in sorted(by_day):
+        if by_day[day] < 0:
+            day_streak += 1
+            if day_streak > worst_days:
+                worst_days = day_streak
+        else:
+            day_streak = 0
+    return {
+        "avg_trade_usd": avg_trade,
+        "avg_win": avg_win,
+        "avg_loss": avg_loss,
+        "avg_win_loss_ratio": (avg_win / avg_loss) if avg_loss > 0 else None,
+        "longest_losing_streak": longest,
+        "worst_losing_days": worst_days,
+    }
+
+
+def _slip_for(slips, key, pair, default):
+    v = slips.get(key)
+    if v is None:
+        v = slips.get(pair)
+    return float(default) if v is None else float(v)
 
 
 def _window_size(rp, exit_ma):
@@ -311,6 +376,7 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
     if is_volume:
         W = max(W, rules.volume_min_candles(rp))
     fee, slip, risk = p["fee"], p["slippage"], p["risk_pct"]
+    slips = p.get("slippage_by_symbol") or {}
     tp_r = p["take_profit_r"]
     allow_shorts = p["allow_shorts"]
     borrow_rate = SHORT_BORROW_RATE_DAILY
@@ -373,6 +439,7 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                 pos["borrow_ts"] = t
         for key in keys:
             pr = prep[key]
+            sl = _slip_for(slips, key, pr.get("pair"), slip)
             i = pr["index"].get(t)
             if i is None:
                 continue
@@ -382,12 +449,12 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
             sig = pending.pop(key, None)
             if sig is not None and key not in positions:
                 side = sig.get("side", "long")
-                price = bar["o"] * (1.0 - slip) if side == "short" else bar["o"] * (1.0 + slip)
+                price = bar["o"] * (1.0 - sl) if side == "short" else bar["o"] * (1.0 + sl)
                 stop = rules.stop_for(rp, price, sig["atr"], side="short") if side == "short" else rules.stop_for(rp, price, sig["atr"])
                 if stop is not None:
                     c = ledger.calc_trade(equity(), cash, price, stop, fee_rate=fee, side=side,
                                           leverage=leverage, leverage_max=leverage_max,
-                                          risk_mode="pct", risk_value=risk, exit_slippage=slip,
+                                          risk_mode="pct", risk_value=risk, exit_slippage=sl,
                                           exit_fee_rate=fee, funding_rate=funding_rate,
                                           pair=pr.get("pair"))
                     if not c["skip"] and c["qty"] > 0:
@@ -426,62 +493,62 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                 if side == "short":
                     liq = pos.get("liquidation_price")
                     if pos.get("tp_pending"):
-                        exit_price, kind = bar["o"] * (1.0 + slip), "take_profit"
+                        exit_price, kind = bar["o"] * (1.0 + sl), "take_profit"
                         reason = (f"Take profit reached: the candle low touched the target "
                                   f"{rules.fmt_price(target)} = entry - {tp_r:g} x stop distance. Bought back at the "
-                                  f"next candle open {rules.fmt_price(bar['o'])} plus {slip * 100:g}% slippage.")
+                                  f"next candle open {rules.fmt_price(bar['o'])} plus {sl * 100:g}% slippage.")
                     elif liq is not None and bar["o"] >= liq:
-                        exit_price, kind = bar["o"] * (1.0 + slip), "liquidation"
+                        exit_price, kind = bar["o"] * (1.0 + sl), "liquidation"
                         reason = (f"Liquidated at the open: the candle opened at {rules.fmt_price(bar['o'])}, "
                                   f"above the liquidation price {rules.fmt_price(liq)}. Bought back at "
-                                  f"{rules.fmt_price(exit_price)} ({slip * 100:g}% slippage). Margin lost.")
+                                  f"{rules.fmt_price(exit_price)} ({sl * 100:g}% slippage). Margin lost.")
                     elif bar["o"] >= stop:
-                        exit_price, kind = bar["o"] * (1.0 + slip), "stop_gap"
+                        exit_price, kind = bar["o"] * (1.0 + sl), "stop_gap"
                         reason = (f"Hard stop hit at the open: the candle opened at {rules.fmt_price(bar['o'])}, "
                                   f"above the stop {rules.fmt_price(stop)}. Bought back at {rules.fmt_price(exit_price)} "
-                                  f"({slip * 100:g}% slippage).")
+                                  f"({sl * 100:g}% slippage).")
                     elif bar["h"] >= stop:
-                        exit_price, kind = stop * (1.0 + slip), "stop"
+                        exit_price, kind = stop * (1.0 + sl), "stop"
                         reason = (f"Hard stop hit: the price rose to the stop {rules.fmt_price(stop)}. "
-                                  f"Bought back at {rules.fmt_price(exit_price)} ({slip * 100:g}% slippage).")
+                                  f"Bought back at {rules.fmt_price(exit_price)} ({sl * 100:g}% slippage).")
                     elif target is not None and bar["l"] <= target:
                         pos["tp_pending"] = True
                     else:
                         ex = rules.evaluate_exit(win, rp, side="short")
                         if ex["broken"]:
-                            exit_price, kind = bar["c"] * (1.0 + slip), "trend_break"
+                            exit_price, kind = bar["c"] * (1.0 + sl), "trend_break"
                             reason = (f"Trend broken: the candle closed at {rules.fmt_price(bar['c'])}, above the "
                                       f"{exit_ma}-bar average {rules.fmt_price(ex['ma'])}. Bought back at "
-                                      f"{rules.fmt_price(exit_price)} (close plus {slip * 100:g}% slippage).")
+                                      f"{rules.fmt_price(exit_price)} (close plus {sl * 100:g}% slippage).")
                 else:
                     if is_volume and pos.get("exit_pending"):
                         # The close fell below the exit average on the prior daily
                         # candle; the sale fills at this daily open with slippage.
-                        exit_price, kind = bar["o"] * (1.0 - slip), "volume_exit"
+                        exit_price, kind = bar["o"] * (1.0 - sl), "volume_exit"
                         reason = (f"Volume exit: the prior daily candle closed below the {exit_ma}-bar average. "
                                   f"Sold at the next candle open {rules.fmt_price(bar['o'])} minus "
-                                  f"{slip * 100:g}% slippage.")
+                                  f"{sl * 100:g}% slippage.")
                     elif pos.get("tp_pending"):
                         # The take-profit target was reached on an earlier candle;
                         # fill at this candle's open like every other exit.
-                        exit_price, kind = bar["o"] * (1.0 - slip), "take_profit"
+                        exit_price, kind = bar["o"] * (1.0 - sl), "take_profit"
                         reason = (f"Take profit reached: the candle high touched the target "
                                   f"{rules.fmt_price(target)} = entry + {tp_r:g} x stop distance. Sold at the "
-                                  f"next candle open {rules.fmt_price(bar['o'])} minus {slip * 100:g}% slippage.")
+                                  f"next candle open {rules.fmt_price(bar['o'])} minus {sl * 100:g}% slippage.")
                     elif pos.get("liquidation_price") is not None and bar["o"] <= pos["liquidation_price"]:
-                        exit_price, kind = bar["o"] * (1.0 - slip), "liquidation"
+                        exit_price, kind = bar["o"] * (1.0 - sl), "liquidation"
                         reason = (f"Liquidated at the open: the candle opened at {rules.fmt_price(bar['o'])}, "
                                   f"below the liquidation price {rules.fmt_price(pos['liquidation_price'])}. "
-                                  f"Sold at {rules.fmt_price(exit_price)} ({slip * 100:g}% slippage). Margin lost.")
+                                  f"Sold at {rules.fmt_price(exit_price)} ({sl * 100:g}% slippage). Margin lost.")
                     elif bar["o"] <= stop:
-                        exit_price, kind = bar["o"] * (1.0 - slip), "stop_gap"
+                        exit_price, kind = bar["o"] * (1.0 - sl), "stop_gap"
                         reason = (f"Hard stop hit at the open: the candle opened at {rules.fmt_price(bar['o'])}, "
                                   f"below the stop {rules.fmt_price(stop)}. Sold at {rules.fmt_price(exit_price)} "
-                                  f"({slip * 100:g}% slippage).")
+                                  f"({sl * 100:g}% slippage).")
                     elif bar["l"] <= stop:
-                        exit_price, kind = stop * (1.0 - slip), "stop"
+                        exit_price, kind = stop * (1.0 - sl), "stop"
                         reason = (f"Hard stop hit: the price fell to the stop {rules.fmt_price(stop)}. "
-                                  f"Sold at {rules.fmt_price(exit_price)} ({slip * 100:g}% slippage).")
+                                  f"Sold at {rules.fmt_price(exit_price)} ({sl * 100:g}% slippage).")
                     elif target is not None and bar["h"] >= target:
                         # Reached the target on this candle: exit at the NEXT open.
                         pos["tp_pending"] = True
@@ -491,10 +558,10 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                             if is_volume:
                                 pos["exit_pending"] = True
                             else:
-                                exit_price, kind = bar["c"] * (1.0 - slip), "trend_break"
+                                exit_price, kind = bar["c"] * (1.0 - sl), "trend_break"
                                 reason = (f"Trend broken: the candle closed at {rules.fmt_price(bar['c'])}, below the "
                                           f"{exit_ma}-bar average {rules.fmt_price(ex['ma'])}. Sold at "
-                                          f"{rules.fmt_price(exit_price)} (close minus {slip * 100:g}% slippage).")
+                                          f"{rules.fmt_price(exit_price)} (close minus {sl * 100:g}% slippage).")
                 if exit_price is not None:
                     fee_out = pos["qty"] * exit_price * fee
                     gross = (pos["qty"] * (pos["entry_price"] - exit_price) if side == "short"
@@ -518,7 +585,7 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                         "liquidation_price": pos.get("liquidation_price"),
                         "maintenance_margin_rate": pos.get("maintenance_margin_rate"),
                         "bracket_capped": pos.get("bracket_capped"), "calculator": pos.get("calculator"),
-                        "exit_kind": kind, "bars": pos["bars"], "stop": stop,
+                        "exit_kind": kind, "bars": pos["bars"], "stop": stop, "target": pos.get("target"),
                         "entry_reason": pos["entry_reason"], "exit_reason": reason,
                     })
                     del positions[key]
@@ -562,8 +629,9 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
 
     for key in list(positions):
         pos = positions.pop(key)
+        sl = _slip_for(slips, key, prep[key].get("pair"), slip)
         side = pos.get("side", "long")
-        exit_price = (last_close[key] * (1.0 + slip) if side == "short" else last_close[key] * (1.0 - slip))
+        exit_price = (last_close[key] * (1.0 + sl) if side == "short" else last_close[key] * (1.0 - sl))
         fee_out = pos["qty"] * exit_price * fee
         gross = (pos["qty"] * (pos["entry_price"] - exit_price) if side == "short"
                  else pos["qty"] * (exit_price - pos["entry_price"]))
@@ -583,12 +651,12 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
             "liquidation_price": pos.get("liquidation_price"),
             "maintenance_margin_rate": pos.get("maintenance_margin_rate"),
             "bracket_capped": pos.get("bracket_capped"), "calculator": pos.get("calculator"),
-            "exit_kind": "end_of_data", "bars": pos["bars"], "stop": pos["stop"],
+            "exit_kind": "end_of_data", "bars": pos["bars"], "stop": pos["stop"], "target": pos.get("target"),
             "entry_reason": pos["entry_reason"],
             "exit_reason": ((f"Still open at the end of the test: closed at the last price "
-                             f"{rules.fmt_price(exit_price)} (plus {slip * 100:g}% slippage)." if side == "short"
+                             f"{rules.fmt_price(exit_price)} (plus {sl * 100:g}% slippage)." if side == "short"
                              else f"Still open at the end of the test: closed at the last price "
-                             f"{rules.fmt_price(exit_price)} (minus {slip * 100:g}% slippage).")),
+                             f"{rules.fmt_price(exit_price)} (minus {sl * 100:g}% slippage).")),
         })
     if curve:
         curve[-1] = (curve[-1][0], cash)
@@ -609,9 +677,10 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
     bh = {}
     for key in keys:
         bars = [b for b in prep[key]["bars"] if start_ts <= b["t"] <= end_ts]
+        sl = _slip_for(slips, key, prep[key].get("pair"), slip)
         if bars:
-            buy = bars[0]["o"] * (1.0 + slip) * (1.0 + fee)
-            sell = bars[-1]["c"] * (1.0 - slip) * (1.0 - fee)
+            buy = bars[0]["o"] * (1.0 + sl) * (1.0 + fee)
+            sell = bars[-1]["c"] * (1.0 - sl) * (1.0 - fee)
             bh[key] = (sell / buy - 1.0) * 100.0
     bh["avg"] = (sum(bh[k] for k in keys if k in bh) / len(bh)) if bh else None
 
@@ -626,6 +695,7 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
         "borrow_paid": sum(x.get("borrow", 0.0) for x in trades),
         "funding_paid": sum(x.get("funding", 0.0) for x in trades),
         "profit_factor": (gross_profit / gross_loss) if gross_loss > 0 else None,
+        **trade_extra_stats(trades),
         "exposure_pct": (held_slots / total_slots * 100.0) if total_slots else 0.0,
         "exit_kinds": {k: sum(1 for x in trades if x["exit_kind"] == k)
                        for k in sorted({x["exit_kind"] for x in trades})},
@@ -716,7 +786,7 @@ def _rule_close(cash, pos, pr, key, exit_price, kind, reason, t, i, fee, trades)
         "liquidation_price": pos.get("liquidation_price"),
         "maintenance_margin_rate": pos.get("maintenance_margin_rate"),
         "bracket_capped": pos.get("bracket_capped"), "calculator": pos.get("calculator"),
-        "exit_kind": kind, "bars": pos["bars"] + 1, "stop": pos["stop"],
+        "exit_kind": kind, "bars": pos["bars"] + 1, "stop": pos["stop"], "target": pos.get("target"),
         "entry_reason": pos["entry_reason"], "exit_reason": reason,
     })
     return cash
@@ -725,6 +795,7 @@ def _rule_close(cash, pos, pr, key, exit_price, kind, reason, t, i, fee, trades)
 def _finish_rule_sim(p, keys, prep, start_ts, end_ts, timestamps, trades, curve, cash,
                      start_balance, max_dd, held_slots, total_slots, ma):
     fee, slip = p["fee"], p["slippage"]
+    slips = p.get("slippage_by_symbol") or {}
     wins = [x for x in trades if x["pnl"] > 0]
     gross_profit = sum(x["pnl"] for x in wins)
     gross_loss = -sum(x["pnl"] for x in trades if x["pnl"] <= 0)
@@ -740,9 +811,10 @@ def _finish_rule_sim(p, keys, prep, start_ts, end_ts, timestamps, trades, curve,
     bh = {}
     for key in keys:
         bars = [b for b in prep[key]["bars"] if start_ts <= b["t"] <= end_ts]
+        sl = _slip_for(slips, key, prep[key].get("pair"), slip)
         if bars:
-            buy = bars[0]["o"] * (1.0 + slip) * (1.0 + fee)
-            sell = bars[-1]["c"] * (1.0 - slip) * (1.0 - fee)
+            buy = bars[0]["o"] * (1.0 + sl) * (1.0 + fee)
+            sell = bars[-1]["c"] * (1.0 - sl) * (1.0 - fee)
             bh[key] = (sell / buy - 1.0) * 100.0
     bh["avg"] = (sum(bh[k] for k in keys if k in bh) / len(bh)) if bh else None
     stats = {
@@ -756,6 +828,7 @@ def _finish_rule_sim(p, keys, prep, start_ts, end_ts, timestamps, trades, curve,
         "borrow_paid": sum(x.get("borrow", 0.0) for x in trades),
         "funding_paid": sum(x.get("funding", 0.0) for x in trades),
         "profit_factor": (gross_profit / gross_loss) if gross_loss > 0 else None,
+        **trade_extra_stats(trades),
         "exposure_pct": (held_slots / total_slots * 100.0) if total_slots else 0.0,
         "exit_kinds": {k: sum(1 for x in trades if x["exit_kind"] == k)
                        for k in sorted({x["exit_kind"] for x in trades})},
@@ -804,6 +877,7 @@ def _simulate_fifty(series, p, start_ts, end_ts):
     lists = _fifty_series_lists(prep)
     timestamps = sorted({b["t"] for k in keys for b in prep[k]["bars"] if start_ts <= b["t"] <= end_ts})
     fee, slip, risk = p["fee"], p["slippage"], p["risk_pct"]
+    slips = p.get("slippage_by_symbol") or {}
     start_balance = p["starting_balance"]
     leverage, leverage_max = p["leverage"], p["leverage_max"]
     funding_rate = FUNDING_RATE_ANNUAL
@@ -857,6 +931,7 @@ def _simulate_fifty(series, p, start_ts, end_ts):
                     pos["borrow_ts"] = t
         for key in keys:
             pr = prep[key]
+            sl = _slip_for(slips, key, pr.get("pair"), slip)
             i = pr["index"].get(t)
             if i is None:
                 continue
@@ -872,7 +947,7 @@ def _simulate_fifty(series, p, start_ts, end_ts):
 
             sig = pending.pop(key, None)
             if sig is not None and key not in positions:
-                entry_p = float(bar["o"]) * (1.0 + slip)
+                entry_p = float(bar["o"]) * (1.0 + sl)
                 if stop_mode == "pullback_low":
                     stop_raw = float(sig["pullback_low"])
                 else:
@@ -883,7 +958,7 @@ def _simulate_fifty(series, p, start_ts, end_ts):
                     reason = (f"50 EMA breakout pullback: trigger close {rules.fmt_price(closes[i - 1])} above line "
                               f"{rules.fmt_price(sig['line'])}; buy at next open {rules.fmt_price(entry_p)}.")
                     cash, pos = _rule_open(p, pr, "long", entry_p, stop_raw, reason, t, i, eq, cash,
-                                           fee, slip, risk, leverage, leverage_max, funding_rate)
+                                           fee, sl, risk, leverage, leverage_max, funding_rate)
                     if pos is not None:
                         if exit_kind == "take_profit":
                             pos["target"] = entry_p + exit_value * (entry_p - stop_raw)
@@ -896,28 +971,28 @@ def _simulate_fifty(series, p, start_ts, end_ts):
                 target = pos.get("target")
                 exit_price = None; kind = None; reason = None
                 if pos.get("tp_pending"):
-                    exit_price = float(bar["o"]) * (1.0 - slip); kind = "take_profit"
+                    exit_price = float(bar["o"]) * (1.0 - sl); kind = "take_profit"
                     reason = (f"Take profit reached: the prior candle touched the target {rules.fmt_price(target)}; "
                               f"sold at next open {rules.fmt_price(bar['o'])} minus slippage.")
                 elif float(bar["o"]) <= stop:
-                    exit_price = float(bar["o"]) * (1.0 - slip); kind = "stop_gap"
+                    exit_price = float(bar["o"]) * (1.0 - sl); kind = "stop_gap"
                     reason = (f"Hard stop gapped at the open {rules.fmt_price(bar['o'])}; sold at "
                               f"{rules.fmt_price(exit_price)} minus slippage.")
                 elif float(bar["l"]) <= stop:
-                    exit_price = stop * (1.0 - slip); kind = "stop"
+                    exit_price = stop * (1.0 - sl); kind = "stop"
                     reason = (f"Hard stop hit at {rules.fmt_price(stop)}; sold at {rules.fmt_price(exit_price)} "
                               f"minus slippage.")
                 elif exit_kind == "take_profit" and target is not None and float(bar["h"]) >= target:
                     pos["tp_pending"] = True
                 else:
                     if exit_kind == "ema_break" and e is not None and closes[i] < e:
-                        exit_price = closes[i] * (1.0 - slip); kind = "trend_break"
+                        exit_price = closes[i] * (1.0 - sl); kind = "trend_break"
                         reason = f"Close {rules.fmt_price(closes[i])} fell below the 50 EMA {rules.fmt_price(e)}; sold at close minus slippage."
                     elif exit_kind == "max_hold" and pos["bars"] + 1 >= exit_value:
-                        exit_price = closes[i] * (1.0 - slip); kind = "max_hold"
+                        exit_price = closes[i] * (1.0 - sl); kind = "max_hold"
                         reason = f"Max hold {exit_value} candles reached; sold at close minus slippage."
                     elif exit_kind == "take_profit" and e is not None and closes[i] < e:
-                        exit_price = closes[i] * (1.0 - slip); kind = "trend_break"
+                        exit_price = closes[i] * (1.0 - sl); kind = "trend_break"
                         reason = f"Close {rules.fmt_price(closes[i])} fell below the 50 EMA {rules.fmt_price(e)}; sold at close minus slippage."
                 if exit_price is not None:
                     cash = _rule_close(cash, pos, pr, key, exit_price, kind, reason, t, i, fee, trades)
@@ -976,7 +1051,8 @@ def _simulate_fifty(series, p, start_ts, end_ts):
 
     for key, pos in list(positions.items()):
         last_i = len(prep[key]["bars"]) - 1
-        exit_price = last_close[key] * (1.0 - slip)
+        sl = _slip_for(slips, key, prep[key].get("pair"), slip)
+        exit_price = last_close[key] * (1.0 - sl)
         cash = _rule_close(cash, pos, prep[key], key, exit_price, "end_of_data",
                            f"Still open at the end of the test; sold at last close {rules.fmt_price(exit_price)} minus slippage.",
                            timestamps[-1] if timestamps else pos["entry_time"], last_i, fee, trades)
@@ -992,6 +1068,7 @@ def _simulate_pinbar(series, p, start_ts, end_ts):
     prep, keys = _prep_rule_series(series)
     timestamps = sorted({b["t"] for k in keys for b in prep[k]["bars"] if start_ts <= b["t"] <= end_ts})
     fee, slip, risk = p["fee"], p["slippage"], p["risk_pct"]
+    slips = p.get("slippage_by_symbol") or {}
     start_balance = p["starting_balance"]
     leverage, leverage_max = p["leverage"], p["leverage_max"]
     funding_rate = FUNDING_RATE_ANNUAL
@@ -1040,6 +1117,7 @@ def _simulate_pinbar(series, p, start_ts, end_ts):
                     pos["borrow_ts"] = t
         for key in keys:
             pr = prep[key]
+            sl = _slip_for(slips, key, pr.get("pair"), slip)
             i = pr["index"].get(t)
             if i is None:
                 continue
@@ -1050,7 +1128,7 @@ def _simulate_pinbar(series, p, start_ts, end_ts):
 
             pos = positions.get(key)
             if pos is not None and pos.get("exit_pending"):
-                exit_price = float(bar["o"]) * (1.0 + slip if pos["side"] == "short" else 1.0 - slip)
+                exit_price = float(bar["o"]) * (1.0 + sl if pos["side"] == "short" else 1.0 - sl)
                 cash = _rule_close(cash, pos, pr, key, exit_price, "trend_break",
                                    f"Pin bar exit: prior close broke the {exit_ma}-bar exit average; "
                                    f"closed at next open {rules.fmt_price(bar['o'])} with slippage.",
@@ -1061,9 +1139,9 @@ def _simulate_pinbar(series, p, start_ts, end_ts):
             sig = pending.pop(key, None)
             if sig is not None and key not in positions:
                 side = sig["side"]
-                price = float(bar["o"]) * (1.0 - slip if side == "short" else 1.0 + slip)
+                price = float(bar["o"]) * (1.0 - sl if side == "short" else 1.0 + sl)
                 cash, new_pos = _rule_open(p, pr, side, price, sig["stop"], sig["reason"], t, i,
-                                           equity(), cash, fee, slip, risk, leverage, leverage_max, funding_rate)
+                                           equity(), cash, fee, sl, risk, leverage, leverage_max, funding_rate)
                 if new_pos is not None:
                     positions[key] = new_pos
                     pos = new_pos
@@ -1075,10 +1153,10 @@ def _simulate_pinbar(series, p, start_ts, end_ts):
                 exit_price = None; kind = None; reason = None
                 if side == "short":
                     if float(bar["o"]) >= stop:
-                        exit_price = float(bar["o"]) * (1.0 + slip); kind = "stop_gap"
+                        exit_price = float(bar["o"]) * (1.0 + sl); kind = "stop_gap"
                         reason = f"Hard stop gapped at open {rules.fmt_price(bar['o'])}; bought back at {rules.fmt_price(exit_price)} plus slippage."
                     elif float(bar["h"]) >= stop:
-                        exit_price = stop * (1.0 + slip); kind = "stop"
+                        exit_price = stop * (1.0 + sl); kind = "stop"
                         reason = f"Hard stop hit at {rules.fmt_price(stop)}; bought back at {rules.fmt_price(exit_price)} plus slippage."
                     else:
                         win_exit = bars[max(0, i - exit_ma + 1):i + 1]
@@ -1087,10 +1165,10 @@ def _simulate_pinbar(series, p, start_ts, end_ts):
                             pos["exit_pending"] = True
                 else:
                     if float(bar["o"]) <= stop:
-                        exit_price = float(bar["o"]) * (1.0 - slip); kind = "stop_gap"
+                        exit_price = float(bar["o"]) * (1.0 - sl); kind = "stop_gap"
                         reason = f"Hard stop gapped at open {rules.fmt_price(bar['o'])}; sold at {rules.fmt_price(exit_price)} minus slippage."
                     elif float(bar["l"]) <= stop:
-                        exit_price = stop * (1.0 - slip); kind = "stop"
+                        exit_price = stop * (1.0 - sl); kind = "stop"
                         reason = f"Hard stop hit at {rules.fmt_price(stop)}; sold at {rules.fmt_price(exit_price)} minus slippage."
                     else:
                         win_exit = bars[max(0, i - exit_ma + 1):i + 1]
@@ -1117,7 +1195,8 @@ def _simulate_pinbar(series, p, start_ts, end_ts):
     for key, pos in list(positions.items()):
         last_i = len(prep[key]["bars"]) - 1
         side = pos["side"]
-        exit_price = last_close[key] * (1.0 + slip if side == "short" else 1.0 - slip)
+        sl = _slip_for(slips, key, prep[key].get("pair"), slip)
+        exit_price = last_close[key] * (1.0 + sl if side == "short" else 1.0 - sl)
         cash = _rule_close(cash, pos, prep[key], key, exit_price, "end_of_data",
                            (f"Still open at the end of the test; closed at last price {rules.fmt_price(exit_price)} "
                             f"({'plus' if side == 'short' else 'minus'} slippage)."),
@@ -1140,8 +1219,10 @@ def _simulate_pinbar(series, p, start_ts, end_ts):
 # day starts at 22:00 UTC (17:00 New York standard; about 11:00 NZ in summer,
 # 10:00 NZ in winter). The band is the high/low of the last two candles of the
 # previous day (band_candle_minutes = 15, 60 or 240 -> 30m, 2h or 8h window).
-# Entry is the first 15m close after the open outside the band. One trade per
-# pair per day, no re-entry. FX cost = fixed spread estimate per pair
+# Entry signal is the first 15m close after the open outside the band; the
+# fill is at the NEXT valid 15m bar's open, never at the signal close. If the
+# signal is on the last bar of the session there is no next candle, so no
+# trade. One trade per pair per day, no re-entry. FX cost = fixed spread estimate per pair
 # (spread_pips in the CSV; ask = bid + spread) plus 0.05% slippage per fill.
 # There is no 0.40% taker fee on FX ORB; the platform fee constants are not
 # changed. The ask is modelled from a fixed spread estimate, not real quote
@@ -1157,7 +1238,8 @@ ORB_PIP_SIZE = {
 ORB_SPREAD_PIPS = {"EURUSD": 0.8, "EUR/USD": 0.8, "GBPUSD": 1.2, "GBP/USD": 1.2,
                   "USDJPY": 1.0, "USD/JPY": 1.0}
 ORB_SKIP_REASONS = ("missing_band", "no_atr", "no_session_bars", "missing_open", "open_gap",
-                    "ambiguous_first_candle", "band_too_wide", "no_breakout", "invalid_stop", "no_size")
+                    "ambiguous_first_candle", "band_too_wide", "no_breakout", "no_next_candle",
+                    "invalid_stop", "no_size")
 ORB_DEFAULT_PARAMS = {
     "strategy": "orb", "band_candle_minutes": 60, "band_candles": 2,
     "stop_mode": "band", "stop_atr": 1.5, "atr_period": 14,
@@ -1340,28 +1422,34 @@ def _orb_simulate_pair(series, p, start_ts, end_ts, slip, spread_mult, track):
                     break
             if side is None:
                 skip = "no_breakout"
+        entry_bar = None
         if skip is None:
             sig_bar = session[signal_i]
             sig_close = sig_bar["c"]
-            entry_idx, _ = by_t[sig_bar["t"]]
-            if side == "long":
-                entry_price = (sig_close + spread_price) * (1.0 + slip)
-                stop_bid = band_low if stop_mode == "band" else entry_price - stop_atr * atr
-                risk_bid = sig_close - stop_bid
-                if stop_bid <= 0 or risk_bid <= 0 or stop_bid >= entry_price:
-                    skip = "invalid_stop"
-                else:
-                    loss_unit = entry_price - stop_bid * (1.0 - slip)
-                    target_bid = None if target_mult is None else sig_close + target_mult * risk_bid
+            if signal_i + 1 >= len(session):
+                skip = "no_next_candle"
             else:
-                entry_price = sig_close * (1.0 - slip)
-                stop_bid = band_high if stop_mode == "band" else entry_price + stop_atr * atr
-                risk_bid = stop_bid - sig_close
-                if risk_bid <= 0 or stop_bid <= entry_price:
-                    skip = "invalid_stop"
+                entry_bar = session[signal_i + 1]
+                entry_open = entry_bar["o"]
+                entry_idx, _ = by_t[entry_bar["t"]]
+                if side == "long":
+                    entry_price = (entry_open + spread_price) * (1.0 + slip)
+                    stop_bid = band_low if stop_mode == "band" else entry_price - stop_atr * atr
+                    if stop_bid <= 0 or stop_bid >= entry_price:
+                        skip = "invalid_stop"
+                    else:
+                        loss_unit = entry_price - stop_bid * (1.0 - slip)
+                        target_bid = (None if target_mult is None else
+                                      (entry_price + target_mult * loss_unit) / (1.0 - slip))
                 else:
-                    loss_unit = (stop_bid + spread_price) * (1.0 + slip) - entry_price
-                    target_bid = None if target_mult is None else sig_close - target_mult * risk_bid
+                    entry_price = entry_open * (1.0 - slip)
+                    stop_bid = band_high if stop_mode == "band" else entry_price + stop_atr * atr
+                    if stop_bid <= entry_price:
+                        skip = "invalid_stop"
+                    else:
+                        loss_unit = (stop_bid + spread_price) * (1.0 + slip) - entry_price
+                        target_bid = (None if target_mult is None else
+                                      ((entry_price - target_mult * loss_unit) / (1.0 + slip)) - spread_price)
         if skip is not None:
             skips[skip] += 1
             curve.append([min(d + ORB_DAY_SECONDS - ORB_BAR_SECONDS, end_ts), equity])
@@ -1415,13 +1503,14 @@ def _orb_simulate_pair(series, p, start_ts, end_ts, slip, spread_mult, track):
         if side == "long":
             pnl = qty * (exit_price - entry_price)
             entry_reason = (f"First 15m close above the band high: {sig_close:.5f} > {band_high:.5f} after the 22:00 UTC open; "
-                            f"bought at ask {entry_price:.5f} (close + {spread_pips:g} pip spread, + {slip * 100:g}% slippage).")
+                            f"bought at the next candle open {entry_bar['o']:.5f} + {spread_pips:g} pip spread + "
+                            f"{slip * 100:g}% slippage = ask {entry_price:.5f}.")
             exit_reason = (f"Long closed ({exit_kind}) at {exit_price:.5f}: bid exit with {slip * 100:g}% slippage; "
                            f"stop at {stop_bid:.5f}.")
         else:
             pnl = qty * (entry_price - exit_price)
             entry_reason = (f"First 15m close below the band low: {sig_close:.5f} < {band_low:.5f} after the 22:00 UTC open; "
-                            f"sold at bid {entry_price:.5f} (close - {slip * 100:g}% slippage).")
+                            f"sold at the next candle open {entry_bar['o']:.5f} minus {slip * 100:g}% slippage = bid {entry_price:.5f}.")
             exit_reason = (f"Short closed ({exit_kind}) at {exit_price:.5f}: ask exit (bid + {spread_pips:g} pip spread, "
                            f"+ {slip * 100:g}% slippage); stop at {stop_bid:.5f}.")
         equity += pnl
@@ -1434,7 +1523,7 @@ def _orb_simulate_pair(series, p, start_ts, end_ts, slip, spread_mult, track):
         exit_idx, _ = by_t[exit_bar["t"]]
         trades.append({
             "symbol": key, "label": label, "pair": pair_label, "side": side,
-            "entry_t": sig_bar["t"], "exit_t": exit_bar["t"],
+            "entry_t": entry_bar["t"], "exit_t": exit_bar["t"],
             "entry_i": entry_idx, "exit_i": exit_idx,
             "entry_price": entry_price, "exit_price": exit_price, "qty": qty,
             "pnl": pnl, "pnl_pct": pnl / (qty * entry_price) * 100.0 if qty * entry_price else 0.0,
@@ -1467,6 +1556,7 @@ def _orb_pair_result(pair_label, key, equity, start_balance, max_dd, trades, ski
         "win_rate_pct": (len(wins) / len(trades) * 100.0) if trades else None,
         "avg_win": (gp / len(wins)) if wins else 0.0,
         "avg_loss": (gl / len(losses)) if losses else 0.0,
+        **trade_extra_stats(trades),
         "return_pct": (equity / start_balance - 1.0) * 100.0,
         "total_return_pct": (equity / start_balance - 1.0) * 100.0,
         "final_equity": equity, "max_drawdown_pct": max_dd,
@@ -1550,11 +1640,16 @@ def simulate_orb(series, params=None, start_ts=0, end_ts=10 ** 12, opts=None):
     total_return = (final_total / starting_total - 1.0) * 100.0 if starting_total else 0.0
     years = max((end_ts - start_ts) / (365.25 * 86400.0), 1e-9)
     max_dd = max([r["max_drawdown_pct"] for r in per_pair.values()] or [0.0])
+    def brief(x):
+        return {"symbol": x["symbol"], "label": x["label"], "entry_t": x["entry_t"], "exit_t": x["exit_t"],
+                "entry_price": x["entry_price"], "exit_price": x["exit_price"], "pnl": x["pnl"],
+                "pnl_pct": x["pnl_pct"], "exit_kind": x["exit_kind"]}
     stats = {
         "trades": len(all_trades), "wins": len(wins), "losses": len(losses),
         "win_rate_pct": (len(wins) / len(all_trades) * 100.0) if all_trades else None,
         "avg_win": (gp / len(wins)) if wins else 0.0,
         "avg_loss": (gl / len(losses)) if losses else 0.0,
+        **trade_extra_stats(all_trades),
         "total_return_pct": total_return, "final_equity": final_total,
         "starting_equity": starting_total,
         "cagr_pct": ((final_total / starting_total) ** (1.0 / years) - 1.0) * 100.0 if starting_total > 0 else 0.0,
@@ -1562,8 +1657,8 @@ def simulate_orb(series, params=None, start_ts=0, end_ts=10 ** 12, opts=None):
         "profit_factor": (gp / gl) if gl > 0 else None,
         "exposure_pct": (sum(r["exposure_pct"] for r in per_pair.values()) / len(per_pair)) if per_pair else 0.0,
         "exit_kinds": exit_kinds,
-        "biggest_wins": sorted(all_trades, key=lambda t: t["pnl"], reverse=True)[:3] if all_trades else [],
-        "biggest_losses": sorted(all_trades, key=lambda t: t["pnl"])[:3] if all_trades else [],
+        "biggest_wins": [brief(x) for x in sorted(all_trades, key=lambda t: t["pnl"], reverse=True)[:3] if x["pnl"] > 0],
+        "biggest_losses": [brief(x) for x in sorted(all_trades, key=lambda t: t["pnl"])[:3] if x["pnl"] <= 0],
         "start_ts": start_ts, "end_ts": end_ts, "bars_in_range": bars_in_range,
         "first_bar_t": first_bar_t, "last_bar_t": last_bar_t,
         "buy_hold_pct": bh["avg"], "buy_hold_by_symbol": {k: v for k, v in bh.items() if k != "avg"},

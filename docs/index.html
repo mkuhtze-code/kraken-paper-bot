@@ -376,17 +376,6 @@
         <p class="small muted">Leverage ceiling = lower of the bot's own setting and the bracket max for the position notional. If size pushes into a tighter bracket, leverage is cut to fit. Liquidation uses the bracket's real maintenance margin rate.</p>
         <div id="bot-brackets"></div>
       </section>
-      <section class="card" id="bot-tools-card">
-        <h2>Bot backtest and calculator check</h2>
-        <p class="small muted">Same sizing maths and cost model as the dashboard calculator and live bots. Server-side on cached candles; fast on a phone. The calculator check uses this bot's slice, risk setting, entry, stop, pair and leverage.</p>
-        <div id="bot-calc-check"></div>
-        <div class="pool-tool-row">
-          <button id="bot-run-backtest" class="btn" type="button">Run backtest</button>
-          <button id="bot-run-check" class="btn" type="button">Run calculator check</button>
-        </div>
-        <div id="bot-tool-result" class="refresh-result small" role="status" aria-live="polite"></div>
-        <div id="bot-backtest"></div>
-      </section>
     </div>
 
     <div class="btab hidden" data-bpanel="trades">
@@ -469,6 +458,18 @@
           <summary>Last changes</summary>
           <div id="bot-recent-changes"></div>
         </details>
+      </section>
+
+      <section class="card" id="bot-tools-card">
+        <h2>Backtest this bot's saved settings</h2>
+        <p class="small muted">One button next to the settings: runs a fresh backtest on the server with this bot's exact saved market, symbols, timeframe, rule, entry, exit, stop, take profit, size, risk, fees, slippage and leverage, over the loaded cached history up to the last closed candle. It never changes the bot's settings, state or open positions, and runs in the background. The score card judges that backtest against Gate V2 and says clearly that these are backtest numbers on saved settings, kept apart from the bot's live paper results. The label turns stale when the saved settings change.</p>
+        <div id="bot-calc-check"></div>
+        <div class="pool-tool-row">
+          <button id="bot-run-backtest" class="btn primary" type="button">Backtest saved settings</button>
+          <button id="bot-run-check" class="btn" type="button">Run calculator check</button>
+        </div>
+        <div id="bot-tool-result" class="refresh-result small" role="status" aria-live="polite"></div>
+        <div id="bot-backtest"></div>
       </section>
 
       <section class="card" id="bot-delete-card">
@@ -609,7 +610,8 @@
       <h2>Fees and costs</h2>
       <p>Fee model is fixed at 0.10% maker / 0.10% taker (source: DAILY_PROFIT_FEASIBILITY.md). Slippage defaults to 1.55 bps per fill (source: EXECUTION_EDGE.md). Leverage at 3x or more shows a plain warning and adds funding cost on the borrowed part.</p>
       <p>Loss calculator: one shared implementation (ledger.calc_trade and docs/loss-calculator.js) used by the dashboard calculator, position cards, bots before every entry and the backtester. It returns size, margin, fees, expected loss, liquidation price, effective leverage cap, and a clear skip when the stop is too close to liquidation, margin is short or the bracket cap is hit. Each trade logs its calculator result so it can be audited. The stop distance uses the trade's own range: 1.5 x ATR(14) or the swing beyond the entry, whichever is further.</p>
-      <p>Backtester: same maths and cost model as the live bots (Binance 0.10% / 0.10%, measured slippage, funding on perps, borrow on shorts). A bot can run its own backtest and calculator check from its page, and the owner can run both from the home dashboard; the extra search stays on the server.</p>
+      <p>Backtester: same maths and cost model as the live bots (fees, measured per-symbol slippage, funding on perps, borrow on shorts). On the Backtest page the fee box defaults to the fee of the venue the chosen candles really came from (for example Coinbase 0.60% for the Coinbase BTC/USD daily candles) and the result line names the fee used and that venue; a changed fee is a what-if. A bot's Manage page has a Backtest button next to its settings: it runs asynchronously on the server with that bot's exact saved settings, over cached history up to the last closed candle, and shows a Gate V2 pass/fail score card with the reason and numbers (trades, profit factor, net after fees, average trade, drawdown, longest losing streak, average win against average loss), last ran, duration and candle range. Those are backtest numbers on saved settings, kept apart from live paper results; the result is saved, survives a reload, and is labelled stale when the bot's settings change since. Unsupported rules fail honestly and missing cached symbols are named, not guessed.</p>
+      <p>Owner judgement stats now appear wherever stats show: longest losing streak, average win against average loss, and the worst run of losing days (the worst peak-to-trough run of losing calendar days), alongside return, drawdown, win rate and costs.</p>
 
       <h2>Scorecard</h2>
       <p>Every bot gets a grade from its own record since its run start: strong, ok, weak or failing, worst first. The grade uses the whole curve, not the best trade.</p>
@@ -661,6 +663,7 @@
 <script src="auto-tune.js?v=4"></script>
 <script src="aggressiveness.js?v=1"></script>
 <script src="chart-marks.js?v=1"></script>
+<script src="bot-scorecard.js?v=1"></script>
 <script src="app.js?v=36&chart=1&prof=1"></script>
 </body>
 </html>

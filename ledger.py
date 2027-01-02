@@ -241,15 +241,19 @@ def calc_trade(equity, cash, entry, stop, fee_rate=TAKER_FEE, side="long", lever
         entry = float(entry)
         stop = float(stop)
     except (TypeError, ValueError):
+        out["skip_code"] = "invalid_stop"
         out["reason"] = "No valid entry or stop price."
         return out
     if entry <= 0 or stop <= 0 or stop == entry:
+        out["skip_code"] = "invalid_stop"
         out["reason"] = "No valid entry or stop price."
         return out
     if side == "long" and stop > entry:
+        out["skip_code"] = "invalid_stop"
         out["reason"] = "Stop price is above the entry of a long."
         return out
     if side == "short" and stop < entry:
+        out["skip_code"] = "invalid_stop"
         out["reason"] = "Stop price is below the entry of a short."
         return out
     sign = 1.0 if side == "long" else -1.0
@@ -354,6 +358,10 @@ def calc_trade(equity, cash, entry, stop, fee_rate=TAKER_FEE, side="long", lever
         notional = min(notional_risk, max_notional)
         qty = _floor_qty(notional / entry)
         if qty <= 0 or notional <= 0:
+            if notional_risk < entry * 1e-8:
+                out["skip_code"] = "min_unit"
+                out["reason"] = "Risk amount is smaller than one unit at the stop."
+                return out
             out["skip_code"] = "margin_short"
             out["reason"] = (f"Not enough cash (margin short): the smallest whole unit needs more margin than the "
                              f"${cash:,.2f} available at {lev_used:g}x.")

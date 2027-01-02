@@ -24,7 +24,24 @@ import ledger
 import profiles
 import registry
 import runner
+import strategies
 from test_fast_bots import FakeKraken, OfflineNews, make_paths
+
+# Test-only fixture helper: daytrade is rejected for real bots by the strategy
+# gate, so these old rule/runner tests build daytrade bots with that single
+# check temporarily allowed for "daytrade" only. Every other strategy still
+# goes through the real gate (which is never weakened in production code).
+_real_is_bot_available = strategies.is_bot_available
+
+
+def _daytrade_fixture_available(strategy_id):
+    if str(strategy_id) == "daytrade":
+        return True
+    return _real_is_bot_available(strategy_id)
+
+
+def allow_daytrade_fixture():
+    return mock.patch.object(strategies, "is_bot_available", side_effect=_daytrade_fixture_available)
 
 T0 = 1_800_000_000 - (1_800_000_000 % 900)   # a 15m boundary
 NOW = dt.datetime(2026, 12, 29, 10, 0, 0, tzinfo=dt.timezone.utc)
@@ -213,6 +230,12 @@ class DaytradeRuleTests(unittest.TestCase):
 
 
 class RegistryLeverageTests(unittest.TestCase):
+    def setUp(self):
+        # Test fixture only: stop after each test; production gate stays in force.
+        p = allow_daytrade_fixture()
+        p.start()
+        self.addCleanup(p.stop)
+
     def test_default_leverage_is_2_and_cap_is_5(self):
         b = registry.normalise_bot({"id": "c-x", "market": "crypto", "symbol": "XRP/USD", "data_source": "kraken"})
         self.assertEqual(b["leverage"], 2)
@@ -578,6 +601,10 @@ class DaytradeRunnerTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
         os.environ.pop("AI_API_KEY", None)
+        # Test fixture only: stop after each test; production gate stays in force.
+        p = allow_daytrade_fixture()
+        p.start()
+        self.addCleanup(p.stop)
 
     def run_once(self, paths, src, now=NOW):
         return runner.run_once(sources={"kraken": src}, paths=paths, now=now, news_opener=OfflineNews())

@@ -173,10 +173,10 @@
     };
     var entry = Number(opts.entry);
     var stop = Number(opts.stop);
-    if (!isFinite(entry) || !isFinite(stop)) { out.reason = 'No valid entry or stop price.'; return out; }
-    if (entry <= 0 || stop <= 0 || stop === entry) { out.reason = 'No valid entry or stop price.'; return out; }
-    if (side === 'long' && stop > entry) { out.reason = 'Stop price is above the entry of a long.'; return out; }
-    if (side === 'short' && stop < entry) { out.reason = 'Stop price is below the entry of a short.'; return out; }
+    if (!isFinite(entry) || !isFinite(stop)) { out.skip_code = 'invalid_stop'; out.reason = 'No valid entry or stop price.'; return out; }
+    if (entry <= 0 || stop <= 0 || stop === entry) { out.skip_code = 'invalid_stop'; out.reason = 'No valid entry or stop price.'; return out; }
+    if (side === 'long' && stop > entry) { out.skip_code = 'invalid_stop'; out.reason = 'Stop price is above the entry of a long.'; return out; }
+    if (side === 'short' && stop < entry) { out.skip_code = 'invalid_stop'; out.reason = 'Stop price is below the entry of a short.'; return out; }
     var sign = side === 'long' ? 1.0 : -1.0;
     var stopDist = Math.abs(entry - stop);
     var exitSlippage = Number(opts.exitSlippage || 0.0);
@@ -269,6 +269,11 @@
       notional = Math.min(notionalRisk, maxNotional);
       qty = floorQty(notional / entry);
       if (qty <= 0 || notional <= 0) {
+        if (notionalRisk < entry * 1e-8) {
+          out.skip_code = 'min_unit';
+          out.reason = 'Risk amount is smaller than one unit at the stop.';
+          return out;
+        }
         out.skip_code = 'margin_short';
         out.reason = 'Not enough cash (margin short): the smallest whole unit needs more margin than the $' +
           cash.toFixed(2) + ' available at ' + levUsed + 'x.';

@@ -749,25 +749,91 @@
     box.innerHTML = calcCheckHtml(b.calculator_check || b.calculator, b);
   }
 
+  function backtestWhen(raw) {
+    if (!raw) return "—";
+    return String(raw).replace("T", " ").replace("Z", " UTC");
+  }
+  function backtestDuration(sec) {
+    var s = Number(sec);
+    if (sec == null || !isFinite(s) || s < 0) return "—";
+    if (s < 1) return s.toFixed(2) + "s";
+    if (s < 60) return s.toFixed(1) + "s";
+    var m = Math.floor(s / 60), r = Math.round(s - m * 60);
+    return m + "m " + r + "s";
+  }
+  var GATE_CHECK_LABELS = {
+    min_pooled_trades: "at least 30 pooled trades",
+    min_symbols_with_trades: "at least 2 symbols with trades",
+    profit_factor_above_1_2: "profit factor above 1.2",
+    net_return_above_0: "net return above 0 after fees",
+    avg_trade_above_0: "average trade above 0",
+    worst_drawdown_under_25: "worst drawdown under 25%"
+  };
   function renderBotBacktest(b) {
     var box = $("bot-backtest");
     if (!box) return;
     var r = b.backtest;
     if (!r || !r.stats) {
-      box.innerHTML = '<div class="empty">No saved backtest for this bot yet. Tap Run backtest: it runs on the server on cached candles with the same cost model (0.10% / 0.10%, measured slippage, funding on perps, borrow on shorts).</div>';
+      box.innerHTML = '<div class="empty">No saved backtest for this bot yet. Tap Backtest saved settings: it runs on the server on cached candles with this bot\'s exact saved settings and the same cost model (fees, measured slippage, funding on perps, borrow on shorts), then shows a Gate V2 score card. These are backtest numbers on saved settings, kept apart from live paper results.</div>';
       return;
     }
     var st = r.stats || {}, ho = (r.holdout || {}).stats || {};
-    box.innerHTML = '<div class="bt-summary">' +
-      '<p class="small muted">Saved backtest' + (r.generated_at ? " · " + esc(String(r.generated_at).replace("T", " ").replace("Z", " UTC")) : "") + ' · start ' + usd(r.starting_balance != null ? r.starting_balance : b.pool_slice, 0) + '</p>' +
+    var scorer = window.BotScorecard;
+    if (r.format !== "bot-backtest-2" || !scorer) {
+      box.innerHTML = '<div class="bt-summary">' +
+        '<p class="small muted">Saved backtest (older format)' + (r.generated_at ? " · " + esc(backtestWhen(r.generated_at)) : "") + ' · start ' + usd(r.starting_balance != null ? r.starting_balance : b.pool_slice, 0) + '</p>' +
+        '<div class="stat-grid">' +
+        '<div><span class="label">Return (all)</span><b>' + pct(st.total_return_pct) + '</b></div>' +
+        '<div><span class="label">Unseen holdout</span><b>' + pct(ho.total_return_pct) + '</b></div>' +
+        '<div><span class="label">Trades</span><b>' + esc(st.trades == null ? "—" : st.trades) + '</b></div>' +
+        '<div><span class="label">Win rate</span><b>' + (st.win_rate_pct == null ? "—" : Number(st.win_rate_pct).toFixed(1) + "%") + '</b></div>' +
+        '<div><span class="label">Max drawdown</span><b>-' + Number(st.max_drawdown_pct || 0).toFixed(2) + '%</b></div>' +
+        '<div><span class="label">Fees / funding</span><b>' + usd(st.fees_paid) + ' / ' + usd(st.funding_paid || 0) + '</b></div>' +
+        '</div><p class="small muted">' + esc(r.note || "") + ' Tap Backtest saved settings to get the Gate V2 score card and owner stats.</p></div>';
+      return;
+    }
+    var head = scorer.scoreHeadline(r);
+    var verdict = r.gate_v2 || {};
+    var checks = verdict.checks || {};
+    var staleKeys = scorer.staleKeys(b, r);
+    var stale = staleKeys.length > 0;
+    var cr = r.candle_range || {};
+    var range = (cr.first_bar_utc || cr.last_bar_utc)
+      ? backtestWhen(cr.first_bar_utc) + " → " + backtestWhen(cr.last_bar_utc)
+      : "—";
+    if (cr.bars_in_range != null) range += " (" + esc(cr.bars_in_range) + " bars)";
+    var ratio = st.avg_win_loss_ratio;
+    var avgWinLoss = usd(st.avg_win) + " vs " + usd(st.avg_loss) + (ratio == null ? "" : " (" + Number(ratio).toFixed(2) + ":1)");
+    var checksHtml = Object.keys(GATE_CHECK_LABELS).map(function (k) {
+      var ok = checks[k] === true;
+      return '<span class="gate-check ' + (ok ? "ok" : "bad") + '">' + (ok ? "✓" : "✗") + ' ' + esc(GATE_CHECK_LABELS[k]) + '</span>';
+    }).join(" ");
+    var missing = (r.missing_symbols || []);
+    var passClass = head.passed === true ? "pass" : (head.passed === false ? "fail" : "");
+    box.innerHTML = '<div class="bt-summary" data-backtest-format="bot-backtest-2" data-stale="' + (stale ? "1" : "0") + '">' +
+      (stale ? '<p class="banner warn bot-backtest-stale" role="status">Stale backtest: the bot\'s saved settings changed since this run (' + esc(staleKeys.join(", ")) + '). Run backtest again for a fresh score.</p>' : '') +
+      '<p class="small muted bot-backtest-scope"><b>Backtest on saved settings, not live paper results.</b> Gate V2 test on this full loaded history up to the last closed candle, not the sealed unseen split used by the original research.</p>' +
+      '<p class="bot-backtest-score ' + passClass + '"><span class="tag ' + passClass + '">' + esc(head.label) + '</span> <b>Gate V2: ' + esc(head.label) + '</b> — ' + esc(head.reason) + '</p>' +
+      '<p class="small muted gate-checks">' + checksHtml + '</p>' +
       '<div class="stat-grid">' +
-      '<div><span class="label">Return (all)</span><b>' + pct(st.total_return_pct) + '</b></div>' +
-      '<div><span class="label">Unseen holdout</span><b>' + pct(ho.total_return_pct) + '</b></div>' +
       '<div><span class="label">Trades</span><b>' + esc(st.trades == null ? "—" : st.trades) + '</b></div>' +
-      '<div><span class="label">Win rate</span><b>' + (st.win_rate_pct == null ? "—" : Number(st.win_rate_pct).toFixed(1) + "%") + '</b></div>' +
-      '<div><span class="label">Max drawdown</span><b>-' + Number(st.max_drawdown_pct || 0).toFixed(2) + '%</b></div>' +
-      '<div><span class="label">Fees / funding</span><b>' + usd(st.fees_paid) + ' / ' + usd(st.funding_paid || 0) + '</b></div>' +
-      '</div><p class="small muted">' + esc(r.note || "") + '</p></div>';
+      '<div><span class="label">Profit factor</span><b>' + (st.profit_factor == null ? "—" : Number(st.profit_factor).toFixed(2)) + '</b></div>' +
+      '<div><span class="label">Net after fees</span><b>' + pct(st.total_return_pct) + '</b></div>' +
+      '<div><span class="label">Average trade</span><b>' + usd(st.avg_trade_usd) + '</b></div>' +
+      '<div><span class="label">Drawdown (worst)</span><b>-' + Number(st.max_drawdown_pct || 0).toFixed(2) + '%</b></div>' +
+      '<div><span class="label">Longest losing streak</span><b>' + esc(st.longest_losing_streak == null ? "—" : st.longest_losing_streak + " trades") + '</b></div>' +
+      '<div><span class="label">Avg win vs avg loss</span><b>' + avgWinLoss + '</b></div>' +
+      '<div><span class="label">Worst losing days</span><b>' + esc(st.worst_losing_days == null ? "—" : st.worst_losing_days + " days") + '</b></div>' +
+      '</div>' +
+      '<p class="small muted bot-backtest-meta">Last ran ' + esc(backtestWhen(r.finished_at || r.generated_at)) +
+        ' · took ' + esc(backtestDuration(r.duration_seconds)) +
+        ' · candles ' + range +
+        (cr.last_closed_candle_utc ? ' · last closed candle ' + esc(backtestWhen(cr.last_closed_candle_utc)) : '') +
+        ' · start ' + usd(r.starting_balance != null ? r.starting_balance : b.pool_slice, 0) + '</p>' +
+      '<p class="small muted">' + esc(r.note || "") + '</p>' +
+      (missing.length ? '<p class="reason">Not tested because no cached candles exist for: ' + esc(missing.join(", ")) + '.</p>' : '') +
+      (stale ? '' : '<p class="small muted">Saved settings match this result.</p>') +
+      '</div>';
   }
 
   // ---------------------------------------------------------------------

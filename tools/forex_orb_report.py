@@ -227,8 +227,9 @@ def main():
     A("3. Skip the day if the open gaps outside the band (`open_gap`), if the first 15m candle ranges through both lines "
       "so direction cannot be resolved (`ambiguous_first_candle`), if the band width is more than 6.0 x ATR(14) "
       "(`band_too_wide`), if band bars are missing (`missing_band`), or if no 15m close breaks out (`no_breakout`).")
-    A("4. Entry on the first 15m close outside the band after the open, in the direction of that close. "
-      "Fill at the close plus spread/slippage as above. One trade per pair per day; no re-entry after a stop.")
+    A("4. Entry signal on the first 15m close outside the band after the open, in the direction of that close. "
+      "Fill at the NEXT valid 15m candle's open plus spread/slippage as above (no fill if the signal is on the "
+      "last candle of the session). One trade per pair per day; no re-entry after a stop.")
     A("5. Stop at the other side of the band by default; alternative setting ATR(14) x 1.5 of recent 15m candles. "
       "Target settings are 1.5x, 2x and 3x the stop distance; a separate setting exits at the day close (default). "
       "A target exit uses the stop multiple in bid-price terms. Stops are checked before targets inside a candle.")

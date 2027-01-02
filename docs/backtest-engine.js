@@ -53,6 +53,69 @@
   }
 
   // Same as bt_engine.volume_check: never fills or invents volume.
+  // Optional per-symbol slippage map (fractions, like slippage). Falls back to
+  // the single slippage rate. Same as bt_engine._slip_for.
+  function slipFor(p, key, pair, defaultSlip) {
+    var m = p.slippage_by_symbol || {};
+    var v = m[key];
+    if (v === undefined || v === null) { v = m[pair]; }
+    return (v === undefined || v === null) ? Number(defaultSlip) : Number(v);
+  }
+
+  // Same as bt_engine.trade_extra_stats. A losing streak is consecutive losing
+  // closed trades in exit order. Worst losing days is the longest run of UTC
+  // trading days with summed P&L below zero; no-trade days are skipped.
+  function addTradeExtra(stats, trades) {
+    var ordered = trades.slice().sort(function (a, b) {
+      var dt = (a.exit_t || 0) - (b.exit_t || 0);
+      if (dt !== 0) { return dt; }
+      return (a.entry_t || 0) - (b.entry_t || 0);
+    });
+    var wins = [], losses = [], sum = 0, i;
+    for (i = 0; i < ordered.length; i++) {
+      var p = ordered[i].pnl || 0.0;
+      sum += p;
+      if (p > 0) { wins.push(p); } else { losses.push(p); }
+    }
+    var gp = 0, gl = 0;
+    for (i = 0; i < wins.length; i++) { gp += wins[i]; }
+    for (i = 0; i < losses.length; i++) { gl += -losses[i]; }
+    var avgWin = wins.length ? gp / wins.length : 0.0;
+    var avgLoss = losses.length ? gl / losses.length : 0.0;
+    var streak = 0, longest = 0;
+    for (i = 0; i < ordered.length; i++) {
+      if ((ordered[i].pnl || 0.0) <= 0) {
+        streak++;
+        if (streak > longest) { longest = streak; }
+      } else { streak = 0; }
+    }
+    var byDay = {}, days = [];
+    for (i = 0; i < ordered.length; i++) {
+      var day = Math.floor((ordered[i].exit_t || 0) / 86400);
+      if (byDay[day] === undefined) { byDay[day] = 0.0; days.push(day); }
+      byDay[day] += (ordered[i].pnl || 0.0);
+    }
+    days.sort(function (a, b) { return a - b; });
+    var dayStreak = 0, worstDays = 0;
+    for (i = 0; i < days.length; i++) {
+      if (byDay[days[i]] < 0) {
+        dayStreak++;
+        if (dayStreak > worstDays) { worstDays = dayStreak; }
+      } else { dayStreak = 0; }
+    }
+    stats.avg_trade_usd = ordered.length ? sum / ordered.length : 0.0;
+    stats.avg_win = avgWin;
+    stats.avg_loss = avgLoss;
+    stats.avg_win_loss_ratio = avgLoss > 0 ? avgWin / avgLoss : null;
+    stats.longest_losing_streak = longest;
+    stats.worst_losing_days = worstDays;
+    return stats;
+  }
+
+  function tradeExtraStats(trades) {
+    return addTradeExtra({}, trades);
+  }
+
   function volumeCheck(bars) {
     var n = bars.length, missing = 0, zero = 0, negative = 0, usable = 0, i;
     for (i = 0; i < n; i++) {
@@ -203,6 +266,16 @@
     if (out.stop_mode === 'pct' && out.stop_value >= 1.0) { out.stop_value = 0.5; }
     out.risk_pct = Math.min(out.risk_pct, MAX_RISK_PCT);
     out.strategy = strategy;
+    if (raw.slippage_by_symbol && typeof raw.slippage_by_symbol === 'object') {
+      var sbs = {}, sk;
+      for (sk in raw.slippage_by_symbol) {
+        if (!Object.prototype.hasOwnProperty.call(raw.slippage_by_symbol, sk)) { continue; }
+        var fv = Number(raw.slippage_by_symbol[sk]);
+        if (!isFinite(fv) || fv < 0) { throw new Error('slippage_by_symbol values must be finite and non-negative'); }
+        sbs[String(sk)] = Math.min(fv, 0.05);
+      }
+      out.slippage_by_symbol = sbs;
+    }
     return out;
   }
 
@@ -544,7 +617,7 @@
       margin: pos.margin, notional: pos.notional, leverage: pos.leverage,
       effective_leverage_cap: pos.effective_leverage_cap, liquidation_price: pos.liquidation_price,
       maintenance_margin_rate: pos.maintenance_margin_rate, bracket_capped: pos.bracket_capped,
-      calculator: pos.calculator, exit_kind: kind, bars: pos.bars + 1, stop: pos.stop,
+      calculator: pos.calculator, exit_kind: kind, bars: pos.bars + 1, stop: pos.stop, target: pos.target === undefined ? null : pos.target,
       entry_reason: pos.entry_reason, exit_reason: reason
     });
     return cash;
@@ -553,6 +626,7 @@
   function finishRuleSim(p, keys, prep, startTs, endTs, tsList, trades, curve, cash,
                          startBalance, maxDd, heldSlots, totalSlots, ma) {
     var fee = p.fee, slip = p.slippage, i;
+    var slips = p.slippage_by_symbol || {};
     var wins = [], grossProfit = 0, grossLoss = 0;
     for (i = 0; i < trades.length; i++) {
       if (trades[i].pnl > 0) { wins.push(trades[i]); grossProfit += trades[i].pnl; }
@@ -569,10 +643,11 @@
     var bh = {}, bhVals = [];
     for (i = 0; i < keys.length; i++) {
       var k = keys[i], bars = prep[k].bars, inRange = [];
+      var sl = slipFor(p, k, prep[k].pair, slip);
       for (var b = 0; b < bars.length; b++) { if (bars[b].t >= startTs && bars[b].t <= endTs) { inRange.push(bars[b]); } }
       if (inRange.length) {
-        var buy = inRange[0].o * (1.0 + slip) * (1.0 + fee);
-        var sell = inRange[inRange.length - 1].c * (1.0 - slip) * (1.0 - fee);
+        var buy = inRange[0].o * (1.0 + sl) * (1.0 + fee);
+        var sell = inRange[inRange.length - 1].c * (1.0 - sl) * (1.0 - fee);
         bh[k] = (sell / buy - 1.0) * 100.0;
         bhVals.push(bh[k]);
       }
@@ -610,6 +685,7 @@
       first_bar_t: tsList.length ? tsList[0] : null, last_bar_t: tsList.length ? tsList[tsList.length - 1] : null,
       buy_hold_pct: bhAvg, buy_hold_by_symbol: bhBySymbol
     };
+    addTradeExtra(stats, trades);
     return { engine_version: ENGINE_VERSION, params: p, trades: trades, stats: stats, curve: curve, ma: ma };
   }
 
@@ -653,6 +729,7 @@
     }
     tsList.sort(function (a, b) { return a - b; });
     var fee = p.fee, slip = p.slippage, risk = p.risk_pct;
+    var slips = p.slippage_by_symbol || {};
     var startBalance = p.starting_balance, leverage = p.leverage, leverageMax = p.leverage_max;
     var fundingRate = PC ? PC.FUNDING_RATE_ANNUAL : 0.08, borrowRate = SHORT_BORROW_RATE_DAILY;
     var fresh = !!p.fresh_breakout, pullbackN = p.pullback_n, pullbackTest = p.pullback_test;
@@ -699,6 +776,7 @@
       for (ki = 0; ki < keys.length; ki++) {
         var key = keys[ki], pr = prep[key];
         var idx = pr.index[t];
+        var sl = slipFor(p, key, pr.pair, slip);
         if (idx === undefined) { continue; }
         var bars = pr.bars, bar = bars[idx], closes = pr.closes;
         var e = lists[key].ema[idx];
@@ -711,7 +789,7 @@
         var sig = pending[key];
         if (sig && !positions[key]) {
           delete pending[key];
-          var entryP = bar.o * (1.0 + slip);
+          var entryP = bar.o * (1.0 + sl);
           var stopRaw;
           if (stopMode === 'pullback_low') { stopRaw = sig.pullback_low; }
           else {
@@ -722,7 +800,7 @@
             var reason = '50 EMA breakout pullback: trigger close ' + fmtPrice(closes[idx - 1]) + ' above line ' +
               fmtPrice(sig.line) + '; buy at next open ' + fmtPrice(entryP) + '.';
             var opened = ruleOpen(p, pr, 'long', entryP, stopRaw, reason, t, idx, equityValue(), cash,
-                                  fee, slip, risk, leverage, leverageMax, fundingRate);
+                                  fee, sl, risk, leverage, leverageMax, fundingRate);
             cash = opened.cash;
             if (opened.pos) {
               if (exitKind === 'take_profit') { opened.pos.target = entryP + exitValue * (entryP - stopRaw); }
@@ -737,26 +815,26 @@
           var stop = pos.stop, target = pos.target;
           var exitPrice = null, kind = null, reason2 = null;
           if (pos.tp_pending) {
-            exitPrice = bar.o * (1.0 - slip); kind = 'take_profit';
+            exitPrice = bar.o * (1.0 - sl); kind = 'take_profit';
             reason2 = 'Take profit reached: the prior candle touched the target ' + fmtPrice(target) +
               '; sold at next open ' + fmtPrice(bar.o) + ' minus slippage.';
           } else if (bar.o <= stop) {
-            exitPrice = bar.o * (1.0 - slip); kind = 'stop_gap';
+            exitPrice = bar.o * (1.0 - sl); kind = 'stop_gap';
             reason2 = 'Hard stop gapped at the open ' + fmtPrice(bar.o) + '; sold at ' + fmtPrice(exitPrice) + ' minus slippage.';
           } else if (bar.l <= stop) {
-            exitPrice = stop * (1.0 - slip); kind = 'stop';
+            exitPrice = stop * (1.0 - sl); kind = 'stop';
             reason2 = 'Hard stop hit at ' + fmtPrice(stop) + '; sold at ' + fmtPrice(exitPrice) + ' minus slippage.';
           } else if (exitKind === 'take_profit' && target !== null && target !== undefined && bar.h >= target) {
             pos.tp_pending = true;
           } else {
             if (exitKind === 'ema_break' && e !== null && e !== undefined && closes[idx] < e) {
-              exitPrice = closes[idx] * (1.0 - slip); kind = 'trend_break';
+              exitPrice = closes[idx] * (1.0 - sl); kind = 'trend_break';
               reason2 = 'Close ' + fmtPrice(closes[idx]) + ' fell below the 50 EMA ' + fmtPrice(e) + '; sold at close minus slippage.';
             } else if (exitKind === 'max_hold' && pos.bars + 1 >= exitValue) {
-              exitPrice = closes[idx] * (1.0 - slip); kind = 'max_hold';
+              exitPrice = closes[idx] * (1.0 - sl); kind = 'max_hold';
               reason2 = 'Max hold ' + exitValue + ' candles reached; sold at close minus slippage.';
             } else if (exitKind === 'take_profit' && e !== null && e !== undefined && closes[idx] < e) {
-              exitPrice = closes[idx] * (1.0 - slip); kind = 'trend_break';
+              exitPrice = closes[idx] * (1.0 - sl); kind = 'trend_break';
               reason2 = 'Close ' + fmtPrice(closes[idx]) + ' fell below the 50 EMA ' + fmtPrice(e) + '; sold at close minus slippage.';
             }
           }
@@ -820,7 +898,8 @@
       var ok = openKeys[ki], pos2 = positions[ok];
       delete positions[ok];
       var lastI = prep[ok].bars.length - 1;
-      var exitP = lastClose[ok] * (1.0 - slip);
+      var sl = slipFor(p, ok, prep[ok].pair, slip);
+      var exitP = lastClose[ok] * (1.0 - sl);
       cash = ruleClose(cash, pos2, prep[ok], ok, exitP, 'end_of_data',
                        'Still open at the end of the test; sold at last close ' + fmtPrice(exitP) + ' minus slippage.',
                        tsList.length ? tsList[tsList.length - 1] : pos2.entry_time, lastI, fee, trades);
@@ -969,6 +1048,7 @@
     }
     tsList.sort(function (a, b) { return a - b; });
     var fee = p.fee, slip = p.slippage, risk = p.risk_pct;
+    var slips = p.slippage_by_symbol || {};
     var startBalance = p.starting_balance, leverage = p.leverage, leverageMax = p.leverage_max;
     var fundingRate = PC ? PC.FUNDING_RATE_ANNUAL : 0.08, borrowRate = SHORT_BORROW_RATE_DAILY;
     var allowShorts = p.allow_shorts, W = pinbarMinCandles(p), exitMa = Number(p.exit_ma || 20);
@@ -1009,6 +1089,7 @@
       for (ki = 0; ki < keys.length; ki++) {
         var key = keys[ki], pr = prep[key];
         var idx = pr.index[t];
+        var sl = slipFor(p, key, pr.pair, slip);
         if (idx === undefined) { continue; }
         var bars = pr.bars, bar = bars[idx];
         lastClose[key] = bar.c;
@@ -1016,7 +1097,7 @@
 
         var pos = positions[key];
         if (pos && pos.exit_pending) {
-          var exitPend = bar.o * (pos.side === 'short' ? (1.0 + slip) : (1.0 - slip));
+          var exitPend = bar.o * (pos.side === 'short' ? (1.0 + sl) : (1.0 - sl));
           cash = ruleClose(cash, pos, pr, key, exitPend, 'trend_break',
                            'Pin bar exit: prior close broke the ' + exitMa + '-bar exit average; closed at next open ' +
                            fmtPrice(bar.o) + ' with slippage.', t, idx, fee, trades);
@@ -1028,9 +1109,9 @@
         if (sig && !positions[key]) {
           delete pending[key];
           var side = sig.side;
-          var price = bar.o * (side === 'short' ? (1.0 - slip) : (1.0 + slip));
+          var price = bar.o * (side === 'short' ? (1.0 - sl) : (1.0 + sl));
           var opened = ruleOpen(p, pr, side, price, sig.stop, sig.reason, t, idx, equityValue(), cash,
-                                fee, slip, risk, leverage, leverageMax, fundingRate);
+                                fee, sl, risk, leverage, leverageMax, fundingRate);
           cash = opened.cash;
           if (opened.pos) { positions[key] = opened.pos; pos = opened.pos; }
         }
@@ -1041,10 +1122,10 @@
           var exitPrice = null, kind = null, reason = null;
           if (side2 === 'short') {
             if (bar.o >= stop) {
-              exitPrice = bar.o * (1.0 + slip); kind = 'stop_gap';
+              exitPrice = bar.o * (1.0 + sl); kind = 'stop_gap';
               reason = 'Hard stop gapped at open ' + fmtPrice(bar.o) + '; bought back at ' + fmtPrice(exitPrice) + ' plus slippage.';
             } else if (bar.h >= stop) {
-              exitPrice = stop * (1.0 + slip); kind = 'stop';
+              exitPrice = stop * (1.0 + sl); kind = 'stop';
               reason = 'Hard stop hit at ' + fmtPrice(stop) + '; bought back at ' + fmtPrice(exitPrice) + ' plus slippage.';
             } else {
               var winExitS = bars.slice(Math.max(0, idx - exitMa + 1), idx + 1);
@@ -1053,10 +1134,10 @@
             }
           } else {
             if (bar.o <= stop) {
-              exitPrice = bar.o * (1.0 - slip); kind = 'stop_gap';
+              exitPrice = bar.o * (1.0 - sl); kind = 'stop_gap';
               reason = 'Hard stop gapped at open ' + fmtPrice(bar.o) + '; sold at ' + fmtPrice(exitPrice) + ' minus slippage.';
             } else if (bar.l <= stop) {
-              exitPrice = stop * (1.0 - slip); kind = 'stop';
+              exitPrice = stop * (1.0 - sl); kind = 'stop';
               reason = 'Hard stop hit at ' + fmtPrice(stop) + '; sold at ' + fmtPrice(exitPrice) + ' minus slippage.';
             } else {
               var winExitL = bars.slice(Math.max(0, idx - exitMa + 1), idx + 1);
@@ -1090,7 +1171,8 @@
       var ok = openKeys[ki], pos2 = positions[ok], pr2 = prep[ok];
       delete positions[ok];
       var lastI = pr2.bars.length - 1;
-      var exitP = lastClose[ok] * (pos2.side === 'short' ? (1.0 + slip) : (1.0 - slip));
+      var sl = slipFor(p, pr2.key, pr2.pair, slip);
+      var exitP = lastClose[ok] * (pos2.side === 'short' ? (1.0 + sl) : (1.0 - sl));
       cash = ruleClose(cash, pos2, pr2, ok, exitP, 'end_of_data',
                        'Still open at the end of the test; closed at last price ' + fmtPrice(exitP) +
                        (pos2.side === 'short' ? ' (plus slippage).' : ' (minus slippage).'),
@@ -1127,6 +1209,7 @@
     var W = Math.max(minCandles(rp), exitMa + 1, (rp.atr_period || 14) + 2);
     if (isVolume) { W = Math.max(W, p.volume_lookback, p.breakout + 1, exitMa); }
     var fee = p.fee, slip = p.slippage, risk = p.risk_pct;
+    var slips = p.slippage_by_symbol || {};
     var tpR = p.take_profit_r;
     var allowShorts = p.allow_shorts;
     var borrowRate = SHORT_BORROW_RATE_DAILY;
@@ -1207,6 +1290,7 @@
       for (ki = 0; ki < keys.length; ki++) {
         var key2 = keys[ki];
         var pr = prep[key2];
+        var sl = slipFor(p, key2, pr.pair, slip);
         var idx = pr.index[t];
         if (idx === undefined) { continue; }
         var bars2 = pr.bars;
@@ -1218,13 +1302,13 @@
         if (pend && !positions[key2]) {
           delete pending[key2];
           var pendSide = pend.side || 'long';
-          var entryPS = bar.o * (pendSide === 'short' ? (1.0 - slip) : (1.0 + slip));
+          var entryPS = bar.o * (pendSide === 'short' ? (1.0 - sl) : (1.0 + sl));
           var stopPend = stopFor(rp, entryPS, pend.atr, pendSide === 'short' ? 'short' : 'long');
           if (stopPend !== null) {
             var c = PC.calcTrade({
               equity: equityValue(), cash: cash, entry: entryPS, stop: stopPend,
               feeRate: fee, side: pendSide, leverage: leverage, leverageMax: leverageMax,
-              riskMode: 'pct', riskValue: risk, exitSlippage: slip, exitFeeRate: fee,
+              riskMode: 'pct', riskValue: risk, exitSlippage: sl, exitFeeRate: fee,
               fundingRate: fundingRate, pair: pr.pair
             });
             if (!c.skip && c.qty > 0) {
@@ -1259,52 +1343,52 @@
           if (posSide === 'short') {
             var liqS = pos.liquidation_price;
             if (pos.tp_pending) {
-              exitPrice = bar.o * (1.0 + slip); kind = 'take_profit';
+              exitPrice = bar.o * (1.0 + sl); kind = 'take_profit';
               reason = 'Take profit reached: the candle low touched the target ' + fmtPrice(target) +
                 ' = entry - ' + tpR + ' x stop distance. Bought back at the next candle open ' + fmtPrice(bar.o) +
-                ' plus ' + (slip * 100) + '% slippage.';
+                ' plus ' + (sl * 100) + '% slippage.';
             } else if (liqS !== null && liqS !== undefined && bar.o >= liqS) {
-              exitPrice = bar.o * (1.0 + slip); kind = 'liquidation';
+              exitPrice = bar.o * (1.0 + sl); kind = 'liquidation';
               reason = 'Liquidated at the open: the candle opened at ' + fmtPrice(bar.o) +
                 ', above the liquidation price ' + fmtPrice(liqS) + '. Bought back at ' + fmtPrice(exitPrice) +
-                ' (' + (slip * 100) + '% slippage). Margin lost.';
+                ' (' + (sl * 100) + '% slippage). Margin lost.';
             } else if (bar.o >= stop) {
-              exitPrice = bar.o * (1.0 + slip); kind = 'stop_gap';
+              exitPrice = bar.o * (1.0 + sl); kind = 'stop_gap';
               reason = 'Hard stop hit at the open: the candle opened at ' + fmtPrice(bar.o) + ', above the stop ' +
-                fmtPrice(stop) + '. Bought back at ' + fmtPrice(exitPrice) + ' (' + (slip * 100) + '% slippage).';
+                fmtPrice(stop) + '. Bought back at ' + fmtPrice(exitPrice) + ' (' + (sl * 100) + '% slippage).';
             } else if (bar.h >= stop) {
-              exitPrice = stop * (1.0 + slip); kind = 'stop';
+              exitPrice = stop * (1.0 + sl); kind = 'stop';
               reason = 'Hard stop hit: the price rose to the stop ' + fmtPrice(stop) + '. Bought back at ' +
-                fmtPrice(exitPrice) + ' (' + (slip * 100) + '% slippage).';
+                fmtPrice(exitPrice) + ' (' + (sl * 100) + '% slippage).';
             } else if (target !== null && target !== undefined && bar.l <= target) {
               pos.tp_pending = true;
             } else if (sig.exitBrokenShort[idx]) {
-              exitPrice = bar.c * (1.0 + slip); kind = 'trend_break';
+              exitPrice = bar.c * (1.0 + sl); kind = 'trend_break';
               reason = 'Trend broken: the candle closed at ' + fmtPrice(bar.c) + ', above the ' + exitMa +
-                '-bar average ' + fmtPrice(sig.exitMa[idx]) + '. Bought back at ' + fmtPrice(exitPrice) + ' (close plus ' + (slip * 100) + '% slippage).';
+                '-bar average ' + fmtPrice(sig.exitMa[idx]) + '. Bought back at ' + fmtPrice(exitPrice) + ' (close plus ' + (sl * 100) + '% slippage).';
             }
           } else if (isVolume && pos.exit_pending) {
-            exitPrice = bar.o * (1.0 - slip); kind = 'volume_exit';
+            exitPrice = bar.o * (1.0 - sl); kind = 'volume_exit';
             reason = 'Volume exit: the prior daily candle closed below the ' + exitMa +
-              '-bar average. Sold at the next candle open ' + fmtPrice(bar.o) + ' minus ' + (slip * 100) + '% slippage.';
+              '-bar average. Sold at the next candle open ' + fmtPrice(bar.o) + ' minus ' + (sl * 100) + '% slippage.';
           } else if (pos.tp_pending) {
-            exitPrice = bar.o * (1.0 - slip); kind = 'take_profit';
+            exitPrice = bar.o * (1.0 - sl); kind = 'take_profit';
             reason = 'Take profit reached: the candle high touched the target ' + fmtPrice(target) +
               ' = entry + ' + tpR + ' x stop distance. Sold at the next candle open ' + fmtPrice(bar.o) +
-              ' minus ' + (slip * 100) + '% slippage.';
+              ' minus ' + (sl * 100) + '% slippage.';
           } else if (pos.liquidation_price !== null && pos.liquidation_price !== undefined && bar.o <= pos.liquidation_price) {
-            exitPrice = bar.o * (1.0 - slip); kind = 'liquidation';
+            exitPrice = bar.o * (1.0 - sl); kind = 'liquidation';
             reason = 'Liquidated at the open: the candle opened at ' + fmtPrice(bar.o) +
               ', below the liquidation price ' + fmtPrice(pos.liquidation_price) + '. Sold at ' + fmtPrice(exitPrice) +
-              ' (' + (slip * 100) + '% slippage). Margin lost.';
+              ' (' + (sl * 100) + '% slippage). Margin lost.';
           } else if (bar.o <= stop) {
-            exitPrice = bar.o * (1.0 - slip); kind = 'stop_gap';
+            exitPrice = bar.o * (1.0 - sl); kind = 'stop_gap';
             reason = 'Hard stop hit at the open: the candle opened at ' + fmtPrice(bar.o) + ', below the stop ' +
-              fmtPrice(stop) + '. Sold at ' + fmtPrice(exitPrice) + ' (' + (slip * 100) + '% slippage).';
+              fmtPrice(stop) + '. Sold at ' + fmtPrice(exitPrice) + ' (' + (sl * 100) + '% slippage).';
           } else if (bar.l <= stop) {
-            exitPrice = stop * (1.0 - slip); kind = 'stop';
+            exitPrice = stop * (1.0 - sl); kind = 'stop';
             reason = 'Hard stop hit: the price fell to the stop ' + fmtPrice(stop) + '. Sold at ' +
-              fmtPrice(exitPrice) + ' (' + (slip * 100) + '% slippage).';
+              fmtPrice(exitPrice) + ' (' + (sl * 100) + '% slippage).';
           } else if (target !== null && target !== undefined && bar.h >= target) {
             // Reached the target on this candle: exit at the NEXT open.
             pos.tp_pending = true;
@@ -1312,9 +1396,9 @@
             if (isVolume) {
               pos.exit_pending = true;
             } else {
-              exitPrice = bar.c * (1.0 - slip); kind = 'trend_break';
+              exitPrice = bar.c * (1.0 - sl); kind = 'trend_break';
               reason = 'Trend broken: the candle closed at ' + fmtPrice(bar.c) + ', below the ' + exitMa +
-                '-bar average ' + fmtPrice(sig.exitMa[idx]) + '. Sold at ' + fmtPrice(exitPrice) + ' (close minus ' + (slip * 100) + '% slippage).';
+                '-bar average ' + fmtPrice(sig.exitMa[idx]) + '. Sold at ' + fmtPrice(exitPrice) + ' (close minus ' + (sl * 100) + '% slippage).';
             }
           }
           if (exitPrice !== null) {
@@ -1334,7 +1418,7 @@
               effective_leverage_cap: pos.effective_leverage_cap, liquidation_price: pos.liquidation_price,
               maintenance_margin_rate: pos.maintenance_margin_rate, bracket_capped: pos.bracket_capped,
               calculator: pos.calculator,
-              exit_kind: kind, bars: pos.bars, stop: stop,
+              exit_kind: kind, bars: pos.bars, stop: stop, target: pos.target === undefined ? null : pos.target,
               entry_reason: pos.entry_reason, exit_reason: reason
             });
             delete positions[key2];
@@ -1403,7 +1487,8 @@
       var pos2 = positions[ok2];
       delete positions[ok2];
       var side2 = pos2.side || 'long';
-      var exitP = side2 === 'short' ? lastClose[ok2] * (1.0 + slip) : lastClose[ok2] * (1.0 - slip);
+      var sl = slipFor(p, ok2, prep[ok2].pair, slip);
+      var exitP = side2 === 'short' ? lastClose[ok2] * (1.0 + sl) : lastClose[ok2] * (1.0 - sl);
       var feeOut2 = pos2.qty * exitP * fee;
       var gross2 = side2 === 'short' ? pos2.qty * (pos2.entry_price - exitP) : pos2.qty * (exitP - pos2.entry_price);
       var returned2 = pos2.margin + gross2 - feeOut2;
@@ -1421,13 +1506,13 @@
         effective_leverage_cap: pos2.effective_leverage_cap, liquidation_price: pos2.liquidation_price,
         maintenance_margin_rate: pos2.maintenance_margin_rate, bracket_capped: pos2.bracket_capped,
         calculator: pos2.calculator,
-        exit_kind: 'end_of_data', bars: pos2.bars, stop: pos2.stop,
+        exit_kind: 'end_of_data', bars: pos2.bars, stop: pos2.stop, target: pos2.target === undefined ? null : pos2.target,
         entry_reason: pos2.entry_reason,
         exit_reason: side2 === 'short'
           ? 'Still open at the end of the test: closed at the last price ' + fmtPrice(exitP) +
-            ' (plus ' + (slip * 100) + '% slippage).'
+            ' (plus ' + (sl * 100) + '% slippage).'
           : 'Still open at the end of the test: closed at the last price ' + fmtPrice(exitP) +
-            ' (minus ' + (slip * 100) + '% slippage).'
+            ' (minus ' + (sl * 100) + '% slippage).'
       });
     }
     if (curve.length) { curve[curve.length - 1] = [curve[curve.length - 1][0], cash]; }
@@ -1462,16 +1547,19 @@
     var bh = {}, bhSum = 0;
     for (ki = 0; ki < keys.length; ki++) {
       var kk = keys[ki];
+      var sl = slipFor(p, kk, prep[kk].pair, slip);
       var inRange = prep[kk].bars.filter(function (b) { return b.t >= startTs && b.t <= endTs; });
       if (inRange.length) {
-        var buy = inRange[0].o * (1.0 + slip) * (1.0 + fee);
-        var sell = inRange[inRange.length - 1].c * (1.0 - slip) * (1.0 - fee);
+        var buy = inRange[0].o * (1.0 + sl) * (1.0 + fee);
+        var sell = inRange[inRange.length - 1].c * (1.0 - sl) * (1.0 - fee);
         bh[kk] = (sell / buy - 1.0) * 100.0;
         bhSum += bh[kk];
       }
     }
-    var bhFixed = {}, bhCount = Object.keys(bh).length;
-    for (ki = 0; ki < keys.length; ki++) { if (bh[keys[ki]] !== undefined) { bhFixed[keys[ki]] = bh[keys[ki]]; } }
+    var bhFixed = {}, bhSym = {}, bhCount = Object.keys(bh).length;
+    for (ki = 0; ki < keys.length; ki++) {
+      if (bh[keys[ki]] !== undefined) { bhFixed[keys[ki]] = bh[keys[ki]]; bhSym[keys[ki]] = bh[keys[ki]]; }
+    }
     bhFixed.avg = bhCount ? bhSum / bhCount : null;
 
     var stats = {
@@ -1492,8 +1580,9 @@
       bars_in_range: tsList.length,
       first_bar_t: tsList.length ? tsList[0] : null,
       last_bar_t: tsList.length ? tsList[tsList.length - 1] : null,
-      buy_hold_pct: bhFixed.avg, buy_hold_by_symbol: bhFixed
+      buy_hold_pct: bhFixed.avg, buy_hold_by_symbol: bhSym
     };
+    addTradeExtra(stats, trades);
 
     var ma = {};
     for (ki = 0; ki < keys.length; ki++) {
@@ -1512,7 +1601,7 @@
   var ORB_PIP_SIZE = { 'EURUSD': 0.0001, 'EUR/USD': 0.0001, 'GBPUSD': 0.0001, 'GBP/USD': 0.0001, 'USDJPY': 0.01, 'USD/JPY': 0.01 };
   var ORB_SPREAD_PIPS = { 'EURUSD': 0.8, 'EUR/USD': 0.8, 'GBPUSD': 1.2, 'GBP/USD': 1.2, 'USDJPY': 1.0, 'USD/JPY': 1.0 };
   var ORB_SKIP_REASONS = ['missing_band', 'no_atr', 'no_session_bars', 'missing_open', 'open_gap',
-    'ambiguous_first_candle', 'band_too_wide', 'no_breakout', 'invalid_stop', 'no_size'];
+    'ambiguous_first_candle', 'band_too_wide', 'no_breakout', 'no_next_candle', 'invalid_stop', 'no_size'];
   var ORB_DEFAULT_PARAMS = {
     strategy: 'orb', band_candle_minutes: 60, band_candles: 2,
     stop_mode: 'band', stop_atr: 1.5, atr_period: 14,
@@ -1600,7 +1689,7 @@
     }
     var skipTotal = 0;
     for (var sk in skips) { if (Object.prototype.hasOwnProperty.call(skips, sk)) { skipTotal += skips[sk]; } }
-    return {
+    var out = {
       pair: pairLabel, key: key,
       trades: trades.length, wins: wins.length, losses: losses.length,
       win_rate_pct: trades.length ? (wins.length / trades.length * 100.0) : null,
@@ -1618,6 +1707,7 @@
       equity_curve: curve.map(function (pt) { return { t: pt[0], e: pt[1] }; }),
       trades_list: trades.slice()
     };
+    return addTradeExtra(out, trades);
   }
 
   function orbSimulatePair(series, p, startTs, endTs, slip, spreadMult) {
@@ -1694,26 +1784,32 @@
         }
         if (side === null) { skip = 'no_breakout'; }
       }
-      var sigBar, sigClose, entryIdx, entryPrice, stopBid, riskBid, lossUnit, targetBid;
+      var sigBar, sigClose, entryBar = null, entryIdx, entryPrice, stopBid, lossUnit, targetBid;
       if (skip === null) {
-        sigBar = session[signalI]; sigClose = sigBar.c; entryIdx = byT[sigBar.t].i;
-        if (side === 'long') {
-          entryPrice = (sigClose + spreadPrice) * (1.0 + slip);
-          stopBid = stopMode === 'band' ? bandLow : entryPrice - stopAtr * atr;
-          riskBid = sigClose - stopBid;
-          if (stopBid <= 0 || riskBid <= 0 || stopBid >= entryPrice) { skip = 'invalid_stop'; }
-          else {
-            lossUnit = entryPrice - stopBid * (1.0 - slip);
-            targetBid = targetMult === undefined || targetMult === null ? null : sigClose + targetMult * riskBid;
-          }
-        } else {
-          entryPrice = sigClose * (1.0 - slip);
-          stopBid = stopMode === 'band' ? bandHigh : entryPrice + stopAtr * atr;
-          riskBid = stopBid - sigClose;
-          if (riskBid <= 0 || stopBid <= entryPrice) { skip = 'invalid_stop'; }
-          else {
-            lossUnit = (stopBid + spreadPrice) * (1.0 + slip) - entryPrice;
-            targetBid = targetMult === undefined || targetMult === null ? null : sigClose - targetMult * riskBid;
+        sigBar = session[signalI]; sigClose = sigBar.c;
+        if (signalI + 1 >= session.length) { skip = 'no_next_candle'; }
+        else {
+          entryBar = session[signalI + 1];
+          var entryOpen = entryBar.o;
+          entryIdx = byT[entryBar.t].i;
+          if (side === 'long') {
+            entryPrice = (entryOpen + spreadPrice) * (1.0 + slip);
+            stopBid = stopMode === 'band' ? bandLow : entryPrice - stopAtr * atr;
+            if (stopBid <= 0 || stopBid >= entryPrice) { skip = 'invalid_stop'; }
+            else {
+              lossUnit = entryPrice - stopBid * (1.0 - slip);
+              targetBid = (targetMult === undefined || targetMult === null) ? null :
+                (entryPrice + targetMult * lossUnit) / (1.0 - slip);
+            }
+          } else {
+            entryPrice = entryOpen * (1.0 - slip);
+            stopBid = stopMode === 'band' ? bandHigh : entryPrice + stopAtr * atr;
+            if (stopBid <= entryPrice) { skip = 'invalid_stop'; }
+            else {
+              lossUnit = (stopBid + spreadPrice) * (1.0 + slip) - entryPrice;
+              targetBid = (targetMult === undefined || targetMult === null) ? null :
+                ((entryPrice - targetMult * lossUnit) / (1.0 + slip)) - spreadPrice;
+            }
           }
         }
       }
@@ -1763,13 +1859,15 @@
       if (side === 'long') {
         pnl = qty * (exitPrice - entryPrice);
         entryReason = 'First 15m close above the band high: ' + fmtPrice(sigClose) + ' > ' + fmtPrice(bandHigh) +
-          ' after the 22:00 UTC open; bought at ask ' + fmtPrice(entryPrice) + ' (close + ' + spreadPips + ' pip spread, + ' + (slip * 100) + '% slippage).';
+          ' after the 22:00 UTC open; bought at the next candle open ' + fmtPrice(entryBar.o) + ' + ' + spreadPips +
+          ' pip spread + ' + (slip * 100) + '% slippage = ask ' + fmtPrice(entryPrice) + '.';
         exitReason = 'Long closed (' + exitKind + ') at ' + fmtPrice(exitPrice) + ': bid exit with ' + (slip * 100) +
           '% slippage; stop at ' + fmtPrice(stopBid) + '.';
       } else {
         pnl = qty * (entryPrice - exitPrice);
         entryReason = 'First 15m close below the band low: ' + fmtPrice(sigClose) + ' < ' + fmtPrice(bandLow) +
-          ' after the 22:00 UTC open; sold at bid ' + fmtPrice(entryPrice) + ' (close - ' + (slip * 100) + '% slippage).';
+          ' after the 22:00 UTC open; sold at the next candle open ' + fmtPrice(entryBar.o) + ' minus ' + (slip * 100) +
+          '% slippage = bid ' + fmtPrice(entryPrice) + '.';
         exitReason = 'Short closed (' + exitKind + ') at ' + fmtPrice(exitPrice) + ': ask exit (bid + ' + spreadPips +
           ' pip spread, + ' + (slip * 100) + '% slippage); stop at ' + fmtPrice(stopBid) + '.';
       }
@@ -1780,7 +1878,7 @@
       var exitIdx = byT[exitBar.t].i;
       trades.push({
         symbol: key, label: label, pair: pairLabel, side: side,
-        entry_t: sigBar.t, exit_t: exitBar.t, entry_i: entryIdx, exit_i: exitIdx,
+        entry_t: entryBar.t, exit_t: exitBar.t, entry_i: entryIdx, exit_i: exitIdx,
         entry_price: entryPrice, exit_price: exitPrice, qty: qty, pnl: pnl,
         pnl_pct: qty * entryPrice ? pnl / (qty * entryPrice) * 100.0 : 0.0,
         fees: 0.0, exit_kind: exitKind, bars: Math.max(0, exitIdx - entryIdx), stop: stopBid,
@@ -1897,6 +1995,7 @@
       by_pair: byPairStats,
       note: 'FX ask is modelled from the fixed spread estimate in the data (EUR/USD 0.8, GBP/USD 1.2, USD/JPY 1.0 pips), not real quote history. Cost = spread + 0.05% slippage per fill; no taker fee.'
     };
+    addTradeExtra(stats, allTrades);
     var outParams = {};
     for (var pk in p) { outParams[pk] = p[pk]; }
     outParams.fee = 0.0;
@@ -1925,6 +2024,7 @@
     ORB_DAY_START_UTC: ORB_DAY_START_UTC,
     DEFAULT_PARAMS: DEFAULT_PARAMS, normaliseParams: normaliseParams, ruleProfile: ruleProfile,
     decodeSeries: decodeSeries, simulate: simulate, evaluateEntry: evaluateEntry, evaluateExit: evaluateExit,
+    tradeExtraStats: tradeExtraStats,
     stopFor: stopFor, atrAt: atrAt, smaAt: smaAt, minCandles: minCandles, _fmtPrice: fmtPrice,
     volumeCheck: volumeCheck, volumeSignalOk: volumeSignalOk
   };

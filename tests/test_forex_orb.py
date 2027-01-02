@@ -100,7 +100,8 @@ class OrbRuleTests(unittest.TestCase):
         t = res["trades"][0]
         spread = 0.8 * 0.0001
         self.assertEqual(t["side"], "long")
-        self.assertAlmostEqual(t["entry_price"], (1.1005 + spread) * 1.0005, places=9)
+        self.assertAlmostEqual(t["entry_price"], (1.1010 + spread) * 1.0005, places=9)
+        self.assertEqual(t["entry_t"], D + 2 * BAR)
         self.assertAlmostEqual(t["stop"], 1.0980, places=9)
         self.assertEqual(t["exit_kind"], "day_close")
         self.assertAlmostEqual(t["exit_price"], 1.1025 * 0.9995, places=9)
@@ -114,7 +115,7 @@ class OrbRuleTests(unittest.TestCase):
         t = res["trades"][0]
         self.assertEqual(t["side"], "short")
         # First bar close is inside; the next bar closes below the band.
-        self.assertAlmostEqual(t["entry_price"], max(1.0965, 1.0980 - 0.0015) * 0.9995, places=9)
+        self.assertAlmostEqual(t["entry_price"], 1.0968 * 0.9995, places=9)
         self.assertEqual(t["exit_kind"], "day_close")
         self.assertAlmostEqual(t["exit_price"], (1.0952 + 0.00008) * 1.0005, places=9)
         self.assertAlmostEqual(t["stop"], 1.1000, places=9)
@@ -137,19 +138,21 @@ class OrbRuleTests(unittest.TestCase):
         bars = make_bars()
         for b in bars:
             if b["t"] == D + 2 * BAR:
-                b["h"] = 1.1060
+                b["h"] = 1.1150
         res, pair, _ = one_run(bars, exit_mode="target_2")
         self.assertEqual(pair["trades"], 1)
         t = res["trades"][0]
         self.assertEqual(t["exit_kind"], "target")
-        # risk in bid space = signal close - band low = 1.1005 - 1.0980
-        target_bid = 1.1005 + 2.0 * (1.1005 - 1.0980)
+        # Entry is the next bar open 1.1010; risk in bid space = entry - stop*(1-slip).
+        entry = (1.1010 + 0.00008) * 1.0005
+        loss = entry - 1.0980 * 0.9995
+        target_bid = (entry + 2.0 * loss) / 0.9995
         self.assertAlmostEqual(t["exit_price"], target_bid * 0.9995, places=9)
         # A bar that hits both stop and target is treated as a stop (conservative).
         bars2 = make_bars()
         for b in bars2:
             if b["t"] == D + 2 * BAR:
-                b["h"] = 1.1060
+                b["h"] = 1.1150
                 b["l"] = 1.0970
         res2, pair2, _ = one_run(bars2, exit_mode="target_2")
         self.assertEqual(res2["trades"][0]["exit_kind"], "stop")
@@ -188,7 +191,7 @@ class OrbRuleTests(unittest.TestCase):
         r1 = bt_engine.simulate_orb([series(bars)], orb_params(), D - 3600, D + DAY, {"spread_mult": 1.0})
         r2 = bt_engine.simulate_orb([series(bars)], orb_params(), D - 3600, D + DAY, {"spread_mult": 2.0})
         t0, t1, t2 = r0["trades"][0], r1["trades"][0], r2["trades"][0]
-        self.assertAlmostEqual(t0["entry_price"], 1.1005 * 1.0005, places=9)
+        self.assertAlmostEqual(t0["entry_price"], 1.1010 * 1.0005, places=9)
         self.assertGreater(t0["pnl"], t1["pnl"])
         self.assertGreater(t1["pnl"], t2["pnl"])
         # Risk target is 1% but the 1x cash cap limits the position; never above 1%.

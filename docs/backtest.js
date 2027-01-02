@@ -766,6 +766,15 @@
     box.appendChild(statCard('Profit factor', st.profit_factor === null ? 'n/a' : st.profit_factor.toFixed(2), 'gross win / gross loss'));
     box.appendChild(statCard('Worst drawdown', '-' + st.max_drawdown_pct.toFixed(2) + '%', 'peak to low'));
     box.appendChild(statCard('Trades', String(st.trades), st.wins + ' wins, ' + st.losses + ' losses'));
+    box.appendChild(statCard('Longest losing streak', String(st.longest_losing_streak == null ? 'n/a' : st.longest_losing_streak),
+      'losing trades in a row', (st.longest_losing_streak || 0) >= 5 ? 'down' : ''));
+    box.appendChild(statCard('Avg win vs avg loss', st.avg_win == null || st.avg_loss == null
+      ? 'n/a' : fmtMoney(st.avg_win) + ' vs ' + fmtMoney(st.avg_loss),
+      st.avg_win_loss_ratio == null ? 'average win / average loss n/a' :
+        'ratio ' + st.avg_win_loss_ratio.toFixed(2) + 'x' + (st.avg_win_loss_ratio >= 1 ? ' (wins cover losses)' : ' (wins do not cover losses)'),
+      st.avg_win_loss_ratio == null ? '' : (st.avg_win_loss_ratio >= 1 ? 'up' : 'down')));
+    box.appendChild(statCard('Worst losing days', String(st.worst_losing_days == null ? 'n/a' : st.worst_losing_days),
+      'losing days in a row (UTC exit days)', (st.worst_losing_days || 0) >= 3 ? 'down' : ''));
     if (more) {
       more.appendChild(statCard('Trades a day', (st.trades / spanDays).toFixed(2), 'over ' + Math.round(spanDays) + ' days'));
       more.appendChild(statCard('Buy and hold', fmtPct(bh), 'same dates, fees once', pnlClass(bh === null ? 0 : bh)));
@@ -792,6 +801,30 @@
         'the 25% drawdown kill switch is not simulated.';
     }
     (more || box).appendChild(note);
+    // Result fee honesty line: name the venue fee model, the candle venue, and
+    // flag a custom fee instead of hiding a venue mismatch.
+    var feeLine = document.createElement('p');
+    feeLine.id = 'result-fee-line';
+    feeLine.className = 'small muted result-fee-line';
+    if (res.params && res.params.strategy === 'orb') {
+      feeLine.textContent = 'Fee used in this result: no taker fee. Cost is the fixed spread estimate per pair plus ' +
+        (res.params.slippage * 100).toFixed(2) + '% slippage per fill; the spread is not real quote history.';
+    } else {
+      var fi = state.inst || {};
+      var usedFee = Number(res.params.fee || 0);
+      var venueFee = fi.costs && fi.costs.fee != null ? Number(fi.costs.fee) : null;
+      var firstSeries = inst.series && inst.series.length ? state.index.series[inst.series[0]] : null;
+      var candleVenue = firstSeries && firstSeries.venue ? firstSeries.venue : 'candle data venue not listed';
+      var modelText = fi.fee_label ? fi.fee_label : 'no venue fee model set for this instrument';
+      var differs = venueFee !== null && Math.abs(usedFee - venueFee) > 1e-12;
+      feeLine.textContent = 'Fee used in this result: ' + (usedFee * 100).toFixed(2) +
+        '% taker on each fill (entry and exit). Candle venue: ' + candleVenue + '. Venue fee model: ' + modelText + '.' +
+        (venueFee === null ? '' : ' Venue taker fee: ' + (venueFee * 100).toFixed(2) + '%.') +
+        (differs
+          ? ' This is a CUSTOM fee, not the venue fee for these candles: the result is a what-if with your fee-field value.'
+          : ' This fee is the venue fee for these candles.');
+    }
+    (more || box).appendChild(feeLine);
     if (st.skips) {
       var parts = [];
       Object.keys(st.skips).forEach(function (k) { if (st.skips[k] > 0) { parts.push(k + ' ' + st.skips[k]); } });
@@ -1327,6 +1360,13 @@
     row('Max drawdown', function (c) { return '-' + c.result.stats.max_drawdown_pct.toFixed(1) + '%'; }, 'num');
     row('Fees paid', function (c) { return fmtMoney(c.result.stats.fees_paid); }, 'num');
     row('Profit factor', function (c) { return c.result.stats.profit_factor === null ? 'n/a' : c.result.stats.profit_factor.toFixed(2); }, 'num');
+    row('Longest losing streak', function (c) { return c.result.stats.longest_losing_streak == null ? 'n/a' : String(c.result.stats.longest_losing_streak); }, 'num');
+    row('Avg win vs avg loss', function (c) {
+      var s3 = c.result.stats;
+      if (s3.avg_win == null || s3.avg_loss == null) { return 'n/a'; }
+      return fmtMoney(s3.avg_win) + ' vs ' + fmtMoney(s3.avg_loss) + (s3.avg_win_loss_ratio == null ? '' : ' (' + s3.avg_win_loss_ratio.toFixed(2) + 'x)');
+    }, 'num');
+    row('Worst losing days', function (c) { return c.result.stats.worst_losing_days == null ? 'n/a' : String(c.result.stats.worst_losing_days); }, 'num');
     row('Buy and hold', function (c) { return fmtPct(c.result.stats.buy_hold_pct); }, 'num');
     row('Final equity', function (c) { return fmtMoney(c.result.stats.final_equity); }, 'num');
     if (state.compare.length > 1) {
