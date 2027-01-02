@@ -1,6 +1,6 @@
 {
- "generated_at": "2027-01-02T12:22:56Z",
- "heartbeat_ts": 1798892576,
+ "generated_at": "2027-01-02T12:24:12Z",
+ "heartbeat_ts": 1798892652,
  "paper_only": true,
  "last_gap": {
   "start": "2027-01-02T10:00:48Z",
@@ -108,7 +108,7 @@
    "id": "challenge-50-to-1000",
    "name": "Challenge 50 to 1000",
    "enabled": true,
-   "paused": false,
+   "paused": true,
    "stopped": false,
    "stop_reason": ""
   }
@@ -711,7 +711,7 @@
   "today_pnl": -0.01,
   "today_pnl_pct": -9.950248756218906e-05,
   "bots": 2,
-  "bots_on": 2,
+  "bots_on": 1,
   "open_positions": 1,
   "trades": 2,
   "fees_paid": 0.31,
@@ -1734,8 +1734,8 @@
    "e": 10050.1
   },
   {
-   "ts": 1798892576,
-   "t": "2027-01-02T12:22:56Z",
+   "ts": 1798892652,
+   "t": "2027-01-02T12:24:12Z",
    "e": 10049.99
   }
  ],
@@ -5398,7 +5398,7 @@
    "funding_note": "Paper estimate: 8% a year on the borrowed part (notional minus margin). Not a real charge.",
    "data_source": "binance",
    "enabled": true,
-   "paused": false,
+   "paused": true,
    "scorecard_exempt": true,
    "scorecard": {
     "run_started_at": "2027-01-02T09:55:48Z",
@@ -7067,8 +7067,8 @@
      "e": 50.1
     },
     {
-     "t": "2027-01-02T12:22:56Z",
-     "ts": 1798892576,
+     "t": "2027-01-02T12:24:12Z",
+     "ts": 1798892652,
      "e": 49.99
     }
    ],
@@ -8169,15 +8169,6 @@
      "ts": "2027-01-02T12:15:48Z",
      "run": "2027-01-02T12:15:48Z",
      "bot": "challenge-50-to-1000",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "START",
-     "reason": "Paper check started 2027-01-02T12:15:48Z UTC. PAPER ONLY: no real orders, no keys. Bot: Challenge 50 to 1000 (challenge-50-to-1000). Market: crypto. Symbols: BTC/USD. Data source: binance. Timeframe: 4h closed candles. Strategy: trend (long AND short (shorts labelled; borrow cost 0.03% of the short notional per day (10.95% a year; paper assumption))). Leverage: 5x (paper, bot ceiling 5x, hard max 50x). Risk per trade: 2% of equity (2% of equity $50.10 = $1.00). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.10% fee. Day entry rule: current. Day exit rule: filter_flip. Run: no time limit, no loss cap. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker for data_source binance (Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: crypto: 4h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. Auto-tuned: fast avg 100, lookback 55, slope lookback 5, exit avg 100, stop 3 x ATR, ATR period 14, entry breakout, volume lookback 20, volume factor 1. The stop distance comes from each trade's own range (3 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Slippage mode: measured. Entries fill at the next candle open after the signal candle."
-    },
-    {
-     "ts": "2027-01-02T12:15:48Z",
-     "run": "2027-01-02T12:15:48Z",
-     "bot": "challenge-50-to-1000",
      "pair": "BTC/USD",
      "kind": "check",
      "action": "HOLD",
@@ -8254,6 +8245,15 @@
      "kind": "ai",
      "action": "AI_OFF",
      "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
+    },
+    {
+     "ts": "2027-01-02T12:24:12Z",
+     "run": "2027-01-02T12:24:12Z",
+     "bot": "challenge-50-to-1000",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "PAUSE",
+     "reason": "per-bot pause ON for Challenge 50 to 1000: Stopped by owner 2027-01-03 01:23 NZ. No trades and no market checks for this bot until resume."
     }
    ],
    "settings": {
@@ -10110,8 +10110,8 @@
      "c": 10000.0
     },
     {
-     "t": "2027-01-02T12:22:56Z",
-     "ts": 1798892576,
+     "t": "2027-01-02T12:24:12Z",
+     "ts": 1798892652,
      "e": 10000.0
     }
    ],
