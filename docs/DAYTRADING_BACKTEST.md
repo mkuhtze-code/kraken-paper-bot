@@ -9,7 +9,7 @@ BTC/USD, ETH/USD and XRP/USD. One position at a time per symbol, $10,000 start e
 No leverage raise, no extra coins, no tuning: every one of the 24 combinations is shown,
 for taker entry and for maker entry.
 
-- Data: Coinbase Exchange public candles (not Kraken), 2026-01-02 to 2027-01-01
+- Data: Coinbase Exchange public candles (not Kraken), 2026-01-03 to 2027-01-02
   (364.0 days, 34922 closed 15m candles per symbol; the first day is warm-up).
 - Trend filter (4h): close above the 100-bar average and the average higher than 5 bars ago = long only;
   close below and the average lower = short only.
@@ -42,7 +42,7 @@ that gap; if the size would be zero the trade is skipped. Every trade risks the 
 
 ### BTC/USD
 
-Buy and hold over the same window: **-46.95%** ($9.007e+04 -> $4.779e+04).
+Buy and hold over the same window: **-47.43%** ($9.002e+04 -> $4.732e+04).
 
 | Entry rule | Exit | Entry | Trades | Win rate | Avg win | Avg loss | Fees | Worst drawdown | Return |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -97,7 +97,7 @@ Buy and hold over the same window: **-46.95%** ($9.007e+04 -> $4.779e+04).
 
 ### ETH/USD
 
-Buy and hold over the same window: **-49.88%** ($3,133 -> $1,570).
+Buy and hold over the same window: **-50.51%** ($3,128 -> $1,548).
 
 | Entry rule | Exit | Entry | Trades | Win rate | Avg win | Avg loss | Fees | Worst drawdown | Return |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -152,7 +152,7 @@ Buy and hold over the same window: **-49.88%** ($3,133 -> $1,570).
 
 ### XRP/USD
 
-Buy and hold over the same window: **-63.29%** ($2.011 -> $0.7381).
+Buy and hold over the same window: **-63.84%** ($2.016 -> $0.7291).
 
 | Entry rule | Exit | Entry | Trades | Win rate | Avg win | Avg loss | Fees | Worst drawdown | Return |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|
