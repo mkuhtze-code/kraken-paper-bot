@@ -4,7 +4,7 @@
  "mode": "paper",
  "created_at": "2027-01-02T15:05:00Z",
  "starting_balance": 100.0,
- "cash": 27.903360174413624,
+ "cash": 27.90276816399576,
  "positions": {
   "ETH/USD": {
    "pair": "ETH/USD",
@@ -24,7 +24,7 @@
    "risk_pct_of_equity": 4.999999790845013,
    "equity_at_entry": 100.0,
    "entry_reason": "Trend down: close 1,505.94 is below the 100-bar average 1,579.84; fresh 55-bar lower low (fell below the 1,513.61 low of the last 55 candles); 100-bar average is falling. SHORT signal.",
-   "last_price": 1481.62,
+   "last_price": 1475.05,
    "leverage": 5.0,
    "leverage_set": 5.0,
    "leverage_max": 5.0,
@@ -40,11 +40,11 @@
    "exit_fee_est": 0.17593652752151473,
    "funding_est_per_day": 0.03003563303673996,
    "funding_rate_annual": 0.08,
-   "funding_paid": 0.00010950491211311445,
-   "funding_ts": 1798904147,
+   "funding_paid": 0.00021379530460179487,
+   "funding_ts": 1798904447,
    "borrow_rate_daily": 0.0003,
-   "borrow_paid": 0.00018735606056853173,
-   "borrow_ts": 1798904147,
+   "borrow_paid": 0.00036579040396713335,
+   "borrow_ts": 1798904447,
    "fee_mode": "taker",
    "capped_by_leverage": true,
    "liq_capped": false,
@@ -151,6 +151,12 @@
      "ts": 1798904147,
      "price": 1481.62,
      "unrealized_pnl": 1.17
+    },
+    {
+     "t": "2027-01-02T15:40:47Z",
+     "ts": 1798904447,
+     "price": 1475.05,
+     "unrealized_pnl": 1.93
     }
    ]
   },
@@ -172,7 +178,7 @@
    "risk_pct_of_equity": 4.999999994937326,
    "equity_at_entry": 99.82870303033735,
    "entry_reason": "Trend down: close 57.05 is below the 100-bar average 59.73; fresh 55-bar lower low (fell below the 57.15 low of the last 55 candles); 100-bar average is falling. SHORT signal.",
-   "last_price": 56.5,
+   "last_price": 56.42,
    "leverage": 5.0,
    "leverage_set": 5.0,
    "leverage_max": 5.0,
@@ -188,11 +194,11 @@
    "exit_fee_est": 0.19197639096454466,
    "funding_est_per_day": 0.03285736997201691,
    "funding_rate_annual": 0.08,
-   "funding_paid": 0.00011979249468964498,
-   "funding_ts": 1798904147,
+   "funding_paid": 0.00023388058487025927,
+   "funding_ts": 1798904447,
    "borrow_rate_daily": 0.0003,
-   "borrow_paid": 0.00020495747138306444,
-   "borrow_ts": 1798904147,
+   "borrow_paid": 0.00040015506317645915,
+   "borrow_ts": 1798904447,
    "fee_mode": "taker",
    "capped_by_leverage": true,
    "liq_capped": false,
@@ -299,6 +305,12 @@
      "ts": 1798904147,
      "price": 56.5,
      "unrealized_pnl": 0.47
+    },
+    {
+     "t": "2027-01-02T15:40:47Z",
+     "ts": 1798904447,
+     "price": 56.42,
+     "unrealized_pnl": 0.74
     }
    ]
   }
@@ -322,13 +334,19 @@
    "ts": 1798904147,
    "e": 101.28,
    "c": 27.9
+  },
+  {
+   "t": "2027-01-02T15:40:47Z",
+   "ts": 1798904447,
+   "e": 102.3,
+   "c": 27.9
   }
  ],
  "fees_paid": 0.3586866577843165,
- "funding_paid": 0.00022929740680275944,
- "borrow_paid": 0.0003923135319515962,
+ "funding_paid": 0.00044767588947205414,
+ "borrow_paid": 0.0007659454671435926,
  "realized_pnl": 0.0,
- "peak_equity": 101.28318628959346,
+ "peak_equity": 102.30165284537559,
  "max_drawdown_pct": 0.39627359846781474,
  "last_processed_candle": {
   "BTC/USD": 1798898400,
@@ -338,7 +356,7 @@
  },
  "market": {
   "BTC/USD": {
-   "price": 46336.34,
+   "price": 46242.24,
    "candle_time": "2027-01-02T14:00:00Z",
    "close": 46686.82,
    "timeframe": "1h",
@@ -348,7 +366,7 @@
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
-   "as_of": "2027-01-02T15:35:47Z",
+   "as_of": "2027-01-02T15:40:47Z",
    "session": "europe_08_16",
    "session_window_utc": "08:00-16:00 UTC",
    "in_session": true,
@@ -357,24 +375,24 @@
     "side": "short",
     "timeframe": "1h",
     "level": 48854.193499999994,
-    "stop": 47252.86571428571,
-    "entry": 46336.34,
+    "stop": 47158.76571428571,
+    "entry": 46242.24,
     "exit_ma": 100,
     "fee_rate": 0.001,
     "take_profit_r": 0.0,
     "break_even": true,
     "trail_atr": 0.0,
-    "break_even_price": 46243.66731999999,
+    "break_even_price": 46149.75552,
     "exit_rule": "exits if a 1h candle closes above 48,854",
-    "stop_line": "stop at 47,253",
-    "trailing_line": "stop moves to 46,244 once the gain covers fees",
+    "stop_line": "stop at 47,159",
+    "trailing_line": "stop moves to 46,150 once the gain covers fees",
     "take_profit_line": "",
     "lines": [
      "exits if a 1h candle closes above 48,854",
-     "stop at 47,253",
-     "stop moves to 46,244 once the gain covers fees"
+     "stop at 47,159",
+     "stop moves to 46,150 once the gain covers fees"
     ],
-    "text": "exits if a 1h candle closes above 48,854; stop at 47,253; stop moves to 46,244 once the gain covers fees."
+    "text": "exits if a 1h candle closes above 48,854; stop at 47,159; stop moves to 46,150 once the gain covers fees."
    },
    "allow_shorts": true,
    "prior_low": 46411.19,
@@ -387,7 +405,7 @@
    "short_reason": "No short: close 46,686.82 is not a fresh lower low (last 55-bar low is 46,411.19)."
   },
   "ETH/USD": {
-   "price": 1481.62,
+   "price": 1475.05,
    "candle_time": "2027-01-02T14:00:00Z",
    "close": 1505.94,
    "timeframe": "1h",
@@ -397,7 +415,7 @@
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
-   "as_of": "2027-01-02T15:35:47Z",
+   "as_of": "2027-01-02T15:40:47Z",
    "session": "europe_08_16",
    "session_window_utc": "08:00-16:00 UTC",
    "in_session": true,
@@ -436,7 +454,7 @@
    "short_reason": "Trend down: close 1,505.94 is below the 100-bar average 1,579.84; fresh 55-bar lower low (fell below the 1,513.61 low of the last 55 candles); 100-bar average is falling. SHORT signal."
   },
   "XRP/USD": {
-   "price": 0.7078,
+   "price": 0.7064,
    "candle_time": "2027-01-02T14:00:00Z",
    "close": 0.7156,
    "timeframe": "1h",
@@ -446,7 +464,7 @@
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
-   "as_of": "2027-01-02T15:35:47Z",
+   "as_of": "2027-01-02T15:40:47Z",
    "session": "europe_08_16",
    "session_window_utc": "08:00-16:00 UTC",
    "in_session": true,
@@ -455,24 +473,24 @@
     "side": "short",
     "timeframe": "1h",
     "level": 0.745627,
-    "stop": 0.7216214285714286,
-    "entry": 0.7078,
+    "stop": 0.7202214285714286,
+    "entry": 0.7064,
     "exit_ma": 100,
     "fee_rate": 0.001,
     "take_profit_r": 0.0,
     "break_even": true,
     "trail_atr": 0.0,
-    "break_even_price": 0.7063844,
+    "break_even_price": 0.7049872,
     "exit_rule": "exits if a 1h candle closes above 0.745627",
-    "stop_line": "stop at 0.721621",
-    "trailing_line": "stop moves to 0.706384 once the gain covers fees",
+    "stop_line": "stop at 0.720221",
+    "trailing_line": "stop moves to 0.704987 once the gain covers fees",
     "take_profit_line": "",
     "lines": [
      "exits if a 1h candle closes above 0.745627",
-     "stop at 0.721621",
-     "stop moves to 0.706384 once the gain covers fees"
+     "stop at 0.720221",
+     "stop moves to 0.704987 once the gain covers fees"
     ],
-    "text": "exits if a 1h candle closes above 0.745627; stop at 0.721621; stop moves to 0.706384 once the gain covers fees."
+    "text": "exits if a 1h candle closes above 0.745627; stop at 0.720221; stop moves to 0.704987 once the gain covers fees."
    },
    "allow_shorts": true,
    "prior_low": 0.714,
@@ -485,7 +503,7 @@
    "short_reason": "No short: close 0.715600 is not a fresh lower low (last 55-bar low is 0.714000)."
   },
   "SOL/USD": {
-   "price": 56.5,
+   "price": 56.42,
    "candle_time": "2027-01-02T14:00:00Z",
    "close": 57.05,
    "timeframe": "1h",
@@ -495,7 +513,7 @@
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
-   "as_of": "2027-01-02T15:35:47Z",
+   "as_of": "2027-01-02T15:40:47Z",
    "session": "europe_08_16",
    "session_window_utc": "08:00-16:00 UTC",
    "in_session": true,
@@ -537,8 +555,8 @@
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T15:35:47Z",
-  "ts": 1798904147,
+  "time": "2027-01-02T15:40:47Z",
+  "ts": 1798904447,
   "ok": true,
   "errors": []
  },
@@ -578,24 +596,24 @@
    "side": "short",
    "timeframe": "1h",
    "level": 48854.193499999994,
-   "stop": 47252.86571428571,
-   "entry": 46336.34,
+   "stop": 47158.76571428571,
+   "entry": 46242.24,
    "exit_ma": 100,
    "fee_rate": 0.001,
    "take_profit_r": 0.0,
    "break_even": true,
    "trail_atr": 0.0,
-   "break_even_price": 46243.66731999999,
+   "break_even_price": 46149.75552,
    "exit_rule": "exits if a 1h candle closes above 48,854",
-   "stop_line": "stop at 47,253",
-   "trailing_line": "stop moves to 46,244 once the gain covers fees",
+   "stop_line": "stop at 47,159",
+   "trailing_line": "stop moves to 46,150 once the gain covers fees",
    "take_profit_line": "",
    "lines": [
     "exits if a 1h candle closes above 48,854",
-    "stop at 47,253",
-    "stop moves to 46,244 once the gain covers fees"
+    "stop at 47,159",
+    "stop moves to 46,150 once the gain covers fees"
    ],
-   "text": "exits if a 1h candle closes above 48,854; stop at 47,253; stop moves to 46,244 once the gain covers fees."
+   "text": "exits if a 1h candle closes above 48,854; stop at 47,159; stop moves to 46,150 once the gain covers fees."
   },
   "ETH/USD": {
    "side": "short",
@@ -624,24 +642,24 @@
    "side": "short",
    "timeframe": "1h",
    "level": 0.745627,
-   "stop": 0.7216214285714286,
-   "entry": 0.7078,
+   "stop": 0.7202214285714286,
+   "entry": 0.7064,
    "exit_ma": 100,
    "fee_rate": 0.001,
    "take_profit_r": 0.0,
    "break_even": true,
    "trail_atr": 0.0,
-   "break_even_price": 0.7063844,
+   "break_even_price": 0.7049872,
    "exit_rule": "exits if a 1h candle closes above 0.745627",
-   "stop_line": "stop at 0.721621",
-   "trailing_line": "stop moves to 0.706384 once the gain covers fees",
+   "stop_line": "stop at 0.720221",
+   "trailing_line": "stop moves to 0.704987 once the gain covers fees",
    "take_profit_line": "",
    "lines": [
     "exits if a 1h candle closes above 0.745627",
-    "stop at 0.721621",
-    "stop moves to 0.706384 once the gain covers fees"
+    "stop at 0.720221",
+    "stop moves to 0.704987 once the gain covers fees"
    ],
-   "text": "exits if a 1h candle closes above 0.745627; stop at 0.721621; stop moves to 0.706384 once the gain covers fees."
+   "text": "exits if a 1h candle closes above 0.745627; stop at 0.720221; stop moves to 0.704987 once the gain covers fees."
   },
   "SOL/USD": {
    "side": "short",
@@ -678,6 +696,11 @@
     "t": "2027-01-02T15:35:47Z",
     "ts": 1798904147,
     "p": 46336.34
+   },
+   {
+    "t": "2027-01-02T15:40:47Z",
+    "ts": 1798904447,
+    "p": 46242.24
    }
   ],
   "ETH/USD": [
@@ -690,6 +713,11 @@
     "t": "2027-01-02T15:35:47Z",
     "ts": 1798904147,
     "p": 1481.62
+   },
+   {
+    "t": "2027-01-02T15:40:47Z",
+    "ts": 1798904447,
+    "p": 1475.05
    }
   ],
   "XRP/USD": [
@@ -702,6 +730,11 @@
     "t": "2027-01-02T15:35:47Z",
     "ts": 1798904147,
     "p": 0.7078
+   },
+   {
+    "t": "2027-01-02T15:40:47Z",
+    "ts": 1798904447,
+    "p": 0.7064
    }
   ],
   "SOL/USD": [
@@ -714,6 +747,11 @@
     "t": "2027-01-02T15:35:47Z",
     "ts": 1798904147,
     "p": 56.5
+   },
+   {
+    "t": "2027-01-02T15:40:47Z",
+    "ts": 1798904447,
+    "p": 56.42
    }
   ]
  },
