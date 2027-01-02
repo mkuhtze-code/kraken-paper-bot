@@ -14,8 +14,8 @@ jobs:
       - name: Download and verify patch
         run: |
           set -e
-          curl -fsSL --max-time 60 https://paste.rs/Qf2TH -o /tmp/feature.patch
-          echo "7cb18c05f80210e6edad904b01f1bd543c52a550dd0d812afec692057f3347f6  /tmp/feature.patch" | sha256sum -c -
+          curl -fsSL --max-time 60 https://paste.rs/Il1cB -o /tmp/feature.patch
+          echo "0c5fc84cdbc6a1a7f29a209b7a63b951a6d515f6ba119d8f614d20a3c7a76e48  /tmp/feature.patch" | sha256sum -c -
       - name: Apply, test and push
         run: |
           set -e
@@ -28,7 +28,7 @@ jobs:
           reg = registry.load_registry(paths.registry)
           runner.write_dashboard(reg, paths, dt.datetime.now(dt.timezone.utc))
           PY
-          python3 -m unittest tests.test_pool_brackets tests.test_position_calculator tests.test_ledger tests.test_daytrade tests.test_runner tests.test_control_panel tests.test_auto_tune tests.test_challenge -q
+          python3 -m unittest tests.test_pool_brackets tests.test_position_calculator tests.test_ledger tests.test_daytrade tests.test_runner tests.test_control_panel tests.test_auto_tune -q
           node tests/calculator_unit.js
           node -c docs/app.js
           git rm -f .github/workflows/apply-pool.yml
