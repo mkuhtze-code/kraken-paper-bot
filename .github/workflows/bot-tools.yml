@@ -1,0 +1,74 @@
+name: bot-tools
+
+# Manual only: runs one bot's own backtest and/or calculator check on the
+# server (cached candles, shared bt_engine / ledger.calc_trade). Triggered by
+# the dashboard or a bot page through workflow_dispatch. Writes only
+# data/bots/<bot_id>/backtest.json and/or calculator_check.json, then refreshes
+# docs/data/dashboard.json. Paper only; never places an order.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bot_id:
+        description: "Bot id from data/bots.json"
+        type: string
+        required: true
+      action:
+        description: "What to run"
+        type: choice
+        default: both
+        options:
+          - both
+          - backtest
+          - check
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bot-tools-${{ github.event.inputs.bot_id }}
+  cancel-in-progress: false
+
+jobs:
+  bot-tools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repo (with full history for rebase)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run bot backtest / calculator check
+        env:
+          BOT_ID: ${{ github.event.inputs.bot_id }}
+          ACTION: ${{ github.event.inputs.action }}
+        run: python3 tools/bot_tools.py "$ACTION" "$BOT_ID"
+
+      - name: Refresh dashboard snapshot
+        run: |
+          python3 - <<'PY'
+          import datetime as dt
+          import registry, runner
+          paths = runner.Paths()
+          reg = registry.load_registry(paths.registry)
+          runner.write_dashboard(reg, paths, dt.datetime.now(dt.timezone.utc))
+          PY
+
+      - name: Commit bot tool results and dashboard
+        run: |
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          git add data/bots docs/data/dashboard.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "Run bot tools (${{ github.event.inputs.action }}) for ${{ github.event.inputs.bot_id }}"
+          git pull --rebase origin main
+          git push origin HEAD:main
