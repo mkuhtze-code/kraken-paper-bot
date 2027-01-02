@@ -9,29 +9,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
           fetch-depth: 0
       - name: Download and verify patch
         run: |
           set -e
           curl -fsSL --max-time 60 https://paste.rs/Il1cB -o /tmp/feature.patch
           echo "0c5fc84cdbc6a1a7f29a209b7a63b951a6d515f6ba119d8f614d20a3c7a76e48  /tmp/feature.patch" | sha256sum -c -
-      - name: Apply, test and push
+      - name: Apply patch
+        run: git apply /tmp/feature.patch
+      - name: Python tests
+        run: python3 -m unittest tests.test_pool_brackets tests.test_position_calculator tests.test_ledger tests.test_daytrade tests.test_runner tests.test_control_panel tests.test_auto_tune -q
+      - name: Node checks
+        run: |
+          node tests/calculator_unit.js
+          node -c docs/app.js
+      - name: Commit and push
         run: |
           set -e
           git config user.name paper-bot
           git config user.email paper-bot@users.noreply.github.com
-          git apply /tmp/feature.patch
-          python3 -m unittest tests.test_pool_brackets tests.test_position_calculator tests.test_ledger tests.test_daytrade tests.test_runner tests.test_control_panel tests.test_auto_tune -q
-          node tests/calculator_unit.js
-          node -c docs/app.js
           git rm -f .github/workflows/apply-pool.yml
           git add .github/workflows/bot-tools.yml brackets.py data/binance_brackets.json data/pool.json docs/binance_brackets.js pool.py tests/test_pool_brackets.py tools/bot_tools.py tools/fetch_binance_brackets.py bt_engine.py docs/app.js docs/backtest-engine.js docs/backtest.html docs/calculator.html docs/calculator.js docs/index.html docs/loss-calculator.js docs/style.css ledger.py position_calculator.py runner.py tests/test_daytrade.py tests/test_position_calculator.py tests/test_auto_tune.py tests/test_control_panel.py tests/test_challenge.py tools/build_backtest_page.py docs/data/backtest/index.json
           git commit -m "Add fixed 50k equity pool, Binance leverage brackets and shared calculator/backtester"
           for i in 1 2 3 4 5; do
             if git push origin HEAD:main; then exit 0; fi
-            git fetch origin main
-            GIT_EDITOR=true git rebase origin/main
-            sleep 5
+            git pull --rebase --autostash origin main || true
+            sleep 3
           done
           exit 1
