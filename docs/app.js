@@ -166,7 +166,7 @@
     return "Last gap: " + len + " (to " + shortTime(g.end) + ")";
   }
   function botStateLabel(b) {
-    if (b.kill_triggered) return "KILL RULE";
+    if (b.kill_triggered) return "DEAD (kill floor)";
     if (b.stopped) return b.stop_kind === "auto_pause" ? "AUTO-PAUSED" : "STOPPED";
     if (!b.enabled) return "OFF";
     return b.paused ? "PAUSED" : "ON";
@@ -576,22 +576,37 @@
     var c = b.challenge;
     var toneCls = tone(c.pnl);
     var downLine = c.pnl < 0 ? "Down " + usd(Math.abs(c.pnl)) + " from start" : (c.pnl > 0 ? "Up " + usd(c.pnl) + " from start" : "At " + usd(c.start_balance) + " start");
-    var neededPct = c.needed_pct == null ? "\u2014" : Number(c.needed_pct).toLocaleString("en-US", { maximumFractionDigits: 1 }) + "% to go";
-    var perDay = c.per_day_pct == null ? "\u2014" : Number(c.per_day_pct).toFixed(1) + "%";
-    var needed = c.reached ? "Reached" : usd(c.needed_usd);
-    box.className = "challenge-card" + (c.down ? " down" : "");
+    var s = tradeSource(b);
+    var trades = c.trades != null ? Number(c.trades) : Number(s.closed_trades || 0);
+    var winRate = c.win_rate_pct;
+    if ((winRate == null || !isFinite(Number(winRate))) && trades > 0 && c.wins != null) winRate = Number(c.wins) / trades * 100;
+    var winTxt = trades > 0 && winRate != null && isFinite(Number(winRate)) ? Math.round(Number(winRate)) + "%" : "\u2014";
+    var winSub = trades > 0 ? (Number(c.wins || 0) + " of " + trades + " wins") : "No closed trades yet";
+    var floorVal = c.floor != null ? Number(c.floor) : 40;
+    var floorTxt = usd(floorVal, 0);
+    var distVal = c.distance_to_floor_usd != null ? Number(c.distance_to_floor_usd) : Number(c.equity) - floorVal;
+    var distTxt = c.dead ? "DEAD" : (distVal <= 0 ? "AT FLOOR" : usd(distVal));
+    var distSub = c.dead ? "Run stopped at the floor" : (c.distance_to_floor_pct != null ? Number(c.distance_to_floor_pct).toFixed(1) + "% of equity above floor" : "Equity minus " + floorTxt);
+    var ruleTxt = c.rule_line || "1h breakout in the Europe session with break-even after +1R";
+    var oldRun = c.old_run || {};
     var shortOpen = (b.open_positions || []).some(function (p) { return p.side === "short"; });
+    var oldLink = oldRun.href ? '<a class="challenge-old" href="' + esc(oldRun.href) + '">' +
+      '<span class="old-badge">ARCHIVED</span> ' + esc(oldRun.label || "Old run") + ' <span aria-hidden="true">\u203a</span></a>' : "";
+    box.className = "challenge-card" + (c.down ? " down" : "");
     box.innerHTML = '<a class="challenge-link" href="#/bot/' + encodeURIComponent(b.id) + '">' +
       '<div class="challenge-head"><span class="challenge-name">' + esc(b.name) + '</span>' +
       (shortOpen ? '<span class="tag sell">SHORT OPEN</span>' : '') +
+      (c.dead ? '<span class="tag sell">DEAD</span>' : '') +
       '<span class="challenge-tag">PAPER</span><span class="challenge-arrow" aria-hidden="true">\u203a</span></div>' +
+      '<div class="challenge-rule">' + esc(ruleTxt) + '</div>' +
       '<div class="challenge-grid">' +
       '<div class="challenge-item"><span class="label">Equity</span><b class="challenge-val ' + toneCls + '">' + usd(c.equity) + '</b><span class="challenge-sub' + (c.pnl < 0 ? ' down' : '') + '">' + esc(downLine) + '</span></div>' +
+      '<div class="challenge-item"><span class="label">Days left</span><b class="challenge-val">' + c.days_left + ' of ' + c.days_total + '</b><span class="challenge-sub">ends ' + esc(c.end_date) + '</span></div>' +
+      '<div class="challenge-item"><span class="label">Trades</span><b class="challenge-val">' + trades + '</b><span class="challenge-sub">Closed trades this run</span></div>' +
+      '<div class="challenge-item"><span class="label">Win rate</span><b class="challenge-val">' + esc(winTxt) + '</b><span class="challenge-sub">' + esc(winSub) + '</span></div>' +
+      '<div class="challenge-item"><span class="label">Distance to ' + esc(floorTxt) + ' floor</span><b class="challenge-val">' + esc(distTxt) + '</b><span class="challenge-sub">' + esc(distSub) + '</span></div>' +
       '<div class="challenge-item"><span class="label">Target</span><b class="challenge-val">' + usd(c.target) + '</b></div>' +
-      '<div class="challenge-item"><span class="label">Days left</span><b class="challenge-val">' + c.days_left + ' of ' + c.days_total + '</b></div>' +
-      '<div class="challenge-item"><span class="label">Still needed</span><b class="challenge-val">' + needed + '</b><span class="challenge-sub">' + esc(neededPct) + '</span></div>' +
-      '<div class="challenge-item full"><span class="label">Needed per day from here</span><b class="challenge-val">' + esc(perDay) + '</b></div>' +
-      '</div></a>';
+      '</div></a>' + oldLink;
   }
 
   function renderHunt(h) {
@@ -761,7 +776,7 @@
     var box = $("bot-pool-body");
     if (!box) return;
     if (!b.pool_member) {
-      box.innerHTML = '<p class="small muted">Separate challenge wallet: not part of the $50,000 pool. It keeps its own $50 start and end date. Equity ' + usd(b.equity) + '.</p>';
+      box.innerHTML = '<p class="small muted">Separate challenge wallet: not part of the $50,000 pool. It keeps its own $100 start and end date. Equity ' + usd(b.equity) + '.</p>';
       return;
     }
     var carried = Number(b.carried_pnl || 0);
@@ -2387,7 +2402,7 @@
     if (stoppedBanner) {
       if (b.kill_triggered) {
         stoppedBanner.className = "banner";
-        stoppedBanner.innerHTML = esc(b.kill_reason || "Kill rule: no new entries") + '<span class="banner-sub">No new entries. Open trades keep their stop and exit rules; restart from Manage after an owner reset.</span>';
+        stoppedBanner.innerHTML = esc(b.kill_reason || "Kill floor reached") + '<span class="banner-sub">The run is stopped and marked dead. Restart from Manage after an owner reset.</span>';
       } else if (b.stopped) {
         stoppedBanner.className = "banner";
         stoppedBanner.innerHTML = esc(b.stop_reason || "Stopped") + '<span class="banner-sub">Keeps its record. Use Restart in Manage for a fresh loss cap and duration.</span>';

@@ -77,6 +77,21 @@ PROFILES = {
         "daily_only": False, "strategy": "daytrade", "pullback": 3,
         "filter_ma": 70, "filter_slope_lb": 8, "confirm_candles": 3, "exit_mode": "filter_flip",
     },
+    # EDGE HUNT pass (docs/EDGE_HUNT/2027-01-02.md, docs/MULTI_TIMEFRAME.md):
+    # slow_4h_style 1h entry rule with the Europe 08:00-16:00 UTC session filter
+    # and break-even after +1R (setting session=europe_08_16). Exact tested
+    # numbers; see docs/CHALLENGE_RESTART_2027-01-02.md for the mapping.
+    "crypto-session-1h": {
+        "market": "crypto",
+        "label": ("crypto session-filtered 1h entry: closed 1h candles, close above 100-bar average, "
+                  "55-bar high, slope 5, exit below 100-bar average, 3 x ATR(14) stop, "
+                  "break-even after +1R, Europe session 08:00-16:00 UTC on the signal close"),
+        "candle_minutes": 60, "ma_period": 100, "breakout": 55, "slope_lb": 5, "exit_ma": 100,
+        "entry_type": "breakout",
+        "stop_mode": "atr", "stop_value": 3.0, "atr_period": 14, "risk_pct": 0.01,
+        "take_profit_r": 0.0, "daily_only": False,
+        "session": "europe_08_16", "break_even_after_r": 1.0,
+    },
     # Default crypto profile for new crypto bots (for example XRP): ATR stop on 4h candles.
     "crypto": {
         "market": "crypto", "label": "crypto: 4h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",

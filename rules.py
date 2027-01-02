@@ -527,7 +527,8 @@ def exit_plan(p, side="long", timeframe="15m", level=None, stop=None, entry=None
     if take_profit_r is None:
         take_profit_r = p.get("take_profit_r") if p else None
     if break_even is None:
-        break_even = bool(p.get("break_even") or p.get("breakeven_after_fees")) if p else False
+        break_even = bool(p.get("break_even") or p.get("breakeven_after_fees")
+                          or p.get("break_even_after_r")) if p else False
     if trail_atr is None:
         trail_atr = (p.get("trail_atr") if p else None) or (p.get("trailing_atr") if p else None)
     direction_word = "above" if short else "below"

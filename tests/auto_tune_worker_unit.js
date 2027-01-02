@@ -79,8 +79,8 @@ const context = vm.createContext(sandbox);
     assert.strictEqual(typeof sandbox.self.onmessage, 'function');
 
     const index = JSON.parse(fs.readFileSync(path.join(DOCS, 'data', 'backtest', 'index.json'), 'utf8'));
-    const inst = index.instruments.filter(function (i) { return i.id === 'challenge-50-to-1000'; })[0];
-    assert.ok(inst, 'challenge instrument missing from backtest index');
+    const inst = index.instruments.filter(function (i) { return i.id === 'btc-4h'; })[0];
+    assert.ok(inst, 'btc-4h instrument missing from backtest index');
     const req = {
       seriesIds: ['btc-4h'],
       baseSettings: inst.default_settings,

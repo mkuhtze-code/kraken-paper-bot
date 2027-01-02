@@ -291,8 +291,51 @@ def _eff_slippage_mode(bot):
     return "none"
 
 
+# UTC sessions copied from tools/edge_hunt.py, applied to the closed 1h signal
+# bar's close time (bar start + 3600 seconds). Start hour inclusive, end hour
+# exclusive. tests/test_challenge_restart.py proves this stays identical.
+SESSIONS = {
+    "all_day": None,
+    "asia_00_08": (0, 8),
+    "europe_08_16": (8, 16),
+    "us_16_24": (16, 24),
+    "us_open_13_21": (13, 21),
+}
+
+CHALLENGE_RULE_LINE = (
+    "1h breakout across BTC, ETH, XRP and SOL, Europe session 08:00-16:00 UTC, "
+    "3 x ATR(14) stop, break-even after +1R"
+)
+CHALLENGE_OLD_RUN = {
+    "label": "Old run (archived, not counted): 4h BTC rule, 2 closed trades + owner-closed long",
+    "href": "archive/challenge-50-to-1000-20270102.html",
+    "closed_trades": 2,
+    "owner_closed_long": {"exit_time": "2027-01-02T14:53:38Z", "pnl": -0.93},
+}
+
+
+def _session_allows(signal_close_ts, session):
+    """True when the closed signal bar's close time is in the UTC session."""
+    if session in (None, "all_day"):
+        return True
+    if session not in SESSIONS:
+        raise ValueError("unknown session: %r" % (session,))
+    hours = SESSIONS[session]
+    if hours is None:
+        return True
+    hour = int(int(signal_close_ts) // 3600) % 24
+    return hours[0] <= hour < hours[1]
+
+
+def _session_label(session):
+    hours = SESSIONS.get(session)
+    if not hours:
+        return "all day"
+    return f"{hours[0]:02d}:00-{hours[1]:02d}:00 UTC"
+
+
 def _is_challenge(bot):
-    """True for a bot in a tracked challenge (the 30-day $50 to $1,000 run)."""
+    """True for a bot in a tracked challenge (the 30-day run)."""
     return isinstance(bot.get("challenge"), dict) and bool(bot["challenge"].get("start_date"))
 
 
@@ -441,9 +484,9 @@ def _kill_info(bot, state, prices=None):
     reason = state.get("kill_reason") or ""
     if start > 0 and (triggered or eq <= floor + 1e-9):
         if not reason:
-            reason = (f"KILL RULE: equity ${eq:,.2f} fell to ${floor:,.2f} or below "
+            reason = (f"KILL RULE: equity ${eq:,.2f} touched the ${floor:,.2f} floor "
                       f"({pct * 100:g}% below the ${start:,.2f} starting equity). "
-                      f"New entries are stopped; open trades keep their stop and exit rules.")
+                      f"The run is stopped and marked dead.")
         return True, reason, floor, start, pct
     return False, "", floor, start, pct
 
@@ -457,9 +500,61 @@ def _kill_blocks(bot, state, prices, rec, symbol, now_iso, what="Entry"):
         state["kill_triggered"] = True
         state["kill_reason"] = reason
         state["kill_at"] = now_iso
+        state["dead"] = True
         rec.add("ALL", "system", "KILL_RULE", reason)
     rec.add(symbol, "skip", "SKIP",
             f"{what} signal ignored: {reason}")
+    return True
+
+
+def _enforce_kill_floor(bot, state, prices, now_iso, ts, rec):
+    """Stop the run and mark it dead when equity touches the hard kill floor."""
+    killed, reason, _floor, _start, _pct = _kill_info(bot, state, prices)
+    if not killed:
+        return False
+    if not state.get("kill_triggered"):
+        state["kill_triggered"] = True
+        state["kill_reason"] = reason
+        state["kill_at"] = now_iso
+        rec.add("ALL", "system", "KILL_RULE", reason)
+    state["dead"] = True
+    if not state.get("stopped"):
+        _set_stopped(state, bot, now_iso, ts, "kill_floor", reason, rec)
+    return True
+
+
+def _maybe_arm_break_even(pos, profile, price, bot, symbol, now_iso, rec):
+    """Live break-even after +R: move the stop to cover both fees, never looser."""
+    be_r = profile.get("break_even_after_r")
+    if not be_r:
+        return False
+    try:
+        be_r = float(be_r)
+    except (TypeError, ValueError):
+        return False
+    if be_r <= 0 or pos.get("break_even_armed"):
+        return False
+    entry = float(pos.get("entry_price") or 0.0)
+    stop_dist = float(pos.get("stop_distance") or abs(entry - float(pos.get("stop_price") or 0.0)))
+    if entry <= 0 or stop_dist <= 0 or price <= 0:
+        return False
+    short = pos.get("side", "long") == "short"
+    fav = (entry - price) if short else (price - entry)
+    if fav + 1e-12 < be_r * stop_dist:
+        return False
+    _, taker_fee = _fee_rates(bot)
+    be_price = entry * (1.0 - 2.0 * taker_fee) if short else entry * (1.0 + 2.0 * taker_fee)
+    old_stop = float(pos["stop_price"])
+    if (not short and be_price > old_stop + 1e-9) or (short and be_price < old_stop - 1e-9):
+        pos["stop_price"] = be_price
+    pos["break_even_armed"] = True
+    pos["break_even_price"] = round(be_price, 10)
+    pos["break_even_at"] = now_iso
+    rec.add(symbol, "check", "BREAK_EVEN",
+            f"BREAK-EVEN: the {pos.get('side', 'long')} reached +{fav / stop_dist:.2f}R "
+            f"(trigger {be_r:g}R, entry {price_text(bot, entry)}, live {price_text(bot, price)}). "
+            f"Hard stop moved from {price_text(bot, old_stop)} to fee-covering break-even "
+            f"{price_text(bot, pos['stop_price'])} ({taker_fee * 200:g}% round-trip fee buffer).")
     return True
 
 
@@ -916,7 +1011,9 @@ def _try_entry(state, bot, profile, symbol, price, candle_ts, candle_time, entry
     pos["exit_rule"] = {"timeframe": tf_label(profile), "candle_minutes": int(profile.get("candle_minutes") or 0),
                         "exit_ma": profile.get("exit_ma"), "ma_period": profile.get("ma_period"),
                         "breakout": profile.get("breakout"), "slope_lb": profile.get("slope_lb"),
-                        "strategy": profile.get("strategy"), "label": f"{profile.get('strategy', 'trend')} {tf_label(profile)}"}
+                        "strategy": profile.get("strategy"), "session": profile.get("session"),
+                        "break_even_after_r": profile.get("break_even_after_r"),
+                        "label": f"{profile.get('strategy', 'trend')} {tf_label(profile)}"}
     liq_text = (f" Liquidation price {price_text(bot, pos['liquidation_price'])} "
                 f"(paper estimate)." if pos.get("liquidation_price") else "")
     slip_text = (f" Entry fill {price_text(bot, entry_fill)} includes measured slippage "
@@ -972,7 +1069,7 @@ def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, price
         exit_profile.update({"timeframe": exit_tf,
                              "candle_minutes": int(snap.get("candle_minutes") or profile.get("candle_minutes") or 0)})
         for key in ("strategy", "ma_period", "breakout", "slope_lb", "exit_ma", "entry_type",
-                    "stop_mode", "stop_value", "atr_period"):
+                    "stop_mode", "stop_value", "atr_period", "session", "break_even_after_r"):
             if snap.get(key) is not None:
                 exit_profile[key] = snap[key]
         try:
@@ -998,11 +1095,16 @@ def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, price
                                level=(exit_chk.get("ma") if exit_chk else None), stop=plan_stop,
                                entry=plan_entry, fee_rate=plan_fee)
         state.setdefault("exit_plans", {})[symbol] = plan
+        session = profile.get("session")
+        signal_close_ts = int(last["t"]) + int(profile.get("candle_minutes") or 60) * 60
+        in_session = _session_allows(signal_close_ts, session) if session else True
         market_info = {
             "price": price, "candle_time": candle_time, "close": last["c"], "timeframe": tf,
             "ma": long_chk.get("ma"), "prior_high": long_chk.get("prior_high"), "atr": long_chk.get("atr"),
             "above_ma": long_chk.get("above_ma"), "fresh_high": long_chk.get("fresh_high"),
             "ma_rising": long_chk.get("ma_rising"), "as_of": now_iso,
+            "session": session, "session_window_utc": _session_label(session) if session else "all day",
+            "in_session": in_session,
             "exit_level": (exit_chk.get("ma") if (pos and exit_chk) else long_chk.get("ma")), "exit_plan": plan,
         }
         if allow_shorts:
@@ -1050,6 +1152,12 @@ def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, price
             _close(state, symbol, price, now_iso, "trend_break", reason, rec, candle_time, bot=bot)
             pos = None
         elif exit_chk is not None:
+            if _maybe_arm_break_even(pos, exit_profile, price, bot, symbol, now_iso, rec):
+                stop = pos["stop_price"]
+                dist = ((stop - price) if short else (price - stop)) / price * 100.0 if price > 0 else 0.0
+                plan = rules.exit_plan(exit_profile, side, exit_tf, level=exit_chk.get("ma"),
+                                       stop=stop, entry=pos["entry_price"], fee_rate=plan_fee)
+                state.setdefault("exit_plans", {})[symbol] = plan
             if short:
                 rec.add(symbol, "check", "HOLD",
                         f"Open SHORT position: {pos['qty']} {symbol} sold short at {price_text(bot, pos['entry_price'])}. Hard stop {price_text(bot, stop)} "
@@ -1061,6 +1169,9 @@ def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, price
                         f"is {dist:.2f}% below the live price {price_text(bot, price)}. {exit_chk['reason']} "
                         f"Exit plan: {plan['text']} Watching {exit_profile.get('exit_ma')}-bar average {price_text(bot, plan['level'])} on the live price {price_text(bot, price)}. No exit.")
         else:
+            if _maybe_arm_break_even(pos, exit_profile, price, bot, symbol, now_iso, rec):
+                stop = pos["stop_price"]
+                dist = ((stop - price) if short else (price - stop)) / price * 100.0 if price > 0 else 0.0
             if short:
                 rec.add(symbol, "check", "HOLD",
                         f"Open SHORT position: hard stop {price_text(bot, stop)} is {dist:.2f}% above the live price {price_text(bot, price)}. "
@@ -1086,6 +1197,13 @@ def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, price
         extra["prior_low"] = short_chk.get("prior_low")
     rec.add(symbol, "check", "SIGNAL", entry_chk["reason"], candle_time=candle_time, **extra)
     state["last_processed_candle"][symbol] = last["t"]
+    session = profile.get("session")
+    signal_close_ts = int(last["t"]) + int(profile.get("candle_minutes") or 60) * 60
+    if session and not _session_allows(signal_close_ts, session):
+        rec.add(symbol, "skip", "SKIP",
+                f"No new entry: the {tf} candle {candle_time} closed outside the {session} session "
+                f"({_session_label(session)}). Exits and hard stops still run for any open position.")
+        return
     if entry_chk.get("ok") and _quiet_last_blocked(bot, last, profile):
         rec.add(symbol, "skip", "SKIP",
                 f"No new entry: the {tf} candle {candle_time} is the last candle before the weekend quiet stretch. "
@@ -1951,6 +2069,8 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
             f"{fee_pct_text(_taker_fee)} taker for data_source {bot.get('data_source')} ({_fee_model['source']}). "
             f"Slippage: {SLIPPAGE * 10000:.2f} bps default measured per symbol ({SLIPPAGE_SOURCE}). "
             f"Profile: {profile['label']}. {stop_rule_text} "
+            f"{('Session filter: ' + str(profile.get('session')) + ' on the closed signal bar close (' + _session_label(profile.get('session')) + '). ') if profile.get('session') else ''}"
+            f"{('Break-even after +' + format(float(profile.get('break_even_after_r')), 'g') + 'R: stop moves to cover both fees. ') if profile.get('break_even_after_r') else ''}"
             f"Slippage mode: {_eff_slippage_mode(bot)}. Entries fill at the next candle open after the signal candle.")
     if tf_changed:
         rec.add("ALL", "system", "TIMEFRAME",
@@ -2033,6 +2153,18 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
             rec.append_to(paths.bot_log(bid))
             return rec.records
 
+    # --- Hard kill floor (mark to market, checked before any trade) ----------
+    if _kill_pct(bot) is not None:
+        if source is not None:
+            kill_prices = _latest_prices(bot, source, state)
+        else:
+            kill_prices = {s: info.get("price") for s, info in (state.get("market") or {}).items()
+                           if info.get("price")}
+        if _enforce_kill_floor(bot, state, kill_prices, now_iso, ts, rec):
+            save_state(paths.bot_state(bid), state)
+            rec.append_to(paths.bot_log(bid))
+            return rec.records
+
     # --- Scorecard auto-pause (before any trade; exempt tests skip the stop) --
     if source is not None:
         pause_prices = _latest_prices(bot, source, state)
@@ -2096,14 +2228,11 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
         except Exception as exc:  # noqa: BLE001 - manual check must never stop the auto rule
             rec.add("ALL", "error", "ERROR", f"Manual stop/target check failed ({type(exc).__name__}: {exc}).")
         equity = ledger.mark(state, now_iso, ts, prices)
-        killed, kill_reason, _kf, _ks, _kp = _kill_info(bot, state, prices)
-        if killed and not state.get("kill_triggered"):
-            state["kill_triggered"] = True
-            state["kill_reason"] = kill_reason
-            state["kill_at"] = now_iso
-            rec.add("ALL", "system", "KILL_RULE", kill_reason)
         errors = [r for r in rec.records if r["kind"] == "error"]
         state["last_check"] = {"time": now_iso, "ts": ts, "ok": not errors, "errors": [r["reason"] for r in errors]}
+        # Kill floor after marks and any trade this tick: stop the run, mark dead.
+        if _enforce_kill_floor(bot, state, prices, now_iso, ts, rec):
+            return rec.records
         # Check the scorecard rules again after marks and any trade this tick.
         if _try_auto_pause(bot, state, now, ts, prices, rec, paths):
             return rec.records
@@ -2547,6 +2676,17 @@ def bot_snapshot(bot, paths, now):
         challenge_payload = challenge_module.status(bot["challenge"], equity, now)
         challenge_payload["bot_id"] = bid
         challenge_payload["bot_name"] = bot["name"]
+        challenge_payload["rule_line"] = CHALLENGE_RULE_LINE
+        challenge_payload["floor"] = round(kill_floor, 2) if kill_floor is not None else None
+        challenge_payload["distance_to_floor_usd"] = (round(equity - kill_floor, 2)
+                                                   if kill_floor is not None else None)
+        challenge_payload["distance_to_floor_pct"] = (round((equity - kill_floor) / equity * 100.0, 2)
+                                                    if (kill_floor is not None and equity > 0) else None)
+        challenge_payload["trades"] = int(score.get("trades") or 0)
+        challenge_payload["wins"] = int(score.get("wins") or 0)
+        challenge_payload["win_rate_pct"] = score.get("win_rate_pct")
+        challenge_payload["dead"] = bool(state.get("dead") or killed or state.get("stopped"))
+        challenge_payload["old_run"] = dict(CHALLENGE_OLD_RUN)
 
     # Binance bracket table and effective leverage cap for each pair.
     bracket_info = []
@@ -2674,7 +2814,7 @@ def bot_snapshot(bot, paths, now):
         "duration_days": duration_days, "loss_cap_usd": loss_cap_usd,
         "stopped": stopped, "stop_reason": state.get("stop_reason") or "",
         "stop_kind": state.get("stop_kind") or "", "stopped_at": state.get("stopped_at") or "",
-        "kill_triggered": killed, "kill_reason": kill_reason,
+        "kill_triggered": killed, "kill_reason": kill_reason, "dead": bool(state.get("dead") or killed),
         "kill_floor": round(kill_floor, 2) if kill_floor is not None else None,
         "kill_start_equity": round(kill_start, 2) if kill_start is not None else None,
         "equity_kill_pct": kill_pct,
@@ -2724,6 +2864,8 @@ def bot_snapshot(bot, paths, now):
                      "volume_gate": bool(profile.get("volume_gate", False)),
                      "volume_direction": bool(profile.get("volume_direction", False)),
                      "entry_type": profile.get("entry_type"),
+                     "session": profile.get("session"),
+                     "break_even_after_r": profile.get("break_even_after_r"),
                      "take_profit_r": profile.get("take_profit_r", 0.0),
                      "pivot_n": profile.get("pivot_n"), "wick_ratio": profile.get("wick_ratio"),
                      "trend_ma": profile.get("trend_ma"), "fresh_breakout": profile.get("fresh_breakout"),

@@ -1022,7 +1022,7 @@
    "page_note": "Benchmark only: shown beside each rule result, not a trading rule."
   }
  ],
- "generated_at": "2027-01-02T14:16:46Z",
+ "generated_at": "2027-01-02T15:20:37Z",
  "paper_only": true,
  "how": "The page runs the rules in your browser on the candle file you pick (same code as bt_engine.py). Candles are loaded on demand, one symbol at a time. The trade list is exact for the chosen dates and settings. The chart draws only the candles in view.",
  "splits": {
@@ -1830,83 +1830,6 @@
   }
  },
  "instruments": [
-  {
-   "id": "challenge-50-to-1000",
-   "label": "Challenge 50 to 1000 (BTC/USD, 4h)",
-   "menu_label": "Challenge 50 to 1000 \u00b7 4h",
-   "market": "crypto",
-   "market_label": "Crypto",
-   "bot_id": "challenge-50-to-1000",
-   "profile": "crypto",
-   "profile_label": "crypto: 4h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg",
-   "strategy": "trend",
-   "strategy_id": "trend-breakout",
-   "bot_strategy_id": "trend-breakout",
-   "strategy_name": "Trend breakout",
-   "strategy_status": "passed on unseen data",
-   "strategy_status_line": "Passed on unseen data on 1d BTC and ETH in the original multi-coin test. On BTC/USD alone at 5x and 2% risk the 4h trend rule (ma 100, breakout 55, slope 5, exit 100, 3 x ATR stop) did NOT pass Gate V2: sealed unseen 35 trades, PF 1.025, net +1.10%, DD 20.57%, 8-loss streak, 1.97 trades/month; Gate V2 needs PF above 1.2 and 2 symbols. The challenge bot uses this rule because it is the least-bad tested option after the 15m rule lost 100% (docs/CHALLENGE_RULE_CHOICE.md).",
-   "timeframe": "4h",
-   "fast": false,
-   "fee_warning": "",
-   "fee_model": "Coinbase Exchange ($0K-$10K tier)",
-   "fee_source": "Coinbase Exchange $0K-$10K 0.40% maker / 0.60% taker (help.coinbase.com Exchange fees, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
-   "fee_label": "Coinbase Exchange ($0K-$10K tier) 0.40% maker / 0.60% taker",
-   "fee_range_note": "",
-   "orb_note": "",
-   "day_open_utc": null,
-   "day_open_nz": null,
-   "costs": {
-    "fee": 0.006,
-    "slippage": 0.000155,
-    "maker_fee": 0.004,
-    "round_trip_taker_pct": 1.23,
-    "round_trip_maker_pct": 1.02,
-    "maker_fill_candles": 3,
-    "fast_round_trips_per_day": 5,
-    "maker_note": ""
-   },
-   "symbols": [
-    "BTC/USD"
-   ],
-   "series": [
-    "btc-4h"
-   ],
-   "default_settings": {
-    "entry_ma": 100,
-    "exit_ma": 100,
-    "breakout": 55,
-    "entry_type": "breakout",
-    "slope_lb": 5,
-    "atr_period": 14,
-    "stop_mode": "atr",
-    "stop_value": 3.0,
-    "take_profit_r": 0.0,
-    "risk_pct": 0.01,
-    "fee": 0.006,
-    "slippage": 0.000155,
-    "volume_gate": false,
-    "volume_lookback": 20,
-    "volume_factor": 1.0,
-    "volume_direction": false,
-    "starting_balance": 50.0,
-    "leverage": 5.0,
-    "leverage_max": 5.0
-   },
-   "range": {
-    "start_ts": 1464739200,
-    "end_ts": 1798847999,
-    "start_date": "2016-06-01",
-    "end_date": "2027-01-01"
-   },
-   "default_result": {
-    "trades": 114,
-    "total_return_pct": 136.64571874453054,
-    "max_drawdown_pct": 14.182176958048423,
-    "win_rate_pct": 35.96491228070175,
-    "buy_hold_pct": 8698.318046890885,
-    "bars_in_range": 23194
-   }
-  },
   {
    "id": "pinbar-level-1d",
    "label": "Pin Bar Level 1d (BTC/USD + ETH/USD + SOL/USD + XRP/USD + BNB/USD + DOGE/USD + ADA/USD, 1d)",

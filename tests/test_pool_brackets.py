@@ -123,7 +123,7 @@ class PoolTests(unittest.TestCase):
         challenge = [b for b in d["bots"] if b["id"] == "challenge-50-to-1000"][0]
         self.assertFalse(challenge["pool_member"])
         self.assertIsNone(challenge["pool_slice"])
-        self.assertEqual(challenge["starting_balance"], 50.0)
+        self.assertEqual(challenge["starting_balance"], 100.0)
         for b in d["bots"]:
             if b["pool_member"]:
                 self.assertAlmostEqual(b["equity"], b["pool_slice"] + b["carried_pnl"], places=2)

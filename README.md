@@ -19,7 +19,7 @@ wallet, state and log, and never shares money or state with another bot.
 
 | Bots in `data/bots.json` | Market | Symbols | Data | Profile | Wallet |
 | --- | --- | --- | --- | --- | --- |
-| `challenge-50-to-1000` — Challenge 50 to 1000 | crypto | BTC/USD | Binance 4h + live ticker | `crypto` (100-bar average, 55-bar high, 3 x ATR(14) stop, long and short, 5x, 2% risk) | $50 |
+| `challenge-50-to-1000` — Challenge 100 to 1000 | crypto | BTC/USD, ETH/USD, XRP/USD, SOL/USD | Binance 1h + live ticker | `crypto-session-1h` (EDGE HUNT pass `europe_08_16`: 1h, 100-bar average, 55-bar high, slope 5, 3 x ATR(14) stop, exit below 100-bar average, break-even after +1R, Europe 08:00-16:00 UTC session filter, long and short, 5x, 5% risk, $40 kill floor) | $100 |
 | `pinbar-level-1d` — Pin Bar Level 1d | crypto | BTC/USD, ETH/USD, SOL/USD, XRP/USD, BNB/USD, DOGE/USD, ADA/USD | Binance 1d | `crypto-pinbar` (daily pin bar at a level, 0.25 x ATR stop, long and short, 1x, 1% risk) | $10,000 |
 
 Each bot has its own `leverage` and `leverage_max` ceiling (hard maximum 50,

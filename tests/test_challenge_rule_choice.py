@@ -1,4 +1,4 @@
-"""Focused tests for the BTC/USD 4h challenge rule, size, stop, exit and kill rule."""
+"""Focused tests for the live EDGE HUNT challenge rule: session, break-even and kill floor."""
 
 import datetime as dt
 import json
@@ -15,7 +15,7 @@ import registry  # noqa: E402
 import runner  # noqa: E402
 
 BOT_ID = "challenge-50-to-1000"
-NOW = dt.datetime(2027, 1, 2, 12, 0, tzinfo=dt.timezone.utc)
+NOW = dt.datetime(2027, 1, 3, 10, 0, tzinfo=dt.timezone.utc)
 TS = int(NOW.timestamp())
 
 
@@ -24,11 +24,12 @@ def challenge_bot():
     return next(b for b in doc["bots"] if b["id"] == BOT_ID)
 
 
-def rising_4h(n=131, start_ts=1798000000):
+def rising_1h(n=131, end_ts=None):
+    end_ts = TS if end_ts is None else end_ts
     bars = []
     for i in range(n):
         c = 100.0 + i
-        bars.append({"t": start_ts + i * 14400, "o": c - 0.5, "h": c + 0.5, "l": c - 0.7,
+        bars.append({"t": end_ts - 3600 * (n - i), "o": c - 0.5, "h": c + 0.5, "l": c - 0.7,
                      "c": c, "v": 1.0})
     return bars
 
@@ -36,60 +37,39 @@ def rising_4h(n=131, start_ts=1798000000):
 class FakeSource:
     name = "binance"
 
-    def __init__(self, bars_4h=None, bars_15m=None):
-        self.bars_4h = bars_4h if bars_4h is not None else rising_4h()
-        self.bars_15m = bars_15m
-        self.price_now = self.bars_4h[-1]["c"]
+    def __init__(self, bars=None, price_now=None):
+        self.bars = bars if bars is not None else rising_1h()
+        self.price_now = self.bars[-1]["c"] if price_now is None else price_now
 
     def price(self, symbol):
         return self.price_now
 
-    def candles(self, symbol, interval_minutes=240):
-        if int(interval_minutes) == 15 and self.bars_15m is not None:
-            return list(self.bars_15m)
-        return list(self.bars_4h)
+    def candles(self, symbol, interval_minutes=60):
+        return list(self.bars)
 
 
 class ChallengeRuleConfigTests(unittest.TestCase):
-    def test_bot_is_switched_to_btc_4h_trend_and_keeps_challenge_terms(self):
-        bot = challenge_bot()
-        self.assertEqual(bot["id"], BOT_ID)
-        self.assertEqual(bot["timeframe"], "4h")
-        self.assertEqual(bot["strategy"], "trend")
-        self.assertEqual(bot["strategy_id"], "trend-breakout")
-        self.assertEqual(bot["wallet"], 50.0)
-        self.assertEqual(bot["leverage"], 5)
-        self.assertEqual(bot["leverage_max"], 5)
-        self.assertEqual(bot["risk_mode"], "pct")
-        self.assertEqual(bot["risk_value"], 0.02)
-        self.assertTrue(bot["allow_shorts"])
-        self.assertEqual(bot["challenge"], {
-            "start_date": "2027-01-02", "end_date": "2027-02-01",
-            "timezone": "Pacific/Auckland", "start_balance": 50.0,
-            "target": 1000.0, "days": 30,
-        })
-        self.assertEqual(bot["equity_kill_pct"], 0.2)
-        for key, value in {
-            "ma_period": 100, "exit_ma": 100, "breakout": 55, "slope_lb": 5,
-            "stop_mode": "atr", "stop_value": 3, "atr_period": 14,
-        }.items():
-            self.assertEqual(bot["rule_settings"][key], value)
-
-    def test_dashboard_js_shows_kill_rule_reason(self):
+    def test_dashboard_js_shows_kill_floor_dead_state(self):
         js = open(os.path.join(ROOT, "docs", "app.js"), encoding="utf-8").read()
-        for token in ("b.kill_triggered", "KILL RULE", "b.kill_reason", "No new entries"):
+        for token in ("b.kill_triggered", "DEAD (kill floor)", "b.kill_reason", "marked dead"):
             self.assertIn(token, js)
 
-    def test_open_position_keeps_its_old_exit_rule_in_state(self):
-        state = json.load(open(os.path.join(
-            ROOT, "data", "bots", BOT_ID, "state.json"), encoding="utf-8"))
-        self.assertEqual(state["config"]["timeframe"], "4h")
-        self.assertEqual(state["config"]["leverage"], 5)
-        self.assertEqual(state["config"]["risk_value"], 0.02)
-        pos = state["positions"].get("BTC/USD")
-        if pos:
-            self.assertEqual(pos["exit_rule"]["timeframe"], "15m")
-            self.assertEqual(pos["exit_rule"]["exit_ma"], 10)
+    def test_archive_page_and_fresh_live_state(self):
+        live = json.load(open(os.path.join(ROOT, "data", "bots", "challenge-50-to-1000", "state.json"),
+                              encoding="utf-8"))
+        self.assertEqual(live["starting_balance"], 100.0)
+        self.assertEqual(live["cash"], 100.0)
+        self.assertEqual(live["trades"], [])
+        self.assertEqual(live["positions"], {})
+        arc = os.path.join(ROOT, "data", "archive", "challenge-50-to-1000-20270102")
+        self.assertTrue(os.path.exists(os.path.join(arc, "state.json")))
+        self.assertTrue(os.path.exists(os.path.join(arc, "log.jsonl")))
+        self.assertTrue(os.path.exists(os.path.join(arc, "README.md")))
+        page = os.path.join(ROOT, "docs", "archive", "challenge-50-to-1000-20270102.html")
+        self.assertTrue(os.path.exists(page))
+        html = open(page, encoding="utf-8").read()
+        self.assertIn("2027-01-02T14:53:38Z", html)
+        self.assertIn("-$0.93", html)
 
 
 class ChallengeRuleRunnerTests(unittest.TestCase):
@@ -103,7 +83,7 @@ class ChallengeRuleRunnerTests(unittest.TestCase):
             runner.save_state(paths.bot_state(BOT_ID), state)
         return paths
 
-    def test_new_rule_enters_4h_sizes_5x_2pct_and_sets_3atr_stop(self):
+    def test_new_rule_enters_1h_in_session_and_sets_3atr_stop(self):
         bot = challenge_bot()
         src = FakeSource()
         paths = self._run(bot)
@@ -111,108 +91,117 @@ class ChallengeRuleRunnerTests(unittest.TestCase):
         saved = json.load(open(paths.bot_state(BOT_ID), encoding="utf-8"))
         pos = saved["positions"]["BTC/USD"]
         self.assertEqual(pos["side"], "long")
-        self.assertEqual(pos["exit_rule"]["timeframe"], "4h")
+        self.assertEqual(pos["exit_rule"]["timeframe"], "1h")
         self.assertEqual(pos["exit_rule"]["exit_ma"], 100)
+        self.assertEqual(pos["exit_rule"]["session"], "europe_08_16")
+        self.assertEqual(pos["exit_rule"]["break_even_after_r"], 1.0)
         self.assertEqual(pos["leverage_set"], 5)
-        self.assertAlmostEqual(pos["risk_setting"], 0.02)
-        self.assertAlmostEqual(pos["risk_pct_of_equity"], 2.0, places=2)
-        self.assertAlmostEqual(pos["risk_planned"], 1.0, places=2)
+        self.assertAlmostEqual(pos["risk_setting"], 0.05)
+        self.assertAlmostEqual(pos["risk_pct_of_equity"], 5.0, places=1)
+        self.assertAlmostEqual(pos["risk_planned"], 5.0, places=2)
         # Rising 1-point bars have TR 1.5, so ATR(14) = 1.5 and 3 x ATR = 4.5.
-        self.assertAlmostEqual(pos["entry_price"] - pos["stop_price"], 4.5, places=4)
+        self.assertAlmostEqual(pos["entry_price"] - pos["stop_price"], 4.5, places=3)
         start = next(r for r in recs if r["action"] == "START")
-        self.assertIn("Timeframe: 4h", start["reason"])
+        self.assertIn("Timeframe: 1h", start["reason"])
         self.assertIn("Leverage: 5x", start["reason"])
-        self.assertIn("Risk per trade: 2% of equity", start["reason"])
+        self.assertIn("Risk per trade: 5% of equity", start["reason"])
+        self.assertIn("Session filter: europe_08_16", start["reason"])
+        self.assertIn("Break-even after +1R", start["reason"])
 
-    def test_exit_is_close_below_100_bar_average_on_4h(self):
+    def test_long_break_even_after_1r_moves_stop_to_fee_cover(self):
         bot = challenge_bot()
         src = FakeSource()
         paths = self._run(bot)
         runner.tick_bot(bot, paths, NOW, TS, {"binance": src})
         saved = json.load(open(paths.bot_state(BOT_ID), encoding="utf-8"))
         pos = saved["positions"]["BTC/USD"]
-        # Keep the stop far away so the trend exit is tested, not the stop.
-        pos["stop_price"] = 50.0
-        pos["liquidation_price"] = None
-        runner.save_state(paths.bot_state(BOT_ID), saved)
-        bars = rising_4h()
-        # A new 4h candle closes below the 100-bar average but above the stop.
-        last_t = bars[-1]["t"] + 14400
+        entry = pos["entry_price"]
+        r_dist = abs(entry - pos["stop_price"])
+        src.price_now = entry + r_dist + 0.05
+        recs = runner.tick_bot(bot, paths, NOW + dt.timedelta(minutes=5), TS + 300, {"binance": src})
+        saved = json.load(open(paths.bot_state(BOT_ID), encoding="utf-8"))
+        pos = saved["positions"]["BTC/USD"]
+        self.assertTrue(pos.get("break_even_armed"))
+        self.assertAlmostEqual(pos["stop_price"], entry * 1.002, places=6)
+        self.assertTrue(any(r["action"] == "BREAK_EVEN" for r in recs))
+
+    def test_short_break_even_after_1r_moves_stop_to_fee_cover(self):
+        bot = challenge_bot()
+        profile = runner.get_profile(bot["profile"], bot["market"], bot["timeframe"],
+                                     overrides=bot.get("rule_settings"))
+        pos = {"side": "short", "entry_price": 100.0, "stop_price": 110.0,
+               "stop_distance": 10.0}
+        rec = runner.Recorder(BOT_ID, NOW)
+        self.assertTrue(runner._maybe_arm_break_even(pos, profile, 89.5, bot, "BTC/USD",
+                                                     runner.iso(NOW), rec))
+        self.assertTrue(pos["break_even_armed"])
+        self.assertAlmostEqual(pos["stop_price"], 99.8, places=6)
+
+    def test_exit_is_close_below_100_bar_average_on_1h(self):
+        bot = challenge_bot()
+        # Small test position so a drop to 150 does not hit the $40 kill floor first.
+        state = ledger.new_state("2027-01-02T15:05:00Z", 100.0)
+        pos, msg = ledger.open_position(
+            state, "BTC/USD", 230.0, "2027-01-03T09:00:00Z", TS - 3600, "test entry",
+            fee_rate=0.001, stop=50.0, side="long", leverage=5, fee_mode="taker", ts=TS - 3600,
+            risk_mode="usd", risk_value=0.5, leverage_max=5, exit_fee_rate=0.001,
+            exit_slippage=0.00003)
+        self.assertIsNotNone(pos, msg)
+        pos["exit_rule"] = {"timeframe": "1h", "candle_minutes": 60, "exit_ma": 100,
+                            "ma_period": 100, "breakout": 55, "slope_lb": 5,
+                            "strategy": "trend", "session": "europe_08_16",
+                            "break_even_after_r": 1.0, "label": "trend 1h"}
+        bars = rising_1h()
+        last_t = bars[-1]["t"] + 3600
         bars.append({"t": last_t, "o": 230.0, "h": 230.2, "l": 149.0, "c": 150.0, "v": 1.0})
-        src2 = FakeSource(bars_4h=bars)
-        src2.price_now = 150.0
-        runner.tick_bot(bot, paths, NOW + dt.timedelta(hours=4), TS + 14400, {"binance": src2})
+        src2 = FakeSource(bars=bars, price_now=150.0)
+        paths = self._run(bot, state)
+        runner.tick_bot(bot, paths, NOW + dt.timedelta(hours=1), TS + 3600, {"binance": src2})
         saved = json.load(open(paths.bot_state(BOT_ID), encoding="utf-8"))
         self.assertNotIn("BTC/USD", saved["positions"])
-        trade = saved["trades"][-1]
+        trade = next(t for t in reversed(saved["trades"]) if t["pair"] == "BTC/USD")
         self.assertEqual(trade["exit_kind"], "trend_break")
         self.assertIn("100-bar average", trade["exit_reason"])
 
-    def test_open_15m_position_closes_under_old_rule_before_new_entry(self):
+    def test_kill_floor_at_40_stops_and_marks_dead_then_stays_stopped(self):
         bot = challenge_bot()
-        state = ledger.new_state("2027-01-02T00:00:00Z", 50.0)
-        pos, msg = ledger.open_position(
-            state, "BTC/USD", 200.0, "2027-01-02T01:00:00Z", TS - 7200, "old 15m signal",
-            fee_rate=0.001, stop=50.0, side="long", leverage=5, fee_mode="taker", ts=TS - 7200,
-            risk_mode="pct", risk_value=0.02, leverage_max=5, exit_fee_rate=0.001,
-            exit_slippage=0.00003)
-        self.assertIsNotNone(pos, msg)
-        pos["exit_rule"] = {"timeframe": "15m", "candle_minutes": 15, "exit_ma": 10,
-                            "strategy": "trend", "label": "old 15m rule"}
-        # 15m bars fall below their 10-bar average; 4h bars are flat (no new signal).
-        bars_15 = []
-        for i in range(20):
-            c = 190.0 - i * 0.5
-            bars_15.append({"t": TS - 900 * (20 - i), "o": c + 0.2, "h": c + 0.4,
-                            "l": c - 0.4, "c": c, "v": 1.0})
-        bars_4h = []
-        for i in range(120):
-            c = 190.0 - i * 0.05
-            bars_4h.append({"t": TS - 14400 * (120 - i), "o": c + 0.2, "h": c + 0.3,
-                            "l": c - 0.3, "c": c, "v": 1.0})
-        src = FakeSource(bars_4h=bars_4h, bars_15m=bars_15)
-        src.price_now = bars_15[-1]["c"]
-        paths = self._run(bot, state)
-        recs = runner.tick_bot(bot, paths, NOW, TS, {"binance": src})
-        saved = json.load(open(paths.bot_state(BOT_ID), encoding="utf-8"))
-        self.assertNotIn("BTC/USD", saved["positions"])
-        trade = saved["trades"][-1]
-        self.assertEqual(trade["exit_kind"], "trend_break")
-        self.assertIn("10-bar average", trade["exit_reason"])
-        # No new 4h entry happened in the same tick because the 4h rule has no signal.
-        actions = [r["action"] for r in recs]
-        self.assertNotIn("BUY", actions)
-
-    def test_kill_rule_stops_new_entries_at_20pct_below_start_and_shows_why(self):
-        bot = challenge_bot()
-        state = ledger.new_state("2027-01-02T00:00:00Z", 50.0)
-        state["cash"] = 39.0
-        state["run_started_at"] = "2027-01-02T00:00:00Z"
+        state = ledger.new_state("2027-01-02T15:05:00Z", 100.0)
+        state["cash"] = 40.0
+        state["run_started_at"] = "2027-01-02T15:05:00Z"
         state["run_started_ts"] = TS - 3600
-        state["run_start_equity"] = 50.0
+        state["run_start_equity"] = 100.0
         src = FakeSource()
         paths = self._run(bot, state)
         recs = runner.tick_bot(bot, paths, NOW, TS, {"binance": src})
         saved = json.load(open(paths.bot_state(BOT_ID), encoding="utf-8"))
         self.assertTrue(saved["kill_triggered"])
+        self.assertTrue(saved["dead"])
+        self.assertTrue(saved["stopped"])
+        self.assertEqual(saved["stop_kind"], "kill_floor")
         self.assertIn("KILL RULE", saved["kill_reason"])
         self.assertIn("$40.00", saved["kill_reason"])
+        self.assertIn("marked dead", saved["kill_reason"])
         self.assertEqual(saved["positions"], {})
-        skips = [r for r in recs if r["action"] == "SKIP" and "KILL RULE" in r["reason"]]
-        self.assertTrue(skips)
+        self.assertFalse(any(r["action"] in ("BUY", "SHORT") for r in recs))
         snap = runner.bot_snapshot(bot, paths, NOW)
         self.assertTrue(snap["kill_triggered"])
-        self.assertIn("KILL RULE", snap["kill_reason"])
+        self.assertTrue(snap["dead"])
+        self.assertTrue(snap["challenge"]["dead"])
         self.assertEqual(snap["kill_floor"], 40.0)
-        self.assertEqual(snap["kill_start_equity"], 50.0)
-        # At $40.01 the kill rule is not triggered yet (threshold is $40.00 or less).
-        state2 = ledger.new_state("2027-01-02T00:00:00Z", 50.0)
+        self.assertEqual(snap["kill_start_equity"], 100.0)
+        self.assertEqual(snap["challenge"]["distance_to_floor_usd"], 0.0)
+        # A following tick stays stopped and opens no trade.
+        recs2 = runner.tick_bot(bot, paths, NOW + dt.timedelta(minutes=5), TS + 300, {"binance": src})
+        self.assertTrue(any(r["action"] == "STOPPED" for r in recs2))
+        self.assertFalse(any(r["action"] in ("BUY", "SHORT") for r in recs2))
+        # At $40.01 the kill floor is not triggered yet (threshold is $40.00 or less).
+        state2 = ledger.new_state("2027-01-02T15:05:00Z", 100.0)
         state2["cash"] = 40.01
         killed, reason, floor, start, pct = runner._kill_info(bot, state2)
         self.assertFalse(killed)
         self.assertAlmostEqual(floor, 40.0)
-        self.assertAlmostEqual(start, 50.0)
-        self.assertAlmostEqual(pct, 0.2)
+        self.assertAlmostEqual(start, 100.0)
+        self.assertAlmostEqual(pct, 0.6)
 
 
 if __name__ == "__main__":

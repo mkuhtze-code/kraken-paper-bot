@@ -189,10 +189,10 @@ class EngineMatchesTools(unittest.TestCase):
         self.assertIn("end_of_data", seen)
 
     @unittest.skipUnless(os.path.isdir(os.path.join(ROOT, "data", "backtest")), "no backtest data")
-    def test_challenge_default_matches_engine_on_repo_data(self):
+    def test_btc_4h_default_matches_engine_on_repo_data(self):
         with open(os.path.join(ROOT, "docs", "data", "backtest", "index.json"), encoding="utf-8") as fh:
             index = json.load(fh)
-        inst = [i for i in index["instruments"] if i["id"] == "challenge-50-to-1000"][0]
+        inst = [i for i in index["instruments"] if i["id"] == "btc-4h"][0]
         series = [bt_engine.decode_file(os.path.join(ROOT, "docs", "data", "backtest", "btc-4h.json"))]
         mine = bt_engine.simulate(series, inst["default_settings"], inst["range"]["start_ts"], inst["range"]["end_ts"])
         result = inst["default_result"]
@@ -396,7 +396,7 @@ class PageData(unittest.TestCase):
 
     def test_index_lists_the_paper_instruments_and_venues(self):
         ids = [i["id"] for i in self.index["instruments"]]
-        for want in ("challenge-50-to-1000", "pinbar-level-1d", "forex-orb", "btc-4h", "xrp-15m"):
+        for want in ("pinbar-level-1d", "forex-orb", "btc-4h", "xrp-15m"):
             self.assertIn(want, ids)
         series = self.index["series"]
         self.assertEqual(series["btc-4h"]["symbol"], "BTC/USD")
@@ -447,7 +447,7 @@ class PageData(unittest.TestCase):
         self.assertIn("6.15%", fast[0]["fee_warning"])
         self.assertEqual(fast[0]["series"], ["xrp-15m"])
         self.assertIn("maker entry mode", fast[0]["costs"]["maker_note"].lower())
-        slow = [i for i in self.index["instruments"] if i["id"] == "challenge-50-to-1000"][0]
+        slow = [i for i in self.index["instruments"] if i["id"] == "pinbar-level-1d"][0]
         self.assertFalse(slow["fast"])
         self.assertEqual(slow["fee_warning"], "")
         # Owner-approved paper cost model: 0.10% / 0.10% and measured slippage.
@@ -622,7 +622,7 @@ class WiderAssetList(unittest.TestCase):
 
     def test_every_instrument_series_loads_and_fee_matches_venue(self):
         ids = [x["id"] for x in self.index["instruments"]]
-        for want in ("challenge-50-to-1000", "pinbar-level-1d", "forex-orb", "ada-15m", "avax-15m",
+        for want in ("pinbar-level-1d", "forex-orb", "ada-15m", "avax-15m",
                      "bch-15m", "doge-15m", "dot-15m", "link-15m", "ltc-15m", "sol-15m",
                      "sol-1d", "bnb-1d", "doge-1d", "ada-1d",
                      "btc-15m", "eth-15m", "aapl-1d", "amzn-1d", "googl-1d", "meta-1d",

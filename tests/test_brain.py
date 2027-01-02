@@ -98,9 +98,9 @@ class BrainConfigTests(unittest.TestCase):
         self.assertEqual(ch["brain"]["guard"]["drawdown_pct"], 0.10)
         self.assertEqual(ch["brain"]["guard"]["allowed_hours_utc"], "00:00-24:00")
         self.assertEqual(brain.allowed_manager_rules(ch), [])
-        self.assertEqual(ch["equity_kill_pct"], 0.2)
+        self.assertEqual(ch["equity_kill_pct"], 0.6)
         self.assertEqual(ch["leverage"], 5)
-        self.assertEqual(ch["risk_value"], 0.02)
+        self.assertEqual(ch["risk_value"], 0.05)
         pb = by_id["pinbar-level-1d"]
         self.assertEqual(pb["brain"]["mode"], "shadow")
         self.assertEqual(pb["brain"]["guard"]["daily_loss_pct"], 0.03)
@@ -322,13 +322,31 @@ class ShadowNeverChangesLiveTests(unittest.TestCase):
     def _make_tree(self, root, mode):
         os.makedirs(os.path.join(root, "data", "bots", "challenge-50-to-1000"), exist_ok=True)
         doc = json.loads(open(os.path.join(ROOT, "data", "bots.json"), encoding="utf-8").read())
-        raw_bot = copy.deepcopy(next(b for b in doc["bots"] if b["id"] == "challenge-50-to-1000"))
-        raw_bot["brain"]["mode"] = mode
+        # Frozen old challenge bot, matching the archived old state fixture.
+        raw_bot = {
+            "id": "challenge-50-to-1000", "name": "Challenge 50 to 1000",
+            "market": "crypto", "symbol": "BTC/USD", "data_source": "binance",
+            "timeframe": "4h", "strategy": "trend", "strategy_id": "trend-breakout",
+            "profile": "crypto", "wallet": 50, "leverage": 5, "leverage_max": 5,
+            "risk_mode": "pct", "risk_value": 0.02, "maker_entry": False,
+            "slippage_mode": "measured", "allow_shorts": True, "scorecard_exempt": True,
+            "enabled": True,
+            "challenge": {"start_date": "2027-01-02", "end_date": "2027-02-01",
+                          "timezone": "Pacific/Auckland", "start_balance": 50,
+                          "target": 1000, "days": 30},
+            "ma_period": 100, "exit_ma": 100, "breakout": 55, "slope_lb": 5,
+            "stop_mode": "atr", "stop_value": 3.0, "atr_period": 14,
+            "entry_type": "breakout", "quiet_last": True,
+            "brain": {"mode": mode, "guard": guard_brain()["guard"],
+                      "trade_manager": {"break_even_after_r": None, "trail_atr": None,
+                                        "partial_at_r": None, "take_recorded_target": False}},
+        }
         bot = registry.normalise_bot(raw_bot)
         paths = runner.Paths(root)
         registry.save_registry({"version": 1, "bots": [bot]}, paths.registry)
+        arc = os.path.join(ROOT, "data", "archive", "challenge-50-to-1000-20270102")
         for name in ("state.json", "log.jsonl"):
-            shutil.copy2(os.path.join(ROOT, "data", "bots", "challenge-50-to-1000", name),
+            shutil.copy2(os.path.join(arc, name),
                          os.path.join(paths.bot_dir("challenge-50-to-1000"), name))
         # The live leftover position was closed by the owner on 2027-01-02.
         # Build this fixture's own open long so the shadow/off tick comparison
@@ -400,8 +418,8 @@ class ShadowNeverChangesLiveTests(unittest.TestCase):
 
     def test_shadow_run_never_mutates_state_or_bot_objects(self):
         bot = self._make_tree(tempfile.mkdtemp(), "shadow")[1]
-        state = json.loads(open(os.path.join(ROOT, "data", "bots", "challenge-50-to-1000", "state.json"),
-                                encoding="utf-8").read())
+        state = json.loads(open(os.path.join(ROOT, "data", "archive", "challenge-50-to-1000-20270102",
+                                             "state.json"), encoding="utf-8").read())
         before_state = copy.deepcopy(state)
         before_bot = copy.deepcopy(bot)
         with tempfile.TemporaryDirectory() as tmp:

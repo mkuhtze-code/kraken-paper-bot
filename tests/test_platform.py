@@ -133,13 +133,13 @@ class RegistryTests(unittest.TestCase):
         self.assertIn("pinbar-level-1d", by_id)
         self.assertTrue(all(b["enabled"] is True for b in reg["bots"]))
         ch = by_id["challenge-50-to-1000"]
-        self.assertEqual(ch["symbols"], ["BTC/USD"])
-        self.assertEqual(ch["wallet"], 50.0)
-        self.assertEqual(ch["profile"], "crypto")
+        self.assertEqual(ch["symbols"], ["BTC/USD", "ETH/USD", "XRP/USD", "SOL/USD"])
+        self.assertEqual(ch["wallet"], 100.0)
+        self.assertEqual(ch["profile"], "crypto-session-1h")
         self.assertEqual(ch["data_source"], "binance")
-        self.assertEqual(ch["timeframe"], "4h")
+        self.assertEqual(ch["timeframe"], "1h")
         self.assertEqual(ch["leverage"], 5)
-        self.assertEqual(ch["risk_value"], 0.02)
+        self.assertEqual(ch["risk_value"], 0.05)
         pb = by_id["pinbar-level-1d"]
         self.assertEqual(pb["market"], "crypto")
         self.assertEqual(pb["profile"], "crypto-pinbar")

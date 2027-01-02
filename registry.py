@@ -472,8 +472,8 @@ def normalise_bot(raw, index=0):
                  "exit_mode", "max_band_atr", "pullback", "filter_ma",
                  "filter_slope_lb", "confirm_candles", "entry_mode",
                  "volume_gate", "volume_lookback", "volume_factor",
-                 "volume_direction", "take_profit_r", "break_even", "trail_atr", "trailing_atr",
-                 "pivot_n", "wick_ratio", "trend_ma", "quiet_last")
+                 "volume_direction", "take_profit_r", "break_even", "break_even_after_r",
+                 "trail_atr", "trailing_atr", "session", "pivot_n", "wick_ratio", "trend_ma", "quiet_last")
     rule_settings = {}
     src_maps = []
     if isinstance(raw.get("settings"), dict):
@@ -484,7 +484,7 @@ def normalise_bot(raw, index=0):
             if key not in src:
                 continue
             value = src[key]
-            if key in ("stop_mode", "exit_mode", "entry_mode", "entry_type"):
+            if key in ("stop_mode", "exit_mode", "entry_mode", "entry_type", "session"):
                 if isinstance(value, str):
                     rule_settings[key] = value.strip().lower()[:30]
             elif key in ("volume_gate", "volume_direction"):

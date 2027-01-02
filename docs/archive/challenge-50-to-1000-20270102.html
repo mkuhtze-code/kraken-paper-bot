@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Archived challenge run (old $50 4h rule)</title>
+<style>
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0f0e;color:#e7ecea;margin:0;padding:20px;line-height:1.45}
+main{max-width:920px;margin:0 auto}a{color:#2fe3a0}h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:20px 0 6px}
+.muted{color:#9fb0aa;font-size:13px}.card{background:#121817;border:1px solid #26332f;border-radius:12px;padding:12px;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{border-bottom:1px solid #26332f;padding:6px 5px;text-align:left;vertical-align:top}
+th{color:#9fb0aa;font-weight:600}.num{text-align:right;white-space:nowrap}code{background:#0b0f0e;padding:1px 4px;border-radius:4px}
+</style></head><body><main>
+<p class="muted"><a href="../index.html">Back to dashboard</a></p>
+<h1>Archived challenge run: old $50 4h rule</h1>
+<p class="muted">Paper only. Archived 2027-01-02 UTC. None of these trades count in the new $100 challenge scorecard.</p>
+<div class="card">
+<p><b>Old bot:</b> Challenge 50 to 1000 (<code>challenge-50-to-1000</code>)<br>
+<b>Dates:</b> first check 2027-01-01T19:50:46Z UTC (2027-01-02 Pacific/Auckland); stopped 2027-01-02T14:53:38Z UTC (2027-01-03 Pacific/Auckland)<br>
+<b>Old rule:</b> BTC/USD 4h trend breakout, close above the 100-bar average, 55-bar high, slope 5, exit below the 100-bar average, 3 x ATR(14) stop, 5x leverage, 2% risk, long and short, Binance spot fees, measured slippage. Did not pass the unseen-data test.<br>
+<b>Equity:</b> start $50.00; final $48.83. Owner paused the bot and closed the leftover long at market.</p>
+</div>
+<h2>Trades (all BTC/USD, paper)</h2>
+<div class="card"><table><thead><tr><th>#</th><th>Side</th><th>Entry UTC</th><th class="num">Entry</th><th>Exit UTC</th><th class="num">Exit</th><th class="num">Qty</th><th class="num">PnL</th><th>Kind</th><th>Exit reason</th></tr></thead>
+<tbody><tr><td>1</td><td>short</td><td>2027-01-02T04:45:46Z</td><td>$47,051.95</td><td>2027-01-02T07:15:48Z</td><td>$46,969.14</td><td>0.00106159</td><td>$-0.01</td><td>trend_break</td><td>TREND BREAK EXIT: Trend broken: candle closed at 46,980.04, above the 10-bar average 46,941.48. Bought back at market at $46,967.73. Exit fill $46,969.14 includes measured slippage 0.3 bps ($0.00).</td></tr><tr><td>2</td><td>short</td><td>2027-01-02T07:45:47Z</td><td>$46,845.23</td><td>2027-01-02T09:00:47Z</td><td>$46,955.11</td><td>0.00106599</td><td>$-0.22</td><td>trend_break</td><td>TREND BREAK EXIT: Trend broken: candle closed at 46,950.50, above the 10-bar average 46,897.14. Bought back at market at $46,953.70. Exit fill $46,955.11 includes measured slippage 0.3 bps ($0.00).</td></tr><tr><td>3</td><td>long</td><td>2027-01-02T09:15:47Z</td><td>$47,001.43</td><td>2027-01-02T14:53:38Z</td><td>$46,703.64</td><td>0.00237925</td><td>$-0.93</td><td>owner_close</td><td>CLOSED BY OWNER: bot stopped, position left open</td></tr></tbody></table>
+<p class="muted">Two closed short trades plus one owner-closed long. Owner close: 2027-01-02T14:53:38Z, PnL -$0.93, exit fill $46,703.64.</p></div>
+<h2>Full history files</h2>
+<div class="card"><p>
+<a href="https://github.com/mkuhtze-code/kraken-paper-bot/blob/main/data/archive/challenge-50-to-1000-20270102/README.md">Archive README</a> &middot;
+<a href="https://github.com/mkuhtze-code/kraken-paper-bot/blob/main/data/archive/challenge-50-to-1000-20270102/state.json">Old state.json</a> &middot;
+<a href="https://github.com/mkuhtze-code/kraken-paper-bot/blob/main/data/archive/challenge-50-to-1000-20270102/log.jsonl">Old log.jsonl</a>
+</p><p class="muted">Archived files live in <code>data/archive/challenge-50-to-1000-20270102/</code>.</p></div>
+</main></body></html>

@@ -723,7 +723,7 @@ class ResearchDeliveryTests(unittest.TestCase):
         self.assertIn("challenge-50-to-1000", by_id)
         self.assertIn("pinbar-level-1d", by_id)
         self.assertNotIn("crypto-btc-day", by_id)
-        self.assertEqual(by_id["challenge-50-to-1000"]["risk_value"], 0.02)
+        self.assertEqual(by_id["challenge-50-to-1000"]["risk_value"], 0.05)
         self.assertEqual(by_id["challenge-50-to-1000"]["leverage"], 5)
         self.assertEqual(by_id["pinbar-level-1d"]["leverage"], 1)
         # The research tool never writes data/bots.json.

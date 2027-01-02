@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <title>Paper Bot Terminal</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=28&chart=1&prof=1">
+<link rel="stylesheet" href="style.css?v=29&chart=1&prof=1">
 </head>
 <body>
 <header class="topbar">
@@ -59,7 +59,7 @@
         <h2>Fixed equity pool</h2>
         <span class="mini-pill">$50,000</span>
       </div>
-      <p class="small muted">One paper wallet. Every bot gets a slice; bots never create new money. A bot's equity = its slice + its own profit and loss. The challenge bot stays separate with its own $50 wallet.</p>
+      <p class="small muted">One paper wallet. Every bot gets a slice; bots never create new money. A bot's equity = its slice + its own profit and loss. The challenge bot stays separate with its own $100 wallet.</p>
       <div class="pool-summary">
         <div><span class="label">Pool total</span><b id="pool-total">$50,000</b></div>
         <div><span class="label">Allocated to bots</span><b id="pool-allocated">&mdash;</b></div>
@@ -618,7 +618,7 @@
       <p>Create fills defaults. The bot picks the rule that fits the timeframe. A pair with no data is blocked. Edit keeps the record and equity history. If the asset or timeframe changes while a trade is open, the bot closes that trade at market at the next check with the normal fees and slippage, then switches. Use Restart only to start a fresh run with a fresh loss cap and duration. Delete removes the bot from data/bots.json and archives its state, trade record, log and news to data/deleted/&lt;id&gt;-&lt;timestamp&gt;/ so the record is kept.</p>
 
       <h2>Fixed equity pool</h2>
-      <p>There is one paper wallet of $50,000. Each bot has a slice set on the home dashboard under Fixed equity pool. A bot's equity is its slice plus its own realised and unrealised profit and loss. Free cash is $50,000 minus the sum of every slice, and the total always adds to $50,000. A bot can only open a position its slice and free cash support; if its slice is lost it sits idle until you give it more. You can move money between bots by changing the slice values; the sum cannot exceed $50,000. The challenge-50-to-1000 bot is separate with its own $50 wallet and end date.</p>
+      <p>There is one paper wallet of $50,000. Each bot has a slice set on the home dashboard under Fixed equity pool. A bot's equity is its slice plus its own realised and unrealised profit and loss. Free cash is $50,000 minus the sum of every slice, and the total always adds to $50,000. A bot can only open a position its slice and free cash support; if its slice is lost it sits idle until you give it more. You can move money between bots by changing the slice values; the sum cannot exceed $50,000. The challenge-50-to-1000 bot is separate with its own $100 wallet and end date (2027-02-02).</p>
       <p>Existing bots keep their history: old profit or loss is carried on top of the new slice, and starting paper balances are not reset.</p>
 
       <h2>Binance leverage brackets</h2>
@@ -681,6 +681,6 @@
 <script src="aggressiveness.js?v=1"></script>
 <script src="chart-marks.js?v=1"></script>
 <script src="bot-scorecard.js?v=1"></script>
-<script src="app.js?v=36&chart=1&prof=1"></script>
+<script src="app.js?v=37&chart=1&prof=1"></script>
 </body>
 </html>

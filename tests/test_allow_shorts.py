@@ -26,6 +26,18 @@ def bars_from(closes, start_ts, step=900):
     return out
 
 
+def short_bot():
+    """A simple short-capable trend bot on one symbol, 15m bars."""
+    return registry.normalise_bot({
+        "id": "short-test", "name": "Short test", "market": "crypto", "symbol": "BTC/USD",
+        "data_source": "binance", "timeframe": "15m", "strategy": "trend",
+        "profile": "crypto", "wallet": 50, "leverage": 5, "leverage_max": 5,
+        "risk_mode": "pct", "risk_value": 0.02, "slippage_mode": "measured",
+        "allow_shorts": True, "ma_period": 10, "exit_ma": 10, "breakout": 3,
+        "slope_lb": 2, "stop_mode": "atr", "stop_value": 2.0, "atr_period": 14,
+    }, 0)
+
+
 class AllowShortsConfigTests(unittest.TestCase):
     def test_default_is_false_and_current_live_bots_enabled(self):
         doc = json.load(open(os.path.join(ROOT, "data", "bots.json"), encoding="utf-8"))
@@ -129,7 +141,7 @@ class ShortRunnerTests(unittest.TestCase):
         return p
 
     def test_runner_opens_short_logs_and_snapshot(self):
-        bot = challenge_bot()
+        bot = short_bot()
         now = dt.datetime(2027, 1, 2, 1, 0, tzinfo=dt.timezone.utc)
         ts = int(now.timestamp())
         f = FakeBinance()
@@ -153,7 +165,7 @@ class ShortRunnerTests(unittest.TestCase):
             self.assertIn("above entry", snap["open_positions"][0]["stop_desc"])
 
     def test_runner_waiting_line_explains_both_sides(self):
-        bot = challenge_bot()
+        bot = short_bot()
         now = dt.datetime(2027, 1, 2, 1, 0, tzinfo=dt.timezone.utc)
         ts = int(now.timestamp())
         f = FakeBinance()
@@ -169,7 +181,7 @@ class ShortRunnerTests(unittest.TestCase):
             self.assertFalse(any(r.get("action") in ("BUY", "SHORT") for r in recs))
 
     def test_long_only_bot_does_not_short(self):
-        bot = challenge_bot()
+        bot = short_bot()
         bot["id"] = "long-only-test"
         bot["allow_shorts"] = False
         now = dt.datetime(2027, 1, 2, 1, 0, tzinfo=dt.timezone.utc)
