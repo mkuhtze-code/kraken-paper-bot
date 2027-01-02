@@ -4,10 +4,66 @@
  "mode": "paper",
  "created_at": "2027-01-01T19:50:46Z",
  "starting_balance": 50.0,
- "cash": 50.0,
- "positions": {},
+ "cash": 0.0001722209921624085,
+ "positions": {
+  "BTC/USD": {
+   "pair": "BTC/USD",
+   "side": "short",
+   "qty": 0.00106159,
+   "entry_price": 47051.9483992,
+   "entry_time": "2027-01-02T04:45:46Z",
+   "entry_candle": 1798864200,
+   "stop_price": 47374.8283992,
+   "stop_distance": 322.8799999999974,
+   "stop_distance_pct": 0.6862202543890554,
+   "entry_fee": 0.049949877901106735,
+   "risk_amount": 0.44451898928314193,
+   "risk_planned": 2.0,
+   "risk_mode": "pct",
+   "risk_setting": 0.04,
+   "risk_pct_of_equity": 0.8890379785662839,
+   "equity_at_entry": 50.0,
+   "entry_reason": "Trend down: close 47,032.12 is below the 10-bar average 47,230.72; fresh 3-bar lower low (fell below the 47,103.57 low of the last 3 candles); 10-bar average is falling. SHORT signal.",
+   "last_price": 47053.36,
+   "leverage": 1.0,
+   "leverage_set": 1.0,
+   "leverage_max": 1.0,
+   "notional": 49.94987790110673,
+   "margin": 49.94987790110673,
+   "borrowed": 0.0,
+   "liquidation_price": null,
+   "liq_before_stop": false,
+   "liq_distance_pct": 0.0,
+   "liq_gap": null,
+   "round_trip_fee": 0.10024252198141347,
+   "entry_fee_est": 0.049949877901106735,
+   "exit_fee_est": 0.05029264408030673,
+   "funding_est_per_day": 0.0,
+   "funding_rate_annual": 0.08,
+   "funding_paid": 0.0,
+   "funding_ts": 1798865146,
+   "borrow_rate_daily": 0.0003,
+   "borrow_paid": 0.0,
+   "borrow_ts": 1798865146,
+   "fee_mode": "taker",
+   "capped_by_leverage": true,
+   "liq_capped": false,
+   "entry_slippage_usd": 0.001498496337033202,
+   "slippage_bps": 0.3,
+   "marks": [
+    {
+     "t": "2027-01-02T04:45:46Z",
+     "ts": 1798865146,
+     "price": 47053.36,
+     "unrealized_pnl": -0.0
+    }
+   ]
+  }
+ },
  "trades": [],
- "entry_keys": [],
+ "entry_keys": [
+  "BTC/USD|1798864200"
+ ],
  "equity_curve": [
   {
    "t": "2027-01-01T19:50:46Z",
@@ -668,45 +724,51 @@
    "ts": 1798864848,
    "e": 50.0,
    "c": 50.0
+  },
+  {
+   "t": "2027-01-02T04:45:46Z",
+   "ts": 1798865146,
+   "e": 49.95,
+   "c": 0.0
   }
  ],
- "fees_paid": 0.0,
+ "fees_paid": 0.049949877901106735,
  "funding_paid": 0.0,
  "realized_pnl": 0.0,
  "peak_equity": 50.0,
- "max_drawdown_pct": 0.0,
+ "max_drawdown_pct": 0.10289683838875874,
  "last_processed_candle": {
-  "BTC/USD": 1798863300
+  "BTC/USD": 1798864200
  },
  "market": {
   "BTC/USD": {
-   "price": 47035.41,
-   "candle_time": "2027-01-02T04:15:00Z",
-   "close": 47177.77,
+   "price": 47053.36,
+   "candle_time": "2027-01-02T04:30:00Z",
+   "close": 47032.12,
    "timeframe": "15m",
-   "ma": 47252.017,
-   "prior_high": 47389.63,
-   "atr": 165.92142857142815,
+   "ma": 47230.719,
+   "prior_high": 47370.92,
+   "atr": 161.43999999999974,
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
-   "as_of": "2027-01-02T04:40:48Z",
+   "as_of": "2027-01-02T04:45:46Z",
    "allow_shorts": true,
    "prior_low": 47103.57,
    "below_ma": true,
-   "fresh_low": false,
+   "fresh_low": true,
    "ma_falling": true,
    "long_ok": false,
-   "short_ok": false,
-   "long_reason": "No entry: close 47,177.77 is not above the 10-bar average 47,252.02; close 47,177.77 is not a fresh higher high (last 3-bar high is 47,389.63); 10-bar average 47,252.02 is not rising (was 47,261.71 2 bars ago).",
-   "short_reason": "No short: close 47,177.77 is not a fresh lower low (last 3-bar low is 47,103.57)."
+   "short_ok": true,
+   "long_reason": "No entry: close 47,032.12 is not above the 10-bar average 47,230.72; close 47,032.12 is not a fresh higher high (last 3-bar high is 47,370.92); 10-bar average 47,230.72 is not rising (was 47,253.83 2 bars ago).",
+   "short_reason": "Trend down: close 47,032.12 is below the 10-bar average 47,230.72; fresh 3-bar lower low (fell below the 47,103.57 low of the last 3 candles); 10-bar average is falling. SHORT signal."
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T04:40:48Z",
-  "ts": 1798864848,
+  "time": "2027-01-02T04:45:46Z",
+  "ts": 1798865146,
   "ok": true,
   "errors": []
  },
@@ -1289,6 +1351,11 @@
     "t": "2027-01-02T04:40:48Z",
     "ts": 1798864848,
     "p": 47035.41
+   },
+   {
+    "t": "2027-01-02T04:45:46Z",
+    "ts": 1798865146,
+    "p": 47053.36
    }
   ]
  },
