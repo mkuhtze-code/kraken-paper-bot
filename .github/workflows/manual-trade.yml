@@ -71,6 +71,7 @@ jobs:
 
       - name: Run manual paper trade
         env:
+          NOTIFY_WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}
           BOT_ID: ${{ github.event.inputs.bot_id }}
           ACTION: ${{ github.event.inputs.action }}
           PAIR: ${{ github.event.inputs.pair }}
@@ -104,6 +105,7 @@ jobs:
           git config user.name "paper-bot"
           git config user.email "paper-bot@users.noreply.github.com"
           git add data/bots docs/data/dashboard.json
+          if [ -f data/alerts.json ]; then git add data/alerts.json; fi
           if git diff --cached --quiet; then
             echo "No changes to commit."
             exit 0
