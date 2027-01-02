@@ -36,6 +36,7 @@ import ledger
 import brackets as brackets_module
 import pool as pool_module
 import news as news_module
+import notify
 import registry as registry_module
 import saved_profiles as saved_profiles_module
 import rules
@@ -69,6 +70,7 @@ class Paths:
         self.paused_file = os.path.join(root, PAUSED_FILE)
         self.dashboard = os.path.join(root, DASHBOARD_PATH)
         self.auto_pause_log = os.path.join(root, "data", "auto_pause_log.jsonl")
+        self.alert_store = os.path.join(root, "data", "alerts.json")
         self.pool = os.path.join(root, "data", "pool.json")
         self.saved_profiles = os.path.join(root, "data", "saved_profiles.json")
         self.deleted_dir = os.path.join(root, "data", "deleted")
@@ -232,6 +234,45 @@ def read_auto_pauses(path, limit=20):
     except OSError:
         return []
     return out
+
+
+def _alert_store(paths):
+    return os.path.join(paths.root, "data", "alerts.json") if paths is not None else None
+
+
+def _send_alert(message, paths):
+    """Send one alert through notify.py. Never raises into a tick."""
+    try:
+        return notify.send(message, store=_alert_store(paths))
+    except Exception:  # noqa: BLE001 - alerts must never break a trade
+        return False
+
+
+def _notify_records(records, bot, paths):
+    """Owner alerts for entries, closed trades, stop hits and tick errors."""
+    try:
+        name = bot.get("name") or bot.get("id") or "Paper bot"
+        error_detail = ""
+        for r in records:
+            kind = r.get("kind")
+            action = r.get("action")
+            if kind == "trade" and "exit_kind" in r:
+                msg = notify.format_close(name, r.get("pair", "?"), r.get("side", "long"),
+                                          r.get("pnl", 0.0), r.get("exit_kind", ""),
+                                          price=r.get("price"))
+                _send_alert(msg, paths)
+            elif kind == "trade" and action in ("BUY", "SHORT"):
+                msg = notify.format_entry(name, r.get("pair", "?"), r.get("side", action),
+                                          qty=r.get("qty"), price=r.get("price"),
+                                          notional=(float(r.get("qty") or 0) * float(r.get("price") or 0)
+                                                    if r.get("qty") and r.get("price") else None))
+                _send_alert(msg, paths)
+            elif kind == "error" and not error_detail:
+                error_detail = r.get("reason") or "tick error"
+        if error_detail:
+            _send_alert(notify.format_error(name, error_detail), paths)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def migrate_legacy_account(paths, bot_id):
@@ -507,7 +548,7 @@ def _kill_blocks(bot, state, prices, rec, symbol, now_iso, what="Entry"):
     return True
 
 
-def _enforce_kill_floor(bot, state, prices, now_iso, ts, rec):
+def _enforce_kill_floor(bot, state, prices, now_iso, ts, rec, paths=None):
     """Stop the run and mark it dead when equity touches the hard kill floor."""
     killed, reason, _floor, _start, _pct = _kill_info(bot, state, prices)
     if not killed:
@@ -519,7 +560,7 @@ def _enforce_kill_floor(bot, state, prices, now_iso, ts, rec):
         rec.add("ALL", "system", "KILL_RULE", reason)
     state["dead"] = True
     if not state.get("stopped"):
-        _set_stopped(state, bot, now_iso, ts, "kill_floor", reason, rec)
+        _set_stopped(state, bot, now_iso, ts, "kill_floor", reason, rec, paths=paths)
     return True
 
 
@@ -593,7 +634,7 @@ def _run_money_text(bot):
     return ", ".join(bits)
 
 
-def _set_stopped(state, bot, now_iso, ts, kind, reason, rec):
+def _set_stopped(state, bot, now_iso, ts, kind, reason, rec, paths=None):
     state["stopped"] = True
     state["stop_kind"] = kind
     state["stop_reason"] = reason
@@ -602,6 +643,14 @@ def _set_stopped(state, bot, now_iso, ts, kind, reason, rec):
     rec.add("ALL", "system", "STOP",
             f"{reason}. No new trades: the bot stays stopped until it is restarted from the dashboard "
             f"(a restart starts a fresh loss cap and duration).")
+    try:
+        name = bot.get("name") or bot.get("id") or "Paper bot"
+        if kind in ("loss_cap", "duration", "kill_floor"):
+            _send_alert(notify.format_kill(name, reason, kind=kind), paths)
+        elif kind == "auto_pause":
+            _send_alert(notify.format_pause(name, reason, by="scorecard"), paths)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _init_run(state, bot, now_iso, ts, rec):
@@ -695,7 +744,7 @@ def _try_auto_pause(bot, state, now, ts, prices, rec, paths):
     numbers = ap.get("numbers") or {}
     if prices:
         ledger.mark(state, now_iso, ts, prices)
-    _set_stopped(state, bot, now_iso, ts, "auto_pause", reason, rec)
+    _set_stopped(state, bot, now_iso, ts, "auto_pause", reason, rec, paths=paths)
     rec.add("ALL", "system", "AUTO_PAUSE", reason, rule=rule, numbers=numbers)
     append_auto_pause(paths.auto_pause_log, {
         "time": now_iso, "bot": bot["id"], "rule": rule, "reason": reason, "numbers": numbers,
@@ -2100,7 +2149,7 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
         end_ts = run_started_ts + int(round(float(duration_days) * 86400))
         if ts >= end_ts:
             reason = f"Stopped: {_run_days_text(duration_days)} day run ended"
-            _set_stopped(state, bot, now_iso, ts, "duration", reason, rec)
+            _set_stopped(state, bot, now_iso, ts, "duration", reason, rec, paths=paths)
             save_state(paths.bot_state(bid), state)
             rec.append_to(paths.bot_log(bid))
             return rec.records
@@ -2148,7 +2197,7 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
             rec.add("ALL", "system", "STOP_CHECK",
                     f"Loss cap check before any trade: equity ${equity_now:,.2f} against run start equity "
                     f"${baseline:,.2f} = loss ${loss_now:,.2f}, at or over the cap {_cap_text(loss_cap)}.")
-            _set_stopped(state, bot, now_iso, ts, "loss_cap", reason, rec)
+            _set_stopped(state, bot, now_iso, ts, "loss_cap", reason, rec, paths=paths)
             save_state(paths.bot_state(bid), state)
             rec.append_to(paths.bot_log(bid))
             return rec.records
@@ -2160,7 +2209,7 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
         else:
             kill_prices = {s: info.get("price") for s, info in (state.get("market") or {}).items()
                            if info.get("price")}
-        if _enforce_kill_floor(bot, state, kill_prices, now_iso, ts, rec):
+        if _enforce_kill_floor(bot, state, kill_prices, now_iso, ts, rec, paths=paths):
             save_state(paths.bot_state(bid), state)
             rec.append_to(paths.bot_log(bid))
             return rec.records
@@ -2231,7 +2280,7 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
         errors = [r for r in rec.records if r["kind"] == "error"]
         state["last_check"] = {"time": now_iso, "ts": ts, "ok": not errors, "errors": [r["reason"] for r in errors]}
         # Kill floor after marks and any trade this tick: stop the run, mark dead.
-        if _enforce_kill_floor(bot, state, prices, now_iso, ts, rec):
+        if _enforce_kill_floor(bot, state, prices, now_iso, ts, rec, paths=paths):
             return rec.records
         # Check the scorecard rules again after marks and any trade this tick.
         if _try_auto_pause(bot, state, now, ts, prices, rec, paths):
@@ -2256,6 +2305,7 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
     finally:
         save_state(paths.bot_state(bid), state)
         rec.append_to(paths.bot_log(bid))
+    _notify_records(rec.records, bot, paths)
     return rec.records
 
 
@@ -3088,6 +3138,8 @@ def build_dashboard(bots_reg, paths, now, heartbeat_ts=None):
         "scorecard_rules": scorecard.SCORECARD_RULES,
         "scorecards": scorecards,
         "auto_pauses": read_auto_pauses(paths.auto_pause_log, 20),
+        "alerts": {"recent": notify.load_store(paths.alert_store).get("recent", [])[-5:],
+                   "last_result": notify.load_store(paths.alert_store).get("last_result")},
         "pool": pool_sum,
         "saved_profiles": saved_profiles_module.list_profiles(paths.root),
         "total": {
@@ -3148,6 +3200,8 @@ def run_once(sources=None, paths=None, now=None, ai_client=None, news_opener=Non
             rec = Recorder(bot["id"], now)
             rec.add("ALL", "error", "ERROR", f"Bot {bot['id']} failed for an unexpected reason: {type(exc).__name__}: {exc}")
             rec.append_to(paths.bot_log(bot["id"]))
+            _send_alert(notify.format_error(bot.get("name") or bot["id"],
+                                            f"{type(exc).__name__}: {exc}"), paths)
             records.extend(rec.records)
     write_dashboard(bots_reg, paths, now, heartbeat_ts=ts)
     return records
@@ -3188,6 +3242,7 @@ def close_paused_bot_positions(bot, paths, now, prices, reason=OWNER_STOPPED_CLO
             f"The bot stays paused and is not restarted.")
     save_state(paths.bot_state(bid), state)
     rec.append_to(paths.bot_log(bid))
+    _notify_records(rec.records, bot, paths)
     if update_dashboard:
         try:
             bots_reg = registry_module.load_registry(paths.registry)
@@ -3209,18 +3264,28 @@ def set_pause(paths, paused, reason="", bot_id=None, now=None):
     targets = [b for b in bots_reg["bots"] if bot_id in (None, b["id"])]
     records = []
     if bot_id is None:
+        was_paused = os.path.exists(paths.paused_file)
         if paused:
             os.makedirs(os.path.dirname(paths.paused_file), exist_ok=True)
             with open(paths.paused_file, "w", encoding="utf-8") as fh:
                 fh.write((reason or "Paused by owner") + "\n")
+            if not was_paused:
+                for b in targets:
+                    _send_alert(notify.format_pause(b.get("name") or b["id"],
+                                                    reason or "Paused by owner", by="owner"), paths)
         elif os.path.exists(paths.paused_file):
             os.remove(paths.paused_file)
     else:
         pfile = paths.bot_paused(bot_id)
+        was_paused = os.path.exists(pfile)
         if paused:
             os.makedirs(os.path.dirname(pfile), exist_ok=True)
             with open(pfile, "w", encoding="utf-8") as fh:
                 fh.write((reason or "Paused by owner") + "\n")
+            if not was_paused:
+                for b in targets:
+                    _send_alert(notify.format_pause(b.get("name") or b["id"],
+                                                    reason or "Paused by owner", by="owner"), paths)
         elif os.path.exists(pfile):
             os.remove(pfile)
     for bot in targets:

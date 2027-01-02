@@ -67,6 +67,22 @@ def main(argv=None):
     else:
         result = manual_module.close_manual_trade(
             args.bot_id, price=_num(args.price), paths=paths, trigger=args.trigger)
+    try:
+        if result.get("ok"):
+            import notify
+            reg = registry_module.load_registry(paths.registry)
+            bot = next((b for b in reg["bots"] if b["id"] == args.bot_id), None) or {}
+            name = bot.get("name") or args.bot_id
+            if args.action in ("buy", "sell"):
+                msg = notify.format_entry(name, result.get("pair", "?"), result.get("side", "long"),
+                                          qty=result.get("qty"), price=result.get("entry_price"),
+                                          notional=result.get("notional"))
+            else:
+                msg = notify.format_close(name, result.get("pair", "?"), result.get("side", "long"),
+                                          result.get("pnl", 0.0), "manual", price=result.get("exit_price"))
+            notify.send(msg, store=paths.alert_store)
+    except Exception:
+        pass
     print(json.dumps(result, indent=1, sort_keys=True, default=str))
     return 0
 

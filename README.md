@@ -48,6 +48,7 @@ until restarted from its dashboard page.
 | Strategy research (what works by market) | [`docs/STRATEGY_RESEARCH.md`](docs/STRATEGY_RESEARCH.md) |
 | Strategy playbook (how to test and promote) | [`docs/STRATEGY_PLAYBOOK.md`](docs/STRATEGY_PLAYBOOK.md) |
 | Brain engine step 1 (deterministic guard, trade manager, decision log; shadow mode) | [`docs/BRAIN.md`](docs/BRAIN.md) |
+| Alerts (webhook / phone notices, heartbeat and daily summary; setup) | [`docs/ALERTS.md`](docs/ALERTS.md) |
 | Volume-backed daily breakout (live on two paper bots) and older volume-gate research | [`docs/VOLUME_SIGNAL.md`](docs/VOLUME_SIGNAL.md) |
 | Win-rate research (levers and trade-off) | [`docs/WIN_RATE.md`](docs/WIN_RATE.md) |
 | Mean reversion research (signal test and verdict) | [`docs/MEAN_REVERSION.md`](docs/MEAN_REVERSION.md) |

@@ -1363,6 +1363,26 @@
       out.push(moreRow(b.challenge.old_run.href, "Old run (archive)", "Archived trades, not counted in this run"));
     }
     out.push(moreRow("#/control", "Pool, totals and profiles", "Pool slices, combined equity, saved profiles"));
+    var al = d.alerts || {};
+    var lr = al.last_result || null;
+    var recent = (Array.isArray(al.recent) ? al.recent.slice().reverse() : []).slice(0, 5);
+    var lrText = lr ? ((lr.ok ? "Sent" : (lr.skipped ? "Skipped" : "Failed")) +
+      (lr.time ? " " + String(lr.time).replace("T", " ").replace("Z", "") + " UTC" : "") +
+      (lr.detail ? " - " + lr.detail : "")) : "No alert sent yet (add NOTIFY_WEBHOOK_URL).";
+    var alHtml = '<section class="more-alerts" id="more-alerts"><b>Alerts</b>' +
+      '<div class="more-sub">Last send result: ' + esc(lrText) + '</div>';
+    if (!recent.length) {
+      alHtml += '<div class="more-sub">No alerts yet.</div>';
+    } else {
+      alHtml += '<ul class="alert-list">' + recent.map(function (a) {
+        var when = a.time ? String(a.time).replace("T", " ").replace("Z", "") + " UTC" : "";
+        var first = String(a.message || "").split("\n").slice(0, 2).join(" / ");
+        return '<li><span class="more-sub">' + esc(when + (a.ok ? "" : " (not sent)")) + '</span>' +
+          '<span>' + esc(first) + '</span></li>';
+      }).join("") + '</ul>';
+    }
+    alHtml += '</section>';
+    out.push(alHtml);
     rows.innerHTML = out.join("");
   }
 

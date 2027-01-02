@@ -165,7 +165,11 @@ class MoreReachabilityTests(unittest.TestCase):
                 }
             }],
             "hunt": {"last_run": "2027-01-02T06:17:00Z",
-                     "next_run": "2027-01-04T06:17:00Z", "settings_untested": 321}
+                     "next_run": "2027-01-04T06:17:00Z", "settings_untested": 321},
+            "alerts": {"recent": [{"time": "2027-01-02T12:00:00Z", "bot": "Challenge 100 to 1000",
+                                    "message": "Challenge 100 to 1000\nBot paused by owner", "ok": True}],
+                       "last_result": {"time": "2027-01-02T12:00:00Z", "ok": True,
+                                       "detail": "sent (HTTP 200)"}}
         }
         script = "const payload = JSON.parse(require('fs').readFileSync(0, 'utf8'));\nlet lastHunt = payload.hunt;\n" + """
 const boxes = {};
@@ -175,7 +179,7 @@ function esc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").repla
 renderMore(payload.data, "challenge-50-to-1000");
 console.log(JSON.stringify({ title: boxes["more-title"].textContent, rule: boxes["more-rule"].textContent, rows: boxes["more-rows"].innerHTML }));
 """
-        out = json.loads(run_node(script, {"data": {"bots": payload["bots"]}, "hunt": payload["hunt"]}))
+        out = json.loads(run_node(script, {"data": {"bots": payload["bots"], "alerts": payload["alerts"]}, "hunt": payload["hunt"]}))
         rows = out["rows"]
         self.assertIn("Challenge 100 to 1000", out["title"])
         self.assertIn("1h breakout in Europe session", out["rule"])
@@ -198,6 +202,12 @@ console.log(JSON.stringify({ title: boxes["more-title"].textContent, rule: boxes
             self.assertIn("<b>" + label + "</b>", rows, label)
         self.assertIn("Next run 2027-01-04 06:17 UTC", rows)
         self.assertIn("321 settings untested", rows)
+        self.assertIn('id="more-alerts"', rows)
+        self.assertIn("Last send result: Sent", rows)
+        self.assertIn("Challenge 100 to 1000 / Bot paused by owner", rows)
+        home_start = read("docs/index.html").index('<div id="home"')
+        home_end = read("docs/index.html").index("<!-- BOT TERMINAL -->")
+        self.assertNotIn("more-alerts", read("docs/index.html")[home_start:home_end])
 
 
 if __name__ == "__main__":

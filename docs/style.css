@@ -1115,3 +1115,18 @@ a.trade { display: block; color: inherit; text-decoration: none; }
   #home > .home-side .section-head { margin-top: 0; }
   #home > .home-side .home-bot-switch { grid-template-columns: minmax(0, 1fr) auto auto 12px; }
 }
+
+/* Alerts section in the More area: last five sent and last send result. */
+.more-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.more-alerts b { font-size: 14px; font-weight: 700; }
+.alert-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.alert-list li { display: flex; flex-direction: column; gap: 1px; font-size: 12px; line-height: 1.35; }
