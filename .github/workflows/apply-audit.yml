@@ -32,63 +32,19 @@ jobs:
       - name: Apply payload, close leftover challenge long, rebuild dashboard
         env:
           PAYLOAD_URL: https://envs.sh/KmMePDAb.gz
+          CLOSE_URL: https://envs.sh/3ilVsdo9.py
         run: |
           set -euo pipefail
           curl -fsSL --retry 5 --retry-delay 3 "$PAYLOAD_URL" -o /tmp/payload.tar.gz
           echo "e16779d6fde9044edab251b5ef801f852cccea656966ea56b0964bc62302cbdc  /tmp/payload.tar.gz" | sha256sum -c -
+          curl -fsSL --retry 5 --retry-delay 3 "$CLOSE_URL" -o /tmp/apply_audit_close.py
+          echo "a58292880d9382c23e9e3f15723208e7aa6caeda5a9f669a4585cb8ead17232e  /tmp/apply_audit_close.py" | sha256sum -c -
           for attempt in 1 2 3 4 5; do
             echo "Attempt $attempt"
             git fetch origin main
             git reset --hard origin/main
             tar -xzf /tmp/payload.tar.gz -C .
-            python3 - <<'PY'
-import datetime as dt
-import json
-import os
-import sys
-import time
-import urllib.request
-
-sys.path.insert(0, ".")
-import registry
-import runner
-
-paths = runner.Paths()
-bid = "challenge-50-to-1000"
-reg = registry.load_registry(paths.registry)
-bot = next((b for b in reg["bots"] if b["id"] == bid), None)
-state_path = paths.bot_state(bid)
-positions = {}
-if os.path.exists(state_path):
-    with open(state_path, encoding="utf-8") as fh:
-        positions = (json.load(fh).get("positions") or {})
-if positions:
-    if set(positions) - {"BTC/USD"}:
-        raise SystemExit("unexpected open pairs: " + ", ".join(sorted(positions)))
-    price = None
-    last_err = None
-    for _ in range(8):
-        try:
-            req = urllib.request.Request(
-                "https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT",
-                headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                price = float(json.loads(resp.read().decode())["price"])
-            if price > 0:
-                break
-        except Exception as exc:
-            last_err = exc
-            time.sleep(3)
-    if not price:
-        raise SystemExit("could not fetch BTC price: %r" % (last_err,))
-    now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
-    recs = runner.close_paused_bot_positions(bot, paths, now, {"BTC/USD": price}, update_dashboard=False)
-    print("owner close records:", json.dumps(recs))
-now = dt.datetime.now(dt.timezone.utc)
-reg = registry.load_registry(paths.registry)
-runner.write_dashboard(reg, paths, now)
-print("dashboard rebuilt")
-PY
+            python3 /tmp/apply_audit_close.py
             python3 tools/paper_test_report.py || true
             git config user.name "paper-bot"
             git config user.email "paper-bot@users.noreply.github.com"
