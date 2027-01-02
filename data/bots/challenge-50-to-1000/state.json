@@ -4,7 +4,7 @@
  "mode": "paper",
  "created_at": "2027-01-01T19:50:46Z",
  "starting_balance": 50.0,
- "cash": -9.018930389444733e-05,
+ "cash": -0.00014013918179555404,
  "positions": {
   "BTC/USD": {
    "pair": "BTC/USD",
@@ -24,7 +24,7 @@
    "risk_pct_of_equity": 0.8890379785662839,
    "equity_at_entry": 50.0,
    "entry_reason": "Trend down: close 47,032.12 is below the 10-bar average 47,230.72; fresh 3-bar lower low (fell below the 47,103.57 low of the last 3 candles); 10-bar average is falling. SHORT signal.",
-   "last_price": 47013.36,
+   "last_price": 47073.15,
    "leverage": 1.0,
    "leverage_set": 1.0,
    "leverage_max": 1.0,
@@ -43,8 +43,8 @@
    "funding_paid": 0.0,
    "funding_ts": 1798865146,
    "borrow_rate_daily": 0.0003,
-   "borrow_paid": 0.0002624102960568558,
-   "borrow_ts": 1798866659,
+   "borrow_paid": 0.00031236017395796253,
+   "borrow_ts": 1798866947,
    "fee_mode": "taker",
    "capped_by_leverage": true,
    "liq_capped": false,
@@ -92,6 +92,12 @@
      "ts": 1798866659,
      "price": 47013.36,
      "unrealized_pnl": 0.04
+    },
+    {
+     "t": "2027-01-02T05:15:47Z",
+     "ts": 1798866947,
+     "price": 47073.15,
+     "unrealized_pnl": -0.02
     }
    ]
   }
@@ -802,45 +808,51 @@
    "ts": 1798866659,
    "e": 49.99,
    "c": -0.0
+  },
+  {
+   "t": "2027-01-02T05:15:47Z",
+   "ts": 1798866947,
+   "e": 49.93,
+   "c": -0.0
   }
  ],
  "fees_paid": 0.049949877901106735,
  "funding_paid": 0.0,
  "realized_pnl": 0.0,
  "peak_equity": 50.03091270470011,
- "max_drawdown_pct": 0.10289683838875874,
+ "max_drawdown_pct": 0.20723657547566712,
  "last_processed_candle": {
-  "BTC/USD": 1798865100
+  "BTC/USD": 1798866000
  },
  "market": {
   "BTC/USD": {
-   "price": 47013.36,
-   "candle_time": "2027-01-02T04:45:00Z",
-   "close": 46992.9,
+   "price": 47073.15,
+   "candle_time": "2027-01-02T05:00:00Z",
+   "close": 47049.03,
    "timeframe": "15m",
-   "ma": 47203.639,
-   "prior_high": 47291.41,
-   "atr": 148.9835714285712,
+   "ma": 47179.986,
+   "prior_high": 47193.45,
+   "atr": 143.27214285714268,
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
-   "as_of": "2027-01-02T05:10:59Z",
+   "as_of": "2027-01-02T05:15:47Z",
    "allow_shorts": true,
-   "prior_low": 47000.0,
+   "prior_low": 46959.77,
    "below_ma": true,
-   "fresh_low": true,
+   "fresh_low": false,
    "ma_falling": true,
    "long_ok": false,
-   "short_ok": true,
-   "long_reason": "No entry: close 46,992.90 is not above the 10-bar average 47,203.64; close 46,992.90 is not a fresh higher high (last 3-bar high is 47,291.41); 10-bar average 47,203.64 is not rising (was 47,252.02 2 bars ago).",
-   "short_reason": "Trend down: close 46,992.90 is below the 10-bar average 47,203.64; fresh 3-bar lower low (fell below the 47,000.00 low of the last 3 candles); 10-bar average is falling. SHORT signal."
+   "short_ok": false,
+   "long_reason": "No entry: close 47,049.03 is not above the 10-bar average 47,179.99; close 47,049.03 is not a fresh higher high (last 3-bar high is 47,193.45); 10-bar average 47,179.99 is not rising (was 47,230.72 2 bars ago).",
+   "short_reason": "No short: close 47,049.03 is not a fresh lower low (last 3-bar low is 46,959.77)."
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T05:10:59Z",
-  "ts": 1798866659,
+  "time": "2027-01-02T05:15:47Z",
+  "ts": 1798866947,
   "ok": true,
   "errors": []
  },
@@ -860,11 +872,11 @@
   "duration_days": null,
   "loss_cap_usd": null,
   "risk_mode": "pct",
-  "risk_value": 0.04,
+  "risk_value": 0.02,
   "leverage": 1,
   "leverage_max": 1,
-  "aggressiveness": null,
-  "drawdown_pause_pct": null,
+  "aggressiveness": "aggressive",
+  "drawdown_pause_pct": 40.0,
   "maker_entry": false,
   "slippage_mode": "measured",
   "allow_shorts": true,
@@ -1458,6 +1470,11 @@
     "t": "2027-01-02T05:10:59Z",
     "ts": 1798866659,
     "p": 47013.36
+   },
+   {
+    "t": "2027-01-02T05:15:47Z",
+    "ts": 1798866947,
+    "p": 47073.15
    }
   ]
  },
@@ -1473,7 +1490,25 @@
    "field": "leverage_max",
    "old": null,
    "new": 1
+  },
+  {
+   "time": "2027-01-02T05:15:47Z",
+   "field": "risk_value",
+   "old": 0.04,
+   "new": 0.02
+  },
+  {
+   "time": "2027-01-02T05:15:47Z",
+   "field": "aggressiveness",
+   "old": null,
+   "new": "aggressive"
+  },
+  {
+   "time": "2027-01-02T05:15:47Z",
+   "field": "drawdown_pause_pct",
+   "old": null,
+   "new": 40.0
   }
  ],
- "borrow_paid": 0.0002624102960568558
+ "borrow_paid": 0.00031236017395796253
 }
