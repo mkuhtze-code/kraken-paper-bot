@@ -1,0 +1,80 @@
+name: edge-hunt
+
+# EDGE HUNT: the self-running rule-family hunt loop (paper research only).
+# It tests untested bounded settings from data/edge_hunt/registry.json on the
+# sealed unseen block with Gate V2 unchanged, records every result in
+# data/edge_hunt/ledger.json, writes docs/EDGE_HUNT/<date>.md and updates
+# data/edge_hunt/latest.json (+ docs/data/edge_hunt/latest.json for the page).
+# It never changes a live bot, profile, state or config.
+#
+# Manual: Actions tab -> "edge-hunt" -> Run workflow (optional limit).
+# Weekly: every Monday 06:17 UTC, on the same permissions as other manual
+# research workflows (contents: write, to commit the ledger, report and page data).
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Maximum untested settings to test in this chunk"
+        required: false
+        default: "34"
+        type: string
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: edge-hunt
+  cancel-in-progress: false
+
+jobs:
+  hunt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the repo (with history for rebase)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run EDGE HUNT over the untested registry chunk
+        env:
+          HUNT_LIMIT: ${{ github.event.inputs.limit || '34' }}
+        run: |
+          set -euo pipefail
+          python3 tools/edge_hunt.py --limit "$HUNT_LIMIT" --time-budget 240
+
+      - name: EDGE HUNT unit tests
+        run: python3 -m unittest tests.test_edge_hunt
+
+      - name: Commit the ledger, report and page data
+        env:
+          HUNT_LIMIT: ${{ github.event.inputs.limit || '34' }}
+        run: |
+          set -euo pipefail
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          git add data/edge_hunt/ledger.json data/edge_hunt/latest.json docs/data/edge_hunt/latest.json docs/EDGE_HUNT
+          if git diff --cached --quiet; then
+            echo "No hunt changes to commit."
+            exit 0
+          fi
+          git commit -m "edge-hunt: chunk run (max ${HUNT_LIMIT} settings)"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:main; then
+              echo "Pushed edge hunt results."
+              exit 0
+            fi
+            echo "Push rejected, rebasing on the remote and retrying..."
+            git pull --rebase --autostash origin main || true
+            sleep 3
+          done
+          echo "Could not push after 5 tries."
+          exit 1
