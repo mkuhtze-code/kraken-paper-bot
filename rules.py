@@ -22,6 +22,127 @@ def sma(closes, period):
     return sum(closes[-period:]) / period
 
 
+TF_MINUTES = {"5m": 5, "15m": 15, "30m": 30, "1h": 60, "4h": 240, "1d": 1440}
+
+
+def timeframe_minutes(tf):
+    """Minutes in a timeframe name (5m, 15m, 30m, 1h, 4h, 1d)."""
+    text = str(tf or "").strip().lower()
+    if text not in TF_MINUTES:
+        raise ValueError(f"unknown timeframe: {tf!r}")
+    return TF_MINUTES[text]
+
+
+def resample_closed(fast, fast_minutes, slow_minutes, as_of=None):
+    """Build slower candles from fast candles, only from closed complete buckets.
+
+    A fast candle at t covers [t, t + fast_minutes). A slower candle is labelled
+    by its bucket start and closes at bucket + slow_minutes. With `as_of` set to
+    the signal close time, only slower candles with close <= as_of are returned,
+    and any fast candle that closes after as_of is ignored. No future candle can
+    leak into the result.
+    """
+    fast_min = int(fast_minutes)
+    slow_min = int(slow_minutes)
+    if fast_min <= 0 or slow_min <= 0 or slow_min < fast_min or slow_min % fast_min != 0:
+        raise ValueError("slower timeframe must be a whole multiple of the fast timeframe")
+    if not fast:
+        return []
+    fast_sec = fast_min * 60
+    slow_sec = slow_min * 60
+    expected = slow_min // fast_min
+    ordered = sorted(fast, key=lambda b: b["t"])
+    out = []
+    bucket = None
+    rows = []
+    for b in ordered:
+        t = int(b["t"])
+        end = t + fast_sec
+        if as_of is not None and end > as_of:
+            break
+        bkt = (t // slow_sec) * slow_sec
+        if bucket is not None and bkt != bucket:
+            _emit_closed_bucket(out, bucket, rows, expected, fast_sec, slow_sec)
+            rows = []
+        bucket = bkt
+        rows.append(b)
+    if bucket is not None:
+        _emit_closed_bucket(out, bucket, rows, expected, fast_sec, slow_sec)
+    return out
+
+
+def _emit_closed_bucket(out, bucket, rows, expected, fast_sec, slow_sec):
+    if len(rows) != expected:
+        return
+    for k, b in enumerate(rows):
+        if int(b["t"]) != bucket + k * fast_sec:
+            return
+    bar = {"t": bucket, "o": rows[0]["o"], "h": max(b["h"] for b in rows),
+           "l": min(b["l"] for b in rows), "c": rows[-1]["c"]}
+    if all("v" in b and b["v"] is not None for b in rows):
+        bar["v"] = sum(float(b["v"]) for b in rows)
+    out.append(bar)
+
+
+def trend_agrees(slow_candles, p, side="long"):
+    """Does a slower timeframe agree with the trend side by the same MA maths?
+
+    Long: close > entry average and entry average now > entry average
+    slope_lb bars ago. Short: close < entry average and average now <
+    average slope_lb bars ago. No breakout test on the slower timeframe.
+    """
+    side = str(side or "long").lower()
+    period = int(p["ma_period"])
+    slope_lb = int(p["slope_lb"])
+    need = period + slope_lb
+    n = len(slow_candles)
+    if n < need:
+        return {"ok": False, "enough": False, "close": slow_candles[-1]["c"] if n else None,
+                "ma": None, "ma_prev": None,
+                "reason": f"not enough closed slower candles: need {need}, have {n}"}
+    closes = [c["c"] for c in slow_candles]
+    close = closes[-1]
+    ma = sma(closes, period)
+    ma_prev = sma(closes[:-slope_lb], period)
+    if side == "short":
+        ok = close < ma and ma < ma_prev
+        reason = (f"close {fmt_price(close)} {'below' if close < ma else 'not below'} the "
+                  f"{period}-bar average {fmt_price(ma)}; average "
+                  f"{'falling' if ma < ma_prev else 'not falling'} (was {fmt_price(ma_prev)} {slope_lb} bars ago)")
+    else:
+        ok = close > ma and ma > ma_prev
+        reason = (f"close {fmt_price(close)} {'above' if close > ma else 'not above'} the "
+                  f"{period}-bar average {fmt_price(ma)}; average "
+                  f"{'rising' if ma > ma_prev else 'not rising'} (was {fmt_price(ma_prev)} {slope_lb} bars ago)")
+    return {"ok": ok, "enough": True, "close": close, "ma": ma, "ma_prev": ma_prev,
+            "reason": reason}
+
+
+def confirm_trend(fast_candles, p, side, entry_timeframe, confirm_timeframes):
+    """Check all slower timeframes on closed candles as of the signal close.
+
+    fast_candles ends with the closed entry candle that fired the signal. The
+    signal close is that candle's start plus the entry timeframe length. Slower
+    candles that close after that moment are never used.
+    """
+    entry_min = timeframe_minutes(entry_timeframe)
+    if not confirm_timeframes:
+        return {"ok": True, "checks": []}
+    if not fast_candles:
+        return {"ok": False, "checks": [{"timeframe": tf, "ok": False, "reason": "no entry candles"}
+                                         for tf in confirm_timeframes]}
+    signal_close = int(fast_candles[-1]["t"]) + entry_min * 60
+    checks = []
+    for tf in confirm_timeframes:
+        slow_min = timeframe_minutes(tf)
+        slow = resample_closed(fast_candles, entry_min, slow_min, as_of=signal_close)
+        verdict = trend_agrees(slow, p, side)
+        checks.append({"timeframe": tf, "ok": verdict["ok"], "enough": verdict["enough"],
+                       "close": verdict["close"], "ma": verdict["ma"],
+                       "ma_prev": verdict["ma_prev"], "reason": verdict["reason"],
+                       "closed_slow_candles": len(slow)})
+    return {"ok": all(c["ok"] for c in checks), "checks": checks, "signal_close": signal_close}
+
 def atr(candles, period=14):
     """Average True Range over the last `period` candles, or None."""
     if period <= 0 or len(candles) < period + 1:

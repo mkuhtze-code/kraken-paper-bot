@@ -65,6 +65,7 @@ stopped bot stays stopped until restarted from its dashboard page.
 | Mean reversion research (signal test and verdict) | [`docs/MEAN_REVERSION.md`](docs/MEAN_REVERSION.md) |
 | Fee audit and retest at true venue fees | [`docs/FEE_AUDIT.md`](docs/FEE_AUDIT.md) |
 | Research verdict at true venue fees | [`docs/RESEARCH_VERDICT.md`](docs/RESEARCH_VERDICT.md) |
+| Multi-timeframe trend confirmation research and verdict (15m entry, 30m/1h confirm) | [`docs/MULTI_TIMEFRAME.md`](docs/MULTI_TIMEFRAME.md) |
 | Universe scan research (many coins versus one coin, 15m) | [`docs/UNIVERSE_SCAN.md`](docs/UNIVERSE_SCAN.md) |
 | Forex opening range breakout test and verdict (REJECT) | [`docs/FOREX_ORB.md`](docs/FOREX_ORB.md) |
 | Cross-sectional momentum test and verdict (REJECT) | [`docs/CROSS_SECTIONAL.md`](docs/CROSS_SECTIONAL.md) |

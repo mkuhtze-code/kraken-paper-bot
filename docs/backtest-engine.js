@@ -32,6 +32,10 @@
     take_profit_r: 0.0,
     // Trend shorts (default OFF): mirror the long rule and charge daily borrow.
     allow_shorts: false,
+    // Multi-timeframe trend confirmation (research only, default OFF).
+    timeframe: '15m', confirm_timeframes: [],
+    // Break-even stop after this many R of open profit (0 = off).
+    break_even_after_r: 0.0,
     // Leverage and Binance USD-M bracket cap (same calculator as the live bots).
     leverage: 1.0, leverage_max: 1.0
   };
@@ -42,8 +46,62 @@
     stop_value: [0.0001, 50.0], atr_period: [2, 100], risk_pct: [0.0001, MAX_RISK_PCT],
     fee: [0.0, 0.05], slippage: [0.0, 0.05], starting_balance: [10.0, 10000000.0],
     volume_lookback: [2, 400], volume_factor: [1.0, 5.0], take_profit_r: [0.0, 10.0],
+    break_even_after_r: [0.0, 10.0],
     leverage: [1.0, 125.0], leverage_max: [1.0, 125.0]
   };
+  var TF_MINUTES = { '5m': 5, '15m': 15, '30m': 30, '1h': 60, '4h': 240, '1d': 1440 };
+
+  function timeframeMinutes(tf) {
+    var text = String(tf || '').trim().toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(TF_MINUTES, text)) {
+      throw new Error('unknown timeframe: ' + tf);
+    }
+    return TF_MINUTES[text];
+  }
+
+  function _emitClosedBucket(out, bucket, rows, expected, fastSec) {
+    if (rows.length !== expected) { return; }
+    for (var k = 0; k < rows.length; k++) {
+      if (Number(rows[k].t) !== bucket + k * fastSec) { return; }
+    }
+    var h = rows[0].h, l = rows[0].l, hasVol = true, v = 0.0;
+    for (var j = 0; j < rows.length; j++) {
+      if (rows[j].h > h) { h = rows[j].h; }
+      if (rows[j].l < l) { l = rows[j].l; }
+      if (rows[j].v === undefined || rows[j].v === null) { hasVol = false; }
+      else { v += Number(rows[j].v); }
+    }
+    var bar = { t: bucket, o: rows[0].o, h: h, l: l, c: rows[rows.length - 1].c };
+    if (hasVol) { bar.v = v; }
+    out.push(bar);
+  }
+
+  // Same as rules.resample_closed: complete slower buckets only, and with asOf
+  // set, only slower candles closed at or before asOf (no lookahead).
+  function resampleClosed(fast, fastMinutes, slowMinutes, asOf) {
+    var fastMin = Number(fastMinutes), slowMin = Number(slowMinutes);
+    if (fastMin <= 0 || slowMin <= 0 || slowMin < fastMin || slowMin % fastMin !== 0) {
+      throw new Error('slower timeframe must be a whole multiple of the fast timeframe');
+    }
+    if (!fast || !fast.length) { return []; }
+    var fastSec = fastMin * 60, slowSec = slowMin * 60;
+    var expected = slowMin / fastMin;
+    var ordered = fast.slice().sort(function (a, b) { return a.t - b.t; });
+    var out = [], bucket = null, rows = [];
+    for (var i = 0; i < ordered.length; i++) {
+      var b = ordered[i], t = Number(b.t), end = t + fastSec;
+      if (asOf !== null && asOf !== undefined && end > asOf) { break; }
+      var bkt = Math.floor(t / slowSec) * slowSec;
+      if (bucket !== null && bkt !== bucket) {
+        _emitClosedBucket(out, bucket, rows, expected, fastSec);
+        rows = [];
+      }
+      bucket = bkt;
+      rows.push(b);
+    }
+    if (bucket !== null) { _emitClosedBucket(out, bucket, rows, expected, fastSec); }
+    return out;
+  }
   var INT_KEYS = { entry_ma: 1, exit_ma: 1, breakout: 1, slope_lb: 1, atr_period: 1, volume_lookback: 1 };
 
   function asBool(value) {
@@ -266,6 +324,40 @@
     if (out.stop_mode === 'pct' && out.stop_value >= 1.0) { out.stop_value = 0.5; }
     out.risk_pct = Math.min(out.risk_pct, MAX_RISK_PCT);
     out.strategy = strategy;
+    var entryTf = String(p.timeframe || '15m').trim().toLowerCase();
+    var entryMin;
+    try { entryMin = timeframeMinutes(entryTf); }
+    catch (e) { throw new Error(e.message); }
+    var rawConf = p.confirm_timeframes;
+    if (rawConf === undefined || rawConf === null) { rawConf = []; }
+    if (typeof rawConf === 'string') {
+      var ctext = rawConf.trim().toLowerCase();
+      if (ctext === '' || ctext === 'off' || ctext === 'none' || ctext === 'false') { rawConf = []; }
+      else if (ctext === 'both') { rawConf = ['30m', '1h']; }
+      else { rawConf = ctext.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x; }); }
+    } else if (Object.prototype.toString.call(rawConf) === '[object Array]') {
+      var expandedConf = [];
+      for (var ri = 0; ri < rawConf.length; ri++) {
+        var rtext = String(rawConf[ri]).trim().toLowerCase();
+        if (!rtext) { continue; }
+        if (rtext === 'both') { expandedConf.push('30m'); expandedConf.push('1h'); }
+        else { expandedConf.push(rtext); }
+      }
+      rawConf = expandedConf;
+    } else {
+      throw new Error('confirm_timeframes must be a list or comma-separated string');
+    }
+    var confirmTfs = [];
+    for (var ci = 0; ci < rawConf.length; ci++) {
+      var tfName = rawConf[ci], slowMin;
+      try { slowMin = timeframeMinutes(tfName); }
+      catch (e2) { throw new Error(e2.message); }
+      if (slowMin <= entryMin) { throw new Error('confirm timeframe ' + tfName + ' must be slower than entry timeframe ' + entryTf); }
+      if (slowMin % entryMin !== 0) { throw new Error('confirm timeframe ' + tfName + ' must be a whole multiple of entry timeframe ' + entryTf); }
+      if (confirmTfs.indexOf(tfName) < 0) { confirmTfs.push(tfName); }
+    }
+    out.timeframe = entryTf;
+    out.confirm_timeframes = confirmTfs;
     if (raw.slippage_by_symbol && typeof raw.slippage_by_symbol === 'object') {
       var sbs = {}, sk;
       for (sk in raw.slippage_by_symbol) {
@@ -483,7 +575,21 @@
   // evaluateEntry / evaluateExit / atrAt on the tail window, so the trade
   // sequence and prices are identical. It only skips rebuilding the window
   // and the reason strings on every bar (which made long searches slow).
-  function prepareSignals(prep, rp, W) {
+  function smaSeries(closes, period) {
+    var n = closes.length, out = new Array(n), i;
+    for (i = 0; i < n; i++) { out[i] = null; }
+    if (period <= 0 || n < period) { return out; }
+    var run = 0;
+    for (i = 0; i < period; i++) { run += closes[i]; }
+    out[period - 1] = run / period;
+    for (i = period; i < n; i++) {
+      run += closes[i] - closes[i - period];
+      out[i] = run / period;
+    }
+    return out;
+  }
+
+  function prepareSignals(prep, rp, W, p) {
     var out = {};
     var maP = rp.ma_period, slopeLb = rp.slope_lb, breakout = rp.breakout, atrP = rp.atr_period || 14, exitP = rp.exit_ma;
     var entryType = rp.entry_type || 'breakout';
@@ -554,9 +660,40 @@
         }
       }
       for (i = exitP - 1; i < n; i++) { exitBroken[i] = closes[i] < exitMa[i]; exitBrokenShort[i] = closes[i] > exitMa[i]; }
+      var confirmLong = {}, confirmShort = {};
+      var confTfs = (p && p.confirm_timeframes) ? p.confirm_timeframes : [];
+      if (confTfs.length) {
+        var entryMin = timeframeMinutes(p.timeframe || '15m');
+        var cMaP = rp.ma_period, cSlope = rp.slope_lb, cNeed = cMaP + cSlope;
+        for (var ct = 0; ct < confTfs.length; ct++) {
+          var tfN = confTfs[ct], sMin = timeframeMinutes(tfN), sSec = sMin * 60;
+          var slow = resampleClosed(bars, entryMin, sMin, null);
+          var sCloses = new Array(slow.length);
+          for (k = 0; k < slow.length; k++) { sCloses[k] = slow[k].c; }
+          var sMa = smaSeries(sCloses, cMaP);
+          var lFlags = new Array(n), sFlags = new Array(n);
+          for (i = 0; i < n; i++) { lFlags[i] = false; sFlags[i] = false; }
+          var jSlow = -1;
+          for (i = 0; i < n; i++) {
+            var sigClose = Number(bars[i].t) + entryMin * 60;
+            while (jSlow + 1 < slow.length && Number(slow[jSlow + 1].t) + sSec <= sigClose) { jSlow++; }
+            if (jSlow >= cNeed - 1) {
+              var mNow = sMa[jSlow], mPrev = sMa[jSlow - cSlope];
+              if (mNow !== null && mPrev !== null) {
+                var cNow = sCloses[jSlow];
+                lFlags[i] = cNow > mNow && mNow > mPrev;
+                sFlags[i] = cNow < mNow && mNow < mPrev;
+              }
+            }
+          }
+          confirmLong[tfN] = lFlags;
+          confirmShort[tfN] = sFlags;
+        }
+      }
       out[key] = { entryOk: entryOk, atr: atrArr, exitBroken: exitBroken, entryMa: entryMa,
                    maPrev: maPrevArr, priorHigh: priorHighArr, exitMa: exitMa,
-                   shortOk: shortOk, exitBrokenShort: exitBrokenShort, priorLow: priorLowArr };
+                   shortOk: shortOk, exitBrokenShort: exitBrokenShort, priorLow: priorLowArr,
+                   confirmLong: confirmLong, confirmShort: confirmShort };
     }
     return out;
   }
@@ -1211,6 +1348,9 @@
     var fee = p.fee, slip = p.slippage, risk = p.risk_pct;
     var slips = p.slippage_by_symbol || {};
     var tpR = p.take_profit_r;
+    var beAfterR = p.break_even_after_r || 0.0;
+    var confTfs = p.confirm_timeframes || [];
+    var signalsRaw = 0, signalsBlocked = 0, signalsConfirmed = 0, blockedByTf = {};
     var allowShorts = p.allow_shorts;
     var borrowRate = SHORT_BORROW_RATE_DAILY;
     var startBalance = p.starting_balance;
@@ -1226,7 +1366,7 @@
       prep[s.key] = { label: s.label || s.key, pair: s.pair || s.label || s.key, bars: bars, closes: closes, index: index };
       keys.push(s.key);
     }
-    var signals = prepareSignals(prep, rp, W);
+    var signals = prepareSignals(prep, rp, W, p);
     var tsSet = {}, tsList = [], ki, bi;
     for (ki = 0; ki < keys.length; ki++) {
       var pb = prep[keys[ki]].bars;
@@ -1326,7 +1466,9 @@
                                   maintenance_margin_rate: c.maintenance_margin_rate,
                                   bracket: c.bracket, bracket_capped: !!c.bracket_capped,
                                   funding_ts: t, funding_paid: 0.0,
-                                  borrow_ts: t, borrow_paid: 0.0, tp_pending: false, calculator: c };
+                                  borrow_ts: t, borrow_paid: 0.0, tp_pending: false,
+                                  best_price: entryPS, stop_dist: Math.abs(entryPS - stopPend),
+                                  break_even_armed: false, calculator: c };
             }
           }
         }
@@ -1424,6 +1566,17 @@
             delete positions[key2];
             pos = null;
           } else {
+            if (beAfterR > 0 && pos) {
+              var sideNow = pos.side || 'long';
+              var bestNow = sideNow === 'short' ? Math.min(pos.best_price, bar.l) : Math.max(pos.best_price, bar.h);
+              var favNow = sideNow === 'short' ? (pos.entry_price - bestNow) : (bestNow - pos.entry_price);
+              pos.best_price = bestNow;
+              if (!pos.break_even_armed && favNow >= beAfterR * pos.stop_dist) {
+                var bePrice = sideNow === 'short' ? pos.entry_price * (1.0 - 2.0 * fee) : pos.entry_price * (1.0 + 2.0 * fee);
+                pos.stop = sideNow === 'short' ? Math.min(pos.stop, bePrice) : Math.max(pos.stop, bePrice);
+                pos.break_even_armed = true;
+              }
+            }
             pos.bars++;
           }
         }
@@ -1442,9 +1595,25 @@
             entrySide = 'long';
           }
           if (entrySide && volOk && idx + 1 < bars2.length) {
-            // Signal on this closed candle; the entry fills at the next
-            // candle's open (with slippage), never at this close.
-            var entryReason;
+            signalsRaw++;
+            var confOk = true;
+            if (confTfs.length) {
+              for (var cf = 0; cf < confTfs.length; cf++) {
+                var cfTf = confTfs[cf];
+                var cfFlags = entrySide === 'short' ? sig.confirmShort[cfTf] : sig.confirmLong[cfTf];
+                if (!cfFlags || !cfFlags[idx]) {
+                  confOk = false;
+                  blockedByTf[cfTf] = (blockedByTf[cfTf] || 0) + 1;
+                }
+              }
+            }
+            if (!confOk) {
+              signalsBlocked++;
+            } else {
+              signalsConfirmed++;
+              // Signal on this closed candle; the entry fills at the next
+              // candle's open (with slippage), never at this close.
+              var entryReason;
             if (isVolume) {
               entryReason = 'Volume breakout: daily close ' + fmtPrice(bar.c) + ' is above the prior ' +
                 rp.breakout + '-bar high ' + fmtPrice(sig.priorHigh[idx]) + '; volume above ' +
@@ -1470,7 +1639,12 @@
                 '-bar higher high (beat the ' + fmtPrice(sig.priorHigh[idx]) + ' high of the last ' + rp.breakout +
                 ' candles); ' + rp.ma_period + '-bar average is rising. BUY signal.';
             }
-            pending[key2] = { atr: sig.atr[idx], reason: entryReason, signal_t: t, side: entrySide };
+            if (confTfs.length) {
+              entryReason += ' Confirmed by closed ' + confTfs.join(' and ') + ' trend: close on the same side of the ' +
+                rp.ma_period + '-bar average and that average moving the same way.';
+            }
+              pending[key2] = { atr: sig.atr[idx], reason: entryReason, signal_t: t, side: entrySide };
+            }
           }
         }
       }
@@ -1572,6 +1746,8 @@
       fees_paid: feesTotal,
       borrow_paid: borrowTotal,
       funding_paid: fundingTotal,
+      signals_raw: signalsRaw, signals_blocked: signalsBlocked,
+      signals_confirmed: signalsConfirmed, signals_blocked_by_tf: blockedByTf,
       profit_factor: grossLoss > 0 ? grossProfit / grossLoss : null,
       exposure_pct: totalSlots ? (heldSlots / totalSlots * 100.0) : 0.0,
       exit_kinds: exitKinds,

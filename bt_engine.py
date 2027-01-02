@@ -53,6 +53,12 @@ DEFAULT_PARAMS = {
     "take_profit_r": 0.0,
     # Trend shorts (default OFF): mirror the long rule and charge daily borrow.
     "allow_shorts": False,
+    # Multi-timeframe trend confirmation (research only, default OFF).
+    # timeframe is the entry bar size; confirm_timeframes lists slower closed
+    # timeframes that must agree with the trend (e.g. ["30m", "1h"]).
+    "timeframe": "15m", "confirm_timeframes": [],
+    # Break-even stop after this many R of open profit (0 = off).
+    "break_even_after_r": 0.0,
     # Leverage and Binance USD-M bracket cap (same calculator as the live bots).
     "leverage": 1.0, "leverage_max": 1.0,
 }
@@ -63,7 +69,7 @@ PARAM_LIMITS = {
     "stop_value": (0.0001, 50.0), "atr_period": (2, 100), "risk_pct": (0.0001, MAX_RISK_PCT),
     "fee": (0.0, 0.05), "slippage": (0.0, 0.05), "starting_balance": (10.0, 10_000_000.0),
     "volume_lookback": (2, 400), "volume_factor": (1.0, 5.0),
-    "take_profit_r": (0.0, 10.0),
+    "take_profit_r": (0.0, 10.0), "break_even_after_r": (0.0, 10.0),
     "leverage": (1.0, 125.0), "leverage_max": (1.0, 125.0),
 }
 
@@ -254,6 +260,49 @@ def normalise_params(params=None):
         out["stop_value"] = 0.5  # a percent stop of 100% or more is not a stop
     out["risk_pct"] = min(out["risk_pct"], MAX_RISK_PCT)
     out["strategy"] = strategy
+    entry_tf = str(p.get("timeframe") or "15m").strip().lower()
+    try:
+        entry_min = rules.timeframe_minutes(entry_tf)
+    except ValueError as exc:
+        raise ParamError(str(exc)) from exc
+    raw_conf = p.get("confirm_timeframes")
+    if raw_conf is None:
+        raw_conf = []
+    if isinstance(raw_conf, str):
+        text = raw_conf.strip().lower()
+        if text in ("", "off", "none", "false"):
+            raw_conf = []
+        elif text == "both":
+            raw_conf = ["30m", "1h"]
+        else:
+            raw_conf = [x.strip() for x in text.split(",") if x.strip()]
+    elif isinstance(raw_conf, (list, tuple)):
+        expanded = []
+        for x in raw_conf:
+            text = str(x).strip().lower()
+            if not text:
+                continue
+            if text == "both":
+                expanded.extend(["30m", "1h"])
+            else:
+                expanded.append(text)
+        raw_conf = expanded
+    else:
+        raise ParamError("confirm_timeframes must be a list or comma-separated string")
+    confirm_tfs = []
+    for tf in raw_conf:
+        try:
+            slow_min = rules.timeframe_minutes(tf)
+        except ValueError as exc:
+            raise ParamError(str(exc)) from exc
+        if slow_min <= entry_min:
+            raise ParamError(f"confirm timeframe {tf} must be slower than entry timeframe {entry_tf}")
+        if slow_min % entry_min != 0:
+            raise ParamError(f"confirm timeframe {tf} must be a whole multiple of entry timeframe {entry_tf}")
+        if tf not in confirm_tfs:
+            confirm_tfs.append(tf)
+    out["timeframe"] = entry_tf
+    out["confirm_timeframes"] = confirm_tfs
     raw_sbs = raw.get("slippage_by_symbol")
     if isinstance(raw_sbs, dict):
         sbs = {}
@@ -356,6 +405,57 @@ def _sma_list(closes, period):
     return out
 
 
+def _sma_series(closes, period):
+    """Rolling SMA list, same addition/subtraction order as the JS engine."""
+    n = len(closes)
+    out = [None] * n
+    if period <= 0 or n < period:
+        return out
+    run = sum(closes[:period])
+    out[period - 1] = run / period
+    for i in range(period, n):
+        run += closes[i] - closes[i - period]
+        out[i] = run / period
+    return out
+
+
+def _confirmation_maps(bars, entry_min, confirm_tfs, rp):
+    """Per entry bar and slower timeframe: long/short agreement flags.
+
+    Slower candles are resampled from the entry bars. A slower candle is used
+    only once its close (bucket start + slower length) is at or before the
+    signal close (entry bar start + entry length). Flags use the same MA and
+    slope check as rules.trend_agrees.
+    """
+    result = {}
+    ma_period = int(rp["ma_period"])
+    slope_lb = int(rp["slope_lb"])
+    need = ma_period + slope_lb
+    for tf in confirm_tfs:
+        slow_min = rules.timeframe_minutes(tf)
+        slow_sec = slow_min * 60
+        slow = rules.resample_closed(bars, entry_min, slow_min)
+        closes = [b["c"] for b in slow]
+        mas = _sma_series(closes, ma_period)
+        long_flags = [False] * len(bars)
+        short_flags = [False] * len(bars)
+        j = -1
+        n_slow = len(slow)
+        for i, bar in enumerate(bars):
+            signal_close = int(bar["t"]) + entry_min * 60
+            while j + 1 < n_slow and int(slow[j + 1]["t"]) + slow_sec <= signal_close:
+                j += 1
+            if j >= need - 1:
+                ma = mas[j]
+                ma_prev = mas[j - slope_lb]
+                if ma is not None and ma_prev is not None:
+                    close = closes[j]
+                    long_flags[i] = close > ma and ma > ma_prev
+                    short_flags[i] = close < ma and ma < ma_prev
+        result[tf] = (long_flags, short_flags)
+    return result
+
+
 def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
     """Run the rules over past candles.
 
@@ -378,6 +478,9 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
     fee, slip, risk = p["fee"], p["slippage"], p["risk_pct"]
     slips = p.get("slippage_by_symbol") or {}
     tp_r = p["take_profit_r"]
+    be_after_r = p.get("break_even_after_r", 0.0)
+    entry_min = rules.timeframe_minutes(p.get("timeframe", "15m"))
+    confirm_tfs = p.get("confirm_timeframes") or []
     allow_shorts = p["allow_shorts"]
     borrow_rate = SHORT_BORROW_RATE_DAILY
     start_balance = p["starting_balance"]
@@ -392,7 +495,13 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                           "pair": s.get("pair") or s.get("label", s["key"]), "bars": bars,
                           "closes": [b["c"] for b in bars],
                           "index": {b["t"]: i for i, b in enumerate(bars)}}
+        if confirm_tfs:
+            prep[s["key"]]["confirm"] = _confirmation_maps(bars, entry_min, confirm_tfs, rp)
     keys = [s["key"] for s in series]
+    signals_raw = 0
+    signals_blocked = 0
+    signals_confirmed = 0
+    signals_blocked_by_tf = {}
 
     timestamps = sorted({b["t"] for k in keys for b in prep[k]["bars"] if start_ts <= b["t"] <= end_ts})
 
@@ -475,7 +584,8 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                             "bracket": c.get("bracket"), "bracket_capped": bool(c.get("bracket_capped")),
                             "funding_ts": t, "funding_paid": 0.0,
                             "borrow_ts": t, "borrow_paid": 0.0, "tp_pending": False,
-                            "calculator": c,
+                            "best_price": price, "stop_dist": abs(price - stop),
+                            "break_even_armed": False, "calculator": c,
                         }
             last_close[key] = bar["c"]
             total_slots += 1
@@ -591,6 +701,22 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                     del positions[key]
                     pos = None
                 else:
+                    if be_after_r > 0 and pos is not None:
+                        side_now = pos.get("side", "long")
+                        if side_now == "short":
+                            best = min(pos["best_price"], bar["l"])
+                            fav = pos["entry_price"] - best
+                        else:
+                            best = max(pos["best_price"], bar["h"])
+                            fav = best - pos["entry_price"]
+                        pos["best_price"] = best
+                        if (not pos["break_even_armed"]
+                                and fav >= be_after_r * pos["stop_dist"]):
+                            be_price = (pos["entry_price"] * (1.0 - 2.0 * fee) if side_now == "short"
+                                        else pos["entry_price"] * (1.0 + 2.0 * fee))
+                            pos["stop"] = (min(pos["stop"], be_price) if side_now == "short"
+                                           else max(pos["stop"], be_price))
+                            pos["break_even_armed"] = True
                     pos["bars"] += 1
 
             entry_need = (max(p["breakout"] + 1, p["volume_lookback"], exit_ma, p["atr_period"] + 1)
@@ -619,9 +745,28 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                     vol_ok = (not p["volume_gate"] or volume_signal_ok(
                         bars, i, p["volume_lookback"], p["volume_factor"], p["volume_direction"]))
                 if ev_ok and vol_ok and i + 1 < len(bars):
-                    # Signal on this closed candle; the entry fills at the next
-                    # candle's open (with slippage), never at this close.
-                    pending[key] = {"atr": ev["atr"], "reason": ev["reason"], "signal_t": t, "side": entry_side}
+                    signals_raw += 1
+                    conf_ok = True
+                    if confirm_tfs and entry_side:
+                        maps = prep[key].get("confirm", {})
+                        for tf in confirm_tfs:
+                            flags = maps.get(tf, ([False] * len(bars), [False] * len(bars)))
+                            ok_tf = flags[1 if entry_side == "short" else 0][i]
+                            if not ok_tf:
+                                conf_ok = False
+                                signals_blocked_by_tf[tf] = signals_blocked_by_tf.get(tf, 0) + 1
+                    if not conf_ok:
+                        signals_blocked += 1
+                    else:
+                        signals_confirmed += 1
+                        # Signal on this closed candle; the entry fills at the next
+                        # candle's open (with slippage), never at this close.
+                        reason = ev["reason"]
+                        if confirm_tfs:
+                            reason += (f" Confirmed by closed {' and '.join(confirm_tfs)} trend: close on "
+                                       f"the same side of the {rp['ma_period']}-bar average and that "
+                                       f"average moving the same way.")
+                        pending[key] = {"atr": ev["atr"], "reason": reason, "signal_t": t, "side": entry_side}
         eq = equity()
         peak = max(peak, eq)
         max_dd = max(max_dd, (peak - eq) / peak * 100.0)
@@ -705,6 +850,9 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
         "bars_in_range": len(timestamps),
         "first_bar_t": timestamps[0] if timestamps else None,
         "last_bar_t": timestamps[-1] if timestamps else None,
+        "signals_raw": signals_raw, "signals_blocked": signals_blocked,
+        "signals_confirmed": signals_confirmed,
+        "signals_blocked_by_tf": dict(signals_blocked_by_tf),
         "buy_hold_pct": bh["avg"], "buy_hold_by_symbol": {k: bh[k] for k in keys if k in bh},
     }
 
