@@ -1,0 +1,2182 @@
+{
+  "generated_at": "2027-01-02T16:27:58Z",
+  "method": "Count all settings tried per family across Edge Hunt ledger, 3,840 grid, 20 re-judge candidates and genetic research loop variant counts. Adjust each pass with Bonferroni: adjusted = min(1, raw_chance x tried), where raw_chance is the larger luck-test share matching/beating real net return or PF. BH FDR is included as a readout only.",
+  "correction": "bonferroni",
+  "counts": {
+    "total": 14801,
+    "families": [
+      {
+        "family": "aqr_momentum_ensemble",
+        "kind": "edge_hunt_ledger",
+        "tried": 8
+      },
+      {
+        "family": "carry_crypto_1d",
+        "kind": "research_loop",
+        "tried": 72
+      },
+      {
+        "family": "daily_20_10",
+        "kind": "research_loop",
+        "tried": 2
+      },
+      {
+        "family": "day_crypto_none",
+        "kind": "research_loop",
+        "tried": 671
+      },
+      {
+        "family": "inside_bar",
+        "kind": "research_loop",
+        "tried": 3
+      },
+      {
+        "family": "oi_crypto_1d",
+        "kind": "research_loop",
+        "tried": 48
+      },
+      {
+        "family": "pinbar_1d",
+        "kind": "grid + rejudge",
+        "tried": 481
+      },
+      {
+        "family": "pinbar_4h",
+        "kind": "grid + rejudge",
+        "tried": 480
+      },
+      {
+        "family": "regime_crypto_1d",
+        "kind": "research_loop",
+        "tried": 115
+      },
+      {
+        "family": "regime_stock_1d",
+        "kind": "research_loop",
+        "tried": 119
+      },
+      {
+        "family": "relative_strength_rotation",
+        "kind": "edge_hunt_ledger",
+        "tried": 9
+      },
+      {
+        "family": "session_filtered_1h_entry",
+        "kind": "edge_hunt_ledger",
+        "tried": 5
+      },
+      {
+        "family": "sr_rejection",
+        "kind": "research_loop",
+        "tried": 3
+      },
+      {
+        "family": "sr_retest",
+        "kind": "research_loop",
+        "tried": 3
+      },
+      {
+        "family": "structure",
+        "kind": "research_loop",
+        "tried": 3
+      },
+      {
+        "family": "sweep",
+        "kind": "research_loop",
+        "tried": 3
+      },
+      {
+        "family": "trend_crypto_1d",
+        "kind": "research_loop",
+        "tried": 5283
+      },
+      {
+        "family": "trend_crypto_4h",
+        "kind": "research_loop",
+        "tried": 4455
+      },
+      {
+        "family": "vol_breakout_55_1d",
+        "kind": "research_loop",
+        "tried": 1
+      },
+      {
+        "family": "vol_breakout_55_4h",
+        "kind": "research_loop",
+        "tried": 1
+      },
+      {
+        "family": "volatility_scaled_breakout",
+        "kind": "edge_hunt_ledger",
+        "tried": 12
+      },
+      {
+        "family": "volume_breakout_1d",
+        "kind": "grid + rejudge",
+        "tried": 1440
+      },
+      {
+        "family": "volume_breakout_4h",
+        "kind": "grid + rejudge",
+        "tried": 1440
+      },
+      {
+        "family": "xsec_crypto_1d",
+        "kind": "research_loop",
+        "tried": 144
+      }
+    ],
+    "sources": {
+      "aqr_momentum_ensemble": 8,
+      "session_filtered_1h_entry": 5,
+      "relative_strength_rotation": 9,
+      "volatility_scaled_breakout": 12,
+      "volume_breakout_1d": 1440,
+      "volume_breakout_4h": 1440,
+      "pinbar_1d": 481,
+      "pinbar_4h": 480,
+      "vol_breakout_55_1d": 1,
+      "vol_breakout_55_4h": 1,
+      "daily_20_10": 2,
+      "structure": 3,
+      "sr_rejection": 3,
+      "sr_retest": 3,
+      "inside_bar": 3,
+      "sweep": 3,
+      "carry_crypto_1d": 72,
+      "day_crypto_none": 671,
+      "oi_crypto_1d": 48,
+      "regime_crypto_1d": 115,
+      "regime_stock_1d": 119,
+      "trend_crypto_1d": 5283,
+      "trend_crypto_4h": 4455,
+      "xsec_crypto_1d": 144
+    }
+  },
+  "passes": [
+    {
+      "target": "ledger",
+      "key": "session_filtered_1h_entry::{\"session\":\"all_day\"}",
+      "id": "ledger_session_all_day",
+      "group": "session_filtered_1h_entry",
+      "tried": 5,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 13.79,
+        "real_profit_factor": 1.214,
+        "random_median_net_return_pct": -13.187,
+        "random_median_profit_factor": 0.827,
+        "share_match_or_beat_net": 0.004,
+        "share_match_or_beat_pf": 0.004,
+        "rank_net": 9,
+        "rank_pf": 9,
+        "verdict": "holds vs random"
+      },
+      "multiple_testing": {
+        "family": "session_filtered_1h_entry",
+        "tried_settings_in_family": 5,
+        "raw_chance_luck": 0.004,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 0.02,
+        "adjusted_chance_luck_pct": 2.0,
+        "line": "tried 5 settings in this family, chance-adjusted chance this is luck is 2.0%",
+        "detail": "Bonferroni: 0.4% raw x 5, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.028
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "ledger",
+      "key": "session_filtered_1h_entry::{\"session\":\"asia_00_08\"}",
+      "id": "ledger_session_asia_00_08",
+      "group": "session_filtered_1h_entry",
+      "tried": 5,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 16.45,
+        "real_profit_factor": 1.594,
+        "random_median_net_return_pct": -6.21,
+        "random_median_profit_factor": 0.836,
+        "share_match_or_beat_net": 0.002,
+        "share_match_or_beat_pf": 0.002,
+        "rank_net": 5,
+        "rank_pf": 5,
+        "verdict": "holds vs random"
+      },
+      "multiple_testing": {
+        "family": "session_filtered_1h_entry",
+        "tried_settings_in_family": 5,
+        "raw_chance_luck": 0.002,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 0.01,
+        "adjusted_chance_luck_pct": 1.0,
+        "line": "tried 5 settings in this family, chance-adjusted chance this is luck is 1.0%",
+        "detail": "Bonferroni: 0.2% raw x 5, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.021
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "ledger",
+      "key": "session_filtered_1h_entry::{\"session\":\"europe_08_16\"}",
+      "id": "ledger_session_europe_08_16",
+      "group": "session_filtered_1h_entry",
+      "tried": 5,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 24.23,
+        "real_profit_factor": 1.605,
+        "random_median_net_return_pct": -8.147,
+        "random_median_profit_factor": 0.821,
+        "share_match_or_beat_net": 0.0,
+        "share_match_or_beat_pf": 0.0,
+        "rank_net": 1,
+        "rank_pf": 1,
+        "verdict": "holds vs random"
+      },
+      "multiple_testing": {
+        "family": "session_filtered_1h_entry",
+        "tried_settings_in_family": 5,
+        "raw_chance_luck": 0.0,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 0.0,
+        "adjusted_chance_luck_pct": 0.0,
+        "line": "tried 5 settings in this family, chance-adjusted chance this is luck is 0.0%",
+        "detail": "Bonferroni: 0.0% raw x 5, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.0
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "ledger",
+      "key": "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":50,\"sizing\":\"atr1\"}",
+      "id": "ledger_vol_b20_exit50_atr1",
+      "group": "volatility_scaled_breakout",
+      "tried": 12,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 6.93,
+        "real_profit_factor": 1.778,
+        "random_median_net_return_pct": -3.581,
+        "random_median_profit_factor": 0.736,
+        "share_match_or_beat_net": 0.0345,
+        "share_match_or_beat_pf": 0.0265,
+        "rank_net": 70,
+        "rank_pf": 54,
+        "verdict": "holds vs random"
+      },
+      "multiple_testing": {
+        "family": "volatility_scaled_breakout",
+        "tried_settings_in_family": 12,
+        "raw_chance_luck": 0.0345,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 0.414,
+        "adjusted_chance_luck_pct": 41.4,
+        "line": "tried 12 settings in this family, chance-adjusted chance this is luck is 41.4%",
+        "detail": "Bonferroni: 3.5% raw x 12, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.055731
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "ledger",
+      "key": "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":50,\"sizing\":\"atr05\"}",
+      "id": "ledger_vol_b20_exit50_atr05",
+      "group": "volatility_scaled_breakout",
+      "tried": 12,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 3.57,
+        "real_profit_factor": 1.818,
+        "random_median_net_return_pct": -1.866,
+        "random_median_profit_factor": 0.726,
+        "share_match_or_beat_net": 0.0295,
+        "share_match_or_beat_pf": 0.027,
+        "rank_net": 60,
+        "rank_pf": 55,
+        "verdict": "holds vs random"
+      },
+      "multiple_testing": {
+        "family": "volatility_scaled_breakout",
+        "tried_settings_in_family": 12,
+        "raw_chance_luck": 0.0295,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 0.354,
+        "adjusted_chance_luck_pct": 35.4,
+        "line": "tried 12 settings in this family, chance-adjusted chance this is luck is 35.4%",
+        "detail": "Bonferroni: 2.9% raw x 12, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.051625
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "ledger",
+      "key": "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":20,\"sizing\":\"atr1\"}",
+      "id": "ledger_vol_b55_exit20_atr1",
+      "group": "volatility_scaled_breakout",
+      "tried": 12,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 1.36,
+        "real_profit_factor": 1.273,
+        "random_median_net_return_pct": -1.416,
+        "random_median_profit_factor": 0.778,
+        "share_match_or_beat_net": 0.181,
+        "share_match_or_beat_pf": 0.1735,
+        "rank_net": 363,
+        "rank_pf": 348,
+        "verdict": "luck-suspect"
+      },
+      "multiple_testing": {
+        "family": "volatility_scaled_breakout",
+        "tried_settings_in_family": 12,
+        "raw_chance_luck": 0.181,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 12 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 18.1% raw x 12, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.189
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "ledger",
+      "key": "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":20,\"sizing\":\"atr05\"}",
+      "id": "ledger_vol_b55_exit20_atr05",
+      "group": "volatility_scaled_breakout",
+      "tried": 12,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 0.7,
+        "real_profit_factor": 1.282,
+        "random_median_net_return_pct": -0.694,
+        "random_median_profit_factor": 0.785,
+        "share_match_or_beat_net": 0.189,
+        "share_match_or_beat_pf": 0.187,
+        "rank_net": 379,
+        "rank_pf": 375,
+        "verdict": "luck-suspect"
+      },
+      "multiple_testing": {
+        "family": "volatility_scaled_breakout",
+        "tried_settings_in_family": 12,
+        "raw_chance_luck": 0.189,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 12 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 18.9% raw x 12, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.189
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "grid",
+      "family": "volume_breakout",
+      "timeframe": "1d",
+      "index": 0,
+      "id": "grid_volume_breakout_1d_breakout 35, exit 50, volume off, stop 3.0xATR, trend off",
+      "group": "volume_breakout_1d",
+      "tried": 1440,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 1.69,
+        "real_profit_factor": 1.694,
+        "random_median_net_return_pct": -0.937,
+        "random_median_profit_factor": 0.716,
+        "share_match_or_beat_net": 0.059,
+        "share_match_or_beat_pf": 0.062,
+        "rank_net": 119,
+        "rank_pf": 125,
+        "verdict": "luck-suspect"
+      },
+      "multiple_testing": {
+        "family": "volume_breakout_1d",
+        "tried_settings_in_family": 1440,
+        "raw_chance_luck": 0.062,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 6.2% raw x 1440, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.082687
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "grid",
+      "family": "volume_breakout",
+      "timeframe": "1d",
+      "index": 1,
+      "id": "grid_volume_breakout_1d_breakout 35, exit 50, volume off, stop 3.0xATR, trend 20",
+      "group": "volume_breakout_1d",
+      "tried": 1440,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 1.69,
+        "real_profit_factor": 1.694,
+        "random_median_net_return_pct": -0.902,
+        "random_median_profit_factor": 0.732,
+        "share_match_or_beat_net": 0.0595,
+        "share_match_or_beat_pf": 0.063,
+        "rank_net": 120,
+        "rank_pf": 127,
+        "verdict": "luck-suspect"
+      },
+      "multiple_testing": {
+        "family": "volume_breakout_1d",
+        "tried_settings_in_family": 1440,
+        "raw_chance_luck": 0.063,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 6.3% raw x 1440, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.082687
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "grid",
+      "family": "volume_breakout",
+      "timeframe": "4h",
+      "index": 0,
+      "id": "grid_volume_breakout_4h_breakout 100, exit 50, volume on>2.0x20, stop 3.0xATR, trend off",
+      "group": "volume_breakout_4h",
+      "tried": 1440,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 3.18,
+        "real_profit_factor": 1.522,
+        "random_median_net_return_pct": -1.603,
+        "random_median_profit_factor": 0.77,
+        "share_match_or_beat_net": 0.0145,
+        "share_match_or_beat_pf": 0.024,
+        "rank_net": 30,
+        "rank_pf": 49,
+        "verdict": "holds vs random"
+      },
+      "multiple_testing": {
+        "family": "volume_breakout_4h",
+        "tried_settings_in_family": 1440,
+        "raw_chance_luck": 0.024,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 2.4% raw x 1440, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.0504
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "grid",
+      "family": "volume_breakout",
+      "timeframe": "4h",
+      "index": 1,
+      "id": "grid_volume_breakout_4h_breakout 100, exit 50, volume on>2.0x20, stop 3.0xATR, trend 20",
+      "group": "volume_breakout_4h",
+      "tried": 1440,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 3.18,
+        "real_profit_factor": 1.522,
+        "random_median_net_return_pct": -1.428,
+        "random_median_profit_factor": 0.793,
+        "share_match_or_beat_net": 0.0125,
+        "share_match_or_beat_pf": 0.024,
+        "rank_net": 26,
+        "rank_pf": 49,
+        "verdict": "holds vs random"
+      },
+      "multiple_testing": {
+        "family": "volume_breakout_4h",
+        "tried_settings_in_family": 1440,
+        "raw_chance_luck": 0.024,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 2.4% raw x 1440, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.0504
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "grid",
+      "family": "volume_breakout",
+      "timeframe": "4h",
+      "index": 2,
+      "id": "grid_volume_breakout_4h_breakout 100, exit 50, volume on>2.0x20, stop 3.0xATR, trend 50",
+      "group": "volume_breakout_4h",
+      "tried": 1440,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 3.18,
+        "real_profit_factor": 1.522,
+        "random_median_net_return_pct": -1.524,
+        "random_median_profit_factor": 0.775,
+        "share_match_or_beat_net": 0.0145,
+        "share_match_or_beat_pf": 0.0275,
+        "rank_net": 30,
+        "rank_pf": 56,
+        "verdict": "holds vs random"
+      },
+      "multiple_testing": {
+        "family": "volume_breakout_4h",
+        "tried_settings_in_family": 1440,
+        "raw_chance_luck": 0.0275,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 2.8% raw x 1440, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.051625
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "grid",
+      "family": "volume_breakout",
+      "timeframe": "4h",
+      "index": 3,
+      "id": "grid_volume_breakout_4h_breakout 100, exit 50, volume on>2.0x20, stop 3.0xATR, trend 100",
+      "group": "volume_breakout_4h",
+      "tried": 1440,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 3.18,
+        "real_profit_factor": 1.522,
+        "random_median_net_return_pct": -1.535,
+        "random_median_profit_factor": 0.778,
+        "share_match_or_beat_net": 0.0105,
+        "share_match_or_beat_pf": 0.0185,
+        "rank_net": 22,
+        "rank_pf": 38,
+        "verdict": "holds vs random"
+      },
+      "multiple_testing": {
+        "family": "volume_breakout_4h",
+        "tried_settings_in_family": 1440,
+        "raw_chance_luck": 0.0185,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 1.8% raw x 1440, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.0504
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "grid",
+      "family": "volume_breakout",
+      "timeframe": "4h",
+      "index": 4,
+      "id": "grid_volume_breakout_4h_breakout 100, exit 50, volume on>1.5x20, stop 3.0xATR, trend off",
+      "group": "volume_breakout_4h",
+      "tried": 1440,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 4.05,
+        "real_profit_factor": 1.585,
+        "random_median_net_return_pct": -1.733,
+        "random_median_profit_factor": 0.789,
+        "share_match_or_beat_net": 0.0095,
+        "share_match_or_beat_pf": 0.0175,
+        "rank_net": 20,
+        "rank_pf": 36,
+        "verdict": "holds vs random"
+      },
+      "multiple_testing": {
+        "family": "volume_breakout_4h",
+        "tried_settings_in_family": 1440,
+        "raw_chance_luck": 0.0175,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 1.8% raw x 1440, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.0504
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "grid",
+      "family": "pinbar",
+      "timeframe": "1d",
+      "index": 0,
+      "id": "grid_pinbar_1d_pivot 5, wick 3.0, exit 50, stop low/high -/+ 0.5xATR, trend 20",
+      "group": "pinbar_1d",
+      "tried": 481,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 3.62,
+        "real_profit_factor": 1.795,
+        "random_median_net_return_pct": -0.194,
+        "random_median_profit_factor": 0.972,
+        "share_match_or_beat_net": 0.1205,
+        "share_match_or_beat_pf": 0.0865,
+        "rank_net": 242,
+        "rank_pf": 174,
+        "verdict": "luck-suspect"
+      },
+      "multiple_testing": {
+        "family": "pinbar_1d",
+        "tried_settings_in_family": 481,
+        "raw_chance_luck": 0.1205,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 481 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 12.0% raw x 481, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.148853
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "grid",
+      "family": "pinbar",
+      "timeframe": "1d",
+      "index": 1,
+      "id": "grid_pinbar_1d_pivot 3, wick 3.0, exit 50, stop low/high -/+ 0.5xATR, trend 20",
+      "group": "pinbar_1d",
+      "tried": 481,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 3.5,
+        "real_profit_factor": 1.625,
+        "random_median_net_return_pct": -0.038,
+        "random_median_profit_factor": 0.995,
+        "share_match_or_beat_net": 0.1465,
+        "share_match_or_beat_pf": 0.1275,
+        "rank_net": 294,
+        "rank_pf": 256,
+        "verdict": "luck-suspect"
+      },
+      "multiple_testing": {
+        "family": "pinbar_1d",
+        "tried_settings_in_family": 481,
+        "raw_chance_luck": 0.1465,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 481 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 14.6% raw x 481, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.170917
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "grid",
+      "family": "pinbar",
+      "timeframe": "4h",
+      "index": 0,
+      "id": "grid_pinbar_4h_pivot 3, wick 3.0, exit 50, stop low/high -/+ 1.5xATR, trend 100",
+      "group": "pinbar_4h",
+      "tried": 480,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 5.33,
+        "real_profit_factor": 1.275,
+        "random_median_net_return_pct": -3.554,
+        "random_median_profit_factor": 0.868,
+        "share_match_or_beat_net": 0.0235,
+        "share_match_or_beat_pf": 0.016,
+        "rank_net": 48,
+        "rank_pf": 33,
+        "verdict": "holds vs random"
+      },
+      "multiple_testing": {
+        "family": "pinbar_4h",
+        "tried_settings_in_family": 480,
+        "raw_chance_luck": 0.0235,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 480 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 2.4% raw x 480, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.0504
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "rejudge",
+      "key": "pinbar_1d",
+      "id": "rejudge_pinbar_1d",
+      "group": "pinbar_1d",
+      "tried": 481,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 8.37,
+        "real_profit_factor": 2.307,
+        "random_median_net_return_pct": -0.627,
+        "random_median_profit_factor": 0.946,
+        "share_match_or_beat_net": 0.018,
+        "share_match_or_beat_pf": 0.0055,
+        "rank_net": 37,
+        "rank_pf": 12,
+        "verdict": "holds vs random"
+      },
+      "multiple_testing": {
+        "family": "pinbar_1d",
+        "tried_settings_in_family": 481,
+        "raw_chance_luck": 0.018,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 481 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 1.8% raw x 481, capped at 100%; Pinbar 1d family = 480 grid settings + 1 re-judge pinbar_1d candidate",
+        "fdr_bh_adjusted_chance_luck": 0.0504
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "rejudge",
+      "key": "vol_breakout_55_1d",
+      "id": "rejudge_vol_breakout_55_1d",
+      "group": "volume_breakout_1d",
+      "tried": 1440,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 0.96,
+        "real_profit_factor": 1.356,
+        "random_median_net_return_pct": -0.697,
+        "random_median_profit_factor": 0.795,
+        "share_match_or_beat_net": 0.1615,
+        "share_match_or_beat_pf": 0.1675,
+        "rank_net": 324,
+        "rank_pf": 336,
+        "verdict": "luck-suspect"
+      },
+      "multiple_testing": {
+        "family": "volume_breakout_1d",
+        "tried_settings_in_family": 1440,
+        "raw_chance_luck": 0.1675,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 16.8% raw x 1440, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.185132
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "rejudge",
+      "key": "vol_breakout_55_4h",
+      "id": "rejudge_vol_breakout_55_4h",
+      "group": "volume_breakout_4h",
+      "tried": 1440,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 6.53,
+        "real_profit_factor": 1.351,
+        "random_median_net_return_pct": -4.792,
+        "random_median_profit_factor": 0.755,
+        "share_match_or_beat_net": 0.0035,
+        "share_match_or_beat_pf": 0.007,
+        "rank_net": 8,
+        "rank_pf": 15,
+        "verdict": "holds vs random"
+      },
+      "multiple_testing": {
+        "family": "volume_breakout_4h",
+        "tried_settings_in_family": 1440,
+        "raw_chance_luck": 0.007,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 0.7% raw x 1440, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.03675
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "rejudge",
+      "key": "daily_20_10_sma",
+      "id": "rejudge_daily_20_10_sma",
+      "group": "daily_20_10",
+      "tried": 2,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 2.13,
+        "real_profit_factor": 1.369,
+        "random_median_net_return_pct": -1.571,
+        "random_median_profit_factor": 0.768,
+        "share_match_or_beat_net": 0.044,
+        "share_match_or_beat_pf": 0.0515,
+        "rank_net": 89,
+        "rank_pf": 104,
+        "verdict": "luck-suspect"
+      },
+      "multiple_testing": {
+        "family": "daily_20_10",
+        "tried_settings_in_family": 2,
+        "raw_chance_luck": 0.0515,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 0.103,
+        "adjusted_chance_luck_pct": 10.3,
+        "line": "tried 2 settings in this family, chance-adjusted chance this is luck is 10.3%",
+        "detail": "Bonferroni: 5.1% raw x 2, capped at 100%; daily_20_10 family = re-judge SMA and Donchian candidates (2)",
+        "fdr_bh_adjusted_chance_luck": 0.07725
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    }
+  ],
+  "grid_passes": [
+    {
+      "target": "grid",
+      "family": "volume_breakout",
+      "timeframe": "1d",
+      "index": 0,
+      "id": "grid_volume_breakout_1d_breakout 35, exit 50, volume off, stop 3.0xATR, trend off",
+      "group": "volume_breakout_1d",
+      "tried": 1440,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 1.69,
+        "real_profit_factor": 1.694,
+        "random_median_net_return_pct": -0.937,
+        "random_median_profit_factor": 0.716,
+        "share_match_or_beat_net": 0.059,
+        "share_match_or_beat_pf": 0.062,
+        "rank_net": 119,
+        "rank_pf": 125,
+        "verdict": "luck-suspect"
+      },
+      "multiple_testing": {
+        "family": "volume_breakout_1d",
+        "tried_settings_in_family": 1440,
+        "raw_chance_luck": 0.062,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 6.2% raw x 1440, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.082687
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "grid",
+      "family": "volume_breakout",
+      "timeframe": "1d",
+      "index": 1,
+      "id": "grid_volume_breakout_1d_breakout 35, exit 50, volume off, stop 3.0xATR, trend 20",
+      "group": "volume_breakout_1d",
+      "tried": 1440,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 1.69,
+        "real_profit_factor": 1.694,
+        "random_median_net_return_pct": -0.902,
+        "random_median_profit_factor": 0.732,
+        "share_match_or_beat_net": 0.0595,
+        "share_match_or_beat_pf": 0.063,
+        "rank_net": 120,
+        "rank_pf": 127,
+        "verdict": "luck-suspect"
+      },
+      "multiple_testing": {
+        "family": "volume_breakout_1d",
+        "tried_settings_in_family": 1440,
+        "raw_chance_luck": 0.063,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 6.3% raw x 1440, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.082687
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "grid",
+      "family": "volume_breakout",
+      "timeframe": "4h",
+      "index": 0,
+      "id": "grid_volume_breakout_4h_breakout 100, exit 50, volume on>2.0x20, stop 3.0xATR, trend off",
+      "group": "volume_breakout_4h",
+      "tried": 1440,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 3.18,
+        "real_profit_factor": 1.522,
+        "random_median_net_return_pct": -1.603,
+        "random_median_profit_factor": 0.77,
+        "share_match_or_beat_net": 0.0145,
+        "share_match_or_beat_pf": 0.024,
+        "rank_net": 30,
+        "rank_pf": 49,
+        "verdict": "holds vs random"
+      },
+      "multiple_testing": {
+        "family": "volume_breakout_4h",
+        "tried_settings_in_family": 1440,
+        "raw_chance_luck": 0.024,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 2.4% raw x 1440, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.0504
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "grid",
+      "family": "volume_breakout",
+      "timeframe": "4h",
+      "index": 1,
+      "id": "grid_volume_breakout_4h_breakout 100, exit 50, volume on>2.0x20, stop 3.0xATR, trend 20",
+      "group": "volume_breakout_4h",
+      "tried": 1440,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 3.18,
+        "real_profit_factor": 1.522,
+        "random_median_net_return_pct": -1.428,
+        "random_median_profit_factor": 0.793,
+        "share_match_or_beat_net": 0.0125,
+        "share_match_or_beat_pf": 0.024,
+        "rank_net": 26,
+        "rank_pf": 49,
+        "verdict": "holds vs random"
+      },
+      "multiple_testing": {
+        "family": "volume_breakout_4h",
+        "tried_settings_in_family": 1440,
+        "raw_chance_luck": 0.024,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 2.4% raw x 1440, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.0504
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "grid",
+      "family": "volume_breakout",
+      "timeframe": "4h",
+      "index": 2,
+      "id": "grid_volume_breakout_4h_breakout 100, exit 50, volume on>2.0x20, stop 3.0xATR, trend 50",
+      "group": "volume_breakout_4h",
+      "tried": 1440,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 3.18,
+        "real_profit_factor": 1.522,
+        "random_median_net_return_pct": -1.524,
+        "random_median_profit_factor": 0.775,
+        "share_match_or_beat_net": 0.0145,
+        "share_match_or_beat_pf": 0.0275,
+        "rank_net": 30,
+        "rank_pf": 56,
+        "verdict": "holds vs random"
+      },
+      "multiple_testing": {
+        "family": "volume_breakout_4h",
+        "tried_settings_in_family": 1440,
+        "raw_chance_luck": 0.0275,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 2.8% raw x 1440, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.051625
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "grid",
+      "family": "volume_breakout",
+      "timeframe": "4h",
+      "index": 3,
+      "id": "grid_volume_breakout_4h_breakout 100, exit 50, volume on>2.0x20, stop 3.0xATR, trend 100",
+      "group": "volume_breakout_4h",
+      "tried": 1440,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 3.18,
+        "real_profit_factor": 1.522,
+        "random_median_net_return_pct": -1.535,
+        "random_median_profit_factor": 0.778,
+        "share_match_or_beat_net": 0.0105,
+        "share_match_or_beat_pf": 0.0185,
+        "rank_net": 22,
+        "rank_pf": 38,
+        "verdict": "holds vs random"
+      },
+      "multiple_testing": {
+        "family": "volume_breakout_4h",
+        "tried_settings_in_family": 1440,
+        "raw_chance_luck": 0.0185,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 1.8% raw x 1440, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.0504
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "grid",
+      "family": "volume_breakout",
+      "timeframe": "4h",
+      "index": 4,
+      "id": "grid_volume_breakout_4h_breakout 100, exit 50, volume on>1.5x20, stop 3.0xATR, trend off",
+      "group": "volume_breakout_4h",
+      "tried": 1440,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 4.05,
+        "real_profit_factor": 1.585,
+        "random_median_net_return_pct": -1.733,
+        "random_median_profit_factor": 0.789,
+        "share_match_or_beat_net": 0.0095,
+        "share_match_or_beat_pf": 0.0175,
+        "rank_net": 20,
+        "rank_pf": 36,
+        "verdict": "holds vs random"
+      },
+      "multiple_testing": {
+        "family": "volume_breakout_4h",
+        "tried_settings_in_family": 1440,
+        "raw_chance_luck": 0.0175,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 1.8% raw x 1440, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.0504
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "grid",
+      "family": "pinbar",
+      "timeframe": "1d",
+      "index": 0,
+      "id": "grid_pinbar_1d_pivot 5, wick 3.0, exit 50, stop low/high -/+ 0.5xATR, trend 20",
+      "group": "pinbar_1d",
+      "tried": 481,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 3.62,
+        "real_profit_factor": 1.795,
+        "random_median_net_return_pct": -0.194,
+        "random_median_profit_factor": 0.972,
+        "share_match_or_beat_net": 0.1205,
+        "share_match_or_beat_pf": 0.0865,
+        "rank_net": 242,
+        "rank_pf": 174,
+        "verdict": "luck-suspect"
+      },
+      "multiple_testing": {
+        "family": "pinbar_1d",
+        "tried_settings_in_family": 481,
+        "raw_chance_luck": 0.1205,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 481 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 12.0% raw x 481, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.148853
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "grid",
+      "family": "pinbar",
+      "timeframe": "1d",
+      "index": 1,
+      "id": "grid_pinbar_1d_pivot 3, wick 3.0, exit 50, stop low/high -/+ 0.5xATR, trend 20",
+      "group": "pinbar_1d",
+      "tried": 481,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 3.5,
+        "real_profit_factor": 1.625,
+        "random_median_net_return_pct": -0.038,
+        "random_median_profit_factor": 0.995,
+        "share_match_or_beat_net": 0.1465,
+        "share_match_or_beat_pf": 0.1275,
+        "rank_net": 294,
+        "rank_pf": 256,
+        "verdict": "luck-suspect"
+      },
+      "multiple_testing": {
+        "family": "pinbar_1d",
+        "tried_settings_in_family": 481,
+        "raw_chance_luck": 0.1465,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 481 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 14.6% raw x 481, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.170917
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "grid",
+      "family": "pinbar",
+      "timeframe": "4h",
+      "index": 0,
+      "id": "grid_pinbar_4h_pivot 3, wick 3.0, exit 50, stop low/high -/+ 1.5xATR, trend 100",
+      "group": "pinbar_4h",
+      "tried": 480,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 5.33,
+        "real_profit_factor": 1.275,
+        "random_median_net_return_pct": -3.554,
+        "random_median_profit_factor": 0.868,
+        "share_match_or_beat_net": 0.0235,
+        "share_match_or_beat_pf": 0.016,
+        "rank_net": 48,
+        "rank_pf": 33,
+        "verdict": "holds vs random"
+      },
+      "multiple_testing": {
+        "family": "pinbar_4h",
+        "tried_settings_in_family": 480,
+        "raw_chance_luck": 0.0235,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 480 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 2.4% raw x 480, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.0504
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    }
+  ],
+  "rejudge_pass": {
+    "target": "rejudge",
+    "key": "pinbar_1d",
+    "id": "rejudge_pinbar_1d",
+    "group": "pinbar_1d",
+    "tried": 481,
+    "luck_test": {
+      "trials": 2000,
+      "real_net_return_pct": 8.37,
+      "real_profit_factor": 2.307,
+      "random_median_net_return_pct": -0.627,
+      "random_median_profit_factor": 0.946,
+      "share_match_or_beat_net": 0.018,
+      "share_match_or_beat_pf": 0.0055,
+      "rank_net": 37,
+      "rank_pf": 12,
+      "verdict": "holds vs random"
+    },
+    "multiple_testing": {
+      "family": "pinbar_1d",
+      "tried_settings_in_family": 481,
+      "raw_chance_luck": 0.018,
+      "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+      "correction": "bonferroni",
+      "adjusted_chance_luck": 1.0,
+      "adjusted_chance_luck_pct": 100.0,
+      "line": "tried 481 settings in this family, chance-adjusted chance this is luck is 100.0%",
+      "detail": "Bonferroni: 1.8% raw x 481, capped at 100%; Pinbar 1d family = 480 grid settings + 1 re-judge pinbar_1d candidate",
+      "fdr_bh_adjusted_chance_luck": 0.0504
+    },
+    "forward_test": {
+      "forward_start": "2026-12-01T00:00:00Z",
+      "min_forward_trades": 30,
+      "enabled": true,
+      "checked": false,
+      "status": "pending",
+      "promoted": false,
+      "label": "sealed-block pass, forward test pending",
+      "trades": 0,
+      "checks": {},
+      "reasons": [
+        "fewer than 30 forward trades (0)"
+      ],
+      "symbols_with_trades": 0,
+      "profit_factor": 0.0,
+      "net_return_pct": 0.0,
+      "avg_trade_usd": 0.0,
+      "worst_drawdown_pct": 0.0,
+      "sources": {
+        "research_trades": 0,
+        "paper_trades": 0
+      }
+    },
+    "promotion": "sealed-block pass, forward test pending"
+  },
+  "rejudge_passes": [
+    {
+      "target": "rejudge",
+      "key": "pinbar_1d",
+      "id": "rejudge_pinbar_1d",
+      "group": "pinbar_1d",
+      "tried": 481,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 8.37,
+        "real_profit_factor": 2.307,
+        "random_median_net_return_pct": -0.627,
+        "random_median_profit_factor": 0.946,
+        "share_match_or_beat_net": 0.018,
+        "share_match_or_beat_pf": 0.0055,
+        "rank_net": 37,
+        "rank_pf": 12,
+        "verdict": "holds vs random"
+      },
+      "multiple_testing": {
+        "family": "pinbar_1d",
+        "tried_settings_in_family": 481,
+        "raw_chance_luck": 0.018,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 481 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 1.8% raw x 481, capped at 100%; Pinbar 1d family = 480 grid settings + 1 re-judge pinbar_1d candidate",
+        "fdr_bh_adjusted_chance_luck": 0.0504
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "rejudge",
+      "key": "vol_breakout_55_1d",
+      "id": "rejudge_vol_breakout_55_1d",
+      "group": "volume_breakout_1d",
+      "tried": 1440,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 0.96,
+        "real_profit_factor": 1.356,
+        "random_median_net_return_pct": -0.697,
+        "random_median_profit_factor": 0.795,
+        "share_match_or_beat_net": 0.1615,
+        "share_match_or_beat_pf": 0.1675,
+        "rank_net": 324,
+        "rank_pf": 336,
+        "verdict": "luck-suspect"
+      },
+      "multiple_testing": {
+        "family": "volume_breakout_1d",
+        "tried_settings_in_family": 1440,
+        "raw_chance_luck": 0.1675,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 16.8% raw x 1440, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.185132
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "rejudge",
+      "key": "vol_breakout_55_4h",
+      "id": "rejudge_vol_breakout_55_4h",
+      "group": "volume_breakout_4h",
+      "tried": 1440,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 6.53,
+        "real_profit_factor": 1.351,
+        "random_median_net_return_pct": -4.792,
+        "random_median_profit_factor": 0.755,
+        "share_match_or_beat_net": 0.0035,
+        "share_match_or_beat_pf": 0.007,
+        "rank_net": 8,
+        "rank_pf": 15,
+        "verdict": "holds vs random"
+      },
+      "multiple_testing": {
+        "family": "volume_breakout_4h",
+        "tried_settings_in_family": 1440,
+        "raw_chance_luck": 0.007,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 1.0,
+        "adjusted_chance_luck_pct": 100.0,
+        "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+        "detail": "Bonferroni: 0.7% raw x 1440, capped at 100%",
+        "fdr_bh_adjusted_chance_luck": 0.03675
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    },
+    {
+      "target": "rejudge",
+      "key": "daily_20_10_sma",
+      "id": "rejudge_daily_20_10_sma",
+      "group": "daily_20_10",
+      "tried": 2,
+      "luck_test": {
+        "trials": 2000,
+        "real_net_return_pct": 2.13,
+        "real_profit_factor": 1.369,
+        "random_median_net_return_pct": -1.571,
+        "random_median_profit_factor": 0.768,
+        "share_match_or_beat_net": 0.044,
+        "share_match_or_beat_pf": 0.0515,
+        "rank_net": 89,
+        "rank_pf": 104,
+        "verdict": "luck-suspect"
+      },
+      "multiple_testing": {
+        "family": "daily_20_10",
+        "tried_settings_in_family": 2,
+        "raw_chance_luck": 0.0515,
+        "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+        "correction": "bonferroni",
+        "adjusted_chance_luck": 0.103,
+        "adjusted_chance_luck_pct": 10.3,
+        "line": "tried 2 settings in this family, chance-adjusted chance this is luck is 10.3%",
+        "detail": "Bonferroni: 5.1% raw x 2, capped at 100%; daily_20_10 family = re-judge SMA and Donchian candidates (2)",
+        "fdr_bh_adjusted_chance_luck": 0.07725
+      },
+      "forward_test": {
+        "forward_start": "2026-12-01T00:00:00Z",
+        "min_forward_trades": 30,
+        "enabled": true,
+        "checked": false,
+        "status": "pending",
+        "promoted": false,
+        "label": "sealed-block pass, forward test pending",
+        "trades": 0,
+        "checks": {},
+        "reasons": [
+          "fewer than 30 forward trades (0)"
+        ],
+        "symbols_with_trades": 0,
+        "profit_factor": 0.0,
+        "net_return_pct": 0.0,
+        "avg_trade_usd": 0.0,
+        "worst_drawdown_pct": 0.0,
+        "sources": {
+          "research_trades": 0,
+          "paper_trades": 0
+        }
+      },
+      "promotion": "sealed-block pass, forward test pending"
+    }
+  ]
+}

@@ -26,6 +26,14 @@ MIN_NET_RETURN_PCT = 0.0
 MIN_AVG_TRADE_USD = 0.0
 MAX_WORST_DRAWDOWN_PCT = 25.0
 
+# Fresh forward-only block. It is never used for tuning or selection.
+FORWARD_START_TS = 1796083200  # 2026-12-01T00:00:00Z
+FORWARD_START_ISO = "2026-12-01T00:00:00Z"
+FORWARD_MIN_TRADES = 30
+FORWARD_PENDING_LABEL = "sealed-block pass, forward test pending"
+FORWARD_PROMOTED_LABEL = "PROMOTED"
+FORWARD_FAILED_LABEL = "sealed-block pass, forward test failed"
+
 THRESHOLDS = {
     "min_pooled_trades": MIN_POOLED_TRADES,
     "min_symbols_with_trades": MIN_SYMBOLS_WITH_TRADES,
@@ -49,13 +57,8 @@ def _num(value):
     return x
 
 
-def evaluate(metrics):
-    """Judge one sealed unseen result with Gate V2.
-
-    metrics needs: trades (int), symbols_with_trades (int or list), profit_factor,
-    net_return_pct, avg_trade_usd, worst_drawdown_pct. median_trade_usd is
-    accepted and reported but never used for the pass decision.
-    """
+def _evaluate_sealed(metrics):
+    """Gate V2 thresholds on one metrics block (sealed or forward)."""
     trades = int(metrics.get("trades") or 0)
     sym = metrics.get("symbols_with_trades")
     if isinstance(sym, (list, tuple, set)):
@@ -96,6 +99,74 @@ def evaluate(metrics):
         "median_note": "readout only; does not decide the pass",
         "thresholds": dict(THRESHOLDS),
     }
+
+
+def evaluate_forward(forward_metrics):
+    """Forward-block promotion check. Thresholds are Gate V2, unchanged.
+
+    A sealed-block pass is PROMOTED only when it holds on the forward block
+    (2026-12-01 onward) with at least 30 forward trades. Paper live results may
+    be counted in the forward metrics. With fewer than 30 trades the status is
+    pending and the pass keeps its sealed label plus the pending label.
+    """
+    out = {
+        "forward_start": FORWARD_START_ISO,
+        "min_forward_trades": FORWARD_MIN_TRADES,
+        "enabled": True,
+        "checked": False,
+        "status": "pending",
+        "promoted": False,
+        "label": FORWARD_PENDING_LABEL,
+        "trades": 0,
+        "checks": {},
+        "reasons": ["fewer than %d forward trades (0)" % FORWARD_MIN_TRADES],
+    }
+    if not forward_metrics:
+        return out
+    trades = int(forward_metrics.get("trades") or 0)
+    out["trades"] = trades
+    out["symbols_with_trades"] = forward_metrics.get("symbols_with_trades")
+    out["profit_factor"] = forward_metrics.get("profit_factor")
+    out["net_return_pct"] = forward_metrics.get("net_return_pct")
+    out["avg_trade_usd"] = forward_metrics.get("avg_trade_usd")
+    out["worst_drawdown_pct"] = forward_metrics.get("worst_drawdown_pct")
+    out["sources"] = forward_metrics.get("sources")
+    if trades < FORWARD_MIN_TRADES:
+        out["reasons"] = ["fewer than %d forward trades (%d)" % (FORWARD_MIN_TRADES, trades)]
+        return out
+    out["checked"] = True
+    res = _evaluate_sealed(forward_metrics)
+    out["checks"] = res["checks"]
+    if res["passed"]:
+        out["status"] = "promoted"
+        out["promoted"] = True
+        out["label"] = FORWARD_PROMOTED_LABEL
+        out["reasons"] = []
+    else:
+        out["status"] = "failed"
+        out["promoted"] = False
+        out["label"] = FORWARD_FAILED_LABEL
+        out["reasons"] = res["reasons"]
+    return out
+
+
+def evaluate(metrics):
+    """Judge one sealed unseen result with Gate V2.
+
+    metrics needs: trades (int), symbols_with_trades (int or list), profit_factor,
+    net_return_pct, avg_trade_usd, worst_drawdown_pct. median_trade_usd is
+    accepted and reported but never used for the pass decision.
+    Optional metrics["forward"] holds the forward-block metrics (research plus
+    paper live trades) for the promotion check. It never changes "passed".
+    """
+    res = _evaluate_sealed(metrics)
+    ft = evaluate_forward(metrics.get("forward"))
+    res["forward_test"] = ft
+    if res["passed"]:
+        res["promotion"] = ft["label"]
+    else:
+        res["promotion"] = "not promoted"
+    return res
 
 
 def passes(metrics):

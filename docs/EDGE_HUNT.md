@@ -22,6 +22,9 @@ hunt keeps looking without depending on any one family.
 | `docs/EDGE_HUNT/<date>.md` | Run report: what was tested, what passed, what failed and why, what is still untested. |
 | `.github/workflows/edge-hunt.yml` | Manual dispatch + weekly Monday 06:17 UTC run, `contents: write`, commits the results. |
 | `tests/test_edge_hunt.py` | Ledger skip, hand-checked fixtures for the new families, Gate V2 borders, workflow valid, report writer, `node --check`, Python compile. |
+| `tools/luck_test.py` | Permutation luck test for every pass: 2,000 random-entry trials on the same symbol, block, trade count, holding-time distribution, size, fees and slippage. |
+| `tools/multiple_testing.py` | Counts settings tried per family across the ledger, grid, re-judge and research loops; adds Bonferroni-adjusted chance lines to every pass. |
+| `docs/LUCK_TEST.md` | Luck test table per setting, multiple-testing lines and forward-only block status. |
 
 ## How the loop works
 
@@ -55,6 +58,12 @@ hunt keeps looking without depending on any one family.
 6. **Record.** Every tested setting is appended to the ledger with its date,
    data window, pooled trades, PF, net, average trade, worst drawdown, full
    metrics and the Gate V2 checks/reasons plus a `PASS` or `FAIL` verdict.
+   Each entry also gets `forward_test` and `promotion`; a sealed-block pass
+   adds `sealed-block pass, forward test pending` until the forward-only block
+   from 2026-12-01 has at least 30 trades there and it holds on that block.
+   Paper live results count toward the forward check. Passes also carry the
+   multiple-testing line "tried N settings in this family, chance-adjusted
+   chance this is luck is X" and the luck-test fields.
 7. **Report and page data.** The runner writes `docs/EDGE_HUNT/<date>.md`,
    `data/edge_hunt/latest.json` and the copy at
    `docs/data/edge_hunt/latest.json`. The dashboard "HUNT" card reads the
@@ -112,8 +121,16 @@ Start set (9 families, bounded and small):
 
 ## How a pass enters the rule library
 
-A `PASS` in the ledger is a research result on the sealed block only. It is
-not a live change and it does not automatically create or edit a bot.
+A `PASS` in the ledger is a research result on the sealed block only. It keeps
+its sealed `PASS` label and adds **sealed-block pass, forward test pending**.
+It is not a live change and it does not automatically create or edit a bot.
+
+A setting is only **PROMOTED** when it holds on the forward-only block from
+2026-12-01 00:00 UTC onward once it has at least 30 forward trades there; the
+same Gate V2 thresholds apply and paper live results count toward the forward
+trades. The forward block is never used for tuning or selection. Until then
+every existing pass stays pending, and no existing pass is relabelled as
+passed on the forward block.
 
 To enter the rule library / paper-bot process:
 
@@ -125,9 +142,11 @@ To enter the rule library / paper-bot process:
    profile/bot with its own paper wallet and tests. Any change to a live bot's
    rule needs the owner's separate direct instruction; EDGE HUNT itself never
    changes live rules, profiles, config or state.
-3. A single sealed-block pass is still only one sample. Prefer a repeatable
-   edge, paper-only observation beside existing bots, and no increase in risk
-   or live trading without the owner's say.
+3. A single sealed-block pass is still only one sample. Check the luck test
+   and the multiple-testing line first; a pass can be luck-suspect or hit the
+   100% Bonferroni cap. Prefer a repeatable edge, paper-only observation beside
+   existing bots, a forward-block PROMOTED result, and no increase in risk or
+   live trading without the owner's say.
 
 ## Running locally
 

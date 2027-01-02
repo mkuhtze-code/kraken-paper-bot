@@ -49,6 +49,16 @@ START = 10000.0
 DAY = 86400
 MAX_EXPOSURE = 3.0
 SEALED = par.SPLITS["sealed"]
+FORWARD_START = gate_v2.FORWARD_START_TS
+FORWARD_START_ISO = gate_v2.FORWARD_START_ISO
+FORWARD_MIN_TRADES = gate_v2.FORWARD_MIN_TRADES
+BOTS_DIR = os.path.join(ROOT, "data", "bots")
+
+# Exact live paper bots whose trades count toward a matching pass.
+PAPER_BOT_BINDINGS = {
+    ("session_filtered_1h_entry", "europe_08_16"): "challenge-50-to-1000",
+    ("pinbar_level_daily", "crypto-pinbar"): "pinbar-level-1d",
+}
 
 # UTC sessions: start hour inclusive, end hour exclusive, applied to the
 # closed 1h signal bar's close time (bar start + 3600 seconds).
@@ -60,6 +70,174 @@ SESSIONS = {
     "us_open_13_21": (13, 21),
 }
 
+
+
+# ---------------------------------------------------------------------------
+# Forward-only promotion check (2026-12-01 onward; paper live trades count)
+# ---------------------------------------------------------------------------
+def _parse_ts(value):
+    if value is None:
+        return None
+    if isinstance(value, (int, float)):
+        x = float(value)
+        return x / 1000.0 if x > 1e11 else x
+    try:
+        txt = str(value).strip()
+        if txt.endswith("Z"):
+            txt = txt[:-1] + "+00:00"
+        return dt.datetime.fromisoformat(txt).timestamp()
+    except (TypeError, ValueError):
+        return None
+
+
+def _false_start_metrics(sources=None):
+    return {
+        "trades": 0, "symbols_with_trades": 0, "profit_factor": 0.0,
+        "net_return_pct": 0.0, "avg_trade_usd": 0.0, "worst_drawdown_pct": 0.0,
+        "sources": sources or {"research_trades": 0, "paper_trades": 0},
+        "forward_start": FORWARD_START_ISO,
+    }
+
+
+def paper_forward_trades(family_id, settings, bots_dir=None):
+    """Closed trades from the matching live paper bot on the forward block."""
+    settings = settings or {}
+    bot_id = None
+    if family_id == "session_filtered_1h_entry":
+        bot_id = PAPER_BOT_BINDINGS.get((family_id, settings.get("session")))
+    elif family_id == "pinbar_level_daily":
+        bot_id = PAPER_BOT_BINDINGS.get((family_id, "crypto-pinbar"))
+    if not bot_id:
+        return [], None
+    path = os.path.join(bots_dir or BOTS_DIR, bot_id, "state.json")
+    if not os.path.exists(path):
+        return [], None
+    try:
+        with open(path, encoding="utf-8") as fh:
+            state = json.load(fh)
+    except (OSError, ValueError):
+        return [], None
+    out = []
+    for tr in state.get("trades") or []:
+        entry_ts = _parse_ts(tr.get("entry_time") or tr.get("entry_t"))
+        exit_ts = _parse_ts(tr.get("exit_time") or tr.get("exit_t"))
+        ts = entry_ts if entry_ts is not None else exit_ts
+        if ts is None or ts < FORWARD_START:
+            continue
+        x = dict(tr)
+        x["_ts"] = ts
+        out.append(x)
+    return out, state
+
+
+def _forward_summary(trade_rows, n_wallets=1, worst_dd=0.0, sources=None):
+    """Pool forward research and paper trades into Gate V2 metrics."""
+    if not trade_rows:
+        return _false_start_metrics(sources)
+    pnls = [float(t.get("pnl") or 0.0) for t in trade_rows]
+    wins = sum(p for p in pnls if p > 0)
+    losses = abs(sum(p for p in pnls if p <= 0))
+    pf = wins / losses if losses > 0 else (float("inf") if wins > 0 else 0.0)
+    symbols = set()
+    for t in trade_rows:
+        sym = t.get("symbol") or t.get("pair") or t.get("key") or ""
+        if "/" in str(sym):
+            sym = str(sym).split("/")[0]
+        if sym:
+            symbols.add(str(sym))
+    total = sum(pnls)
+    net = total / (START * max(1, n_wallets)) * 100.0
+    return {
+        "trades": len(trade_rows), "symbols_with_trades": len(symbols),
+        "profit_factor": round(pf, 4) if math.isfinite(pf) else pf,
+        "net_return_pct": round(net, 4), "avg_trade_usd": round(total / len(trade_rows), 4),
+        "worst_drawdown_pct": worst_dd,
+        "symbols": sorted(symbols),
+        "sources": sources or {"research_trades": len(trade_rows), "paper_trades": 0},
+        "forward_start": FORWARD_START_ISO,
+    }
+
+
+def research_forward_trades(family_id, settings, cache):
+    """Forward-block research trades for families with an evaluator.
+
+    The cached research intraday data ends 2026-11-30, so this returns no
+    trades today. When data grows past 2026-12-01 it runs the same family rule
+    only on the forward block and never tunes on it.
+    """
+    if cache is None:
+        return [], 0, 0.0
+    try:
+        if family_id == "session_filtered_1h_entry":
+            import multi_timeframe_study as mt
+            data = cache.hourly()
+            if not data:
+                return [], 0, 0.0
+            last_t = max(b[-1]["t"] for b in data.values() if b)
+            if last_t < FORWARD_START:
+                return [], 0, 0.0
+            params = mt.trend_params("slow_4h_style", "1h", [], "break_even_1r")
+            trades = []
+            with _SessionFilter(settings.get("session", "all_day")):
+                for coin in mt.SYMBOLS:
+                    series = [{"key": coin, "label": "%s/USDT" % coin,
+                               "pair": "%s/USDT" % coin, "bars": data[coin]}]
+                    res = bt_engine.simulate(series, params, FORWARD_START, last_t)
+                    for tr in res.get("trades") or []:
+                        x = dict(tr)
+                        x["symbol"] = coin
+                        trades.append(x)
+            return trades, len(mt.SYMBOLS), 0.0
+        if family_id == "volatility_scaled_breakout":
+            data = cache.daily()
+            if not data:
+                return [], 0, 0.0
+            last_t = max(b[-1]["t"] for b in data.values() if b)
+            if last_t < FORWARD_START:
+                return [], 0, 0.0
+            trades = []
+            for coin in tsm.COINS:
+                res = simulate_vol_breakout(
+                    data[coin], coin, FORWARD_START, last_t,
+                    breakout=settings["breakout"], exit_ma=settings["exit_ma"],
+                    sizing=settings["sizing"], entry_ma=50, stop_atr=2.0,
+                    atr_period=14, slip=par.SLIP[coin] / 10000.0)
+                for tr in res.get("trades") or []:
+                    x = dict(tr)
+                    x["symbol"] = coin
+                    trades.append(x)
+            return trades, len(tsm.COINS), 0.0
+    except Exception:
+        return [], 0, 0.0
+    return [], 0, 0.0
+
+
+def forward_metrics_for_setting(family_id, settings, cache=None, bots_dir=None):
+    """Gate V2 forward metrics: forward research trades + paper live trades."""
+    paper, state = paper_forward_trades(family_id, settings, bots_dir=bots_dir)
+    research, n_sym, dd = research_forward_trades(family_id, settings, cache)
+    if not research and not paper:
+        return _false_start_metrics()
+    rows = list(research) + list(paper)
+    paper_balance = 0.0
+    if paper and state:
+        paper_balance = float(state.get("starting_balance") or START)
+        dd = max(dd, float(state.get("max_drawdown_pct") or 0.0))
+    denom_wallets = max(1, (n_sym if research else 0) + (1 if paper else 0))
+    metrics = _forward_summary(
+        rows, n_wallets=denom_wallets, worst_dd=dd,
+        sources={"research_trades": len(research), "paper_trades": len(paper),
+                 "paper_bots": ([PAPER_BOT_BINDINGS.get((family_id, (settings or {}).get("session")))]
+                                if paper else [])})
+    if paper_balance:
+        total = sum(float(t.get("pnl") or 0.0) for t in rows)
+        if research:
+            # Blended denominator uses the paper wallet balance instead of $10k.
+            metrics["net_return_pct"] = round(
+                total / ((n_sym * START) + paper_balance) * 100.0, 4)
+        else:
+            metrics["net_return_pct"] = round(total / paper_balance * 100.0, 4)
+    return metrics
 
 # ---------------------------------------------------------------------------
 # Registry and ledger helpers
@@ -822,9 +1000,12 @@ def utc_now_iso():
     return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def make_entry(fam, settings, metrics, now_iso, date_str):
+def make_entry(fam, settings, metrics, now_iso, date_str, forward_metrics=None):
     key = setting_key(fam["id"], settings)
-    gate = gate_v2.evaluate(metrics)
+    eval_metrics = dict(metrics)
+    if forward_metrics is not None:
+        eval_metrics["forward"] = forward_metrics
+    gate = gate_v2.evaluate(eval_metrics)
     entry = {
         "family": fam["id"],
         "family_label": fam.get("label", fam["id"]),
@@ -841,6 +1022,8 @@ def make_entry(fam, settings, metrics, now_iso, date_str):
         "worst_drawdown_pct": metrics.get("worst_drawdown_pct"),
         "metrics": metrics,
         "gate_v2": gate,
+        "forward_test": gate.get("forward_test"),
+        "promotion": gate.get("promotion"),
         "verdict": "PASS" if gate["passed"] else "FAIL",
     }
     return entry
@@ -848,7 +1031,7 @@ def make_entry(fam, settings, metrics, now_iso, date_str):
 
 def _compact_pass(entry):
     m = entry.get("metrics") or {}
-    return {
+    out = {
         "family": entry.get("family"),
         "family_label": entry.get("family_label"),
         "settings": entry.get("settings") or {},
@@ -868,7 +1051,12 @@ def _compact_pass(entry):
             "avg_trade_usd": m.get("avg_trade_usd"),
             "worst_drawdown_pct": m.get("worst_drawdown_pct"),
         },
+        "forward_test": entry.get("forward_test"),
+        "promotion": entry.get("promotion") or gate_v2.FORWARD_PENDING_LABEL,
+        "luck_test": entry.get("luck_test"),
+        "multiple_testing": entry.get("multiple_testing"),
     }
+    return out
 
 
 def build_latest(registry, ledger, rows, now_iso, date_str, report_rel):
@@ -911,6 +1099,14 @@ def build_latest(registry, ledger, rows, now_iso, date_str, report_rel):
         },
         "gate_v2": dict(gate_v2.THRESHOLDS),
         "gate_source": GATE_SOURCE,
+        "forward_policy": {
+            "start": gate_v2.FORWARD_START_ISO,
+            "min_trades": gate_v2.FORWARD_MIN_TRADES,
+            "pending_label": gate_v2.FORWARD_PENDING_LABEL,
+            "promoted_label": gate_v2.FORWARD_PROMOTED_LABEL,
+            "paper_live_results_count": True,
+            "note": "Forward-only block 2026-12-01 onward; never used for tuning or selection.",
+        },
     }
 
 
@@ -1014,6 +1210,18 @@ def write_report(rows, ledger, registry, date_str, report_dir=REPORT_DIR,
                 m.get("trades"), fmt_num(m.get("profit_factor"), 3), fmt_num(m.get("net_return_pct"), 2),
                 fmt_num(m.get("avg_trade_usd"), 2), fmt_num(m.get("worst_drawdown_pct"), 2),
                 str(r.get("date") or "")[:10]))
+            lines.append("  - Status: %s." % (r.get("promotion") or gate_v2.FORWARD_PENDING_LABEL))
+            mt = r.get("multiple_testing") or {}
+            if mt.get("line"):
+                lines.append("  - Multiple testing: %s." % mt["line"])
+            lt = r.get("luck_test") or {}
+            if lt:
+                lines.append("  - Luck test: real net %s%%, random median %s%%, share matching/beating net %s%%, PF %s%% — %s." % (
+                    fmt_num(lt.get("real_net_return_pct"), 2),
+                    fmt_num(lt.get("random_median_net_return_pct"), 2),
+                    fmt_num(100.0 * float(lt.get("share_match_or_beat_net") or 0.0), 1),
+                    fmt_num(100.0 * float(lt.get("share_match_or_beat_pf") or 0.0), 1),
+                    lt.get("verdict")))
     else:
         lines.append("No pass in the ledger so far.")
     lines.append("")
@@ -1033,7 +1241,8 @@ def write_report(rows, ledger, registry, date_str, report_dir=REPORT_DIR,
     lines.append("")
     lines.append("## Notes")
     lines.append("")
-    lines.append("- A pass is a research result under Gate V2 on the sealed block only. It does not promote a bot or change a rule by itself.")
+    lines.append("- A pass is a research result under Gate V2 on the sealed block only. It keeps its label and adds: `%s` until the forward block has at least %d trades. It is only PROMOTED when it also holds on the forward block (2026-12-01 onward); paper live results count." % (gate_v2.FORWARD_PENDING_LABEL, gate_v2.FORWARD_MIN_TRADES))
+    lines.append("- No existing pass is relabelled as passed on the forward block. Gate V2 thresholds are unchanged.")
     lines.append("- The ledger (`data/edge_hunt/ledger.json`) is the memory of the hunt: a tested family/setting is skipped on later runs.")
     lines.append("- To promote a pass, the owner must say so explicitly; only then does it enter the rule library / paper-bot process. See `docs/EDGE_HUNT.md`.")
     lines.append("")
@@ -1082,9 +1291,14 @@ def run_hunt(registry_path=REGISTRY_PATH, ledger_path=LEDGER_PATH,
         ts = time.time()
         if evaluator is not None:
             metrics = evaluator(fam["id"], settings)
+            fwd = None
         else:
             metrics = evaluate_setting(fam["id"], settings, cache)
-        entry = make_entry(fam, settings, metrics, now_iso, date_str)
+            try:
+                fwd = forward_metrics_for_setting(fam["id"], settings, cache)
+            except Exception:
+                fwd = None
+        entry = make_entry(fam, settings, metrics, now_iso, date_str, forward_metrics=fwd)
         key = entry["setting_key"]
         ledger.setdefault("tested", {})[key] = entry
         ledger["updated_at"] = now_iso

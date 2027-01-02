@@ -45,6 +45,7 @@ rules. There is no median-trade condition in Gate V2.
 | Tune | 2021-01-01 00:00 to 2023-12-17 08:30 | Choose settings only here |
 | Prove | 2023-12-17 08:30 to 2025-06-09 04:00 | Check the chosen settings once |
 | Sealed unseen | 2025-06-09 04:00 to 2026-11-30 23:45 | Decide the pass; never used to choose |
+| Forward-only | 2026-12-01 00:00 onward | Promotion check only; never used to tune or select |
 
 No setting is chosen on the sealed block, ever. In the grid search the top 25
 tune settings that meet the Gate V2 shape on tune are checked on prove; the
@@ -52,6 +53,17 @@ top 5 that also meet the shape on prove are then run once on sealed. Ranking
 uses profit factor, then net return, then lower drawdown. If fewer than five
 settings pass a stage, only the ones that did are carried forward. A setting
 that fails prove is not rescued by a good sealed number.
+
+## Forward-only check and pass labels
+
+A sealed-block Gate V2 pass keeps its label and adds `forward_test` and
+`promotion`. It is **PROMOTED** only when it also holds on the forward-only
+block from 2026-12-01 00:00 UTC onward once it has at least 30 forward trades
+there; paper live results count. With fewer than 30 forward trades it is
+`sealed-block pass, forward test pending`. If it fails Gate V2 on the forward
+block after 30 trades it is `sealed-block pass, forward test failed`. Gate V2
+thresholds are unchanged. See `docs/LUCK_TEST.md` for the luck test and the
+multiple-testing count per pass.
 
 ## Same test at every risk level
 
