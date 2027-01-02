@@ -718,11 +718,14 @@ class ResearchDeliveryTests(unittest.TestCase):
     def test_proposal_never_changes_a_live_bot_by_itself(self):
         with open(os.path.join(ROOT, "data", "bots.json"), encoding="utf-8") as fh:
             reg = json.load(fh)
-        bot = [b for b in reg["bots"] if b["id"] == "crypto-btc-day"][0]
-        self.assertEqual(bot["day_entry"], "confirm2")
-        self.assertEqual(bot["day_exit"], "filter_flip")
-        self.assertEqual(bot["risk_value"], 250.0)
-        self.assertEqual(bot["leverage"], 2.0)
+        by_id = {b["id"]: b for b in reg["bots"]}
+        # Current live bots only; old demo/research bots were deleted.
+        self.assertIn("challenge-50-to-1000", by_id)
+        self.assertIn("pinbar-level-1d", by_id)
+        self.assertNotIn("crypto-btc-day", by_id)
+        self.assertEqual(by_id["challenge-50-to-1000"]["risk_value"], 0.02)
+        self.assertEqual(by_id["challenge-50-to-1000"]["leverage"], 5)
+        self.assertEqual(by_id["pinbar-level-1d"]["leverage"], 1)
         # The research tool never writes data/bots.json.
         for name in ("run.js", "search.js", "core.js", "worker.js", "pool.js", "report.js"):
             with open(os.path.join(ROOT, "research", name), encoding="utf-8") as fh:

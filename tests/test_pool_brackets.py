@@ -157,10 +157,15 @@ class BracketTests(unittest.TestCase):
         self.assertIn("margin", r["reason"].lower())
 
     def test_pair_bracket_table_and_effective_cap_in_snapshot(self):
-        paths = runner.Paths()
+        # Self-contained fixture bot: the old volume bot is no longer in the live registry.
+        tmp = tempfile.mkdtemp(prefix="paperbot-brackets-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        vol = tr.bot("vol-btc", "crypto", "BTC/USD", "binance", "crypto-volume-breakout",
+                     strategy="crypto-volume-breakout", timeframe="1d", leverage=5, leverage_max=5)
+        paths = tr.make_paths(tmp, [vol])
         reg = registry.load_registry(paths.registry)
         d = runner.build_dashboard(reg, paths, NOW)
-        b = [x for x in d["bots"] if x["id"] == "volume-breakout-btc"][0]
+        b = [x for x in d["bots"] if x["id"] == "vol-btc"][0]
         self.assertTrue(b["brackets"])
         info = b["brackets"][0]
         self.assertEqual(info["pair"], "BTC/USD")

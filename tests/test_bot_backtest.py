@@ -281,9 +281,11 @@ class RunPersistStaleTests(unittest.TestCase):
         self.assertEqual(d["params"]["wick_ratio"], 2.0)
         self.assertEqual(d["params"]["trend_ma"], 20)
         self.assertEqual(d["params"]["stop_atr"], 0.25)
-        # Missing cached symbols are named, not invented.
-        self.assertEqual(set(d["missing_symbols"]), {"SOL/USD", "BNB/USD", "DOGE/USD", "ADA/USD"})
-        self.assertEqual(set(d["symbols"]), {"BTC/USD", "ETH/USD", "XRP/USD"})
+        # All seven pinbar symbols now have cached daily candles (the four alts were added
+        # for the backtest index), so nothing is missing.
+        self.assertEqual(set(d["missing_symbols"]), set())
+        self.assertEqual(set(d["symbols"]), {"BTC/USD", "ETH/USD", "XRP/USD", "SOL/USD",
+                                             "BNB/USD", "DOGE/USD", "ADA/USD"})
         self.assertEqual(d["candle_range"]["last_closed_candle_utc"], "2027-01-01T00:00:00Z")
         self.assertGreater(d["duration_seconds"], 0)
         self.assertTrue(d["started_at"].endswith("Z"))

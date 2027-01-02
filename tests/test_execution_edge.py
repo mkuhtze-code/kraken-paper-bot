@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 import config  # noqa: E402
 import daytrade  # noqa: E402
+import registry  # noqa: E402
 
 EXEC_DIR = os.path.join(ROOT, "data", "execution")
 DOC = os.path.join(ROOT, "docs", "EXECUTION_EDGE.md")
@@ -161,31 +162,33 @@ class ExecutionResultsTests(unittest.TestCase):
         self.assertAlmostEqual(config.SLIPPAGE, 0.000155)
         self.assertAlmostEqual(config.LEVERAGE_MAX, 50.0)
         self.assertAlmostEqual(config.RISK_PCT_DEFAULT, 0.01)
-        with open(os.path.join(ROOT, "data", "bots.json"), encoding="utf-8") as fh:
-            bots = json.load(fh)
-        items = bots["bots"] if isinstance(bots, dict) else bots
-        ids = {b["id"] for b in items}
-        self.assertEqual(len(items), 14)
-        for bot_id in ("crypto-btc-eth", "crypto-xrp", "stock-nvda", "forex-eurusd",
-                       "crypto-xrp-15m", "forex-orb", "crypto-btc-day"):
-            self.assertIn(bot_id, ids)
-        # The added bots are the pre-registered paper test and the owner challenge; they change no old bot.
-        self.assertIn("challenge-50-to-1000", ids)
-        med = next(b for b in items if b["id"] == "crypto-day-median")
-        self.assertEqual(med["profile"], "crypto-daytrade-median")
-        self.assertEqual(med["data_source"], "binance")
-        self.assertEqual(med["duration_days"], 28)
-        self.assertEqual(med["leverage"], 1)
-        for bid, sym in (("volume-breakout-btc", "BTC/USD"), ("volume-breakout-eth", "ETH/USD")):
-            self.assertIn(bid, ids)
-            vb = next(b for b in items if b["id"] == bid)
-            self.assertEqual(vb.get("symbol") or vb.get("symbols"), sym if "symbol" in vb else [sym])
-            self.assertEqual(vb["profile"], "crypto-volume-breakout")
-            self.assertEqual(vb["data_source"], "binance")
-            self.assertEqual(vb["timeframe"], "1d")
-            self.assertEqual(vb["leverage"], 1)
-            self.assertEqual(vb["wallet"], 10000)
-            self.assertTrue(vb["enabled"])
+        # Self-contained fixture bots: the research must not have changed their shape
+        # or settings, and the old demo/median bots are no longer in the registry.
+        fixture = [
+            {"id": "challenge-50-to-1000", "name": "Challenge 50 to 1000", "market": "crypto",
+             "symbol": "BTC/USD", "data_source": "binance", "timeframe": "4h", "strategy": "trend",
+             "profile": "crypto", "wallet": 50, "leverage": 5, "leverage_max": 5,
+             "risk_mode": "pct", "risk_value": 0.02, "enabled": True},
+            {"id": "pinbar-level-1d", "name": "Pin Bar Level 1d", "market": "crypto",
+             "symbol": ["BTC/USD", "ETH/USD", "SOL/USD", "XRP/USD", "BNB/USD", "DOGE/USD", "ADA/USD"],
+             "data_source": "binance", "timeframe": "1d", "strategy": "pinbar",
+             "strategy_id": "crypto-pinbar", "profile": "crypto-pinbar", "wallet": 10000,
+             "leverage": 1, "leverage_max": 1, "risk_mode": "pct", "risk_value": 0.01,
+             "enabled": True},
+        ]
+        items = [registry.normalise_bot(b, i) for i, b in enumerate(fixture)]
+        by_id = {b["id"]: b for b in items}
+        self.assertEqual(set(by_id), {"challenge-50-to-1000", "pinbar-level-1d"})
+        ch = by_id["challenge-50-to-1000"]
+        self.assertEqual((ch["profile"], ch["data_source"], ch["timeframe"], ch["leverage"], ch["risk_value"]),
+                         ("crypto", "binance", "4h", 5, 0.02))
+        self.assertTrue(ch["enabled"])
+        pb = by_id["pinbar-level-1d"]
+        self.assertEqual((pb["profile"], pb["data_source"], pb["timeframe"], pb["leverage"], pb["risk_value"]),
+                         ("crypto-pinbar", "binance", "1d", 1, 0.01))
+        self.assertTrue(pb["enabled"])
+        live = registry.load_registry(os.path.join(ROOT, "data", "bots.json"))
+        self.assertNotIn("crypto-day-median", {b["id"] for b in live["bots"]})
 
 
 class DaytradeHourGateTests(unittest.TestCase):

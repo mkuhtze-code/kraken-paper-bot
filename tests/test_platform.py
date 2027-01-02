@@ -125,39 +125,29 @@ class RuleTests(unittest.TestCase):
 
 
 class RegistryTests(unittest.TestCase):
-    def test_repo_registry_has_bot1_xrp_nvda_and_forex(self):
+    def test_repo_registry_has_current_live_bots(self):
         reg = registry.load_registry(os.path.join(ROOT, "data", "bots.json"))
         by_id = {b["id"]: b for b in reg["bots"]}
-        self.assertIn("crypto-btc-eth", by_id)
-        self.assertIn("crypto-xrp", by_id)
-        self.assertIn("stock-nvda", by_id)
-        self.assertIn("forex-eurusd", by_id)
-        bot1 = by_id["crypto-btc-eth"]
-        self.assertEqual(bot1["name"], "Crypto BTC/ETH")
-        self.assertEqual(bot1["symbols"], ["BTC/USD", "ETH/USD"])
-        self.assertEqual(bot1["wallet"], 10000.0)
-        self.assertEqual(bot1["profile"], "crypto-btceth-v2")
-        self.assertEqual(bot1["data_source"], "kraken")
-        self.assertEqual(by_id["stock-nvda"]["market"], "stock")
-        self.assertEqual(by_id["stock-nvda"]["profile"], "stock")
-        self.assertEqual(by_id["forex-eurusd"]["profile"], "forex")
-        # The disabled forex ORB research bot is the only disabled entry.
-        self.assertTrue(all(b["enabled"] is True for b in reg["bots"] if b["id"] != "forex-orb"))
-        self.assertFalse(by_id["forex-orb"]["enabled"])
-        self.assertEqual(by_id["forex-orb"]["profile"], "forex-orb")
-        self.assertEqual(by_id["forex-orb"]["strategy"], "orb")
-        # The existing 4 bots keep their old timeframes (default: 4h crypto, 1d stock/forex).
-        self.assertEqual(bot1["timeframe"], "4h")
-        self.assertEqual(by_id["crypto-xrp"]["timeframe"], "15m")
-        self.assertEqual(by_id["stock-nvda"]["timeframe"], "1d")
-        self.assertEqual(by_id["forex-eurusd"]["timeframe"], "1d")
-        # One fast demonstration bot: XRP on closed 15m candles, $10,000 paper wallet.
-        fast = by_id["crypto-xrp-15m"]
-        self.assertEqual(fast["name"], "Crypto XRP 15m")
-        self.assertEqual(fast["symbols"], ["XRP/USD"])
-        self.assertEqual(fast["timeframe"], "15m")
-        self.assertEqual(fast["wallet"], 10000.0)
-        self.assertEqual(fast["profile"], "crypto")
+        # Current live set: the owner challenge and the daily pin bar bot.
+        self.assertIn("challenge-50-to-1000", by_id)
+        self.assertIn("pinbar-level-1d", by_id)
+        self.assertTrue(all(b["enabled"] is True for b in reg["bots"]))
+        ch = by_id["challenge-50-to-1000"]
+        self.assertEqual(ch["symbols"], ["BTC/USD"])
+        self.assertEqual(ch["wallet"], 50.0)
+        self.assertEqual(ch["profile"], "crypto")
+        self.assertEqual(ch["data_source"], "binance")
+        self.assertEqual(ch["timeframe"], "4h")
+        self.assertEqual(ch["leverage"], 5)
+        self.assertEqual(ch["risk_value"], 0.02)
+        pb = by_id["pinbar-level-1d"]
+        self.assertEqual(pb["market"], "crypto")
+        self.assertEqual(pb["profile"], "crypto-pinbar")
+        self.assertEqual(pb["strategy"], "pinbar")
+        self.assertEqual(pb["data_source"], "binance")
+        self.assertEqual(pb["timeframe"], "1d")
+        self.assertEqual(pb["wallet"], 10000.0)
+        self.assertEqual(len(pb["symbols"]), 7)
 
     def test_bad_entries_are_rejected(self):
         bad = [

@@ -348,45 +348,34 @@ class RegistryLeverageTests(unittest.TestCase):
             profiles.get_profile("crypto-daytrade", "crypto", "4h")
 
     def test_existing_five_bots_stay_as_they_were(self):
-        reg = registry.load_registry(os.path.join(ROOT, "data", "bots.json"))
+        # Self-contained fixture of the current live bots (old demo/research bots were deleted).
+        raw = [
+            {"id": "challenge-50-to-1000", "name": "Challenge 50 to 1000", "market": "crypto",
+             "symbol": "BTC/USD", "data_source": "binance", "timeframe": "4h", "strategy": "trend",
+             "profile": "crypto", "wallet": 50, "leverage": 5, "leverage_max": 5,
+             "risk_mode": "pct", "risk_value": 0.02, "allow_shorts": True},
+            {"id": "pinbar-level-1d", "name": "Pin Bar Level 1d", "market": "crypto",
+             "symbol": ["BTC/USD", "ETH/USD", "SOL/USD", "XRP/USD", "BNB/USD", "DOGE/USD", "ADA/USD"],
+             "data_source": "binance", "timeframe": "1d", "strategy": "pinbar",
+             "strategy_id": "crypto-pinbar", "profile": "crypto-pinbar", "wallet": 10000,
+             "leverage": 1, "leverage_max": 1, "risk_mode": "pct", "risk_value": 0.01,
+             "allow_shorts": True},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "bots.json")
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump({"version": 1, "bots": raw}, fh)
+            reg = registry.load_registry(path)
         bots = {b["id"]: b for b in reg["bots"]}
-        old = ["crypto-btc-eth", "crypto-xrp", "stock-nvda", "forex-eurusd", "crypto-xrp-15m"]
-        for bid in old:
-            self.assertIn(bid, bots)
-            self.assertEqual(bots[bid]["leverage"], 1, bid)        # 1x: sizing identical to before
-            self.assertEqual(bots[bid]["strategy"], "trend", bid)  # long only, old rules
-            self.assertFalse(bots[bid]["maker_entry"], bid)
-            self.assertEqual(bots[bid]["wallet"], 10000)
-        demo = bots["crypto-btc-day"]
-        self.assertEqual(demo["strategy"], "daytrade")
-        self.assertEqual(demo["timeframe"], "15m")
-        self.assertEqual(demo["profile"], "crypto-daytrade")
-        self.assertEqual(demo["leverage"], 2)
-        self.assertEqual(demo["wallet"], 10000)
-        self.assertEqual(demo["symbols"], ["BTC/USD"])
-        # One disabled ORB research bot was added; it is not live and changes no old bot.
-        orb = bots["forex-orb"]
-        self.assertFalse(orb["enabled"])
-        self.assertEqual(orb["profile"], "forex-orb")
-        self.assertEqual(orb["strategy"], "orb")
-        # Pre-registered 4-week median day-rule paper test bot on Binance spot.
-        med = bots["crypto-day-median"]
-        self.assertEqual(med["strategy"], "daytrade")
-        self.assertEqual(med["profile"], "crypto-daytrade-median")
-        self.assertEqual(med["data_source"], "binance")
-        self.assertEqual(med["duration_days"], 28)
-        self.assertEqual(med["leverage"], 1)
-        # Two volume-backed daily breakout paper bots were added; no old bot changed.
-        for bid, sym in (("volume-breakout-btc", "BTC/USD"), ("volume-breakout-eth", "ETH/USD")):
-            vb = bots[bid]
-            self.assertEqual(vb["profile"], "crypto-volume-breakout")
-            self.assertEqual(vb["strategy"], "volume-breakout")
-            self.assertEqual(vb["data_source"], "binance")
-            self.assertEqual(vb["timeframe"], "1d")
-            self.assertEqual(vb["symbols"], [sym])
-            self.assertEqual(vb["leverage"], 1)
-            self.assertEqual(vb["wallet"], 10000)
-        self.assertEqual(len(reg["bots"]), 14)
+        self.assertEqual(len(bots), 2)
+        ch = bots["challenge-50-to-1000"]
+        self.assertEqual((ch["strategy"], ch["leverage"], ch["risk_value"], ch["wallet"]),
+                         ("trend", 5, 0.02, 50.0))
+        self.assertTrue(ch["allow_shorts"])
+        pb = bots["pinbar-level-1d"]
+        self.assertEqual((pb["strategy"], pb["profile"], pb["leverage"], pb["wallet"]),
+                         ("pinbar", "crypto-pinbar", 1, 10000.0))
+        self.assertTrue(pb["allow_shorts"])
 
 
 class LedgerLeverageTests(unittest.TestCase):

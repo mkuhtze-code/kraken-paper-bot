@@ -53,16 +53,17 @@ class SendToBotUiTests(unittest.TestCase):
         ):
             self.assertIn(token, html + "\n" + js, token)
         # Script order: engine, search, auto-tune, send helper, page code.
-        eng = html.index("backtest-engine.js?v=5")
-        search = html.index("backtest-search.js?v=4")
-        auto = html.index("auto-tune.js?v=4")
-        helper = html.index("backtest-send.js?v=2")
-        page = html.index("backtest.js?v=21")
+        # Match any cache-busting version, not one exact number.
+        eng = re.search(r"backtest-engine\.js\?v=\d+", html).start()
+        search = re.search(r"backtest-search\.js\?v=\d+", html).start()
+        auto = re.search(r"auto-tune\.js\?v=\d+", html).start()
+        helper = re.search(r"backtest-send\.js\?v=\d+", html).start()
+        page = re.search(r"backtest\.js\?v=\d+", html).start()
         self.assertLess(eng, search)
         self.assertLess(search, auto)
         self.assertLess(auto, helper)
         self.assertLess(helper, page)
-        self.assertIn("backtest.css?v=5", html)
+        self.assertRegex(html, r"backtest\.css\?v=\d+")
         # Helper exposes the pure API and the safety/record rules.
         for token in (
             "eligibleBots", "planSend", "applyPlanToDoc", "botCostBaseline",

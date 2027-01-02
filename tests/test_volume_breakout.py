@@ -60,8 +60,16 @@ class FakeBinance:
 
 class VolumeBotsRegistryTests(unittest.TestCase):
     def test_two_new_bots_run_only_the_passing_setting(self):
-        reg = registry.load_registry(os.path.join(ROOT, "data", "bots.json"))
-        by = {b["id"]: b for b in reg["bots"]}
+        # Self-contained fixture bots: the volume bots are no longer in the live registry.
+        raw = []
+        for bid, sym in (("volume-breakout-btc", "BTC/USD"), ("volume-breakout-eth", "ETH/USD")):
+            raw.append({"id": bid, "name": bid, "market": "crypto", "symbol": sym,
+                        "data_source": "binance", "timeframe": "1d", "enabled": True,
+                        "wallet": 10000, "profile": "crypto-volume-breakout", "strategy": "crypto-volume-breakout",
+                        "leverage": 1, "leverage_max": 1, "slippage_mode": "measured",
+                        "breakout": 55, "volume_lookback": 20, "volume_factor": 1.5,
+                        "exit_ma": 20, "stop_atr": 1.5, "atr_period": 14})
+        by = {b["id"]: b for b in (registry.normalise_bot(x, i) for i, x in enumerate(raw))}
         for bid, sym in (("volume-breakout-btc", "BTC/USD"), ("volume-breakout-eth", "ETH/USD")):
             b = by[bid]
             self.assertEqual(b["symbols"], [sym])

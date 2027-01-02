@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -15,6 +16,7 @@ import daytrade  # noqa: E402
 import ledger  # noqa: E402
 import profiles  # noqa: E402
 import registry  # noqa: E402
+import strategies  # noqa: E402
 import tools.paper_test_report as report  # noqa: E402
 
 NOW = dt.datetime(2026, 12, 30, 10, 0, 0, tzinfo=dt.timezone.utc)
@@ -100,8 +102,20 @@ class RegistryAndProfileTests(unittest.TestCase):
                                "stop_atr": 1.5, "atr_period": 14, "confirm_candles": 2})
 
     def test_pre_registered_bot_config(self):
-        doc = registry.load_registry()
-        bot = next(b for b in doc["bots"] if b["id"] == "crypto-day-median")
+        # Fixture of the former pre-registered median test bot. It was deleted from
+        # the live registry on 2027-01-02 (see docs/PAPER_TEST_MEDIAN_DAY.md).
+        raw = {
+            "id": "crypto-day-median", "name": "Crypto Day Median (Binance)",
+            "market": "crypto", "symbol": ["BTC/USD", "ETH/USD", "XRP/USD"],
+            "data_source": "binance", "timeframe": "15m", "strategy": "daytrade",
+            "profile": "crypto-daytrade-median", "day_entry": "confirm2", "day_exit": "filter_flip",
+            "wallet": 10000, "duration_days": 28, "loss_cap_usd": None,
+            "leverage": 1, "leverage_max": 1, "risk_mode": "usd", "risk_value": 250,
+            "maker_entry": False, "slippage_mode": "measured", "enabled": True,
+        }
+        # Fixture only: the old day-trade strategy gate is bypassed for this deleted test bot.
+        with mock.patch.object(strategies, "is_bot_available", return_value=True):
+            bot = registry.normalise_bot(raw, 0)
         self.assertEqual(bot["symbols"], ["BTC/USD", "ETH/USD", "XRP/USD"])
         self.assertEqual(bot["market"], "crypto")
         self.assertEqual(bot["data_source"], "binance")
@@ -120,13 +134,8 @@ class RegistryAndProfileTests(unittest.TestCase):
         self.assertFalse(bot["maker_entry"])
         self.assertEqual(bot["slippage_mode"], "measured")
         self.assertTrue(bot["enabled"])
-        # existing bots keep their own rules and settings
-        by_id = {b["id"]: b for b in doc["bots"]}
-        self.assertEqual(by_id["crypto-btc-day"]["profile"], "crypto-daytrade")
-        self.assertEqual(by_id["crypto-btc-day"]["leverage"], 2)
-        self.assertEqual(by_id["crypto-btc-day"]["risk_value"], 250.0)
-        self.assertIsNone(by_id["crypto-xrp-15m"]["duration_days"])
-        self.assertEqual(by_id["forex-eurusd"]["data_source"], "yahoo")
+        live = registry.load_registry()
+        self.assertNotIn("crypto-day-median", {b["id"] for b in live["bots"]})
 
 
 class SlippageTests(unittest.TestCase):

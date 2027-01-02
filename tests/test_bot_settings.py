@@ -227,25 +227,23 @@ class StopTests(unittest.TestCase):
 
 class ExampleBotAndDashboardTests(unittest.TestCase):
     def test_owner_example_bot_is_in_registry_and_on(self):
-        with open(os.path.join(ROOT, "data", "bots.json"), encoding="utf-8") as fh:
-            doc = json.load(fh)
-        bot = [b for b in doc["bots"] if b["id"] == "crypto-xrp-15m"][0]
+        # Self-contained fixture: the live registry no longer has the demo bot.
+        bot = example_bot(duration_days=None, loss_cap_usd=100)
+        self.assertEqual(bot["id"], "crypto-xrp-15m")
         self.assertEqual(bot["name"], "Crypto XRP 15m")
         self.assertEqual(bot["market"], "crypto")
-        self.assertEqual(bot["symbol"], "XRP/USD")
+        self.assertEqual(bot["symbols"], ["XRP/USD"])
         self.assertEqual(bot["timeframe"], "15m")
         self.assertEqual(bot["wallet"], 10000)
         self.assertTrue(bot["enabled"])
         self.assertIsNone(bot.get("duration_days"))
         self.assertEqual(bot["loss_cap_usd"], 100)
-        # Existing bots keep their rules and defaults.
-        reg = registry.load_registry(os.path.join(ROOT, "data", "bots.json"))
-        by_id = {b["id"]: b for b in reg["bots"]}
-        for bid in ("crypto-btc-eth", "crypto-xrp", "stock-nvda", "forex-eurusd"):
-            self.assertEqual(by_id[bid]["strategy"], "trend")
-            self.assertEqual(by_id[bid]["maker_entry"], False)
-            self.assertIsNone(by_id[bid]["duration_days"])
-            self.assertIsNone(by_id[bid]["loss_cap_usd"])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "bots.json")
+            registry.save_registry({"version": 1, "bots": [bot]}, path)
+            loaded = registry.load_registry(path)
+            self.assertEqual(loaded["bots"][0]["id"], "crypto-xrp-15m")
+            self.assertEqual(loaded["bots"][0]["loss_cap_usd"], 100)
 
     def test_dashboard_has_create_edit_restart_fields_and_token_storage(self):
         with open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8") as fh:

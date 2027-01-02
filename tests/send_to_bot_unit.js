@@ -13,7 +13,36 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const S = require(path.join(ROOT, 'docs', 'backtest-send.js'));
 const BT = require(path.join(ROOT, 'docs', 'backtest-engine.js'));
-const DASH = require(path.join(ROOT, 'docs', 'data', 'dashboard.json'));
+
+// Self-contained fixture bots (the live registry changes and must not break this unit test).
+const BOTS = [
+  { id: 'crypto-btc-eth', name: 'Crypto BTC/ETH', market: 'crypto', timeframe: '4h', symbols: ['BTC/USD', 'ETH/USD'],
+    strategy: 'trend', profile: 'crypto-btceth-v2', enabled: true, data_source: 'kraken', wallet: 10000,
+    leverage: 1, leverage_max: 1, risk_mode: 'pct', risk_value: 0.01, slippage_mode: 'measured',
+    rule_settings: { ma_period: 100, exit_ma: 100, breakout: 55, slope_lb: 5, atr_period: 14, stop_mode: 'atr', stop_value: 3 } },
+  { id: 'crypto-xrp', name: 'Crypto XRP', market: 'crypto', timeframe: '15m', symbols: ['XRP/USD'],
+    strategy: 'trend', profile: 'crypto', enabled: true, data_source: 'kraken', wallet: 10000,
+    leverage: 1, leverage_max: 1, risk_mode: 'pct', risk_value: 0.01, slippage_mode: 'measured',
+    rule_settings: { ma_period: 100, exit_ma: 100, breakout: 55, slope_lb: 5, atr_period: 14, stop_mode: 'atr', stop_value: 3 } },
+  { id: 'crypto-xrp-15m', name: 'Crypto XRP 15m', market: 'crypto', timeframe: '15m', symbols: ['XRP/USD'],
+    strategy: 'trend', profile: 'crypto', enabled: true, data_source: 'kraken', wallet: 10000,
+    leverage: 1, leverage_max: 1, risk_mode: 'pct', risk_value: 0.01, slippage_mode: 'measured' },
+  { id: 'stock-nvda', name: 'Stock NVDA', market: 'stock', timeframe: '1d', symbols: ['NVDA'],
+    strategy: 'trend', profile: 'stock', enabled: true, data_source: 'yahoo', wallet: 10000,
+    leverage: 1, leverage_max: 1, risk_mode: 'pct', risk_value: 0.01 },
+  { id: 'forex-eurusd', name: 'Forex EUR/USD', market: 'forex', timeframe: '1d', symbols: ['EUR/USD'],
+    strategy: 'trend', profile: 'forex', enabled: true, data_source: 'yahoo', wallet: 10000,
+    leverage: 1, leverage_max: 1, risk_mode: 'pct', risk_value: 0.01 },
+  { id: 'forex-orb', name: 'Forex ORB', market: 'forex', timeframe: '15m', symbols: ['EUR/USD', 'GBP/USD', 'USD/JPY'],
+    strategy: 'orb', profile: 'forex-orb', enabled: false, data_source: 'histdata', wallet: 10000,
+    leverage: 1, leverage_max: 1, risk_mode: 'pct', risk_value: 0.01, settings: {} },
+  { id: 'crypto-btc-day', name: 'Crypto BTC Day', market: 'crypto', timeframe: '15m', symbols: ['BTC/USD'],
+    strategy: 'daytrade', profile: 'crypto-daytrade', enabled: true, data_source: 'kraken', wallet: 10000,
+    leverage: 2, leverage_max: 50, risk_mode: 'usd', risk_value: 250 },
+  { id: 'crypto-day-median', name: 'Crypto Day Median', market: 'crypto', timeframe: '15m', symbols: ['BTC/USD', 'ETH/USD', 'XRP/USD'],
+    strategy: 'daytrade', profile: 'crypto-daytrade-median', enabled: true, data_source: 'binance', wallet: 10000,
+    leverage: 1, leverage_max: 1, risk_mode: 'usd', risk_value: 250 }
+];
 
 let passed = 0;
 function test(name, fn) {
@@ -43,17 +72,17 @@ function orbCandidate(extra) {
   }, extra || {}));
 }
 function byId(id) {
-  return DASH.bots.filter(function (b) { return b.id === id; })[0];
+  return BOTS.filter(function (b) { return b.id === id; })[0];
 }
 function xrp4h(extra) {
-  const bot = Object.assign({}, DASH.bots.filter(function (b) { return b.id === 'crypto-xrp'; })[0], { timeframe: '4h', symbols: ['XRP/USD'] });
+  const bot = Object.assign({}, byId('crypto-xrp'), { timeframe: '4h', symbols: ['XRP/USD'] });
   delete bot.auto_tune;
   delete bot.settings;
   return Object.assign(bot, extra || {});
 }
 
 test('eligible bots: only matching market, timeframe and rule type from the dashboard list', function () {
-  const crypto4h = S.eligibleBots(DASH.bots, { market: 'crypto', timeframe: '4h', strategy: 'trend' });
+  const crypto4h = S.eligibleBots(BOTS, { market: 'crypto', timeframe: '4h', strategy: 'trend' });
   assert.deepStrictEqual(crypto4h.map(function (b) { return b.id; }), ['crypto-btc-eth']);
   const btcEth = crypto4h[0];
   assert.strictEqual(btcEth.name, 'Crypto BTC/ETH');
@@ -63,24 +92,24 @@ test('eligible bots: only matching market, timeframe and rule type from the dash
   assert.strictEqual(btcEth.enabled, true);
   assert.strictEqual(btcEth.market, 'crypto');
 
-  const crypto15m = S.eligibleBots(DASH.bots, { market: 'crypto', timeframe: '15m', strategy: 'trend' });
+  const crypto15m = S.eligibleBots(BOTS, { market: 'crypto', timeframe: '15m', strategy: 'trend' });
   assert.ok(crypto15m.map(function (b) { return b.id; }).indexOf('crypto-xrp-15m') >= 0);
 
-  const stock1d = S.eligibleBots(DASH.bots, { market: 'stock', timeframe: '1d', strategy: 'trend' });
+  const stock1d = S.eligibleBots(BOTS, { market: 'stock', timeframe: '1d', strategy: 'trend' });
   assert.deepStrictEqual(stock1d.map(function (b) { return b.id; }), ['stock-nvda']);
 
-  const forex1d = S.eligibleBots(DASH.bots, { market: 'forex', timeframe: '1d', strategy: 'trend' });
+  const forex1d = S.eligibleBots(BOTS, { market: 'forex', timeframe: '1d', strategy: 'trend' });
   assert.deepStrictEqual(forex1d.map(function (b) { return b.id; }), ['forex-eurusd']);
 });
 
 test('eligible bots: ORB run offers only matching ORB bots and shows disabled status', function () {
-  const orb = S.eligibleBots(DASH.bots, { market: 'forex', timeframe: '15m', strategy: 'orb' });
+  const orb = S.eligibleBots(BOTS, { market: 'forex', timeframe: '15m', strategy: 'orb' });
   assert.deepStrictEqual(orb.map(function (b) { return b.id; }), ['forex-orb']);
   assert.strictEqual(orb[0].enabled, false);
   assert.strictEqual(orb[0].profile, 'forex-orb');
   assert.strictEqual(orb[0].strategy, 'orb');
 
-  const cryptoOrb = S.eligibleBots(DASH.bots, { market: 'crypto', timeframe: '4h', strategy: 'orb' });
+  const cryptoOrb = S.eligibleBots(BOTS, { market: 'crypto', timeframe: '4h', strategy: 'orb' });
   assert.deepStrictEqual(cryptoOrb, []);
 });
 
@@ -95,7 +124,7 @@ test('eligible bots: trend and ORB never cross over, even with the same market a
 
 test('blocked bots: day-trade bots and crypto-day-median are never offered', function () {
   const run = { market: 'crypto', timeframe: '15m', strategy: 'trend' };
-  const offered = S.eligibleBots(DASH.bots, run).map(function (b) { return b.id; });
+  const offered = S.eligibleBots(BOTS, run).map(function (b) { return b.id; });
   assert.ok(offered.indexOf('crypto-btc-day') < 0, 'crypto-btc-day must not be offered');
   assert.ok(offered.indexOf('crypto-day-median') < 0, 'crypto-day-median must not be offered');
   // Even if a test bot lied and called itself trend, the protected profile is still blocked.

@@ -50,12 +50,12 @@ tools.
 | `timeframe` | Optional. Size of the **closed candles** the bot looks at: `15m`, `1h`, `4h` or `1d`. Crypto can use all four. Stock is `1d` only. Forex can use all four (intraday uses `histdata` 15m bid data, resampled to `1h`, `4h` or `1d`). Default when left out: `4h` for crypto, `1d` for stock and forex, so the first four bots keep working as before. The rule follows the timeframe: the bot picks the trend rule that fits the chosen timeframe, with the same rule numbers. `15m` is the fastest the 5-minute tick can support; this is not high-frequency trading. |
 | `enabled` | `true` runs the bot. `false` keeps it on the dashboard as OFF and never ticks it. |
 | `wallet` | Paper wallet balance in virtual dollars at the start. |
-| `profile` | Rules profile name: `crypto`, `stock`, `forex`, `crypto-btceth-v2` for bot 1, `crypto-daytrade` for day trading bots, or `crypto-daytrade-median` for the pre-registered median day-rule paper test (`docs/PAPER_TEST_MEDIAN_DAY.md`). When left out it is chosen from the market. |
+| `profile` | Rules profile name: `crypto`, `stock`, `forex`, `crypto-pinbar` for the daily pin bar bot, or `crypto-daytrade` for day trading bots. `crypto-daytrade-median` is kept only for the historical pre-registered median day-rule paper test (`docs/PAPER_TEST_MEDIAN_DAY.md`); that bot was deleted on 2027-01-02. When left out it is chosen from the market. |
 | `duration_days` | Optional number of days greater than 0, or `null`/left out for no limit. The run starts on the first tick after the bot is created, enabled or restarted. When the time is up the bot stops by itself with the reason `Stopped: 2 day run ended`. |
 | `loss_cap_usd` | Optional dollar amount greater than 0, or `null`/left out for no cap. Checked on **every tick before any trade** at the current mark-to-market equity against the run-start equity. At or over the cap the bot stops with the reason `Stopped: loss cap $500 reached`. |
 | `restart_token` | Optional internal marker (set by the dashboard Restart button and the MCP edit tool). A new value makes the next tick start a fresh loss cap and duration from that tick's equity, keep the bot's record and open positions, and clear the stopped state. |
 | `strategy` | Optional: `trend` (default, the rules above, long only unless `allow_shorts` is true) or `daytrade` (day trading: 15m entries, 4h trend filter, long AND short). Day trading is crypto only, needs `timeframe: "15m"` and profile `crypto-daytrade`; anything else is rejected with a clear error. |
-| `leverage` | Optional number, default **2**. The most leverage the calculator may use. Must be at least 1 and not above `leverage_max`. `1` means no borrowing. The five original bots are set to `1`. |
+| `leverage` | Optional number, default **2**. The most leverage the calculator may use. Must be at least 1 and not above `leverage_max`. `1` means no borrowing. The challenge bot is set to `5x` and the pinbar bot to `1x`. |
 | `leverage_max` | Optional per-bot ceiling, default **5** for new bots. Crypto bots may set up to the hard maximum of **50**; stock and forex bots stay at 5; anything above 50 is rejected with a clear error ("leverage_max 51 is above the hard maximum of 50"). `leverage` above this bot's `leverage_max` is rejected too. At 3x or more the bot page shows a plain warning and the funding cost. The calculator cuts the size (less leverage) so the stop stays at least 1.6x nearer than the liquidation price. |
 | `risk_mode` | Optional `"pct"` (default) or `"usd"`. `"pct"`: `risk_value` is a share of the bot's equity (`0.01` = 1%), the default on the old bots. `"usd"`: `risk_value` is a dollar amount per trade (for example `250`), the default `$250` on the demo day bot. Every trade risks the same money; the stop distance sets the size. |
 | `risk_value` | Optional number for `risk_mode` (default `0.01` for pct, `250` for usd). For `"pct"` it must be at most 0.10 (10%). |
@@ -63,9 +63,9 @@ tools.
 | `day_exit` | Day trading only, optional: `filter_flip` (default, the only live exit). The other tested exits (`target_1.5`, `target_2`, `target_3`, `trail_4h`, `time_8`, `time_16`, `time_32`) are backtest-only and rejected in `data/bots.json`. |
 | `note` | Optional short label shown under the bot name (plain words), for example "demonstration only, loses to fees". |
 | `maker_entry` | Optional `true` or `false`, default `false` (taker entry 0.10%). `true` places the entry as a limit order at the signal price (maker fee 0.10%), filled only if a later candle trades through it within 3 candles, otherwise cancelled. |
-| `slippage_mode` | Optional `measured` (default for crypto bots) or `none`. `measured` applies the measured $10k p90 slippage per fill from `docs/EXECUTION_EDGE.md` by symbol (BTC 0.30 bps, ETH 0.75 bps, XRP 1.55 bps, SOL 1.32 bps; 1.55 bps where no line exists) on every entry and exit fill, logs it on every trade and stores `slippage_usd` and `slippage_bps` on the trade. Stock/forex bots and scorecard-exempt test bots default to `none`. |
-| `allow_shorts` | Optional `true` or `false`, default `false`. Trend bots only; false leaves the long-only rule and all existing results unchanged. True lets the bot go SHORT (paper only) on the mirror rule: close below the fast average, a fresh lower low over the `breakout` lookback, and the fast average falling over `slope_lb`; exit when the close goes above `exit_ma` or the hard stop 2 ATR above entry is hit. Size uses the same risk to the stop; fees per side, slippage against the position on both sides, and fills at the next candle open work the same as longs. A simple borrow cost of **0.03% of the short notional per calendar day** (about 10.95% a year) is charged while the short is open. This rate is a **stated paper assumption**, not a real borrow rate. Logs explain both sides (`No entry: ...` for a long, `No short: ...` for a short), and an open short shows SHORT on the bot card and in the trade feed with its own profit path. Currently on only for `challenge-50-to-1000`. |
-| `scorecard_exempt` | Optional `true` or `false`, default `false`. `true` marks a bot that is part of a **running pre-registered fixed test** (currently `crypto-day-median`, 28 days). It still gets the full scorecard every tick, but the automatic pause rules do not stop it during its test. See "Scorecard and automatic pause rules" below. |
+| `slippage_mode` | Optional `measured` (default for crypto bots) or `none`. `measured` applies the measured $10k p90 slippage per fill from `docs/EXECUTION_EDGE.md` by symbol (BTC 0.30 bps, ETH 0.75 bps, XRP 1.55 bps, SOL 1.32 bps; 1.55 bps where no line exists) on every entry and exit fill, logs it on every trade and stores `slippage_usd` and `slippage_bps` on the trade. Stock/forex bots default to `none`. |
+| `allow_shorts` | Optional `true` or `false`, default `false`. Trend and pinbar bots only; false leaves the long-only rule and all existing results unchanged. True lets the bot go SHORT (paper only) on the mirror rule: for trend bots, close below the fast average, a fresh lower low over the `breakout` lookback, and the fast average falling over `slope_lb`; exit when the close goes above `exit_ma` or the hard stop is hit. Size uses the same risk to the stop; fees per side, slippage against the position on both sides, and the bot's normal fill rule work the same as longs. A simple borrow cost of **0.03% of the short notional per calendar day** (about 10.95% a year) is charged while the short is open. This rate is a **stated paper assumption**, not a real borrow rate. Logs explain both sides (`No entry: ...` for a long, `No short: ...` for a short), and an open short shows SHORT on the bot card and in the trade feed with its own profit path. Currently on for `challenge-50-to-1000` and `pinbar-level-1d`. |
+| `scorecard_exempt` | Optional `true` or `false`, default `false`. `true` marks a bot that is part of a **running pre-registered fixed test**. No live bot uses it now: the former `crypto-day-median` 28-day test was deleted on 2027-01-02 and is not running (`docs/PAPER_TEST_MEDIAN_DAY.md`). See "Scorecard and automatic pause rules" below. |
 
 3. Commit. The next scheduled run starts the new bot with its own
    `data/bots/<id>/` folder (state, log, news). It shows up on the dashboard
@@ -195,12 +195,12 @@ and shown in the dashboard auto-pause log. It also appears in the bot's own
 log. Rules, fees, risk and leverage do not change.
 
 **Pre-registered test exemption:** a bot with `"scorecard_exempt": true` is
-part of a running fixed test. Currently this is `crypto-day-median` (the 28-day
-pre-registered median day-rule test, `docs/PAPER_TEST_MEDIAN_DAY.md`). It gets
-the full scorecard every tick and can grade failing, but the auto-pause rules
-do **not** stop it during the test, because an early stop would break the
-test. It still stops on time or on its own loss cap. Disabled bots are not
-auto-paused (they are already off).
+part of a running fixed test. No live bot is currently exempt: the former
+`crypto-day-median` 28-day test was deleted by the owner during the audit
+cleanup on 2027-01-02 at 12.7 hours with 0 trades, so it is not a result
+(`docs/PAPER_TEST_MEDIAN_DAY.md`). An exempt bot still gets the full scorecard
+every tick and can grade failing, but the auto-pause rules do **not** stop it
+during its test. Disabled bots are not auto-paused (they are already off).
 
 ### Paper cost model (owner-approved 2026-12-30; fee source per venue 2027-01-01)
 
@@ -222,13 +222,15 @@ auto-paused (they are already off).
   0.75, XRP 1.55, SOL 1.32 bps; 1.55 bps where no line exists (measured $10k
   p90 values in `docs/EXECUTION_EDGE.md`). It is applied to every entry and
   exit fill when `slippage_mode` is `measured`, and a crypto bot without the
-  field now defaults to `measured`. Scorecard-exempt test bots keep their own
-  settings (the `crypto-day-median` test keeps its own rules and fees).
-- **Fill price: the next candle's open after the signal candle.** The backtest
-  page, the Python engine and the live runner use the same rule: a signal on a
-  closed candle fills at the open of the next candle (with the existing
-  slippage). A candle that opens through the stop still fills at the open, not
-  at the stop price. Paper and backtest numbers get worse; that is expected.
+  field now defaults to `measured`. Crypto trend bots fill at the live ticker
+  at check time (with slippage); volume breakout, pinbar and day-trade bots use
+  next-open entries; the backtest engine always fills at the next candle open.
+- **Fill price differs by rule, on purpose (for now).** The backtest page and
+  Python engine fill at the open of the next candle after a signal. Volume
+  breakout, pinbar and day-trade live bots do the same. Crypto trend bots
+  (including the challenge bot) instead use the live ticker price at check
+  time, with the existing fee and slippage. Making live trend fills next-open
+  as well is a change to discuss, not done in this fix.
 - **The bot page and dashboard show the fee model, fee source and slippage.**
   Existing trade history is not rewritten; new fills use the new rules.
 
@@ -499,8 +501,9 @@ profile on Binance spot is in `docs/PAPER_TEST_MEDIAN_DAY.md`:
 - **The demo bot `crypto-btc-day`** (Crypto BTC Day, note "day trading demo")
   is BTC/USD, 15m, 4h filter, **$250 risk per trade**, leverage 2x with a
   ceiling of 50x, taker entry, $10,000, entry rule **confirm2**, exit rule
-  **filter_flip**. It sits beside the five original bots, whose accounts,
-  rules and wallets are unchanged (1% risk, leverage 1).
+  **filter_flip**. The former demo bot is no longer in the registry; the
+  current live challenge and pinbar bots keep their own accounts, rules and
+  wallets.
 - **Variant test (PART D, 12 months of 15m Coinbase candles, $10,000 each,
   not tuned):** 24 fixed variants (8 exits x 3 entry rules), taker and maker
   = 48 rows per coin, all in `docs/DAYTRADING_BACKTEST.md` and on the backtest
@@ -1030,7 +1033,7 @@ result on shared data is not proof.
 python3 -m unittest discover -s tests
 ```
 
-190 tests, no network needed. They cover: two bots running independently
+650+ tests, no network needed. They cover: two bots running independently
 without sharing state; a paused bot does not trade while another bot does; the
 global kill switch; risk never over 2% per bot (all four profiles); the 25%
 drawdown rule per bot; no duplicate trade for the same candle on reruns; stock
@@ -1096,7 +1099,8 @@ rate, drawdown, buy and hold).
 - **Paper only.** No real orders, no broker or exchange keys, no money.
   Leverage, liquidation prices, funding and maker fills are paper estimates:
   there is no exchange, no order book, no maintenance margin and no real
-  funding rate. Shorting exists only in day trading mode.
+  funding rate. Shorting exists only for bots with `allow_shorts: true`
+  (currently the challenge and pinbar bots) and in day trading mode.
 - **Stock and forex trade on market days only**, from daily candles. Signals
   are checked once a day after the close. A stop for a stock or forex bot is
   tested against the next day's open and low, not against live prices.

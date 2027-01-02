@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -19,9 +20,17 @@ import build_backtest_page as builder  # noqa: E402
 import config  # noqa: E402
 import profiles  # noqa: E402
 import registry  # noqa: E402
+import strategies  # noqa: E402
 
 NODE = shutil.which("node")
 RUN_JS = os.path.join(ROOT, "research", "run.js")
+
+
+def _write_fixture(tmp, doc):
+    path = os.path.join(tmp, "fixture.json")
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh)
+    return path
 PARITY = os.path.join(ROOT, "tests", "research_parity.js")
 DAY = 86400
 BAR = 900
@@ -207,7 +216,7 @@ class OrbRuleTests(unittest.TestCase):
         with self.assertRaises(bt_engine.ParamError):
             bt_engine.normalise_orb_params({"exit_mode": "target_9"})
         p = bt_engine.normalise_orb_params({"risk_pct": 0.05, "slippage": 5, "fee": 0.004})
-        self.assertEqual(p["risk_pct"], 0.01)
+        self.assertEqual(p["risk_pct"], bt_engine.MAX_RISK_PCT)  # 2% global risk cap
         self.assertEqual(p["slippage"], 0.05)
         self.assertEqual(p["fee"], 0.0)
 
@@ -351,7 +360,20 @@ class OrbProfilePageReportTests(unittest.TestCase):
         with self.assertRaises(registry.RegistryError):
             registry.normalise_bot({"id": "bad-orb", "market": "crypto", "symbol": "BTC/USD",
                                     "data_source": "kraken", "strategy": "orb", "timeframe": "15m"})
-        reg = registry.load_registry(os.path.join(ROOT, "data", "bots.json"))
+        # Self-contained fixture registry: the live registry no longer has ORB or old demo bots.
+        fixture = {"version": 1, "bots": [
+            {"id": "forex-orb", "name": "Forex ORB", "market": "forex",
+             "symbol": ["EUR/USD", "GBP/USD", "USD/JPY"], "data_source": "histdata",
+             "timeframe": "15m", "strategy": "orb", "profile": "forex-orb",
+             "enabled": False, "wallet": 10000, "leverage": 1},
+            {"id": "forex-eurusd", "name": "Forex EUR/USD", "market": "forex",
+             "symbol": "EUR/USD", "data_source": "yahoo", "timeframe": "1d",
+             "strategy": "trend", "profile": "forex", "enabled": True, "wallet": 10000},
+        ]}
+        with tempfile.TemporaryDirectory() as tmp:
+            # Fixture only: ORB is research-only now, so bypass the strategy gate for it.
+            with mock.patch.object(strategies, "is_bot_available", return_value=True):
+                reg = registry.load_registry(_write_fixture(tmp, fixture))
         by_id = {b["id"]: b for b in reg["bots"]}
         orb = by_id["forex-orb"]
         self.assertFalse(orb["enabled"])
@@ -359,7 +381,7 @@ class OrbProfilePageReportTests(unittest.TestCase):
         self.assertEqual(orb["symbols"], ["EUR/USD", "GBP/USD", "USD/JPY"])
         self.assertEqual(orb["leverage"], 1)
         self.assertEqual(orb["data_source"], "histdata")
-        # Existing live bots and fee constants are untouched.
+        # Existing fixture bot and fee constants are untouched.
         self.assertEqual(by_id["forex-eurusd"]["profile"], "forex")
         self.assertEqual(by_id["forex-eurusd"]["timeframe"], "1d")
         self.assertEqual(config.TAKER_FEE, 0.0010)

@@ -53,7 +53,7 @@
     var lev = bot.leverage != null ? Number(bot.leverage) : base.leverage;
     if (!isFinite(lev) || lev < 1) lev = base.leverage;
     var riskPct = base.risk_pct_100;
-    if (bot.risk_mode === "pct" && bot.risk_value != null && explicit) {
+    if (bot.risk_mode === "pct" && bot.risk_value != null) {
       var rv = Number(bot.risk_value) * 100;
       if (isFinite(rv)) riskPct = rv;
     }

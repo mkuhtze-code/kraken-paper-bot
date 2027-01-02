@@ -27,16 +27,18 @@ def bars_from(closes, start_ts, step=900):
 
 
 class AllowShortsConfigTests(unittest.TestCase):
-    def test_default_is_false_and_only_challenge_enabled(self):
+    def test_default_is_false_and_current_live_bots_enabled(self):
         doc = json.load(open(os.path.join(ROOT, "data", "bots.json"), encoding="utf-8"))
         bots = doc["bots"] if isinstance(doc, dict) else doc
         by_id = {b["id"]: b for b in bots}
+        # Current live bots: challenge and pinbar both allow shorting (paper only).
         self.assertIs(by_id["challenge-50-to-1000"].get("allow_shorts"), True)
+        self.assertIs(by_id["pinbar-level-1d"].get("allow_shorts"), True)
         for bid, b in by_id.items():
-            if bid != "challenge-50-to-1000":
+            if bid not in ("challenge-50-to-1000", "pinbar-level-1d"):
                 self.assertFalse(b.get("allow_shorts"), bid)
-        self.assertIs(by_id["crypto-day-median"].get("scorecard_exempt"), True)
-        self.assertEqual(by_id["crypto-day-median"].get("wallet"), 10000)
+        self.assertIs(by_id["challenge-50-to-1000"].get("scorecard_exempt"), True)
+        self.assertNotIn("crypto-day-median", by_id)
 
     def test_registry_round_trip_default_and_validation(self):
         base = {"id": "t1", "name": "T", "market": "crypto", "symbol": "BTC/USD",

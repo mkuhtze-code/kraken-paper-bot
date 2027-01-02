@@ -136,6 +136,17 @@ for _sym, _slug, _dec in ALT_COINS:
         "source": "Binance Vision public spot 15m klines (USDT pair; USDT used as a USD proxy)",
         "range_note": NOTE_BINANCE_15M,
     }
+# Daily Binance spot series for the pinbar bot's altcoins (USDT proxy for USD).
+ALT_DAILY = (("SOL", "sol", 4), ("BNB", "bnb", 4), ("DOGE", "doge", 6), ("ADA", "ada", 6))
+NOTE_BINANCE_1D = "Daily history covers 2023-12-01 to 2026-12-31 (Binance spot USDT pair)."
+for _sym, _slug, _dec in ALT_DAILY:
+    SERIES["%s-1d" % _slug] = {
+        "csv": "%sUSD_1440.csv" % _sym, "key": "%s/USD" % _sym, "symbol": "%s/USD" % _sym,
+        "market": "crypto", "tf": "1d", "step": BARS_1D, "dec": _dec,
+        "venue": "Binance spot (%s/USDT)" % _sym,
+        "source": "Binance Vision public spot 1d klines (USDT pair; USDT used as a USD proxy)",
+        "range_note": NOTE_BINANCE_1D,
+    }
 
 STOCKS = (("AAPL", "aapl", "Yahoo Finance daily candles for AAPL (Nasdaq listing, USD)"),
           ("AMZN", "amzn", "Yahoo Finance daily candles for AMZN (Nasdaq listing, USD)"),
@@ -161,10 +172,15 @@ CRYPTO_SERIES = {
 }
 for _sym, _slug, _dec in ALT_COINS:
     CRYPTO_SERIES["%s/USD" % _sym] = {"15m": "%s-15m" % _slug}
+for _sym, _slug, _dec in ALT_DAILY:
+    CRYPTO_SERIES.setdefault("%s/USD" % _sym, {})["1d"] = "%s-1d" % _slug
 
 # Standalone picks (no live bot uses these). A live bot gets its own pick below
 # from its profile, symbols and timeframe in data/bots.json.
 EXTRA_INSTRUMENTS = [
+    {"id": "forex-orb", "label": "Forex opening range breakout (EUR/USD + GBP/USD + USD/JPY, 15m)",
+     "market": "forex", "profile": "forex-orb", "timeframe": "15m",
+     "series": ["eurusd-15m", "gbpusd-15m", "usdjpy-15m"], "strategy_id": "orb"},
     {"id": "btc-4h", "label": "BTC/USD alone (4h, crypto profile - no live bot uses this)",
      "market": "crypto", "profile": "crypto", "timeframe": "4h", "series": ["btc-4h"]},
     {"id": "eth-4h", "label": "ETH/USD alone (4h, crypto profile - no live bot uses this)",
@@ -339,6 +355,24 @@ def live_settings(bot_entry, profile_name, market=None, timeframe=None):
     """The settings a bot runs today, in the backtest page's parameter names."""
     profile = profiles.get_profile(profile_name, market, timeframe)
     wallet = float(bot_entry["wallet"]) if bot_entry else config.STARTING_BALANCE
+    if profile.get("strategy") == "pinbar":
+        rs = ((bot_entry or {}).get("rule_settings") or {})
+        fee_key = (bot_entry or {}).get("data_source") or "binance"
+        model = fees.fee_model_for(fee_key)
+        stop_atr = float(rs.get("stop_atr", profile["stop_atr"]))
+        return {
+            "strategy": "pinbar", "pivot_n": int(rs.get("pivot_n", profile["pivot_n"])),
+            "wick_ratio": float(rs.get("wick_ratio", profile["wick_ratio"])),
+            "trend_ma": int(rs.get("trend_ma", profile["trend_ma"])),
+            "exit_ma": int(rs.get("exit_ma", profile["exit_ma"])),
+            "stop_atr": stop_atr, "stop_mode": "atr", "stop_value": stop_atr,
+            "atr_period": int(rs.get("atr_period", profile["atr_period"])),
+            "risk_pct": profile["risk_pct"], "fee": model["taker_fee"], "slippage": config.SLIPPAGE,
+            "starting_balance": wallet,
+            "allow_shorts": bool((bot_entry or {}).get("allow_shorts", False)),
+            "leverage": float((bot_entry or {}).get("leverage", 1)),
+            "leverage_max": float((bot_entry or {}).get("leverage_max", (bot_entry or {}).get("leverage", 1))),
+        }
     if profile.get("strategy") == "volume-breakout":
         fee_key = (bot_entry or {}).get("data_source") or "binance"
         model = fees.fee_model_for(fee_key)
@@ -537,7 +571,8 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
         # Yahoo/HistData -> default 0.10/0.10, ORB has no taker fee.
         first_spec = SERIES[inst["series"][0]]
         is_volume_inst = profile.get("strategy") == "volume-breakout"
-        if is_volume_inst:
+        is_pinbar_inst = profile.get("strategy") == "pinbar"
+        if is_volume_inst or is_pinbar_inst:
             fm = fees.fee_model_for((bot or {}).get("data_source") or "binance")
             fee_key = fm["key"]
         else:
@@ -565,6 +600,9 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
             rn = series_meta[sid]["range_note"]
             if rn and rn not in range_notes:
                 range_notes.append(rn)
+        if is_pinbar_inst:
+            range_notes.append("Pin bar candles: Coinbase Exchange 1d for BTC/ETH/XRP and Binance spot 1d for SOL/BNB/DOGE/ADA; "
+                               "fees follow Binance spot as the bot's data source.")
         fast = tf in fees.FAST_TIMEFRAMES and not is_orb
         orb_note = ("FX ORB cost = fixed spread estimate per pair (EUR/USD 0.8, GBP/USD 1.2, USD/JPY 1.0 pips; "
                     "ask = bid + spread) + 0.05% slippage per fill; no taker fee. The FX ask is modelled "
@@ -572,7 +610,7 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
                     "pair has its own $10,000 wallet.") if is_orb else ""
         market_label = {"crypto": "Crypto", "stock": "Stocks", "forex": "Forex"}.get(inst["market"], inst["market"])
         is_volume = profile.get("strategy") == "volume-breakout"
-        page_strategy_id = "orb" if is_orb else ("crypto-volume-breakout" if is_volume else "trend-breakout")
+        page_strategy_id = "orb" if is_orb else ("crypto-volume-breakout" if is_volume else ("crypto-pinbar" if is_pinbar_inst else "trend-breakout"))
         page_strategy = strategies.get_strategy(page_strategy_id)
         bot_strategy_id = inst.get("strategy_id") or page_strategy_id
         if inst.get("bot_id"):

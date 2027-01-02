@@ -189,25 +189,17 @@ class EngineMatchesTools(unittest.TestCase):
         self.assertIn("end_of_data", seen)
 
     @unittest.skipUnless(os.path.isdir(os.path.join(ROOT, "data", "backtest")), "no backtest data")
-    def test_bot1_default_matches_backtest_tool_on_repo_data(self):
-        data = research.build_data()
-        research.prepare_regime(data)
+    def test_challenge_default_matches_engine_on_repo_data(self):
         with open(os.path.join(ROOT, "docs", "data", "backtest", "index.json"), encoding="utf-8") as fh:
             index = json.load(fh)
-        bot1 = [i for i in index["instruments"] if i["id"] == "bot1"][0]
-        # Same fee model as the price series (Coinbase Exchange for these candles).
-        params = dict(backtest.CHOSEN, fee=bot1["default_settings"]["fee"])
-        res = research.evaluate("chosen_v2_slow_filter", params, data, research.START, research.END)
-        series = [bt_engine.decode_file(os.path.join(ROOT, "docs", "data", "backtest", "btc-4h.json")),
-                  bt_engine.decode_file(os.path.join(ROOT, "docs", "data", "backtest", "eth-4h.json"))]
-        mine = bt_engine.simulate(series, bot1["default_settings"], research.START, research.END)
-        self.assertEqual(res["trades"], mine["stats"]["trades"])
-        self.assertEqual(res["exit_kinds"], mine["stats"]["exit_kinds"])
-        self.assertAlmostEqual(res["return_pct"], mine["stats"]["total_return_pct"], places=6)
-        self.assertAlmostEqual(res["max_dd"], mine["stats"]["max_drawdown_pct"], places=6)
-        self.assertAlmostEqual(res["fees"], mine["stats"]["fees_paid"], places=4)
-        self.assertAlmostEqual(res["equity"], mine["stats"]["final_equity"], places=4)
-        self.assertAlmostEqual(res["trade_list"][0]["pnl"], mine["trades"][0]["pnl"], places=4)
+        inst = [i for i in index["instruments"] if i["id"] == "challenge-50-to-1000"][0]
+        series = [bt_engine.decode_file(os.path.join(ROOT, "docs", "data", "backtest", "btc-4h.json"))]
+        mine = bt_engine.simulate(series, inst["default_settings"], inst["range"]["start_ts"], inst["range"]["end_ts"])
+        result = inst["default_result"]
+        self.assertEqual(result["trades"], mine["stats"]["trades"])
+        self.assertAlmostEqual(result["total_return_pct"], mine["stats"]["total_return_pct"], places=6)
+        self.assertAlmostEqual(result["max_drawdown_pct"], mine["stats"]["max_drawdown_pct"], places=6)
+        self.assertAlmostEqual(result["win_rate_pct"], mine["stats"]["win_rate_pct"], places=6)
 
     @unittest.skipUnless(NODE, "node is not installed here; the browser engine is not run")
     def test_browser_engine_matches_python_engine(self):
@@ -404,7 +396,7 @@ class PageData(unittest.TestCase):
 
     def test_index_lists_the_paper_instruments_and_venues(self):
         ids = [i["id"] for i in self.index["instruments"]]
-        for want in ("bot1", "crypto-xrp", "stock-nvda", "forex-eurusd"):
+        for want in ("challenge-50-to-1000", "pinbar-level-1d", "forex-orb", "btc-4h", "xrp-15m"):
             self.assertIn(want, ids)
         series = self.index["series"]
         self.assertEqual(series["btc-4h"]["symbol"], "BTC/USD")
@@ -446,7 +438,7 @@ class PageData(unittest.TestCase):
             span_1h = series[sid]["end_ts"] - series[sid]["start_ts"]
             self.assertLessEqual(span_1h, 2 * 366 * 86400 + 86400)
             self.assertGreaterEqual(span_1h, 2 * 360 * 86400)
-        fast = [i for i in self.index["instruments"] if i["id"] == "crypto-xrp-15m"]
+        fast = [i for i in self.index["instruments"] if i["id"] == "xrp-15m"]
         self.assertEqual(len(fast), 1)
         self.assertEqual(fast[0]["timeframe"], "15m")
         self.assertTrue(fast[0]["fast"])
@@ -455,7 +447,7 @@ class PageData(unittest.TestCase):
         self.assertIn("6.15%", fast[0]["fee_warning"])
         self.assertEqual(fast[0]["series"], ["xrp-15m"])
         self.assertIn("maker entry mode", fast[0]["costs"]["maker_note"].lower())
-        slow = [i for i in self.index["instruments"] if i["id"] == "bot1"][0]
+        slow = [i for i in self.index["instruments"] if i["id"] == "challenge-50-to-1000"][0]
         self.assertFalse(slow["fast"])
         self.assertEqual(slow["fee_warning"], "")
         # Owner-approved paper cost model: 0.10% / 0.10% and measured slippage.
@@ -481,6 +473,25 @@ class PageData(unittest.TestCase):
                 self.assertEqual(s["fee"], 0.0)
                 self.assertEqual(s["slippage"], 0.0005)   # ORB keeps the 5 bps FX assumption
                 self.assertIn("11:00 NZ", inst["day_open_nz"])
+                continue
+            if prof.get("strategy") == "pinbar":
+                self.assertEqual(s["strategy"], "pinbar")
+                self.assertEqual(s["pivot_n"], prof["pivot_n"])
+                self.assertEqual(s["wick_ratio"], prof["wick_ratio"])
+                self.assertEqual(s["trend_ma"], prof["trend_ma"])
+                self.assertEqual(s["exit_ma"], prof["exit_ma"])
+                self.assertEqual(s["stop_atr"], prof["stop_atr"])
+                self.assertEqual(s["stop_mode"], "atr")
+                self.assertEqual(s["stop_value"], prof["stop_atr"])
+                self.assertEqual(s["atr_period"], prof["atr_period"])
+                self.assertEqual(s["risk_pct"], prof["risk_pct"])
+                self.assertEqual(s["fee"], fees.fee_model_for("binance")["taker_fee"])
+                self.assertEqual(s["slippage"], config.SLIPPAGE)
+                self.assertTrue(s["allow_shorts"])
+                self.assertEqual(s["starting_balance"], float(bots[inst["bot_id"]]["wallet"]))
+                self.assertEqual(inst["symbols"], bots[inst["bot_id"]]["symbols"])
+                self.assertEqual(inst["strategy"], "pinbar")
+                self.assertEqual(inst["strategy_id"], "crypto-pinbar")
                 continue
             if prof.get("strategy") == "volume-breakout":
                 self.assertEqual(s["strategy"], "volume-breakout")
@@ -539,14 +550,43 @@ class PageData(unittest.TestCase):
         with open(path, encoding="utf-8") as fh:
             committed = json.load(fh)
         self.assertEqual(committed["engine_version"], bt_engine.ENGINE_VERSION)
+        self.assertEqual(sorted(committed["series"]), sorted(self.index["series"]))
         for sid, meta in committed["series"].items():
             self.assertTrue(os.path.isfile(os.path.join(out_dir, meta["file"])), sid)
             self.assertEqual(committed["series"][sid]["bars"], self.index["series"][sid]["bars"])
             self.assertEqual(committed["series"][sid]["start_utc"], self.index["series"][sid]["start_utc"])
         # The default result stored in the index is what the engine gives now.
+        self.assertEqual(len(committed["instruments"]), len(self.index["instruments"]))
         for c_inst, fresh in zip(committed["instruments"], self.index["instruments"]):
+            self.assertEqual(c_inst["id"], fresh["id"])
             self.assertEqual(c_inst["default_settings"], fresh["default_settings"])
             self.assertEqual(c_inst["default_result"]["trades"], fresh["default_result"]["trades"])
+
+    def test_committed_index_bot_instruments_match_the_registry(self):
+        """A stale committed index must fail when the registry has changed."""
+        reg = registry.load_registry(os.path.join(ROOT, "data", "bots.json"))
+        want = []
+        for bot in reg["bots"]:
+            if builder.series_for_bot(bot):
+                want.append("bot1" if bot["id"] == "crypto-btc-eth" else bot["id"])
+        with open(os.path.join(ROOT, "docs", "data", "backtest", "index.json"), encoding="utf-8") as fh:
+            committed = json.load(fh)
+        got = [i["id"] for i in committed["instruments"] if i.get("bot_id")]
+        self.assertEqual(got, want, "run python3 tools/build_backtest_page.py")
+        self.assertEqual(sorted(i["id"] for i in committed["instruments"]),
+                         sorted(i["id"] for i in self.index["instruments"]))
+        bots = {b["id"]: b for b in reg["bots"]}
+        for inst in committed["instruments"]:
+            bot = bots.get(inst.get("bot_id") or "")
+            if not bot:
+                continue
+            self.assertEqual(inst["timeframe"], bot["timeframe"], inst["id"])
+            expected = builder.live_settings(bot, inst["profile"], inst["market"], bot["timeframe"])
+            got_settings = dict(inst["default_settings"])
+            # The page sets the fee to the candle venue's model after live_settings.
+            expected.pop("fee", None)
+            got_settings.pop("fee", None)
+            self.assertEqual(got_settings, expected, inst["id"] + " default settings are stale")
 
 
 class WiderAssetList(unittest.TestCase):
@@ -582,8 +622,9 @@ class WiderAssetList(unittest.TestCase):
 
     def test_every_instrument_series_loads_and_fee_matches_venue(self):
         ids = [x["id"] for x in self.index["instruments"]]
-        for want in ("bot1", "crypto-xrp", "stock-nvda", "forex-eurusd", "ada-15m", "avax-15m",
+        for want in ("challenge-50-to-1000", "pinbar-level-1d", "forex-orb", "ada-15m", "avax-15m",
                      "bch-15m", "doge-15m", "dot-15m", "link-15m", "ltc-15m", "sol-15m",
+                     "sol-1d", "bnb-1d", "doge-1d", "ada-1d",
                      "btc-15m", "eth-15m", "aapl-1d", "amzn-1d", "googl-1d", "meta-1d",
                      "msft-1d", "spy-1d"):
             self.assertIn(want, ids)
@@ -595,7 +636,7 @@ class WiderAssetList(unittest.TestCase):
             if inst.get("strategy") == "orb":
                 continue
             csv_name = builder.SERIES[inst["series"][0]]["csv"]
-            fm = fees.fee_model_for("binance") if inst.get("strategy") == "volume-breakout" else fees.fee_model_for_series(csv_name)
+            fm = fees.fee_model_for("binance") if inst.get("strategy") in ("volume-breakout", "pinbar") else fees.fee_model_for_series(csv_name)
             self.assertAlmostEqual(inst["default_settings"]["fee"], fm["taker_fee"], places=9)
             self.assertAlmostEqual(inst["costs"]["fee"], fm["taker_fee"], places=9)
             self.assertEqual(inst["fee_model"], fm["label"])

@@ -4,248 +4,8 @@
  "mode": "paper",
  "created_at": "2027-01-01T19:50:46Z",
  "starting_balance": 50.0,
- "cash": 27.288663429686054,
- "positions": {
-  "BTC/USD": {
-   "pair": "BTC/USD",
-   "side": "long",
-   "qty": 0.00237925,
-   "entry_price": 47001.4300006,
-   "entry_time": "2027-01-02T09:15:47Z",
-   "entry_candle": 1798880400,
-   "stop_price": 46678.152857742854,
-   "stop_distance": 323.2771428571432,
-   "stop_distance_pct": 0.6878027814324296,
-   "entry_fee": 0.11182815232892755,
-   "risk_amount": 0.9953727277443141,
-   "risk_planned": 0.9953728277370957,
-   "risk_mode": "pct",
-   "risk_setting": 0.02,
-   "risk_pct_of_equity": 1.9999997990847673,
-   "equity_at_entry": 49.76864138685478,
-   "entry_reason": "Trend up: close 47,003.61 is above the 10-bar average 46,909.71; fresh 3-bar higher high (beat the 46,960.37 high of the last 3 candles); 10-bar average is rising. BUY signal.",
-   "last_price": 47140.51,
-   "leverage": 5.0,
-   "leverage_set": 5.0,
-   "leverage_max": 5.0,
-   "notional": 111.82815232892754,
-   "margin": 22.365630465785507,
-   "borrowed": 89.46252186314203,
-   "liquidation_price": 37789.1497204824,
-   "liq_before_stop": false,
-   "liq_distance_pct": 19.6,
-   "liq_gap": 28.496540765916524,
-   "round_trip_fee": 0.22288714751571226,
-   "entry_fee_est": 0.11182815232892755,
-   "exit_fee_est": 0.11105899518678469,
-   "funding_est_per_day": 0.01960822397000373,
-   "funding_rate_annual": 0.08,
-   "funding_paid": 0.0025193390542941146,
-   "funding_ts": 1798892448,
-   "borrow_rate_daily": 0.0,
-   "borrow_paid": 0.0,
-   "borrow_ts": null,
-   "fee_mode": "taker",
-   "capped_by_leverage": true,
-   "liq_capped": false,
-   "bracket_capped": false,
-   "effective_leverage_cap": 5.0,
-   "bracket_max_leverage": 150.0,
-   "maintenance_margin_rate": 0.004,
-   "bracket": {
-    "bracketSeq": 1,
-    "notional_floor": 0.0,
-    "notional_cap": 300000.0,
-    "bracketNotionalFloor": 0,
-    "bracketNotionalCap": 300000,
-    "bracketMaintenanceMarginRate": 0.004,
-    "cumFastMaintenanceAmount": 0.0,
-    "minOpenPosLeverage": 101,
-    "maxOpenPosLeverage": 150.0,
-    "maintenance_margin_rate": 0.004,
-    "max_leverage": 150.0
-   },
-   "pool_slice": null,
-   "calculator": {
-    "skip": false,
-    "skip_code": "",
-    "reason": "Size cut to fit 5x leverage and the cash available.",
-    "side": "long",
-    "entry": 47001.4300006,
-    "stop": 46678.152857742854,
-    "pair": "BTC/USD",
-    "stop_distance": 323.2771428571432,
-    "stop_distance_pct": 0.6878027814324296,
-    "risk_mode": "pct",
-    "risk_setting": 0.02,
-    "risk_amount": 0.9953728277370957,
-    "risk_planned": 0.9953728277370957,
-    "qty": 0.00237925,
-    "notional": 111.82815232892754,
-    "margin": 22.365630465785507,
-    "borrowed": 89.46252186314203,
-    "leverage_set": 5.0,
-    "leverage_max": 5.0,
-    "effective_leverage_cap": 5.0,
-    "leverage_used": 5.0,
-    "leverage_capped": false,
-    "liq_capped": false,
-    "bracket": {
-     "bracketSeq": 1,
-     "notional_floor": 0.0,
-     "notional_cap": 300000.0,
-     "bracketNotionalFloor": 0,
-     "bracketNotionalCap": 300000,
-     "bracketMaintenanceMarginRate": 0.004,
-     "cumFastMaintenanceAmount": 0.0,
-     "minOpenPosLeverage": 101,
-     "maxOpenPosLeverage": 150.0,
-     "maintenance_margin_rate": 0.004,
-     "max_leverage": 150.0
-    },
-    "bracket_max_leverage": 150.0,
-    "bracket_capped": false,
-    "maintenance_margin_rate": 0.004,
-    "maintenance_margin_usd": 0.4473126093157102,
-    "liquidation_price": 37789.1497204824,
-    "liq_distance": 9212.2802801176,
-    "liq_distance_pct": 19.6,
-    "liq_gap": 28.496540765916524,
-    "entry_fee": 0.11182815232892755,
-    "exit_fee_est": 0.11105899518678469,
-    "round_trip_fee": 0.22288714751571226,
-    "funding_est_per_day": 0.01960822397000373,
-    "funding_rate_annual": 0.08,
-    "risk_after": 0.9953727277443141,
-    "equity": 49.76864138685478,
-    "cash": 49.76864138685478,
-    "risk_note": "2% of equity $49.77 = $1.00",
-    "capped_by_leverage": true
-   },
-   "manual": false,
-   "take_profit": null,
-   "exit_trigger": null,
-   "entry_slippage_usd": 0.003354844569867826,
-   "slippage_bps": 0.3,
-   "marks": [
-    {
-     "t": "2027-01-02T09:15:47Z",
-     "ts": 1798881347,
-     "price": 47000.02,
-     "unrealized_pnl": -0.0
-    },
-    {
-     "t": "2027-01-02T09:20:46Z",
-     "ts": 1798881646,
-     "price": 47024.58,
-     "unrealized_pnl": 0.06
-    },
-    {
-     "t": "2027-01-02T09:25:48Z",
-     "ts": 1798881948,
-     "price": 46947.42,
-     "unrealized_pnl": -0.13
-    },
-    {
-     "t": "2027-01-02T09:30:47Z",
-     "ts": 1798882247,
-     "price": 47007.59,
-     "unrealized_pnl": 0.01
-    },
-    {
-     "t": "2027-01-02T09:35:47Z",
-     "ts": 1798882547,
-     "price": 47050.39,
-     "unrealized_pnl": 0.12
-    },
-    {
-     "t": "2027-01-02T09:40:47Z",
-     "ts": 1798882847,
-     "price": 47074.13,
-     "unrealized_pnl": 0.17
-    },
-    {
-     "t": "2027-01-02T09:45:49Z",
-     "ts": 1798883149,
-     "price": 47032.81,
-     "unrealized_pnl": 0.07
-    },
-    {
-     "t": "2027-01-02T09:50:46Z",
-     "ts": 1798883446,
-     "price": 47023.31,
-     "unrealized_pnl": 0.05
-    },
-    {
-     "t": "2027-01-02T09:55:48Z",
-     "ts": 1798883748,
-     "price": 47004.75,
-     "unrealized_pnl": 0.01
-    },
-    {
-     "t": "2027-01-02T10:00:48Z",
-     "ts": 1798884048,
-     "price": 46928.39,
-     "unrealized_pnl": -0.17
-    },
-    {
-     "t": "2027-01-02T11:45:47Z",
-     "ts": 1798890347,
-     "price": 47141.08,
-     "unrealized_pnl": 0.33
-    },
-    {
-     "t": "2027-01-02T11:50:48Z",
-     "ts": 1798890648,
-     "price": 47131.42,
-     "unrealized_pnl": 0.31
-    },
-    {
-     "t": "2027-01-02T11:55:47Z",
-     "ts": 1798890947,
-     "price": 47162.14,
-     "unrealized_pnl": 0.38
-    },
-    {
-     "t": "2027-01-02T12:01:04Z",
-     "ts": 1798891264,
-     "price": 47143.46,
-     "unrealized_pnl": 0.34
-    },
-    {
-     "t": "2027-01-02T12:06:02Z",
-     "ts": 1798891562,
-     "price": 47163.73,
-     "unrealized_pnl": 0.39
-    },
-    {
-     "t": "2027-01-02T12:10:47Z",
-     "ts": 1798891847,
-     "price": 47187.12,
-     "unrealized_pnl": 0.44
-    },
-    {
-     "t": "2027-01-02T12:15:48Z",
-     "ts": 1798892148,
-     "price": 47190.61,
-     "unrealized_pnl": 0.45
-    },
-    {
-     "t": "2027-01-02T12:20:48Z",
-     "ts": 1798892448,
-     "price": 47140.51,
-     "unrealized_pnl": 0.33
-    }
-   ],
-   "exit_rule": {
-    "timeframe": "15m",
-    "candle_minutes": 15,
-    "exit_ma": 10,
-    "strategy": "trend",
-    "label": "challenge trend 15m (position opened before the rule change)"
-   }
-  }
- },
+ "cash": 48.83465466482041,
+ "positions": {},
  "trades": [
   {
    "id": "BTC/USD|1798864200|2027-01-02T04:45:46Z",
@@ -675,6 +435,228 @@
      "ts": 1798880149,
      "price": 46904.69,
      "unrealized_pnl": -0.06
+    }
+   ],
+   "manual": false,
+   "take_profit": null,
+   "exit_trigger": null
+  },
+  {
+   "id": "BTC/USD|1798880400|2027-01-02T09:15:47Z",
+   "pair": "BTC/USD",
+   "side": "long",
+   "leverage": 5.0,
+   "leverage_set": 5.0,
+   "liq_gap": 28.496540765916524,
+   "round_trip_fee": 0.22288714751571226,
+   "effective_leverage_cap": 5.0,
+   "bracket_max_leverage": 150.0,
+   "maintenance_margin_rate": 0.004,
+   "bracket_capped": false,
+   "bracket": {
+    "bracketSeq": 1,
+    "notional_floor": 0.0,
+    "notional_cap": 300000.0,
+    "bracketNotionalFloor": 0,
+    "bracketNotionalCap": 300000,
+    "bracketMaintenanceMarginRate": 0.004,
+    "cumFastMaintenanceAmount": 0.0,
+    "minOpenPosLeverage": 101,
+    "maxOpenPosLeverage": 150.0,
+    "maintenance_margin_rate": 0.004,
+    "max_leverage": 150.0
+   },
+   "pool_slice": null,
+   "calculator": {
+    "skip": false,
+    "skip_code": "",
+    "reason": "Size cut to fit 5x leverage and the cash available.",
+    "side": "long",
+    "entry": 47001.4300006,
+    "stop": 46678.152857742854,
+    "pair": "BTC/USD",
+    "stop_distance": 323.2771428571432,
+    "stop_distance_pct": 0.6878027814324296,
+    "risk_mode": "pct",
+    "risk_setting": 0.02,
+    "risk_amount": 0.9953728277370957,
+    "risk_planned": 0.9953728277370957,
+    "qty": 0.00237925,
+    "notional": 111.82815232892754,
+    "margin": 22.365630465785507,
+    "borrowed": 89.46252186314203,
+    "leverage_set": 5.0,
+    "leverage_max": 5.0,
+    "effective_leverage_cap": 5.0,
+    "leverage_used": 5.0,
+    "leverage_capped": false,
+    "liq_capped": false,
+    "bracket": {
+     "bracketSeq": 1,
+     "notional_floor": 0.0,
+     "notional_cap": 300000.0,
+     "bracketNotionalFloor": 0,
+     "bracketNotionalCap": 300000,
+     "bracketMaintenanceMarginRate": 0.004,
+     "cumFastMaintenanceAmount": 0.0,
+     "minOpenPosLeverage": 101,
+     "maxOpenPosLeverage": 150.0,
+     "maintenance_margin_rate": 0.004,
+     "max_leverage": 150.0
+    },
+    "bracket_max_leverage": 150.0,
+    "bracket_capped": false,
+    "maintenance_margin_rate": 0.004,
+    "maintenance_margin_usd": 0.4473126093157102,
+    "liquidation_price": 37789.1497204824,
+    "liq_distance": 9212.2802801176,
+    "liq_distance_pct": 19.6,
+    "liq_gap": 28.496540765916524,
+    "entry_fee": 0.11182815232892755,
+    "exit_fee_est": 0.11105899518678469,
+    "round_trip_fee": 0.22288714751571226,
+    "funding_est_per_day": 0.01960822397000373,
+    "funding_rate_annual": 0.08,
+    "risk_after": 0.9953727277443141,
+    "equity": 49.76864138685478,
+    "cash": 49.76864138685478,
+    "risk_note": "2% of equity $49.77 = $1.00",
+    "capped_by_leverage": true
+   },
+   "qty": 0.00237925,
+   "entry_price": 47001.4300006,
+   "entry_time": "2027-01-02T09:15:47Z",
+   "entry_fee": 0.11182815232892755,
+   "entry_reason": "Trend up: close 47,003.61 is above the 10-bar average 46,909.71; fresh 3-bar higher high (beat the 46,960.37 high of the last 3 candles); 10-bar average is rising. BUY signal.",
+   "stop_price": 46678.152857742854,
+   "liquidation_price": 37789.1497204824,
+   "margin": 22.365630465785507,
+   "notional": 111.82815232892754,
+   "risk_amount": 0.9953727277443141,
+   "exit_price": 46703.6388488,
+   "exit_time": "2027-01-02T14:53:38Z",
+   "exit_kind": "owner_close",
+   "exit_reason": "CLOSED BY OWNER: bot stopped, position left open",
+   "exit_fee": 0.1111196327310074,
+   "entry_slippage_usd": 0.003355,
+   "exit_slippage_usd": 0.003334,
+   "slippage_usd": 0.006688,
+   "slippage_bps": 0.3,
+   "funding": 0.0025193390542941146,
+   "borrow": 0.0,
+   "borrow_rate_daily": 0.0,
+   "fee_mode": "taker",
+   "fees": 0.22294778505993496,
+   "pnl": -0.9339867220343706,
+   "pnl_pct": -4.175991029911563,
+   "marks": [
+    {
+     "t": "2027-01-02T09:15:47Z",
+     "ts": 1798881347,
+     "price": 47000.02,
+     "unrealized_pnl": -0.0
+    },
+    {
+     "t": "2027-01-02T09:20:46Z",
+     "ts": 1798881646,
+     "price": 47024.58,
+     "unrealized_pnl": 0.06
+    },
+    {
+     "t": "2027-01-02T09:25:48Z",
+     "ts": 1798881948,
+     "price": 46947.42,
+     "unrealized_pnl": -0.13
+    },
+    {
+     "t": "2027-01-02T09:30:47Z",
+     "ts": 1798882247,
+     "price": 47007.59,
+     "unrealized_pnl": 0.01
+    },
+    {
+     "t": "2027-01-02T09:35:47Z",
+     "ts": 1798882547,
+     "price": 47050.39,
+     "unrealized_pnl": 0.12
+    },
+    {
+     "t": "2027-01-02T09:40:47Z",
+     "ts": 1798882847,
+     "price": 47074.13,
+     "unrealized_pnl": 0.17
+    },
+    {
+     "t": "2027-01-02T09:45:49Z",
+     "ts": 1798883149,
+     "price": 47032.81,
+     "unrealized_pnl": 0.07
+    },
+    {
+     "t": "2027-01-02T09:50:46Z",
+     "ts": 1798883446,
+     "price": 47023.31,
+     "unrealized_pnl": 0.05
+    },
+    {
+     "t": "2027-01-02T09:55:48Z",
+     "ts": 1798883748,
+     "price": 47004.75,
+     "unrealized_pnl": 0.01
+    },
+    {
+     "t": "2027-01-02T10:00:48Z",
+     "ts": 1798884048,
+     "price": 46928.39,
+     "unrealized_pnl": -0.17
+    },
+    {
+     "t": "2027-01-02T11:45:47Z",
+     "ts": 1798890347,
+     "price": 47141.08,
+     "unrealized_pnl": 0.33
+    },
+    {
+     "t": "2027-01-02T11:50:48Z",
+     "ts": 1798890648,
+     "price": 47131.42,
+     "unrealized_pnl": 0.31
+    },
+    {
+     "t": "2027-01-02T11:55:47Z",
+     "ts": 1798890947,
+     "price": 47162.14,
+     "unrealized_pnl": 0.38
+    },
+    {
+     "t": "2027-01-02T12:01:04Z",
+     "ts": 1798891264,
+     "price": 47143.46,
+     "unrealized_pnl": 0.34
+    },
+    {
+     "t": "2027-01-02T12:06:02Z",
+     "ts": 1798891562,
+     "price": 47163.73,
+     "unrealized_pnl": 0.39
+    },
+    {
+     "t": "2027-01-02T12:10:47Z",
+     "ts": 1798891847,
+     "price": 47187.12,
+     "unrealized_pnl": 0.44
+    },
+    {
+     "t": "2027-01-02T12:15:48Z",
+     "ts": 1798892148,
+     "price": 47190.61,
+     "unrealized_pnl": 0.45
+    },
+    {
+     "t": "2027-01-02T12:20:48Z",
+     "ts": 1798892448,
+     "price": 47140.51,
+     "unrealized_pnl": 0.33
     }
    ],
    "manual": false,
@@ -1785,13 +1767,19 @@
    "ts": 1798892448,
    "e": 49.99,
    "c": 27.29
+  },
+  {
+   "t": "2027-01-02T14:53:38Z",
+   "ts": 1798901618,
+   "e": 48.83,
+   "c": 48.83
   }
  ],
- "fees_paid": 0.31163022639525567,
+ "fees_paid": 0.42274985912626306,
  "funding_paid": 0.0025193390542941146,
- "realized_pnl": -0.23135861314522163,
+ "realized_pnl": -1.1653453351795922,
  "peak_equity": 50.21683961860905,
- "max_drawdown_pct": 1.4624970329369096,
+ "max_drawdown_pct": 2.752433176373043,
  "last_processed_candle": {
   "BTC/USD": 1798876800
  },
@@ -2794,6 +2782,11 @@
     "t": "2027-01-02T12:20:48Z",
     "ts": 1798892448,
     "p": 47140.51
+   },
+   {
+    "t": "2027-01-02T14:53:38Z",
+    "ts": 1798901618,
+    "p": 46705.04
    }
   ]
  },

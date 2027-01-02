@@ -262,7 +262,23 @@ def build_report(now=None):
     A("## Current run")
     A("")
     if not bot:
-        A("Bot `crypto-day-median` is not in `data/bots.json` yet.")
+        A("**DELETED — run aborted, not a result.** Bot `crypto-day-median` is not in `data/bots.json`: "
+          "the owner deleted it during the audit cleanup on 2027-01-02 (archive "
+          "`data/deleted/crypto-day-median-20270102T083149Z`). It ran 12.7 hours from 2027-01-01T19:50:46Z "
+          "with 0 closed trades and 0 open positions. The 28-day pre-registered test did not finish, "
+          "so there is no result to judge. The bot is not running.")
+        A("")
+        A("| Abort field | Value |")
+        A("| --- | --- |")
+        A("| Bot id | `crypto-day-median` |")
+        A("| Status | DELETED (not running) |")
+        A("| Deleted at | 2027-01-02T08:31:49Z |")
+        A("| Reason | Owner deleted it during the audit cleanup |")
+        A("| Run started | 2027-01-01T19:50:46Z |")
+        A("| Time elapsed | 12.7 hours of the planned 28 days |")
+        A("| Closed trades | 0 |")
+        A("| Open positions | 0 |")
+        A("| Result | Not a result: the 28-day test did not finish |")
         return "\n".join(L) + "\n"
     A("| Field | Value |")
     A("| --- | --- |")

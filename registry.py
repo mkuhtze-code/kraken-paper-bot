@@ -562,6 +562,8 @@ def save_registry(doc, path=REGISTRY_PATH):
             entry["duration_days"] = bot["duration_days"]
         if bot.get("loss_cap_usd") is not None:
             entry["loss_cap_usd"] = bot["loss_cap_usd"]
+        if bot.get("paused"):
+            entry["paused"] = True
         if bot.get("scorecard_exempt"):
             entry["scorecard_exempt"] = True
         if bot.get("allow_shorts"):

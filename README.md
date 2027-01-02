@@ -6,9 +6,11 @@ daily candles. Each bot has its own paper wallet, rules profile, state, log,
 trade history, news feed and page on a phone dashboard. All bots together feed
 one combined total and one combined equity line.
 
-Bot 1 is the original crypto bot ("Crypto BTC/ETH", rules v2, BTC/USD and
-ETH/USD, virtual $10,000). It keeps its rules, its data and its account history
-unchanged. Other bots run beside it and never share money or state with it.
+The registry currently has two live bots: the owner's challenge bot
+(`challenge-50-to-1000`) and the Gate V2 daily pin bar bot (`pinbar-level-1d`).
+Older demo, research and volume bots were removed from `data/bots.json`; their
+archived state is kept under `data/deleted/`. Each live bot has its own paper
+wallet, state and log, and never shares money or state with another bot.
 
 > **Platform guide:** [`docs/PLATFORM.md`](docs/PLATFORM.md) — how to add a bot,
 > the market profiles, data sources, news feeds, AI notes and cost, and limits.
@@ -17,32 +19,18 @@ unchanged. Other bots run beside it and never share money or state with it.
 
 | Bots in `data/bots.json` | Market | Symbols | Data | Profile | Wallet |
 | --- | --- | --- | --- | --- | --- |
-| `crypto-btc-eth` — Crypto BTC/ETH (bot 1) | crypto | BTC/USD, ETH/USD | Kraken | `crypto-btceth-v2` (rules v2, unchanged) | $10,000 |
-| `crypto-xrp` — Crypto XRP | crypto | XRP/USD | Kraken | `crypto` (3 x ATR stop) | $10,000 |
-| `stock-nvda` — Stock NVDA | stock | NVDA | Yahoo Finance daily | `stock` (3 x ATR stop) | $10,000 |
-| `forex-eurusd` — Forex EUR/USD | forex | EUR/USD | Yahoo Finance daily | `forex` (2.5 x ATR stop) | $10,000 |
-| `crypto-xrp-15m` — Crypto XRP 15m (fast demo bot) | crypto | XRP/USD | Kraken 15m candles | `crypto` (3 x ATR stop) | $10,000 |
-| `crypto-btc-day` — Crypto BTC Day (day trading demo, 2x) | crypto | BTC/USD | Kraken 15m + 4h candles | `crypto-daytrade` (4h filter, 15m trigger) | $10,000 |
-| `volume-breakout-btc` — Volume Breakout BTC | crypto | BTC/USD | Binance daily candles | `crypto-volume-breakout` (55-day high, 1.5 x 20-day volume, 20-day exit average, 1.5 x ATR stop) | $10,000 |
-| `volume-breakout-eth` — Volume Breakout ETH | crypto | ETH/USD | Binance daily candles | `crypto-volume-breakout` (55-day high, 1.5 x 20-day volume, 20-day exit average, 1.5 x ATR stop) | $10,000 |
+| `challenge-50-to-1000` — Challenge 50 to 1000 | crypto | BTC/USD | Binance 4h + live ticker | `crypto` (100-bar average, 55-bar high, 3 x ATR(14) stop, long and short, 5x, 2% risk) | $50 |
+| `pinbar-level-1d` — Pin Bar Level 1d | crypto | BTC/USD, ETH/USD, SOL/USD, XRP/USD, BNB/USD, DOGE/USD, ADA/USD | Binance 1d | `crypto-pinbar` (daily pin bar at a level, 0.25 x ATR stop, long and short, 1x, 1% risk) | $10,000 |
 
-Each bot also has a `leverage` setting: default 2, and a per-bot
-`leverage_max` ceiling: default 5 for new bots, up to 50 for crypto bots,
-hard maximum 50 (rejected above 50 with a clear error). The five original bots
-are set to `leverage: 1` so their position size is exactly as before. Risk is
-set per bot: `risk_mode: "pct"` (1% of equity, the default on the old bots) or
-`risk_mode: "usd"` with `risk_value: 250` ($250 per trade, the demo day bot).
-See "Leverage, liquidation and funding" below. The five original bots keep
-their accounts, rules and wallets; only `crypto-btc-day` is new.
-
-Each bot carries its own **name, market, asset, timeframe, run length (or no
-limit) and total loss cap (or no cap)**, plus its own paper wallet. The first
-four bots keep their old timeframes (4h crypto, daily stock and forex) because
-the field defaults to them. The XRP 15m bot is the owner's example: `Crypto XRP
-15m`, crypto, XRP/USD, 15m, $10,000, run for 2 days, total loss cap $500. A bot
-stops by itself when its run time is up (`Stopped: 2 day run ended`) or when
-its mark-to-market loss reaches the cap (`Stopped: loss cap $500 reached`). A
-stopped bot stays stopped until restarted from its dashboard page.
+Each bot has its own `leverage` and `leverage_max` ceiling (hard maximum 50,
+rejected above 50 with a clear error), and its own risk setting: the challenge
+bot runs 5x with 2% risk per trade, and the pinbar bot runs 1x with 1% risk.
+See "Leverage, liquidation and funding" below. Each bot carries its own
+**name, market, asset, timeframe, run length (or no limit) and total loss cap
+(or no cap)**, plus its own paper wallet. A bot stops by itself when its run
+time is up (`Stopped: N day run ended`) or when its mark-to-market loss
+reaches the cap (`Stopped: loss cap $X reached`). A stopped bot stays stopped
+until restarted from its dashboard page.
 
 > **Paper only.** No real orders. No exchange API keys. No money can move.
 > Nothing here is financial advice, and no profit is promised. Most mechanical
@@ -184,9 +172,12 @@ Kraken-priced bots pay Kraken Pro Tier 1 **0.40% maker / 0.80% taker**
 pay **0.40% maker / 0.60% taker**. See `docs/DAILY_PROFIT_FEASIBILITY.md`.
 Measured slippage is applied on every entry and exit fill
 (`docs/EXECUTION_EDGE.md`: BTC 0.30, ETH 0.75, XRP 1.55, SOL 1.32 bps; 1.55
-bps where no line exists) and is the default for crypto bots. Entries fill at
-the **next candle's open** after the signal candle. Bot 1 stays on taker.
-Numbers look worse on purpose. See **Maker entries** below.
+bps where no line exists) and is the default for crypto bots. Crypto trend
+bots (including the challenge bot) fill entries at the **live ticker price at
+check time**, then apply slippage. Volume breakout, pinbar and day-trade bots
+use next-open entries; the backtest engine always fills at the next candle
+open. Making live trend fills next-open too is a change to discuss, not done
+here. Numbers look worse on purpose. See **Maker entries** below.
 
 **Kill switches**
 
@@ -444,7 +435,7 @@ a different venue from Kraken (the live bot reads Kraken): both are USD spot
 markets, prices track closely but are not identical. A summary of the old
 2026 Kraken backtest is kept at `data/backtest/results_kraken_2026_v1.json`.
 
-Costs on every test: **the fee of the series data venue** (Coinbase Exchange 0.60% taker for crypto candles; 0.10% default for Yahoo/HistData) **plus measured slippage (1.55 bps by default) per fill** (source `docs/DAILY_PROFIT_FEASIBILITY.md` and `docs/EXECUTION_EDGE.md`). Entries fill at the **next candle's open** after the signal candle. One
+Costs on every test: **the fee of the series data venue** (Coinbase Exchange 0.60% taker for crypto candles; 0.10% default for Yahoo/HistData) **plus measured slippage (1.55 bps by default) per fill** (source `docs/DAILY_PROFIT_FEASIBILITY.md` and `docs/EXECUTION_EDGE.md`). The backtest engine fills entries at the **next candle's open** after the signal candle (live crypto trend bots fill at the live ticker instead; see above). One
 shared $10,000 account, both pairs, long only, risk 1% at the stop. The 25%
 drawdown kill switch is not simulated in the backtest (it needs an owner reset
 and would stop a 10-year test for good); it is live in the bot.
@@ -786,7 +777,7 @@ candles and settings.
 | `.github/workflows/bot.yml` | Scheduled workflow (`*/5` cron, no time-based skip, concurrency queue): ticks all bots, commits state, logs and dashboard. |
 | `tools/external_tick/` | Primary free Cloudflare Worker cron that asks GitHub to start the tick every 5 minutes. See `docs/PLATFORM.md` for setup. |
 | `.github/workflows/backtest.yml` | Manual workflow: refreshes backtest data and page files, runs tests and results, commits `data/backtest` and `docs/data/backtest`. |
-| `tests/` | 190 unit tests (strategy, ledger, runner, Kraken client, backtest, platform, backtest page, timeframes, fees, 5-minute schedule, phone pages, day trading rules, loss calculator maths, leverage ceiling and rejection, liquidation gap, maker fill/cancel, exit and entry variants, day trading backtest table). |
+| `tests/` | 650+ unit tests (strategy, ledger, runner, data clients, backtest, platform, backtest page, timeframes, fees, 5-minute schedule, phone pages, day trading rules, loss calculator maths, leverage ceiling and rejection, liquidation gap, maker fill/cancel, exit and entry variants, day trading backtest table, edge hunt and card fixes). |
 | `docs/` | Static phone dashboard and backtest page (GitHub Pages), `docs/STRATEGY_REVIEW.md`, `docs/PLATFORM.md`, `docs/DAYTRADING_BACKTEST.md`. |
 | `data/bots/<id>/` | Per-bot state, decision log and news. |
 | `data/state.json`, `data/log.jsonl` | Old single-bot files, frozen after the move into bot 1 (kept as a record). |
@@ -797,7 +788,7 @@ candles and settings.
 Run locally (Python 3.12, no third-party packages):
 
 ```bash
-python3 -m unittest discover -s tests   # 190 tests, no network needed
+python3 -m unittest discover -s tests   # 650+ tests, no network needed
 python3 runner.py --list                # show bots and profiles
 python3 runner.py                       # one paper check for every enabled bot
 python3 runner.py --pause --reason "stop for now"

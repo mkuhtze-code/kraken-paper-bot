@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 import brain  # noqa: E402
 import gate_v2  # noqa: E402
+import ledger  # noqa: E402
 import registry  # noqa: E402
 import runner  # noqa: E402
 
@@ -329,6 +330,22 @@ class ShadowNeverChangesLiveTests(unittest.TestCase):
         for name in ("state.json", "log.jsonl"):
             shutil.copy2(os.path.join(ROOT, "data", "bots", "challenge-50-to-1000", name),
                          os.path.join(paths.bot_dir("challenge-50-to-1000"), name))
+        # The live leftover position was closed by the owner on 2027-01-02.
+        # Build this fixture's own open long so the shadow/off tick comparison
+        # still covers an existing position with its old 15m exit rule.
+        state_path = paths.bot_state("challenge-50-to-1000")
+        with open(state_path, encoding="utf-8") as fh:
+            st = json.load(fh)
+        if "BTC/USD" not in (st.get("positions") or {}):
+            pos, msg = ledger.open_position(
+                st, "BTC/USD", 47001.43, "2027-01-02T09:15:47Z", 1798894800, "fixture entry",
+                fee_rate=0.001, risk_pct=0.02, stop=46678.15, side="long", leverage=5.0,
+                leverage_max=5.0, fee_mode="taker", risk_mode="pct", risk_value=0.02)
+            assert pos is not None, msg
+            pos["stop_price"] = 46678.152857742854
+            pos["exit_rule"] = {"timeframe": "15m", "exit_ma": 10}
+            with open(state_path, "w", encoding="utf-8") as fh:
+                json.dump(st, fh)
         return paths, bot
 
     def test_shadow_tick_is_byte_identical_to_off_tick(self):

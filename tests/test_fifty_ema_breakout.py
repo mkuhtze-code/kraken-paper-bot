@@ -325,8 +325,11 @@ class ReportAndRegistryTests(unittest.TestCase):
         # Read-only research: the new entry is research-only and cannot be assigned.
         with open(os.path.join(ROOT, "data", "bots.json"), encoding="utf-8") as fh:
             bots = {b["id"]: b for b in json.load(fh)["bots"]}
-        self.assertIn("crypto-day-median", bots)
-        self.assertEqual(bots["crypto-day-median"]["profile"], "crypto-daytrade-median")
+        # Current live bots only; the old median test was deleted on 2027-01-02.
+        self.assertIn("challenge-50-to-1000", bots)
+        self.assertIn("pinbar-level-1d", bots)
+        self.assertNotIn("crypto-day-median", bots)
+        self.assertEqual(bots["pinbar-level-1d"]["profile"], "crypto-pinbar")
         self.assertFalse(strategies.is_bot_available("fifty-ema-breakout"))
 
 

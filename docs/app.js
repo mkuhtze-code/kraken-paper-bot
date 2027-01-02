@@ -213,6 +213,11 @@
     return { text: Math.round(Number(wr)) + "% (" + n + " " + tradeWord + ")" + (small ? " \u00b7 small sample" : ""),
       n: n, small: small, hasData: true };
   }
+  function tradeSource(b) {
+    var sc = b && b.scorecard;
+    if (sc && sc.trades != null) return { closed_trades: sc.trades, wins: sc.wins, win_rate_pct: sc.win_rate_pct };
+    return (b && b.stats) || {};
+  }
   function fmtWaitPrice(v) {
     if (v == null || !isFinite(Number(v))) return null;
     var n = Number(v);
@@ -604,6 +609,17 @@
     var famTotal = Number(h.families_total);
     var setLeft = Number(h.settings_untested);
     if (!isFinite(setLeft)) setLeft = 0;
+    var nextChunk = "";
+    if (h.next_run) {
+      nextChunk = String(h.next_run).replace("T", " ").replace(/\.\d+/, "")
+        .replace(/:\d{2}Z?$/, "").replace(/Z$/, "") + " UTC";
+    } else {
+      var now = new Date();
+      var addDays = (1 - now.getUTCDay() + 7) % 7;
+      if (addDays === 0 && now.getUTCHours() * 60 + now.getUTCMinutes() >= 6 * 60 + 17) addDays = 7;
+      var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      nextChunk = days[(now.getUTCDay() + addDays) % 7] + " 06:17 UTC";
+    }
     var last = String(h.last_run || h.generated_at || "").replace("T", " ").replace("Z", "").replace(/\.\d+$/, "");
     if (pill) pill.textContent = passes.length ? (passes.length + " PASS") : "NO PASS";
     function num(v, digits) {
@@ -628,7 +644,8 @@
     }).join("");
     if (!rows) rows = '<div class="hunt-empty">No family has cleared Gate V2 yet.</div>';
     if (passes.length > 4) rows += '<div class="hunt-more">+' + (passes.length - 4) + ' more passes in the ledger</div>';
-    box.innerHTML = '<div class="hunt-grid">' +
+    box.innerHTML = '<div class="hunt-next">Next chunk: ' + esc(nextChunk) + ' \u00b7 ' + esc(setLeft) + ' settings untested</div>' +
+      '<div class="hunt-grid">' +
       '<div class="hunt-item"><span class="label">Last run</span><b class="hunt-val">' + esc(last) + ' UTC</b>' +
       '<span class="hunt-note">' + esc(h.last_run_date || "") + '</span></div>' +
       '<div class="hunt-item"><span class="label">Families untested</span><b class="hunt-val">' +
@@ -1170,7 +1187,7 @@
       var cls = b.stopped ? "stop" : (!b.enabled ? "off" : (b.paused ? "pause" : "on"));
       var lc = b.last_check;
       var s = b.scorecard || {};
-      var wr = winRateInfo(b.stats);
+      var wr = winRateInfo(tradeSource(b));
       var grade = s.grade ? '<span class="' + gradeClass(s.grade) + '">' + esc(s.grade_label || s.grade) + "</span>" : "";
       return '<a class="botcard" href="#/bot/' + encodeURIComponent(b.id) + '">' +
         '<div class="botcard-top">' +
@@ -2380,7 +2397,7 @@
     if (stoppedReason) stoppedReason.textContent = b.stopped && b.stop_reason ? b.stop_reason : "";
     var feeModelEl = $("bot-fee-model");
     if (feeModelEl) feeModelEl.textContent = feeSourceLine(b);
-    var s = b.stats || {};
+    var s = tradeSource(b);
     $("bot-ntrades").textContent = s.closed_trades == null ? "\u2014" : s.closed_trades + (s.win_rate_pct == null ? "" : " \u00b7 " + Math.round(s.win_rate_pct) + "% win") + " \u00b7 win rate " + winRateInfo(s).text;
     if ($("bot-waiting")) $("bot-waiting").textContent = waitingInfo(b);
     var st = b.settings || {};

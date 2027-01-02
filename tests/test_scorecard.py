@@ -328,10 +328,10 @@ class DashboardAndDocsTests(unittest.TestCase):
     def test_real_registry_flags_median_test_as_exempt(self):
         reg = registry.load_registry(os.path.join(ROOT, "data", "bots.json"))
         by_id = {b["id"]: b for b in reg["bots"]}
-        self.assertTrue(by_id["crypto-day-median"]["scorecard_exempt"])
-        for bid in ("crypto-btc-eth", "crypto-xrp", "stock-nvda", "forex-eurusd",
-                    "crypto-xrp-15m", "forex-orb", "crypto-btc-day"):
-            self.assertFalse(by_id[bid]["scorecard_exempt"])
+        # The old median test was deleted on 2027-01-02; the challenge keeps the flag.
+        self.assertNotIn("crypto-day-median", by_id)
+        self.assertTrue(by_id["challenge-50-to-1000"]["scorecard_exempt"])
+        self.assertFalse(by_id["pinbar-level-1d"]["scorecard_exempt"])
 
     def test_registry_accepts_and_saves_scorecard_exempt_flag(self):
         bot = registry.normalise_bot({"id": "x1", "name": "X", "market": "crypto",

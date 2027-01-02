@@ -343,7 +343,8 @@ def _open_bot_position(state, bot, symbol, price, time_iso, candle_ts, reason, *
 
 
 def _close(state, pair, price, now_iso, kind, reason, rec, candle_time=None,
-           slippage_usd=0.0, slippage_bps=None, bot=None, apply_slippage=True):
+           slippage_usd=0.0, slippage_bps=None, bot=None, apply_slippage=True,
+           slippage_note=True):
     """Close a position. With `bot`, the bot's fee model and measured slippage apply."""
     pos_before = state["positions"].get(pair) or {}
     side = pos_before.get("side", "long")
@@ -355,8 +356,9 @@ def _close(state, pair, price, now_iso, kind, reason, rec, candle_time=None,
         if slip and apply_slippage:
             fill = price * (1.0 - slip) if side == "long" else price * (1.0 + slip)
             slip_usd = pos_before.get("qty", 0.0) * fill * slip
-            reason = (f"{reason} Exit fill {price_text(bot, fill)} includes measured slippage "
-                      f"{slip_bps:g} bps (${slip_usd:,.2f}).")
+            if slippage_note:
+                reason = (f"{reason} Exit fill {price_text(bot, fill)} includes measured slippage "
+                          f"{slip_bps:g} bps (${slip_usd:,.2f}).")
             price = fill
             slippage_usd = slip_usd
     trade, msg = ledger.close_position(state, pair, price, now_iso, kind, reason,
@@ -537,6 +539,40 @@ def _init_run(state, bot, now_iso, ts, rec):
     return False
 
 
+def _slice_scorecard_state(state, raw_start, slice_amt):
+    """Scorecard state copy with the pool bot's equity curve in slice dollars."""
+    offset = float(slice_amt) - float(raw_start)
+    raw_rse = state.get("run_start_equity")
+    if raw_rse is None:
+        raw_rse = raw_start
+    view = dict(state)
+    view["starting_balance"] = float(slice_amt)
+    view["run_start_equity"] = float(slice_amt) + (float(raw_rse) - float(raw_start))
+    for key in ("equity_curve", "auto_equity_curve"):
+        if state.get(key):
+            view[key] = [dict(p, e=float(p.get("e", raw_rse)) + offset) for p in state[key]]
+    return view
+
+
+def _slice_drawdown(state, raw_start, slice_amt, equity):
+    """(peak, max drawdown %) from the bot's slice equity, not raw pool money."""
+    offset = float(slice_amt) - float(raw_start)
+    peak = float(slice_amt)
+    max_dd = 0.0
+    curve = state.get("equity_curve") or []
+    for p in sorted([x for x in curve if x.get("ts") is not None], key=lambda x: int(x.get("ts") or 0)):
+        e = float(p.get("e", raw_start)) + offset
+        if e > peak:
+            peak = e
+        if peak > 0:
+            max_dd = max(max_dd, (peak - e) / peak * 100.0)
+    if float(equity) > peak:
+        peak = float(equity)
+    if peak > 0:
+        max_dd = max(max_dd, (peak - float(equity)) / peak * 100.0)
+    return peak, max_dd
+
+
 def _try_auto_pause(bot, state, now, ts, prices, rec, paths):
     """Stop this bot if a fixed scorecard auto-pause rule fires. True if stopped.
 
@@ -550,7 +586,12 @@ def _try_auto_pause(bot, state, now, ts, prices, rec, paths):
         return False
     now_iso = iso(now)
     equity_now = ledger.current_equity(state, prices)
-    score = scorecard.build_scorecard(bot, state, equity_now, now, enabled=bool(bot.get("enabled", True)))
+    sc_state = state
+    ctx = _pool_capital(bot, state, prices)
+    if ctx is not None and ctx[2] > 0:
+        equity_now = ctx[0]
+        sc_state = _slice_scorecard_state(state, state.get("starting_balance", bot["wallet"]), ctx[2])
+    score = scorecard.build_scorecard(bot, sc_state, equity_now, now, enabled=bool(bot.get("enabled", True)))
     ap = score.get("auto_pause") or {}
     if not ap.get("would_pause") or ap.get("exempt") or not ap.get("eligible"):
         return False
@@ -2391,10 +2432,13 @@ def bot_snapshot(bot, paths, now):
                 mkt_check["exit_plan_text"] = plan.get("text", "")
             market_checks.append(mkt_check)
     curve = _thin_curve(state)
+    peak_shown = state["peak_equity"]
+    dd_shown = state["max_drawdown_pct"]
     if pool_member:
         curve = [dict(p, e=round(slice_amt + (float(p.get("e", raw_start)) - raw_start), 2),
                       c=round(slice_amt + (float(p.get("c", raw_start)) - raw_start), 2))
                  for p in curve]
+        peak_shown, dd_shown = _slice_drawdown(state, raw_start, slice_amt, equity)
     if curve:
         curve[-1] = {"t": iso(now), "ts": int(now.timestamp()), "e": round(equity, 2)}
     else:
@@ -2494,7 +2538,8 @@ def bot_snapshot(bot, paths, now):
         series = (state.get("price_history") or {}).get(sym) or []
         if series:
             price_history[sym] = [dict(p) for p in series[-360:]]
-    score = scorecard.build_scorecard(bot, state, equity, now, enabled=bool(bot.get("enabled", True)))
+    sc_state = _slice_scorecard_state(state, raw_start, slice_amt) if pool_member else state
+    score = scorecard.build_scorecard(bot, sc_state, equity, now, enabled=bool(bot.get("enabled", True)))
     score["id"] = bid
     score["name"] = bot["name"]
     challenge_payload = None
@@ -2652,9 +2697,9 @@ def bot_snapshot(bot, paths, now):
         "pnl": round(equity - start, 2), "pnl_pct": ((equity - start) / start * 100.0) if start else 0.0,
         "today_pnl": round(today_pnl, 2),
         "today_pnl_pct": (today_pnl / baseline * 100.0) if baseline else 0.0,
-        "fees_paid": round(state["fees_paid"], 2), "peak_equity": round(state["peak_equity"], 2),
-        "max_drawdown_pct": state["max_drawdown_pct"], "drawdown_limit_pct": _drawdown_limit(bot),
-        "entries_blocked_by_drawdown": (not _is_challenge(bot)) and max(state["max_drawdown_pct"], ((state["peak_equity"] - equity) / state["peak_equity"] * 100.0) if state["peak_equity"] > 0 else 0.0) >= _drawdown_limit(bot),
+        "fees_paid": round(state["fees_paid"], 2), "peak_equity": round(peak_shown, 2),
+        "max_drawdown_pct": dd_shown, "drawdown_limit_pct": _drawdown_limit(bot),
+        "entries_blocked_by_drawdown": (not _is_challenge(bot)) and max(dd_shown, ((peak_shown - equity) / peak_shown * 100.0) if peak_shown > 0 else 0.0) >= _drawdown_limit(bot),
         "rules_version": state.get("rules_version"), "last_check": state.get("last_check"),
         "last_gap": state.get("last_gap"),
         "timeframe": profile["timeframe"], "trades_per_day": trades_per_day,
@@ -2964,6 +3009,50 @@ def run_once(sources=None, paths=None, now=None, ai_client=None, news_opener=Non
             records.extend(rec.records)
     write_dashboard(bots_reg, paths, now, heartbeat_ts=ts)
     return records
+
+
+OWNER_STOPPED_CLOSE_REASON = "CLOSED BY OWNER: bot stopped, position left open"
+
+
+def close_paused_bot_positions(bot, paths, now, prices, reason=OWNER_STOPPED_CLOSE_REASON,
+                               update_dashboard=True):
+    """Close leftover open positions on a paused bot at market. Never resumes it.
+
+    Normal taker fee, measured slippage and borrow/funding maths apply. The
+    paused flag and PAUSED file stay untouched and history is kept.
+    """
+    bid = bot["id"]
+    now_iso = iso(now)
+    ts = int(now.timestamp())
+    state = load_state(paths.bot_state(bid), now_iso, bot["wallet"])
+    rec = Recorder(bid, now)
+    closed = []
+    for pair in list((state.get("positions") or {}).keys()):
+        try:
+            price = float((prices or {}).get(pair) or 0.0)
+        except (TypeError, ValueError):
+            price = 0.0
+        if price <= 0:
+            continue
+        trade = _close(state, pair, price, now_iso, "owner_close", reason, rec, bot=bot,
+                       apply_slippage=True, slippage_note=False)
+        if trade:
+            closed.append(pair)
+    if not closed:
+        return []
+    ledger.mark(state, now_iso, ts, {p: float(prices[p]) for p in closed if (prices or {}).get(p)})
+    rec.add("ALL", "system", "OWNER_CLOSE",
+            f"{reason}. Closed {', '.join(closed)} at market price with normal fee, slippage and borrow maths. "
+            f"The bot stays paused and is not restarted.")
+    save_state(paths.bot_state(bid), state)
+    rec.append_to(paths.bot_log(bid))
+    if update_dashboard:
+        try:
+            bots_reg = registry_module.load_registry(paths.registry)
+            write_dashboard(bots_reg, paths, now)
+        except Exception:  # noqa: BLE001 - closure is saved even if the snapshot fails
+            pass
+    return rec.records
 
 
 def set_pause(paths, paused, reason="", bot_id=None, now=None):

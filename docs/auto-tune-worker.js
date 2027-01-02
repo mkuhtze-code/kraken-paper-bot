@@ -2,7 +2,8 @@
    runs the same thorough backtest parameter search as the Backtest page, then
    returns the assign-or-keep decision. The page terminates this worker on
    timeout. */
-importScripts("backtest-engine.js?v=5", "backtest-search.js?v=4", "auto-tune.js?v=4");
+importScripts("binance_brackets.js?v=1", "loss-calculator.js?v=2", "backtest-engine.js?v=6",
+  "backtest-search.js?v=4", "auto-tune.js?v=4");
 
 self.onmessage = function (ev) {
   var req = ev.data || {};
