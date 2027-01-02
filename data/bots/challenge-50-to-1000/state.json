@@ -4,7 +4,7 @@
  "mode": "paper",
  "created_at": "2027-01-01T19:50:46Z",
  "starting_balance": 50.0,
- "cash": 27.290569784794247,
+ "cash": 27.289140245410138,
  "positions": {
   "BTC/USD": {
    "pair": "BTC/USD",
@@ -24,7 +24,7 @@
    "risk_pct_of_equity": 1.9999997990847673,
    "equity_at_entry": 49.76864138685478,
    "entry_reason": "Trend up: close 47,003.61 is above the 10-bar average 46,909.71; fresh 3-bar higher high (beat the 46,960.37 high of the last 3 candles); 10-bar average is rising. BUY signal.",
-   "last_price": 46928.39,
+   "last_price": 47141.08,
    "leverage": 5.0,
    "leverage_set": 5.0,
    "leverage_max": 5.0,
@@ -40,8 +40,8 @@
    "exit_fee_est": 0.11105899518678469,
    "funding_est_per_day": 0.01960822397000373,
    "funding_rate_annual": 0.08,
-   "funding_paid": 0.0006129839460993066,
-   "funding_ts": 1798884048,
+   "funding_paid": 0.0020425233302087224,
+   "funding_ts": 1798890347,
    "borrow_rate_daily": 0.0,
    "borrow_paid": 0.0,
    "borrow_ts": null,
@@ -187,6 +187,12 @@
      "ts": 1798884048,
      "price": 46928.39,
      "unrealized_pnl": -0.17
+    },
+    {
+     "t": "2027-01-02T11:45:47Z",
+     "ts": 1798890347,
+     "price": 47141.08,
+     "unrealized_pnl": 0.33
     }
    ]
   }
@@ -1682,34 +1688,40 @@
    "ts": 1798884048,
    "e": 49.48,
    "c": 27.29
+  },
+  {
+   "t": "2027-01-02T11:45:47Z",
+   "ts": 1798890347,
+   "e": 49.99,
+   "c": 27.29
   }
  ],
  "fees_paid": 0.31163022639525567,
- "funding_paid": 0.0006129839460993066,
+ "funding_paid": 0.0020425233302087224,
  "realized_pnl": -0.23135861314522163,
  "peak_equity": 50.21683961860905,
  "max_drawdown_pct": 1.4624970329369096,
  "last_processed_candle": {
-  "BTC/USD": 1798883100
+  "BTC/USD": 1798889400
  },
  "market": {
   "BTC/USD": {
-   "price": 46928.39,
-   "candle_time": "2027-01-02T09:45:00Z",
-   "close": 46938.29,
+   "price": 47141.08,
+   "candle_time": "2027-01-02T11:30:00Z",
+   "close": 47144.44,
    "timeframe": "15m",
-   "ma": 46923.596999999994,
-   "prior_high": 47093.98,
-   "atr": 140.2128571428584,
+   "ma": 47109.884,
+   "prior_high": 47266.11,
+   "atr": 132.23142857142946,
    "above_ma": true,
    "fresh_high": false,
    "ma_rising": true,
-   "as_of": "2027-01-02T10:00:48Z",
-   "exit_level": 46923.596999999994,
+   "as_of": "2027-01-02T11:45:47Z",
+   "exit_level": 47109.884,
    "exit_plan": {
     "side": "long",
     "timeframe": "15m",
-    "level": 46923.596999999994,
+    "level": 47109.884,
     "stop": 46678.152857742854,
     "entry": 47001.4300006,
     "exit_ma": 10,
@@ -1718,32 +1730,32 @@
     "break_even": false,
     "trail_atr": 0.0,
     "break_even_price": null,
-    "exit_rule": "exits if a 15m candle closes below 46,924",
+    "exit_rule": "exits if a 15m candle closes below 47,110",
     "stop_line": "stop at 46,678",
     "trailing_line": "",
     "take_profit_line": "",
     "lines": [
-     "exits if a 15m candle closes below 46,924",
+     "exits if a 15m candle closes below 47,110",
      "stop at 46,678"
     ],
-    "text": "exits if a 15m candle closes below 46,924; stop at 46,678."
+    "text": "exits if a 15m candle closes below 47,110; stop at 46,678."
    },
    "allow_shorts": true,
-   "prior_low": 46929.78,
+   "prior_low": 47121.63,
    "below_ma": false,
    "fresh_low": false,
    "ma_falling": false,
    "long_ok": false,
    "short_ok": false,
-   "long_reason": "No entry: close 46,938.29 is not a fresh higher high (last 3-bar high is 47,093.98).",
-   "short_reason": "No short: close 46,938.29 is not below the 10-bar average 46,923.60; close 46,938.29 is not a fresh lower low (last 3-bar low is 46,929.78); 10-bar average 46,923.60 is not falling (was 46,921.95 2 bars ago)."
+   "long_reason": "No entry: close 47,144.44 is not a fresh higher high (last 3-bar high is 47,266.11).",
+   "short_reason": "No short: close 47,144.44 is not below the 10-bar average 47,109.88; close 47,144.44 is not a fresh lower low (last 3-bar low is 47,121.63); 10-bar average 47,109.88 is not falling (was 47,068.26 2 bars ago)."
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T10:00:48Z",
-  "ts": 1798884048,
+  "time": "2027-01-02T11:45:47Z",
+  "ts": 1798890347,
   "ok": true,
   "errors": []
  },
@@ -1766,6 +1778,8 @@
   "risk_value": 0.02,
   "leverage": 5,
   "leverage_max": 5,
+  "aggressiveness": null,
+  "drawdown_pause_pct": null,
   "maker_entry": false,
   "slippage_mode": "measured",
   "allow_shorts": true,
@@ -2649,6 +2663,11 @@
     "t": "2027-01-02T10:00:48Z",
     "ts": 1798884048,
     "p": 46928.39
+   },
+   {
+    "t": "2027-01-02T11:45:47Z",
+    "ts": 1798890347,
+    "p": 47141.08
    }
   ]
  },
@@ -2743,7 +2762,7 @@
   "BTC/USD": {
    "side": "long",
    "timeframe": "15m",
-   "level": 46923.596999999994,
+   "level": 47109.884,
    "stop": 46678.152857742854,
    "entry": 47001.4300006,
    "exit_ma": 10,
@@ -2752,15 +2771,23 @@
    "break_even": false,
    "trail_atr": 0.0,
    "break_even_price": null,
-   "exit_rule": "exits if a 15m candle closes below 46,924",
+   "exit_rule": "exits if a 15m candle closes below 47,110",
    "stop_line": "stop at 46,678",
    "trailing_line": "",
    "take_profit_line": "",
    "lines": [
-    "exits if a 15m candle closes below 46,924",
+    "exits if a 15m candle closes below 47,110",
     "stop at 46,678"
    ],
-   "text": "exits if a 15m candle closes below 46,924; stop at 46,678."
+   "text": "exits if a 15m candle closes below 47,110; stop at 46,678."
   }
+ },
+ "last_gap": {
+  "start": "2027-01-02T10:00:48Z",
+  "end": "2027-01-02T11:45:47Z",
+  "start_ts": 1798884048,
+  "end_ts": 1798890347,
+  "seconds": 6299,
+  "minutes": 104
  }
 }
