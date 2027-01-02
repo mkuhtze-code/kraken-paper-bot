@@ -1,0 +1,229 @@
+{
+ "version": 1,
+ "rules_version": 2,
+ "mode": "paper",
+ "created_at": "2027-01-02T08:55:49Z",
+ "starting_balance": 10000.0,
+ "cash": 10000.0,
+ "positions": {},
+ "trades": [],
+ "manual_positions": {},
+ "manual_trades": [],
+ "entry_keys": [],
+ "equity_curve": [
+  {
+   "t": "2027-01-02T08:55:49Z",
+   "ts": 1798880149,
+   "e": 10000.0,
+   "c": 10000.0
+  }
+ ],
+ "fees_paid": 0.0,
+ "funding_paid": 0.0,
+ "borrow_paid": 0.0,
+ "realized_pnl": 0.0,
+ "peak_equity": 10000.0,
+ "max_drawdown_pct": 0.0,
+ "last_processed_candle": {
+  "BTC/USD": 1798761600,
+  "ETH/USD": 1798761600,
+  "SOL/USD": 1798761600,
+  "XRP/USD": 1798761600,
+  "BNB/USD": 1798761600,
+  "DOGE/USD": 1798761600,
+  "ADA/USD": 1798761600
+ },
+ "market": {
+  "BTC/USD": {
+   "price": 47381.01,
+   "candle_time": "2027-01-01",
+   "close": 47381.01,
+   "high": 49657.06,
+   "low": 47021.51,
+   "atr": 2236.149285714285,
+   "trend_ma": 47377.536,
+   "exit_ma": 47377.536,
+   "level": null,
+   "as_of": "2027-01-02T08:55:49Z",
+   "long_ok": false,
+   "short_ok": false
+  },
+  "ETH/USD": {
+   "price": 1550.28,
+   "candle_time": "2027-01-01",
+   "close": 1550.28,
+   "high": 1629.6,
+   "low": 1542.74,
+   "atr": 74.5842857142857,
+   "trend_ma": 1519.144,
+   "exit_ma": 1519.144,
+   "level": null,
+   "as_of": "2027-01-02T08:55:49Z",
+   "long_ok": false,
+   "short_ok": false
+  },
+  "SOL/USD": {
+   "price": 58.63,
+   "candle_time": "2027-01-01",
+   "close": 58.63,
+   "high": 61.31,
+   "low": 58.35,
+   "atr": 2.931428571428572,
+   "trend_ma": 58.722500000000004,
+   "exit_ma": 58.722500000000004,
+   "level": null,
+   "as_of": "2027-01-02T08:55:49Z",
+   "long_ok": false,
+   "short_ok": false
+  },
+  "XRP/USD": {
+   "price": 0.7298,
+   "candle_time": "2027-01-01",
+   "close": 0.7298,
+   "high": 0.7559,
+   "low": 0.7233,
+   "atr": 0.03504285714285713,
+   "trend_ma": 0.769775,
+   "exit_ma": 0.769775,
+   "level": null,
+   "as_of": "2027-01-02T08:55:49Z",
+   "long_ok": false,
+   "short_ok": false
+  },
+  "BNB/USD": {
+   "price": 449.7,
+   "candle_time": "2027-01-01",
+   "close": 449.7,
+   "high": 466.3,
+   "low": 447.4,
+   "atr": 16.28785714285714,
+   "trend_ma": 452.34,
+   "exit_ma": 452.34,
+   "level": null,
+   "as_of": "2027-01-02T08:55:49Z",
+   "long_ok": false,
+   "short_ok": false
+  },
+  "DOGE/USD": {
+   "price": 0.04401,
+   "candle_time": "2027-01-01",
+   "close": 0.04401,
+   "high": 0.04688,
+   "low": 0.04343,
+   "atr": 0.002605,
+   "trend_ma": 0.0475885,
+   "exit_ma": 0.0475885,
+   "level": null,
+   "as_of": "2027-01-02T08:55:49Z",
+   "long_ok": false,
+   "short_ok": false
+  },
+  "ADA/USD": {
+   "price": 0.1225,
+   "candle_time": "2027-01-01",
+   "close": 0.1225,
+   "high": 0.1312,
+   "low": 0.1217,
+   "atr": 0.008271428571428574,
+   "trend_ma": 0.126155,
+   "exit_ma": 0.126155,
+   "level": null,
+   "as_of": "2027-01-02T08:55:49Z",
+   "long_ok": false,
+   "short_ok": false
+  }
+ },
+ "paused": false,
+ "paused_reason": "",
+ "last_check": {
+  "time": "2027-01-02T08:55:49Z",
+  "ts": 1798880149,
+  "ok": true,
+  "errors": []
+ },
+ "profile": "crypto-pinbar",
+ "timeframe": "1d",
+ "stopped": false,
+ "run_started_at": "2027-01-02T08:55:49Z",
+ "run_started_ts": 1798880149,
+ "run_start_equity": 10000.0,
+ "config": {
+  "name": "Pin Bar Level 1d",
+  "symbols": [
+   "BTC/USD",
+   "ETH/USD",
+   "SOL/USD",
+   "XRP/USD",
+   "BNB/USD",
+   "DOGE/USD",
+   "ADA/USD"
+  ],
+  "timeframe": "1d",
+  "wallet": 10000.0,
+  "duration_days": null,
+  "loss_cap_usd": null,
+  "risk_mode": "pct",
+  "risk_value": 0.01,
+  "leverage": 1,
+  "leverage_max": 1,
+  "aggressiveness": null,
+  "drawdown_pause_pct": null,
+  "maker_entry": false,
+  "slippage_mode": "measured",
+  "allow_shorts": true,
+  "market": "crypto",
+  "data_source": "binance",
+  "profile": "crypto-pinbar"
+ },
+ "price_history": {
+  "BTC/USD": [
+   {
+    "t": "2027-01-02T08:55:49Z",
+    "ts": 1798880149,
+    "p": 47381.01
+   }
+  ],
+  "ETH/USD": [
+   {
+    "t": "2027-01-02T08:55:49Z",
+    "ts": 1798880149,
+    "p": 1550.28
+   }
+  ],
+  "SOL/USD": [
+   {
+    "t": "2027-01-02T08:55:49Z",
+    "ts": 1798880149,
+    "p": 58.63
+   }
+  ],
+  "XRP/USD": [
+   {
+    "t": "2027-01-02T08:55:49Z",
+    "ts": 1798880149,
+    "p": 0.7298
+   }
+  ],
+  "BNB/USD": [
+   {
+    "t": "2027-01-02T08:55:49Z",
+    "ts": 1798880149,
+    "p": 449.7
+   }
+  ],
+  "DOGE/USD": [
+   {
+    "t": "2027-01-02T08:55:49Z",
+    "ts": 1798880149,
+    "p": 0.04401
+   }
+  ],
+  "ADA/USD": [
+   {
+    "t": "2027-01-02T08:55:49Z",
+    "ts": 1798880149,
+    "p": 0.1225
+   }
+  ]
+ }
+}

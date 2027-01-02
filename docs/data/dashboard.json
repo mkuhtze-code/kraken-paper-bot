@@ -1,6 +1,6 @@
 {
- "generated_at": "2027-01-02T08:51:01Z",
- "heartbeat_ts": 1798879861,
+ "generated_at": "2027-01-02T08:55:49Z",
+ "heartbeat_ts": 1798880149,
  "paper_only": true,
  "last_gap": null,
  "global_paused": false,
@@ -30,15 +30,15 @@
    "run_started_at": "2027-01-02T05:20:47Z",
    "run_start_equity": 49.93,
    "elapsed_days": 0.15,
-   "equity": 49.96,
-   "return_pct": 0.06,
+   "equity": 49.87,
+   "return_pct": -0.11,
    "profit_factor": 0.0,
    "profit_factor_display": "0.00",
    "win_rate_pct": 0.0,
    "trades": 1,
    "wins": 0,
    "losses": 1,
-   "trades_per_week": 47.95,
+   "trades_per_week": 46.88,
    "max_drawdown_pct": 0.88,
    "fees_usd": 0.15,
    "fees_pct_of_start": 0.3,
@@ -46,9 +46,9 @@
    "slippage_pct_of_start": 0.01,
    "days_without_trade": 0.07,
    "drawdown_pause_pct": 40.0,
-   "grade": "ok",
-   "grade_label": "OK",
-   "reason": "OK: +0.06% over 1 closed trade(s), profit factor 0.00, 0.9% max drawdown; 10 trades needed for strong or failing.",
+   "grade": "weak",
+   "grade_label": "WEAK",
+   "reason": "Weak: return -0.11% over 1 closed trade(s); a negative return auto-pauses at 10 trades.",
    "auto_pause": {
     "exempt": true,
     "exempt_flag": true,
@@ -65,19 +65,74 @@
    "paused": false,
    "stopped": false,
    "stop_reason": ""
+  },
+  {
+   "run_started_at": "2027-01-02T08:55:49Z",
+   "run_start_equity": 10000.0,
+   "elapsed_days": 0.0,
+   "equity": 10000.0,
+   "return_pct": 0.0,
+   "profit_factor": null,
+   "profit_factor_display": "n/a",
+   "win_rate_pct": null,
+   "trades": 0,
+   "wins": 0,
+   "losses": 0,
+   "trades_per_week": 0.0,
+   "max_drawdown_pct": 0.0,
+   "fees_usd": 0.0,
+   "fees_pct_of_start": 0.0,
+   "slippage_usd": 0.0,
+   "slippage_pct_of_start": 0.0,
+   "days_without_trade": 0.0,
+   "drawdown_pause_pct": 25.0,
+   "grade": "ok",
+   "grade_label": "OK",
+   "reason": "OK: no closed trades yet after 0.0 days; not enough record to grade.",
+   "auto_pause": {
+    "exempt": false,
+    "exempt_flag": false,
+    "eligible": true,
+    "would_pause": false,
+    "rule": null,
+    "reason": "",
+    "numbers": {}
+   },
+   "id": "pinbar-level-1d",
+   "name": "Pin Bar Level 1d",
+   "enabled": true,
+   "paused": false,
+   "stopped": false,
+   "stop_reason": ""
   }
  ],
  "auto_pauses": [],
  "pool": {
   "total": 50000.0,
-  "allocated": 0,
-  "free_cash": 50000.0,
+  "allocated": 10000.0,
+  "free_cash": 40000.0,
   "currency": "USD",
   "invariant_ok": true,
-  "allocations": {},
-  "slices": [],
+  "allocations": {
+   "pinbar-level-1d": 10000.0
+  },
+  "slices": [
+   {
+    "bot_id": "pinbar-level-1d",
+    "name": "Pin Bar Level 1d",
+    "slice": 10000.0,
+    "enabled": true,
+    "equity": 10000.0,
+    "pnl": 0.0,
+    "pnl_pct": 0.0,
+    "slice_equity": 10000.0,
+    "slice_cash": 10000.0,
+    "slice_lost": false,
+    "pool_member": true
+   }
+  ],
   "note": "Fixed paper equity pool. Bots get slices from this $50,000; free cash = total minus the sum of slices. The challenge bot is separate.",
-  "updated_at": "2027-01-02T08:35:00Z"
+  "updated_at": "2027-01-02T08:50:26Z"
  },
  "saved_profiles": [
   {
@@ -642,829 +697,834 @@
   }
  ],
  "total": {
-  "starting": 50.0,
-  "equity": 49.96,
-  "pnl": -0.04,
-  "pnl_pct": -0.0799999999999983,
-  "today_pnl": -0.04,
-  "today_pnl_pct": -0.08,
-  "bots": 1,
-  "bots_on": 1,
+  "starting": 10050.0,
+  "equity": 10049.87,
+  "pnl": -0.13,
+  "pnl_pct": -0.001293532338300494,
+  "today_pnl": -0.13,
+  "today_pnl_pct": -0.0012935323383084579,
+  "bots": 2,
+  "bots_on": 2,
   "open_positions": 1,
   "trades": 1,
   "fees_paid": 0.15,
   "pool_total": 50000.0,
-  "pool_allocated": 0,
-  "pool_free_cash": 50000.0,
+  "pool_allocated": 10000.0,
+  "pool_free_cash": 40000.0,
   "pool_invariant_ok": true,
-  "pool_member_equity": 0,
-  "challenge_equity": 49.96
+  "pool_member_equity": 10000.0,
+  "challenge_equity": 49.87
  },
  "curve": [
   {
    "ts": 1798833046,
    "t": "2027-01-01T19:50:46Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798833346,
    "t": "2027-01-01T19:55:46Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798833647,
    "t": "2027-01-01T20:00:47Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798833946,
    "t": "2027-01-01T20:05:46Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798834251,
    "t": "2027-01-01T20:10:51Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798834565,
    "t": "2027-01-01T20:16:05Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798834845,
    "t": "2027-01-01T20:20:45Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798835146,
    "t": "2027-01-01T20:25:46Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798835445,
    "t": "2027-01-01T20:30:45Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798835769,
    "t": "2027-01-01T20:36:09Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798836064,
    "t": "2027-01-01T20:41:04Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798836348,
    "t": "2027-01-01T20:45:48Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798836645,
    "t": "2027-01-01T20:50:45Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798836947,
    "t": "2027-01-01T20:55:47Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798837247,
    "t": "2027-01-01T21:00:47Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798837546,
    "t": "2027-01-01T21:05:46Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798837845,
    "t": "2027-01-01T21:10:45Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798838148,
    "t": "2027-01-01T21:15:48Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798838445,
    "t": "2027-01-01T21:20:45Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798838746,
    "t": "2027-01-01T21:25:46Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798839070,
    "t": "2027-01-01T21:31:10Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798839349,
    "t": "2027-01-01T21:35:49Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798839644,
    "t": "2027-01-01T21:40:44Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798839945,
    "t": "2027-01-01T21:45:45Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798840251,
    "t": "2027-01-01T21:50:51Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798840566,
    "t": "2027-01-01T21:56:06Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798840845,
    "t": "2027-01-01T22:00:45Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798841145,
    "t": "2027-01-01T22:05:45Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798841445,
    "t": "2027-01-01T22:10:45Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798841744,
    "t": "2027-01-01T22:15:44Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798842045,
    "t": "2027-01-01T22:20:45Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798842346,
    "t": "2027-01-01T22:25:46Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798842646,
    "t": "2027-01-01T22:30:46Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798842949,
    "t": "2027-01-01T22:35:49Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798843250,
    "t": "2027-01-01T22:40:50Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798843552,
    "t": "2027-01-01T22:45:52Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798843849,
    "t": "2027-01-01T22:50:49Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798844149,
    "t": "2027-01-01T22:55:49Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798844469,
    "t": "2027-01-01T23:01:09Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798844754,
    "t": "2027-01-01T23:05:54Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798845049,
    "t": "2027-01-01T23:10:49Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798845350,
    "t": "2027-01-01T23:15:50Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798845650,
    "t": "2027-01-01T23:20:50Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798845951,
    "t": "2027-01-01T23:25:51Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798846249,
    "t": "2027-01-01T23:30:49Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798846551,
    "t": "2027-01-01T23:35:51Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798846840,
    "t": "2027-01-01T23:40:40Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798847150,
    "t": "2027-01-01T23:45:50Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798847449,
    "t": "2027-01-01T23:50:49Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798847751,
    "t": "2027-01-01T23:55:51Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798848050,
    "t": "2027-01-02T00:00:50Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798848347,
    "t": "2027-01-02T00:05:47Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798848645,
    "t": "2027-01-02T00:10:45Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798848946,
    "t": "2027-01-02T00:15:46Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798849245,
    "t": "2027-01-02T00:20:45Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798849458,
    "t": "2027-01-02T00:24:18Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798849559,
    "t": "2027-01-02T00:25:59Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798849865,
    "t": "2027-01-02T00:31:05Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798850147,
    "t": "2027-01-02T00:35:47Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798850355,
    "t": "2027-01-02T00:39:15Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798850446,
    "t": "2027-01-02T00:40:46Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798850748,
    "t": "2027-01-02T00:45:48Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798851051,
    "t": "2027-01-02T00:50:51Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798851350,
    "t": "2027-01-02T00:55:50Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798851647,
    "t": "2027-01-02T01:00:47Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798851947,
    "t": "2027-01-02T01:05:47Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798852250,
    "t": "2027-01-02T01:10:50Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798852601,
    "t": "2027-01-02T01:16:41Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798852785,
    "t": "2027-01-02T01:19:45Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798852848,
    "t": "2027-01-02T01:20:48Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798853148,
    "t": "2027-01-02T01:25:48Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798853447,
    "t": "2027-01-02T01:30:47Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798853747,
    "t": "2027-01-02T01:35:47Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798854047,
    "t": "2027-01-02T01:40:47Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798854348,
    "t": "2027-01-02T01:45:48Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798854958,
    "t": "2027-01-02T01:55:58Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798854997,
    "t": "2027-01-02T01:56:37Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798855248,
    "t": "2027-01-02T02:00:48Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798855550,
    "t": "2027-01-02T02:05:50Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798855847,
    "t": "2027-01-02T02:10:47Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798856147,
    "t": "2027-01-02T02:15:47Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798856449,
    "t": "2027-01-02T02:20:49Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798856747,
    "t": "2027-01-02T02:25:47Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798857047,
    "t": "2027-01-02T02:30:47Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798857347,
    "t": "2027-01-02T02:35:47Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798857649,
    "t": "2027-01-02T02:40:49Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798857947,
    "t": "2027-01-02T02:45:47Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798858248,
    "t": "2027-01-02T02:50:48Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798858548,
    "t": "2027-01-02T02:55:48Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798858846,
    "t": "2027-01-02T03:00:46Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798859146,
    "t": "2027-01-02T03:05:46Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798859448,
    "t": "2027-01-02T03:10:48Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798859746,
    "t": "2027-01-02T03:15:46Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798860047,
    "t": "2027-01-02T03:20:47Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798860346,
    "t": "2027-01-02T03:25:46Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798860662,
    "t": "2027-01-02T03:31:02Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798860946,
    "t": "2027-01-02T03:35:46Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798861263,
    "t": "2027-01-02T03:41:03Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798861549,
    "t": "2027-01-02T03:45:49Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798861847,
    "t": "2027-01-02T03:50:47Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798862148,
    "t": "2027-01-02T03:55:48Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798862448,
    "t": "2027-01-02T04:00:48Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798862746,
    "t": "2027-01-02T04:05:46Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798863046,
    "t": "2027-01-02T04:10:46Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798863346,
    "t": "2027-01-02T04:15:46Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798863648,
    "t": "2027-01-02T04:20:48Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798863965,
    "t": "2027-01-02T04:26:05Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798864246,
    "t": "2027-01-02T04:30:46Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798864546,
    "t": "2027-01-02T04:35:46Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798864848,
    "t": "2027-01-02T04:40:48Z",
-   "e": 50.0
+   "e": 10050.0
   },
   {
    "ts": 1798865146,
    "t": "2027-01-02T04:45:46Z",
-   "e": 49.95
+   "e": 10049.95
   },
   {
    "ts": 1798865463,
    "t": "2027-01-02T04:51:03Z",
-   "e": 49.98
+   "e": 10049.98
   },
   {
    "ts": 1798865761,
    "t": "2027-01-02T04:56:01Z",
-   "e": 49.96
+   "e": 10049.96
   },
   {
    "ts": 1798866047,
    "t": "2027-01-02T05:00:47Z",
-   "e": 50.03
+   "e": 10050.03
   },
   {
    "ts": 1798866261,
    "t": "2027-01-02T05:04:21Z",
-   "e": 50.01
+   "e": 10050.01
   },
   {
    "ts": 1798866346,
    "t": "2027-01-02T05:05:46Z",
-   "e": 50.01
+   "e": 10050.01
   },
   {
    "ts": 1798866659,
    "t": "2027-01-02T05:10:59Z",
-   "e": 49.99
+   "e": 10049.99
   },
   {
    "ts": 1798866947,
    "t": "2027-01-02T05:15:47Z",
-   "e": 49.93
+   "e": 10049.93
   },
   {
    "ts": 1798867247,
    "t": "2027-01-02T05:20:47Z",
-   "e": 50.01
+   "e": 10050.01
   },
   {
    "ts": 1798867545,
    "t": "2027-01-02T05:25:45Z",
-   "e": 50.07
+   "e": 10050.07
   },
   {
    "ts": 1798867846,
    "t": "2027-01-02T05:30:46Z",
-   "e": 50.13
+   "e": 10050.13
   },
   {
    "ts": 1798868146,
    "t": "2027-01-02T05:35:46Z",
-   "e": 50.19
+   "e": 10050.19
   },
   {
    "ts": 1798868448,
    "t": "2027-01-02T05:40:48Z",
-   "e": 50.19
+   "e": 10050.19
   },
   {
    "ts": 1798868747,
    "t": "2027-01-02T05:45:47Z",
-   "e": 50.21
+   "e": 10050.21
   },
   {
    "ts": 1798869046,
    "t": "2027-01-02T05:50:46Z",
-   "e": 50.22
+   "e": 10050.22
   },
   {
    "ts": 1798869346,
    "t": "2027-01-02T05:55:46Z",
-   "e": 50.06
+   "e": 10050.06
   },
   {
    "ts": 1798869649,
    "t": "2027-01-02T06:00:49Z",
-   "e": 50.14
+   "e": 10050.14
   },
   {
    "ts": 1798869948,
    "t": "2027-01-02T06:05:48Z",
-   "e": 50.08
+   "e": 10050.08
   },
   {
    "ts": 1798870264,
    "t": "2027-01-02T06:11:04Z",
-   "e": 50.01
+   "e": 10050.01
   },
   {
    "ts": 1798870547,
    "t": "2027-01-02T06:15:47Z",
-   "e": 49.98
+   "e": 10049.98
   },
   {
    "ts": 1798870849,
    "t": "2027-01-02T06:20:49Z",
-   "e": 50.08
+   "e": 10050.08
   },
   {
    "ts": 1798871152,
    "t": "2027-01-02T06:25:52Z",
-   "e": 50.06
+   "e": 10050.06
   },
   {
    "ts": 1798871447,
    "t": "2027-01-02T06:30:47Z",
-   "e": 50.04
+   "e": 10050.04
   },
   {
    "ts": 1798871746,
    "t": "2027-01-02T06:35:46Z",
-   "e": 50.04
+   "e": 10050.04
   },
   {
    "ts": 1798872051,
    "t": "2027-01-02T06:40:51Z",
-   "e": 50.12
+   "e": 10050.12
   },
   {
    "ts": 1798872347,
    "t": "2027-01-02T06:45:47Z",
-   "e": 50.12
+   "e": 10050.12
   },
   {
    "ts": 1798872659,
    "t": "2027-01-02T06:50:59Z",
-   "e": 50.1
+   "e": 10050.1
   },
   {
    "ts": 1798872946,
    "t": "2027-01-02T06:55:46Z",
-   "e": 50.07
+   "e": 10050.07
   },
   {
    "ts": 1798873247,
    "t": "2027-01-02T07:00:47Z",
-   "e": 50.09
+   "e": 10050.09
   },
   {
    "ts": 1798873549,
    "t": "2027-01-02T07:05:49Z",
-   "e": 50.08
+   "e": 10050.08
   },
   {
    "ts": 1798873845,
    "t": "2027-01-02T07:10:45Z",
-   "e": 50.06
+   "e": 10050.06
   },
   {
    "ts": 1798874148,
    "t": "2027-01-02T07:15:48Z",
-   "e": 49.99
+   "e": 10049.99
   },
   {
    "ts": 1798874459,
    "t": "2027-01-02T07:20:59Z",
-   "e": 49.99
+   "e": 10049.99
   },
   {
    "ts": 1798874759,
    "t": "2027-01-02T07:25:59Z",
-   "e": 49.99
+   "e": 10049.99
   },
   {
    "ts": 1798875048,
    "t": "2027-01-02T07:30:48Z",
-   "e": 49.99
+   "e": 10049.99
   },
   {
    "ts": 1798875347,
    "t": "2027-01-02T07:35:47Z",
-   "e": 49.99
+   "e": 10049.99
   },
   {
    "ts": 1798875664,
    "t": "2027-01-02T07:41:04Z",
-   "e": 49.99
+   "e": 10049.99
   },
   {
    "ts": 1798875947,
    "t": "2027-01-02T07:45:47Z",
-   "e": 49.94
+   "e": 10049.94
   },
   {
    "ts": 1798876248,
    "t": "2027-01-02T07:50:48Z",
-   "e": 50.01
+   "e": 10050.01
   },
   {
    "ts": 1798876547,
    "t": "2027-01-02T07:55:47Z",
-   "e": 49.97
+   "e": 10049.97
   },
   {
    "ts": 1798876869,
    "t": "2027-01-02T08:01:09Z",
-   "e": 49.97
+   "e": 10049.97
   },
   {
    "ts": 1798877148,
    "t": "2027-01-02T08:05:48Z",
-   "e": 49.84
+   "e": 10049.84
   },
   {
    "ts": 1798877448,
    "t": "2027-01-02T08:10:48Z",
-   "e": 49.78
+   "e": 10049.78
   },
   {
    "ts": 1798877749,
    "t": "2027-01-02T08:15:49Z",
-   "e": 49.91
+   "e": 10049.91
   },
   {
    "ts": 1798878045,
    "t": "2027-01-02T08:20:45Z",
-   "e": 49.87
+   "e": 10049.87
   },
   {
    "ts": 1798878365,
    "t": "2027-01-02T08:26:05Z",
-   "e": 49.91
+   "e": 10049.91
   },
   {
    "ts": 1798878648,
    "t": "2027-01-02T08:30:48Z",
-   "e": 49.86
+   "e": 10049.86
   },
   {
    "ts": 1798878948,
    "t": "2027-01-02T08:35:48Z",
-   "e": 49.9
+   "e": 10049.9
   },
   {
    "ts": 1798879246,
    "t": "2027-01-02T08:40:46Z",
-   "e": 49.9
+   "e": 10049.9
   },
   {
    "ts": 1798879548,
    "t": "2027-01-02T08:45:48Z",
-   "e": 49.93
+   "e": 10049.93
   },
   {
    "ts": 1798879861,
    "t": "2027-01-02T08:51:01Z",
-   "e": 49.96
+   "e": 10049.96
+  },
+  {
+   "ts": 1798880149,
+   "t": "2027-01-02T08:55:49Z",
+   "e": 10049.87
   }
  ],
  "feed": [
@@ -1485,8 +1545,8 @@
    "exit_price": null,
    "exit_time": null,
    "exit_kind": null,
-   "pnl": 0.02,
-   "pnl_pct": 0.04191376341120591,
+   "pnl": -0.06,
+   "pnl_pct": -0.12691877777250954,
    "fees": 0.05,
    "manual": false,
    "entry_reason": "Trend down: close 46,848.78 is below the 10-bar average 46,919.04; fresh 3-bar lower low (fell below the 46,874.24 low of the last 3 candles); 10-bar average is falling. SHORT signal.",
@@ -1575,9 +1635,15 @@
      "ts": 1798879861,
      "price": 46825.6,
      "unrealized_pnl": 0.02
+    },
+    {
+     "t": "2027-01-02T08:55:49Z",
+     "ts": 1798880149,
+     "price": 46904.69,
+     "unrealized_pnl": -0.06
     }
    ],
-   "sort_ts": 1798879861
+   "sort_ts": 1798880149
   },
   {
    "key": "closed|challenge-50-to-1000|BTC/USD|1798864200|2027-01-02T04:45:46Z",
@@ -4898,17 +4964,17 @@
    "pool_slice": null,
    "pool_free_cash": null,
    "pool_total": 50000.0,
-   "pool_allocated": 0,
+   "pool_allocated": 10000.0,
    "slice_lost": false,
-   "slice_equity": 49.96,
+   "slice_equity": 49.87,
    "slice_cash": -0.0,
-   "carried_pnl": -0.04,
-   "raw_equity": 49.96,
+   "carried_pnl": -0.13,
+   "raw_equity": 49.87,
    "raw_cash": -0.0,
    "legacy_starting_balance": 50.0,
    "risk_mode": "pct",
    "risk_value": 0.02,
-   "risk_note": "2% of equity $49.96 = $1.00",
+   "risk_note": "2% of equity $49.87 = $1.00",
    "aggressiveness": null,
    "drawdown_pause_pct": 40.0,
    "day_entry": "current",
@@ -4916,7 +4982,7 @@
    "liq_gap": 1.6,
    "leverage": 5.0,
    "leverage_max": 5.0,
-   "leverage_warning": "WARNING: this bot can use up to 5x leverage (set to 5x now). A 20.0% move against the position reaches the liquidation price at 5x and can lose the margin in that position. Funding is charged on the borrowed part (paper estimate 8% a year, about $0.22 per $1,000 borrowed per day). Risk per trade is 2% of equity $49.96 = $1.00; that only holds if the stop fills. Gaps and fast moves can lose more.",
+   "leverage_warning": "WARNING: this bot can use up to 5x leverage (set to 5x now). A 20.0% move against the position reaches the liquidation price at 5x and can lose the margin in that position. Funding is charged on the borrowed part (paper estimate 8% a year, about $0.22 per $1,000 borrowed per day). Risk per trade is 2% of equity $49.87 = $1.00; that only holds if the stop fills. Gaps and fast moves can lose more.",
    "maker_entry": false,
    "entry_mode": "taker",
    "entry_mode_label": "taker entry (market at the next candle open, 0.10% fee)",
@@ -4972,7 +5038,7 @@
    "run_ends_at": null,
    "run_ends_ts": null,
    "time_left_seconds": null,
-   "loss_cap_used_usd": 0.0,
+   "loss_cap_used_usd": 0.05,
    "loss_cap_remaining_usd": null,
    "pending_orders": [],
    "funding_paid": 0.0,
@@ -4986,15 +5052,15 @@
     "run_started_at": "2027-01-02T05:20:47Z",
     "run_start_equity": 49.93,
     "elapsed_days": 0.15,
-    "equity": 49.96,
-    "return_pct": 0.06,
+    "equity": 49.87,
+    "return_pct": -0.11,
     "profit_factor": 0.0,
     "profit_factor_display": "0.00",
     "win_rate_pct": 0.0,
     "trades": 1,
     "wins": 0,
     "losses": 1,
-    "trades_per_week": 47.95,
+    "trades_per_week": 46.88,
     "max_drawdown_pct": 0.88,
     "fees_usd": 0.15,
     "fees_pct_of_start": 0.3,
@@ -5002,9 +5068,9 @@
     "slippage_pct_of_start": 0.01,
     "days_without_trade": 0.07,
     "drawdown_pause_pct": 40.0,
-    "grade": "ok",
-    "grade_label": "OK",
-    "reason": "OK: +0.06% over 1 closed trade(s), profit factor 0.00, 0.9% max drawdown; 10 trades needed for strong or failing.",
+    "grade": "weak",
+    "grade_label": "WEAK",
+    "reason": "Weak: return -0.11% over 1 closed trade(s); a negative return auto-pauses at 10 trades.",
     "auto_pause": {
      "exempt": true,
      "exempt_flag": true,
@@ -5024,29 +5090,29 @@
     "timezone": "Pacific/Auckland",
     "start_balance": 50.0,
     "target": 1000.0,
-    "equity": 49.96,
-    "pnl": -0.04,
-    "pnl_pct": -0.0863,
+    "equity": 49.87,
+    "pnl": -0.13,
+    "pnl_pct": -0.255,
     "down": true,
     "reached": false,
     "days_total": 30,
     "days_done": 0,
     "days_left": 30,
-    "needed_usd": 950.04,
-    "needed_pct": 1901.7274,
-    "per_day_pct": 10.5046,
+    "needed_usd": 950.13,
+    "needed_pct": 1905.1133,
+    "per_day_pct": 10.5108,
     "bot_id": "challenge-50-to-1000",
     "bot_name": "Challenge 50 to 1000"
    },
    "profile": "crypto",
    "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. Auto-tuned: fast avg 10, lookback 3, slope lookback 2, exit avg 10, stop 2 x ATR, ATR period 14, entry breakout, volume lookback 20, volume factor 1",
    "starting_balance": 50.0,
-   "equity": 49.96,
+   "equity": 49.87,
    "cash": -0.0,
-   "pnl": -0.04,
-   "pnl_pct": -0.08629689133157115,
-   "today_pnl": -0.04,
-   "today_pnl_pct": -0.08629689133157115,
+   "pnl": -0.13,
+   "pnl_pct": -0.25501506263485396,
+   "today_pnl": -0.13,
+   "today_pnl_pct": -0.25501506263485396,
    "fees_paid": 0.15,
    "peak_equity": 50.22,
    "max_drawdown_pct": 0.8703607604213888,
@@ -5054,8 +5120,8 @@
    "entries_blocked_by_drawdown": false,
    "rules_version": 2,
    "last_check": {
-    "time": "2027-01-02T08:51:01Z",
-    "ts": 1798879861,
+    "time": "2027-01-02T08:55:49Z",
+    "ts": 1798880149,
     "ok": true,
     "errors": []
    },
@@ -5072,20 +5138,20 @@
      "entry_price": 46845.2346008,
      "entry_time": "2027-01-02T07:45:47Z",
      "stop_price": 47181.714600800005,
-     "last_price": 46825.6,
+     "last_price": 46904.69,
      "leverage": 1.0,
      "notional": 49.94,
      "margin_used": 49.94,
      "market_value": 49.94,
-     "unrealized_pnl": 0.02,
-     "unrealized_pnl_pct": 0.04191376341120591,
-     "distance_to_stop_pct": 0.7605126272808185,
-     "distance_to_stop_usd": 356.11,
+     "unrealized_pnl": -0.06,
+     "unrealized_pnl_pct": -0.12691877777250954,
+     "distance_to_stop_pct": 0.590611729445399,
+     "distance_to_stop_usd": 277.02,
      "stop_distance_pct": 0.7182801044063016,
      "liquidation_price": 93503.0882631968,
-     "distance_to_liquidation_pct": 99.6836949514727,
+     "distance_to_liquidation_pct": 99.346991235198,
      "distance_to_liquidation_pct_entry": 99.6,
-     "distance_to_liquidation_usd": 46677.49,
+     "distance_to_liquidation_usd": 46598.4,
      "liq_before_stop": false,
      "liq_gap": 138.6645674702697,
      "bracket_capped": false,
@@ -5239,6 +5305,12 @@
        "ts": 1798879861,
        "price": 46825.6,
        "unrealized_pnl": 0.02
+      },
+      {
+       "t": "2027-01-02T08:55:49Z",
+       "ts": 1798880149,
+       "price": 46904.69,
+       "unrealized_pnl": -0.06
       }
      ]
     }
@@ -5465,7 +5537,7 @@
    ],
    "market_checks": [
     {
-     "price": 46825.6,
+     "price": 46904.69,
      "candle_time": "2027-01-02T08:30:00Z",
      "close": 46855.0,
      "timeframe": "15m",
@@ -5475,7 +5547,7 @@
      "above_ma": false,
      "fresh_high": false,
      "ma_rising": false,
-     "as_of": "2027-01-02T08:51:01Z",
+     "as_of": "2027-01-02T08:55:49Z",
      "exit_level": 46900.831,
      "exit_plan": {
       "side": "short",
@@ -6316,6 +6388,11 @@
      "t": "2027-01-02T08:51:01Z",
      "ts": 1798879861,
      "e": 49.96
+    },
+    {
+     "t": "2027-01-02T08:55:49Z",
+     "ts": 1798880149,
+     "e": 49.87
     }
    ],
    "price_history": {
@@ -7124,6 +7201,11 @@
       "t": "2027-01-02T08:51:01Z",
       "ts": 1798879861,
       "p": 46825.6
+     },
+     {
+      "t": "2027-01-02T08:55:49Z",
+      "ts": 1798880149,
+      "p": 46904.69
      }
     ]
    },
@@ -7265,56 +7347,6 @@
    },
    "recent_log": [
     {
-     "ts": "2027-01-02T08:45:48Z",
-     "run": "2027-01-02T08:45:48Z",
-     "bot": "challenge-50-to-1000",
-     "pair": "BTC/USD",
-     "kind": "check",
-     "action": "SIGNAL",
-     "reason": "No entry: close 46,855.00 is not above the 10-bar average 46,900.83; close 46,855.00 is not a fresh higher high (last 3-bar high is 47,021.38); 10-bar average 46,900.83 is not rising (was 46,912.20 2 bars ago). No short: close 46,855.00 is not a fresh lower low (last 3-bar low is 46,691.31).",
-     "candle_time": "2027-01-02T08:30:00Z",
-     "close": 46855.0,
-     "ma": 46900.831,
-     "prior_high": 47021.38,
-     "prior_low": 46691.31
-    },
-    {
-     "ts": "2027-01-02T08:45:48Z",
-     "run": "2027-01-02T08:45:48Z",
-     "bot": "challenge-50-to-1000",
-     "pair": "BTC/USD",
-     "kind": "skip",
-     "action": "SKIP",
-     "reason": "Already in a position in BTC/USD. One position per pair, so no new buy."
-    },
-    {
-     "ts": "2027-01-02T08:45:48Z",
-     "run": "2027-01-02T08:45:48Z",
-     "bot": "challenge-50-to-1000",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "DONE",
-     "reason": "Check finished. Equity $49.93 (cash $-0.00, positions $49.93). Open positions: 1. API errors: 0."
-    },
-    {
-     "ts": "2027-01-02T08:45:48Z",
-     "run": "2027-01-02T08:45:48Z",
-     "bot": "challenge-50-to-1000",
-     "pair": "NEWS",
-     "kind": "ai",
-     "action": "AI_OFF",
-     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
-    },
-    {
-     "ts": "2027-01-02T08:51:01Z",
-     "run": "2027-01-02T08:51:01Z",
-     "bot": "challenge-50-to-1000",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "START",
-     "reason": "Paper check started 2027-01-02T08:51:01Z UTC. PAPER ONLY: no real orders, no keys. Bot: Challenge 50 to 1000 (challenge-50-to-1000). Market: crypto. Symbols: BTC/USD. Data source: binance. Timeframe: 15m closed candles. Strategy: trend (long AND short (shorts labelled; borrow cost 0.03% of the short notional per day (10.95% a year; paper assumption))). Leverage: 5x (paper, bot ceiling 5x, hard max 50x). Risk per trade: 2% of equity (2% of equity $49.93 = $1.00). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.10% fee. Day entry rule: current. Day exit rule: filter_flip. Run: no time limit, no loss cap. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker for data_source binance (Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. Auto-tuned: fast avg 10, lookback 3, slope lookback 2, exit avg 10, stop 2 x ATR, ATR period 14, entry breakout, volume lookback 20, volume factor 1. The stop distance comes from each trade's own range (2 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Slippage mode: measured. Entries fill at the next candle open after the signal candle."
-    },
-    {
      "ts": "2027-01-02T08:51:01Z",
      "run": "2027-01-02T08:51:01Z",
      "bot": "challenge-50-to-1000",
@@ -7353,6 +7385,51 @@
     {
      "ts": "2027-01-02T08:51:01Z",
      "run": "2027-01-02T08:51:01Z",
+     "bot": "challenge-50-to-1000",
+     "pair": "NEWS",
+     "kind": "ai",
+     "action": "AI_OFF",
+     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
+    },
+    {
+     "ts": "2027-01-02T08:55:49Z",
+     "run": "2027-01-02T08:55:49Z",
+     "bot": "challenge-50-to-1000",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "START",
+     "reason": "Paper check started 2027-01-02T08:55:49Z UTC. PAPER ONLY: no real orders, no keys. Bot: Challenge 50 to 1000 (challenge-50-to-1000). Market: crypto. Symbols: BTC/USD. Data source: binance. Timeframe: 15m closed candles. Strategy: trend (long AND short (shorts labelled; borrow cost 0.03% of the short notional per day (10.95% a year; paper assumption))). Leverage: 5x (paper, bot ceiling 5x, hard max 50x). Risk per trade: 2% of equity (2% of equity $49.96 = $1.00). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.10% fee. Day entry rule: current. Day exit rule: filter_flip. Run: no time limit, no loss cap. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker for data_source binance (Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. Auto-tuned: fast avg 10, lookback 3, slope lookback 2, exit avg 10, stop 2 x ATR, ATR period 14, entry breakout, volume lookback 20, volume factor 1. The stop distance comes from each trade's own range (2 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Slippage mode: measured. Entries fill at the next candle open after the signal candle."
+    },
+    {
+     "ts": "2027-01-02T08:55:49Z",
+     "run": "2027-01-02T08:55:49Z",
+     "bot": "challenge-50-to-1000",
+     "pair": "BTC/USD",
+     "kind": "check",
+     "action": "HOLD",
+     "reason": "Open SHORT position: 0.00106599 BTC/USD sold short at $46,845.23. Hard stop $47,181.71 is 0.59% above the live price $46,904.69. Trend intact: close 46,855.00 is below the 10-bar average 46,900.83. Exit plan: exits if a 15m candle closes above 46,901; stop at 47,182. Watching 10-bar average $46,900.83 on the live price $46,904.69. No exit."
+    },
+    {
+     "ts": "2027-01-02T08:55:49Z",
+     "run": "2027-01-02T08:55:49Z",
+     "bot": "challenge-50-to-1000",
+     "pair": "BTC/USD",
+     "kind": "skip",
+     "action": "SKIP",
+     "reason": "No new closed 15m candle since the last check (last closed: 2027-01-02T08:30:00Z). Exits still run; entry waits for the next closed 15m candle."
+    },
+    {
+     "ts": "2027-01-02T08:55:49Z",
+     "run": "2027-01-02T08:55:49Z",
+     "bot": "challenge-50-to-1000",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "DONE",
+     "reason": "Check finished. Equity $49.87 (cash $-0.00, positions $49.87). Open positions: 1. API errors: 0."
+    },
+    {
+     "ts": "2027-01-02T08:55:49Z",
+     "run": "2027-01-02T08:55:49Z",
      "bot": "challenge-50-to-1000",
      "pair": "NEWS",
      "kind": "ai",
@@ -7419,6 +7496,1891 @@
     "taker_round_trip_cost_pct": 0.231,
     "maker_round_trip_cost_pct": 0.216,
     "fast": true
+   }
+  },
+  {
+   "id": "pinbar-level-1d",
+   "name": "Pin Bar Level 1d",
+   "market": "crypto",
+   "symbols": [
+    "BTC/USD",
+    "ETH/USD",
+    "SOL/USD",
+    "XRP/USD",
+    "BNB/USD",
+    "DOGE/USD",
+    "ADA/USD"
+   ],
+   "strategy": "pinbar",
+   "strategy_id": "crypto-pinbar",
+   "short_allowed": false,
+   "allow_shorts": true,
+   "short_borrow_rate_daily_pct": 0.03,
+   "short_borrow_note": "Paper assumption: 0.03% of the short notional per day (10.95% a year; paper assumption) while a short is open. Not a real borrow rate.",
+   "note": "Gate V2 pass (docs/GATE_V2.md, docs/GATE_V2_RESULTS.md): daily pin bar at a level across BTC, ETH, SOL, XRP, BNB, DOGE and ADA. Sealed unseen pooled: 91 trades, 7 symbols, profit factor 2.307, net return +8.37%, average trade +$64.36, worst drawdown 9.60%, win rate 33.0%, 8.80 trades/year; median trade -$44.13 is a readout only. Binance spot 0.10% taker per fill, measured slippage, next-open fills, 1% risk, 1x leverage, long and short (paper short borrow 0.03%/day). $10,000 of the $50,000 pool.",
+   "calculator": null,
+   "calculator_check": {
+    "kind": "calculator_check",
+    "pair": "BTC/USD",
+    "side": "long",
+    "entry": 47381.01,
+    "stop": 46821.97267857143,
+    "stop_distance": 559.0373214285719,
+    "stop_distance_pct": 1.179876328994616,
+    "risk_mode": "pct",
+    "risk_setting": 0.01,
+    "risk_amount": 100.0,
+    "risk_planned": 100.0,
+    "risk_pct": 1.0,
+    "qty": 0.15275488,
+    "notional": 7237.680496828801,
+    "margin": 7237.680496828801,
+    "leverage_used": 1.0,
+    "leverage_set": 1.0,
+    "leverage_max": 1.0,
+    "effective_leverage_cap": 1.0,
+    "liquidation_price": 189.52404,
+    "liq_distance_pct": 99.60000000000001,
+    "liq_gap": 84.415626919874,
+    "bracket": {
+     "bracketSeq": 1,
+     "notional_floor": 0.0,
+     "notional_cap": 300000.0,
+     "bracketNotionalFloor": 0,
+     "bracketNotionalCap": 300000,
+     "bracketMaintenanceMarginRate": 0.004,
+     "cumFastMaintenanceAmount": 0.0,
+     "minOpenPosLeverage": 101,
+     "maxOpenPosLeverage": 150.0,
+     "maintenance_margin_rate": 0.004,
+     "max_leverage": 150.0
+    },
+    "bracket_capped": false,
+    "maintenance_margin_rate": 0.004,
+    "round_trip_fee": 14.389965314707258,
+    "entry_fee": 7.2376804968288,
+    "fee_mode": "taker",
+    "funding_est_per_day": 0.0,
+    "funding_rate_annual_pct": 8.0,
+    "exit_plan": null,
+    "exit_plan_text": "",
+    "exit_plan_lines": [],
+    "exit_level": null,
+    "exit_rule": "",
+    "stop_line": "",
+    "trailing_line": ""
+   },
+   "brackets": [
+    {
+     "pair": "BTC/USD",
+     "symbol": "BTCUSDT",
+     "leverage_set": 1.0,
+     "leverage_max": 1.0,
+     "reference_notional": 0.0,
+     "effective_leverage_cap": 1.0,
+     "bracket_max_leverage": 150.0,
+     "maintenance_margin_rate": 0.004,
+     "bracket": {
+      "bracketSeq": 1,
+      "notional_floor": 0.0,
+      "notional_cap": 300000.0,
+      "bracketNotionalFloor": 0,
+      "bracketNotionalCap": 300000,
+      "bracketMaintenanceMarginRate": 0.004,
+      "cumFastMaintenanceAmount": 0.0,
+      "minOpenPosLeverage": 101,
+      "maxOpenPosLeverage": 150.0,
+      "maintenance_margin_rate": 0.004,
+      "max_leverage": 150.0
+     },
+     "table": [
+      {
+       "seq": 1,
+       "floor": 0.0,
+       "cap": 300000.0,
+       "max_leverage": 150.0,
+       "maintenance_margin_rate": 0.004,
+       "maintenance_margin_pct": 0.4,
+       "cumulative_maintenance": 0.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 2,
+       "floor": 300000.0,
+       "cap": 800000.0,
+       "max_leverage": 100.0,
+       "maintenance_margin_rate": 0.005,
+       "maintenance_margin_pct": 0.5,
+       "cumulative_maintenance": 300.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 3,
+       "floor": 800000.0,
+       "cap": 3000000.0,
+       "max_leverage": 75.0,
+       "maintenance_margin_rate": 0.0065,
+       "maintenance_margin_pct": 0.65,
+       "cumulative_maintenance": 1500.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 4,
+       "floor": 3000000.0,
+       "cap": 12000000.0,
+       "max_leverage": 50.0,
+       "maintenance_margin_rate": 0.01,
+       "maintenance_margin_pct": 1.0,
+       "cumulative_maintenance": 12000.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 5,
+       "floor": 12000000.0,
+       "cap": 70000000.0,
+       "max_leverage": 25.0,
+       "maintenance_margin_rate": 0.02,
+       "maintenance_margin_pct": 2.0,
+       "cumulative_maintenance": 132000.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 6,
+       "floor": 70000000.0,
+       "cap": 100000000.0,
+       "max_leverage": 20.0,
+       "maintenance_margin_rate": 0.025,
+       "maintenance_margin_pct": 2.5,
+       "cumulative_maintenance": 482000.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 7,
+       "floor": 100000000.0,
+       "cap": 230000000.0,
+       "max_leverage": 10.0,
+       "maintenance_margin_rate": 0.05,
+       "maintenance_margin_pct": 5.0,
+       "cumulative_maintenance": 2982000.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 8,
+       "floor": 230000000.0,
+       "cap": 480000000.0,
+       "max_leverage": 5.0,
+       "maintenance_margin_rate": 0.1,
+       "maintenance_margin_pct": 10.0,
+       "cumulative_maintenance": 14482000.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 9,
+       "floor": 480000000.0,
+       "cap": 600000000.0,
+       "max_leverage": 4.0,
+       "maintenance_margin_rate": 0.125,
+       "maintenance_margin_pct": 12.5,
+       "cumulative_maintenance": 26482000.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 10,
+       "floor": 600000000.0,
+       "cap": 800000000.0,
+       "max_leverage": 3.0,
+       "maintenance_margin_rate": 0.15,
+       "maintenance_margin_pct": 15.0,
+       "cumulative_maintenance": 41482000.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 11,
+       "floor": 800000000.0,
+       "cap": 1200000000.0,
+       "max_leverage": 2.0,
+       "maintenance_margin_rate": 0.25,
+       "maintenance_margin_pct": 25.0,
+       "cumulative_maintenance": 121482000.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 12,
+       "floor": 1200000000.0,
+       "cap": 1800000000.0,
+       "max_leverage": 1.0,
+       "maintenance_margin_rate": 0.5,
+       "maintenance_margin_pct": 50.0,
+       "cumulative_maintenance": 421482000.0,
+       "effective_cap": 1.0
+      }
+     ]
+    },
+    {
+     "pair": "ETH/USD",
+     "symbol": "ETHUSDT",
+     "leverage_set": 1.0,
+     "leverage_max": 1.0,
+     "reference_notional": 0.0,
+     "effective_leverage_cap": 1.0,
+     "bracket_max_leverage": 150.0,
+     "maintenance_margin_rate": 0.004,
+     "bracket": {
+      "bracketSeq": 1,
+      "notional_floor": 0.0,
+      "notional_cap": 300000.0,
+      "bracketNotionalFloor": 0,
+      "bracketNotionalCap": 300000,
+      "bracketMaintenanceMarginRate": 0.004,
+      "cumFastMaintenanceAmount": 0.0,
+      "minOpenPosLeverage": 101,
+      "maxOpenPosLeverage": 150.0,
+      "maintenance_margin_rate": 0.004,
+      "max_leverage": 150.0
+     },
+     "table": [
+      {
+       "seq": 1,
+       "floor": 0.0,
+       "cap": 300000.0,
+       "max_leverage": 150.0,
+       "maintenance_margin_rate": 0.004,
+       "maintenance_margin_pct": 0.4,
+       "cumulative_maintenance": 0.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 2,
+       "floor": 300000.0,
+       "cap": 800000.0,
+       "max_leverage": 100.0,
+       "maintenance_margin_rate": 0.005,
+       "maintenance_margin_pct": 0.5,
+       "cumulative_maintenance": 300.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 3,
+       "floor": 800000.0,
+       "cap": 3000000.0,
+       "max_leverage": 75.0,
+       "maintenance_margin_rate": 0.0065,
+       "maintenance_margin_pct": 0.65,
+       "cumulative_maintenance": 1500.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 4,
+       "floor": 3000000.0,
+       "cap": 12000000.0,
+       "max_leverage": 50.0,
+       "maintenance_margin_rate": 0.01,
+       "maintenance_margin_pct": 1.0,
+       "cumulative_maintenance": 12000.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 5,
+       "floor": 12000000.0,
+       "cap": 50000000.0,
+       "max_leverage": 25.0,
+       "maintenance_margin_rate": 0.02,
+       "maintenance_margin_pct": 2.0,
+       "cumulative_maintenance": 132000.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 6,
+       "floor": 50000000.0,
+       "cap": 65000000.0,
+       "max_leverage": 20.0,
+       "maintenance_margin_rate": 0.025,
+       "maintenance_margin_pct": 2.5,
+       "cumulative_maintenance": 382000.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 7,
+       "floor": 65000000.0,
+       "cap": 150000000.0,
+       "max_leverage": 10.0,
+       "maintenance_margin_rate": 0.05,
+       "maintenance_margin_pct": 5.0,
+       "cumulative_maintenance": 2007000.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 8,
+       "floor": 150000000.0,
+       "cap": 320000000.0,
+       "max_leverage": 5.0,
+       "maintenance_margin_rate": 0.1,
+       "maintenance_margin_pct": 10.0,
+       "cumulative_maintenance": 9507000.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 9,
+       "floor": 320000000.0,
+       "cap": 400000000.0,
+       "max_leverage": 4.0,
+       "maintenance_margin_rate": 0.125,
+       "maintenance_margin_pct": 12.5,
+       "cumulative_maintenance": 17507000.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 10,
+       "floor": 400000000.0,
+       "cap": 530000000.0,
+       "max_leverage": 3.0,
+       "maintenance_margin_rate": 0.15,
+       "maintenance_margin_pct": 15.0,
+       "cumulative_maintenance": 27507000.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 11,
+       "floor": 530000000.0,
+       "cap": 800000000.0,
+       "max_leverage": 2.0,
+       "maintenance_margin_rate": 0.25,
+       "maintenance_margin_pct": 25.0,
+       "cumulative_maintenance": 80507000.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 12,
+       "floor": 800000000.0,
+       "cap": 1200000000.0,
+       "max_leverage": 1.0,
+       "maintenance_margin_rate": 0.5,
+       "maintenance_margin_pct": 50.0,
+       "cumulative_maintenance": 280507000.0,
+       "effective_cap": 1.0
+      }
+     ]
+    },
+    {
+     "pair": "SOL/USD",
+     "symbol": "SOLUSDT",
+     "leverage_set": 1.0,
+     "leverage_max": 1.0,
+     "reference_notional": 0.0,
+     "effective_leverage_cap": 1.0,
+     "bracket_max_leverage": 100.0,
+     "maintenance_margin_rate": 0.005,
+     "bracket": {
+      "bracketSeq": 1,
+      "notional_floor": 0.0,
+      "notional_cap": 50000.0,
+      "bracketNotionalFloor": 0,
+      "bracketNotionalCap": 50000,
+      "bracketMaintenanceMarginRate": 0.005,
+      "cumFastMaintenanceAmount": 0.0,
+      "minOpenPosLeverage": 76,
+      "maxOpenPosLeverage": 100.0,
+      "maintenance_margin_rate": 0.005,
+      "max_leverage": 100.0
+     },
+     "table": [
+      {
+       "seq": 1,
+       "floor": 0.0,
+       "cap": 50000.0,
+       "max_leverage": 100.0,
+       "maintenance_margin_rate": 0.005,
+       "maintenance_margin_pct": 0.5,
+       "cumulative_maintenance": 0.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 2,
+       "floor": 50000.0,
+       "cap": 400000.0,
+       "max_leverage": 75.0,
+       "maintenance_margin_rate": 0.0065,
+       "maintenance_margin_pct": 0.65,
+       "cumulative_maintenance": 75.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 3,
+       "floor": 400000.0,
+       "cap": 1000000.0,
+       "max_leverage": 50.0,
+       "maintenance_margin_rate": 0.01,
+       "maintenance_margin_pct": 1.0,
+       "cumulative_maintenance": 1475.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 4,
+       "floor": 1000000.0,
+       "cap": 4000000.0,
+       "max_leverage": 25.0,
+       "maintenance_margin_rate": 0.02,
+       "maintenance_margin_pct": 2.0,
+       "cumulative_maintenance": 11475.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 5,
+       "floor": 4000000.0,
+       "cap": 8000000.0,
+       "max_leverage": 20.0,
+       "maintenance_margin_rate": 0.025,
+       "maintenance_margin_pct": 2.5,
+       "cumulative_maintenance": 31475.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 6,
+       "floor": 8000000.0,
+       "cap": 40000000.0,
+       "max_leverage": 10.0,
+       "maintenance_margin_rate": 0.05,
+       "maintenance_margin_pct": 5.0,
+       "cumulative_maintenance": 231475.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 7,
+       "floor": 40000000.0,
+       "cap": 80000000.0,
+       "max_leverage": 5.0,
+       "maintenance_margin_rate": 0.1,
+       "maintenance_margin_pct": 10.0,
+       "cumulative_maintenance": 2231475.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 8,
+       "floor": 80000000.0,
+       "cap": 100000000.0,
+       "max_leverage": 4.0,
+       "maintenance_margin_rate": 0.125,
+       "maintenance_margin_pct": 12.5,
+       "cumulative_maintenance": 4231475.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 9,
+       "floor": 100000000.0,
+       "cap": 200000000.0,
+       "max_leverage": 2.0,
+       "maintenance_margin_rate": 0.25,
+       "maintenance_margin_pct": 25.0,
+       "cumulative_maintenance": 16731475.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 10,
+       "floor": 200000000.0,
+       "cap": 400000000.0,
+       "max_leverage": 1.0,
+       "maintenance_margin_rate": 0.5,
+       "maintenance_margin_pct": 50.0,
+       "cumulative_maintenance": 66731475.0,
+       "effective_cap": 1.0
+      }
+     ]
+    },
+    {
+     "pair": "XRP/USD",
+     "symbol": "XRPUSDT",
+     "leverage_set": 1.0,
+     "leverage_max": 1.0,
+     "reference_notional": 0.0,
+     "effective_leverage_cap": 1.0,
+     "bracket_max_leverage": 100.0,
+     "maintenance_margin_rate": 0.005,
+     "bracket": {
+      "bracketSeq": 1,
+      "notional_floor": 0.0,
+      "notional_cap": 40000.0,
+      "bracketNotionalFloor": 0,
+      "bracketNotionalCap": 40000,
+      "bracketMaintenanceMarginRate": 0.005,
+      "cumFastMaintenanceAmount": 0.0,
+      "minOpenPosLeverage": 76,
+      "maxOpenPosLeverage": 100.0,
+      "maintenance_margin_rate": 0.005,
+      "max_leverage": 100.0
+     },
+     "table": [
+      {
+       "seq": 1,
+       "floor": 0.0,
+       "cap": 40000.0,
+       "max_leverage": 100.0,
+       "maintenance_margin_rate": 0.005,
+       "maintenance_margin_pct": 0.5,
+       "cumulative_maintenance": 0.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 2,
+       "floor": 40000.0,
+       "cap": 80000.0,
+       "max_leverage": 75.0,
+       "maintenance_margin_rate": 0.006,
+       "maintenance_margin_pct": 0.6,
+       "cumulative_maintenance": 40.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 3,
+       "floor": 80000.0,
+       "cap": 150000.0,
+       "max_leverage": 50.0,
+       "maintenance_margin_rate": 0.01,
+       "maintenance_margin_pct": 1.0,
+       "cumulative_maintenance": 360.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 4,
+       "floor": 150000.0,
+       "cap": 400000.0,
+       "max_leverage": 40.0,
+       "maintenance_margin_rate": 0.0125,
+       "maintenance_margin_pct": 1.25,
+       "cumulative_maintenance": 735.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 5,
+       "floor": 400000.0,
+       "cap": 1000000.0,
+       "max_leverage": 25.0,
+       "maintenance_margin_rate": 0.02,
+       "maintenance_margin_pct": 2.0,
+       "cumulative_maintenance": 3735.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 6,
+       "floor": 1000000.0,
+       "cap": 2000000.0,
+       "max_leverage": 20.0,
+       "maintenance_margin_rate": 0.025,
+       "maintenance_margin_pct": 2.5,
+       "cumulative_maintenance": 8735.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 7,
+       "floor": 2000000.0,
+       "cap": 10000000.0,
+       "max_leverage": 10.0,
+       "maintenance_margin_rate": 0.05,
+       "maintenance_margin_pct": 5.0,
+       "cumulative_maintenance": 58735.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 8,
+       "floor": 10000000.0,
+       "cap": 20000000.0,
+       "max_leverage": 5.0,
+       "maintenance_margin_rate": 0.1,
+       "maintenance_margin_pct": 10.0,
+       "cumulative_maintenance": 558735.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 9,
+       "floor": 20000000.0,
+       "cap": 25000000.0,
+       "max_leverage": 4.0,
+       "maintenance_margin_rate": 0.125,
+       "maintenance_margin_pct": 12.5,
+       "cumulative_maintenance": 1058735.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 10,
+       "floor": 25000000.0,
+       "cap": 50000000.0,
+       "max_leverage": 2.0,
+       "maintenance_margin_rate": 0.25,
+       "maintenance_margin_pct": 25.0,
+       "cumulative_maintenance": 4183735.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 11,
+       "floor": 50000000.0,
+       "cap": 100000000.0,
+       "max_leverage": 1.0,
+       "maintenance_margin_rate": 0.5,
+       "maintenance_margin_pct": 50.0,
+       "cumulative_maintenance": 16683735.0,
+       "effective_cap": 1.0
+      }
+     ]
+    },
+    {
+     "pair": "BNB/USD",
+     "symbol": "BNBUSDT",
+     "leverage_set": 1.0,
+     "leverage_max": 1.0,
+     "reference_notional": 0.0,
+     "effective_leverage_cap": 1.0,
+     "bracket_max_leverage": 75.0,
+     "maintenance_margin_rate": 0.005,
+     "bracket": {
+      "bracketSeq": 1,
+      "notional_floor": 0.0,
+      "notional_cap": 10000.0,
+      "bracketNotionalFloor": 0,
+      "bracketNotionalCap": 10000,
+      "bracketMaintenanceMarginRate": 0.005,
+      "cumFastMaintenanceAmount": 0.0,
+      "minOpenPosLeverage": 51,
+      "maxOpenPosLeverage": 75.0,
+      "maintenance_margin_rate": 0.005,
+      "max_leverage": 75.0
+     },
+     "table": [
+      {
+       "seq": 1,
+       "floor": 0.0,
+       "cap": 10000.0,
+       "max_leverage": 75.0,
+       "maintenance_margin_rate": 0.005,
+       "maintenance_margin_pct": 0.5,
+       "cumulative_maintenance": 0.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 2,
+       "floor": 10000.0,
+       "cap": 200000.0,
+       "max_leverage": 50.0,
+       "maintenance_margin_rate": 0.006,
+       "maintenance_margin_pct": 0.6,
+       "cumulative_maintenance": 10.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 3,
+       "floor": 200000.0,
+       "cap": 400000.0,
+       "max_leverage": 40.0,
+       "maintenance_margin_rate": 0.01,
+       "maintenance_margin_pct": 1.0,
+       "cumulative_maintenance": 810.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 4,
+       "floor": 400000.0,
+       "cap": 1500000.0,
+       "max_leverage": 25.0,
+       "maintenance_margin_rate": 0.02,
+       "maintenance_margin_pct": 2.0,
+       "cumulative_maintenance": 4810.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 5,
+       "floor": 1500000.0,
+       "cap": 3000000.0,
+       "max_leverage": 20.0,
+       "maintenance_margin_rate": 0.025,
+       "maintenance_margin_pct": 2.5,
+       "cumulative_maintenance": 12310.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 6,
+       "floor": 3000000.0,
+       "cap": 15000000.0,
+       "max_leverage": 10.0,
+       "maintenance_margin_rate": 0.05,
+       "maintenance_margin_pct": 5.0,
+       "cumulative_maintenance": 87310.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 7,
+       "floor": 15000000.0,
+       "cap": 30000000.0,
+       "max_leverage": 5.0,
+       "maintenance_margin_rate": 0.1,
+       "maintenance_margin_pct": 10.0,
+       "cumulative_maintenance": 837310.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 8,
+       "floor": 30000000.0,
+       "cap": 37500000.0,
+       "max_leverage": 4.0,
+       "maintenance_margin_rate": 0.125,
+       "maintenance_margin_pct": 12.5,
+       "cumulative_maintenance": 1587310.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 9,
+       "floor": 37500000.0,
+       "cap": 75000000.0,
+       "max_leverage": 2.0,
+       "maintenance_margin_rate": 0.25,
+       "maintenance_margin_pct": 25.0,
+       "cumulative_maintenance": 6274810.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 10,
+       "floor": 75000000.0,
+       "cap": 150000000.0,
+       "max_leverage": 1.0,
+       "maintenance_margin_rate": 0.5,
+       "maintenance_margin_pct": 50.0,
+       "cumulative_maintenance": 25024810.0,
+       "effective_cap": 1.0
+      }
+     ]
+    },
+    {
+     "pair": "DOGE/USD",
+     "symbol": "DOGEUSDT",
+     "leverage_set": 1.0,
+     "leverage_max": 1.0,
+     "reference_notional": 0.0,
+     "effective_leverage_cap": 1.0,
+     "bracket_max_leverage": 75.0,
+     "maintenance_margin_rate": 0.0065,
+     "bracket": {
+      "bracketSeq": 1,
+      "notional_floor": 0.0,
+      "notional_cap": 80000.0,
+      "bracketNotionalFloor": 0,
+      "bracketNotionalCap": 80000,
+      "bracketMaintenanceMarginRate": 0.0065,
+      "cumFastMaintenanceAmount": 0.0,
+      "minOpenPosLeverage": 51,
+      "maxOpenPosLeverage": 75.0,
+      "maintenance_margin_rate": 0.0065,
+      "max_leverage": 75.0
+     },
+     "table": [
+      {
+       "seq": 1,
+       "floor": 0.0,
+       "cap": 80000.0,
+       "max_leverage": 75.0,
+       "maintenance_margin_rate": 0.0065,
+       "maintenance_margin_pct": 0.65,
+       "cumulative_maintenance": 0.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 2,
+       "floor": 80000.0,
+       "cap": 150000.0,
+       "max_leverage": 50.0,
+       "maintenance_margin_rate": 0.01,
+       "maintenance_margin_pct": 1.0,
+       "cumulative_maintenance": 280.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 3,
+       "floor": 150000.0,
+       "cap": 750000.0,
+       "max_leverage": 40.0,
+       "maintenance_margin_rate": 0.0125,
+       "maintenance_margin_pct": 1.25,
+       "cumulative_maintenance": 655.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 4,
+       "floor": 750000.0,
+       "cap": 2000000.0,
+       "max_leverage": 25.0,
+       "maintenance_margin_rate": 0.02,
+       "maintenance_margin_pct": 2.0,
+       "cumulative_maintenance": 6280.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 5,
+       "floor": 2000000.0,
+       "cap": 4000000.0,
+       "max_leverage": 20.0,
+       "maintenance_margin_rate": 0.025,
+       "maintenance_margin_pct": 2.5,
+       "cumulative_maintenance": 16280.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 6,
+       "floor": 4000000.0,
+       "cap": 20000000.0,
+       "max_leverage": 10.0,
+       "maintenance_margin_rate": 0.05,
+       "maintenance_margin_pct": 5.0,
+       "cumulative_maintenance": 116280.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 7,
+       "floor": 20000000.0,
+       "cap": 40000000.0,
+       "max_leverage": 5.0,
+       "maintenance_margin_rate": 0.1,
+       "maintenance_margin_pct": 10.0,
+       "cumulative_maintenance": 1116280.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 8,
+       "floor": 40000000.0,
+       "cap": 50000000.0,
+       "max_leverage": 4.0,
+       "maintenance_margin_rate": 0.125,
+       "maintenance_margin_pct": 12.5,
+       "cumulative_maintenance": 2116280.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 9,
+       "floor": 50000000.0,
+       "cap": 100000000.0,
+       "max_leverage": 2.0,
+       "maintenance_margin_rate": 0.25,
+       "maintenance_margin_pct": 25.0,
+       "cumulative_maintenance": 8366280.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 10,
+       "floor": 100000000.0,
+       "cap": 200000000.0,
+       "max_leverage": 1.0,
+       "maintenance_margin_rate": 0.5,
+       "maintenance_margin_pct": 50.0,
+       "cumulative_maintenance": 33366280.0,
+       "effective_cap": 1.0
+      }
+     ]
+    },
+    {
+     "pair": "ADA/USD",
+     "symbol": "ADAUSDT",
+     "leverage_set": 1.0,
+     "leverage_max": 1.0,
+     "reference_notional": 0.0,
+     "effective_leverage_cap": 1.0,
+     "bracket_max_leverage": 75.0,
+     "maintenance_margin_rate": 0.005,
+     "bracket": {
+      "bracketSeq": 1,
+      "notional_floor": 0.0,
+      "notional_cap": 10000.0,
+      "bracketNotionalFloor": 0,
+      "bracketNotionalCap": 10000,
+      "bracketMaintenanceMarginRate": 0.005,
+      "cumFastMaintenanceAmount": 0.0,
+      "minOpenPosLeverage": 51,
+      "maxOpenPosLeverage": 75.0,
+      "maintenance_margin_rate": 0.005,
+      "max_leverage": 75.0
+     },
+     "table": [
+      {
+       "seq": 1,
+       "floor": 0.0,
+       "cap": 10000.0,
+       "max_leverage": 75.0,
+       "maintenance_margin_rate": 0.005,
+       "maintenance_margin_pct": 0.5,
+       "cumulative_maintenance": 0.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 2,
+       "floor": 10000.0,
+       "cap": 50000.0,
+       "max_leverage": 50.0,
+       "maintenance_margin_rate": 0.01,
+       "maintenance_margin_pct": 1.0,
+       "cumulative_maintenance": 50.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 3,
+       "floor": 50000.0,
+       "cap": 200000.0,
+       "max_leverage": 40.0,
+       "maintenance_margin_rate": 0.015,
+       "maintenance_margin_pct": 1.5,
+       "cumulative_maintenance": 300.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 4,
+       "floor": 200000.0,
+       "cap": 1000000.0,
+       "max_leverage": 25.0,
+       "maintenance_margin_rate": 0.02,
+       "maintenance_margin_pct": 2.0,
+       "cumulative_maintenance": 1300.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 5,
+       "floor": 1000000.0,
+       "cap": 2000000.0,
+       "max_leverage": 20.0,
+       "maintenance_margin_rate": 0.025,
+       "maintenance_margin_pct": 2.5,
+       "cumulative_maintenance": 6300.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 6,
+       "floor": 2000000.0,
+       "cap": 10000000.0,
+       "max_leverage": 10.0,
+       "maintenance_margin_rate": 0.05,
+       "maintenance_margin_pct": 5.0,
+       "cumulative_maintenance": 56300.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 7,
+       "floor": 10000000.0,
+       "cap": 20000000.0,
+       "max_leverage": 5.0,
+       "maintenance_margin_rate": 0.1,
+       "maintenance_margin_pct": 10.0,
+       "cumulative_maintenance": 556300.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 8,
+       "floor": 20000000.0,
+       "cap": 25000000.0,
+       "max_leverage": 4.0,
+       "maintenance_margin_rate": 0.125,
+       "maintenance_margin_pct": 12.5,
+       "cumulative_maintenance": 1056300.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 9,
+       "floor": 25000000.0,
+       "cap": 50000000.0,
+       "max_leverage": 2.0,
+       "maintenance_margin_rate": 0.25,
+       "maintenance_margin_pct": 25.0,
+       "cumulative_maintenance": 4181300.0,
+       "effective_cap": 1.0
+      },
+      {
+       "seq": 10,
+       "floor": 50000000.0,
+       "cap": 100000000.0,
+       "max_leverage": 1.0,
+       "maintenance_margin_rate": 0.5,
+       "maintenance_margin_pct": 50.0,
+       "cumulative_maintenance": 16681300.0,
+       "effective_cap": 1.0
+      }
+     ]
+    }
+   ],
+   "bracket_table": [
+    {
+     "seq": 1,
+     "floor": 0.0,
+     "cap": 300000.0,
+     "max_leverage": 150.0,
+     "maintenance_margin_rate": 0.004,
+     "maintenance_margin_pct": 0.4,
+     "cumulative_maintenance": 0.0,
+     "effective_cap": 1.0
+    },
+    {
+     "seq": 2,
+     "floor": 300000.0,
+     "cap": 800000.0,
+     "max_leverage": 100.0,
+     "maintenance_margin_rate": 0.005,
+     "maintenance_margin_pct": 0.5,
+     "cumulative_maintenance": 300.0,
+     "effective_cap": 1.0
+    },
+    {
+     "seq": 3,
+     "floor": 800000.0,
+     "cap": 3000000.0,
+     "max_leverage": 75.0,
+     "maintenance_margin_rate": 0.0065,
+     "maintenance_margin_pct": 0.65,
+     "cumulative_maintenance": 1500.0,
+     "effective_cap": 1.0
+    },
+    {
+     "seq": 4,
+     "floor": 3000000.0,
+     "cap": 12000000.0,
+     "max_leverage": 50.0,
+     "maintenance_margin_rate": 0.01,
+     "maintenance_margin_pct": 1.0,
+     "cumulative_maintenance": 12000.0,
+     "effective_cap": 1.0
+    },
+    {
+     "seq": 5,
+     "floor": 12000000.0,
+     "cap": 70000000.0,
+     "max_leverage": 25.0,
+     "maintenance_margin_rate": 0.02,
+     "maintenance_margin_pct": 2.0,
+     "cumulative_maintenance": 132000.0,
+     "effective_cap": 1.0
+    },
+    {
+     "seq": 6,
+     "floor": 70000000.0,
+     "cap": 100000000.0,
+     "max_leverage": 20.0,
+     "maintenance_margin_rate": 0.025,
+     "maintenance_margin_pct": 2.5,
+     "cumulative_maintenance": 482000.0,
+     "effective_cap": 1.0
+    },
+    {
+     "seq": 7,
+     "floor": 100000000.0,
+     "cap": 230000000.0,
+     "max_leverage": 10.0,
+     "maintenance_margin_rate": 0.05,
+     "maintenance_margin_pct": 5.0,
+     "cumulative_maintenance": 2982000.0,
+     "effective_cap": 1.0
+    },
+    {
+     "seq": 8,
+     "floor": 230000000.0,
+     "cap": 480000000.0,
+     "max_leverage": 5.0,
+     "maintenance_margin_rate": 0.1,
+     "maintenance_margin_pct": 10.0,
+     "cumulative_maintenance": 14482000.0,
+     "effective_cap": 1.0
+    },
+    {
+     "seq": 9,
+     "floor": 480000000.0,
+     "cap": 600000000.0,
+     "max_leverage": 4.0,
+     "maintenance_margin_rate": 0.125,
+     "maintenance_margin_pct": 12.5,
+     "cumulative_maintenance": 26482000.0,
+     "effective_cap": 1.0
+    },
+    {
+     "seq": 10,
+     "floor": 600000000.0,
+     "cap": 800000000.0,
+     "max_leverage": 3.0,
+     "maintenance_margin_rate": 0.15,
+     "maintenance_margin_pct": 15.0,
+     "cumulative_maintenance": 41482000.0,
+     "effective_cap": 1.0
+    },
+    {
+     "seq": 11,
+     "floor": 800000000.0,
+     "cap": 1200000000.0,
+     "max_leverage": 2.0,
+     "maintenance_margin_rate": 0.25,
+     "maintenance_margin_pct": 25.0,
+     "cumulative_maintenance": 121482000.0,
+     "effective_cap": 1.0
+    },
+    {
+     "seq": 12,
+     "floor": 1200000000.0,
+     "cap": 1800000000.0,
+     "max_leverage": 1.0,
+     "maintenance_margin_rate": 0.5,
+     "maintenance_margin_pct": 50.0,
+     "cumulative_maintenance": 421482000.0,
+     "effective_cap": 1.0
+    }
+   ],
+   "effective_leverage_cap": 1.0,
+   "bracket": {
+    "bracketSeq": 1,
+    "notional_floor": 0.0,
+    "notional_cap": 300000.0,
+    "bracketNotionalFloor": 0,
+    "bracketNotionalCap": 300000,
+    "bracketMaintenanceMarginRate": 0.004,
+    "cumFastMaintenanceAmount": 0.0,
+    "minOpenPosLeverage": 101,
+    "maxOpenPosLeverage": 150.0,
+    "maintenance_margin_rate": 0.004,
+    "max_leverage": 150.0
+   },
+   "backtest": null,
+   "pool_member": true,
+   "pool_slice": 10000.0,
+   "pool_free_cash": 40000.0,
+   "pool_total": 50000.0,
+   "pool_allocated": 10000.0,
+   "slice_lost": false,
+   "slice_equity": 10000.0,
+   "slice_cash": 10000.0,
+   "carried_pnl": 0.0,
+   "raw_equity": 10000.0,
+   "raw_cash": 10000.0,
+   "legacy_starting_balance": 10000.0,
+   "risk_mode": "pct",
+   "risk_value": 0.01,
+   "risk_note": "1% of equity $10,000.00 = $100.00",
+   "aggressiveness": null,
+   "drawdown_pause_pct": 25.0,
+   "day_entry": "current",
+   "day_exit": "filter_flip",
+   "liq_gap": 1.6,
+   "leverage": 1.0,
+   "leverage_max": 1.0,
+   "leverage_warning": "",
+   "maker_entry": false,
+   "entry_mode": "taker",
+   "entry_mode_label": "taker entry (market at the next candle open, 0.10% fee)",
+   "fee_model": "0.10% maker / 0.10% taker",
+   "fee_model_label": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fill_rule": "Entries fill at the next candle open after the signal candle, with slippage and gap rules.",
+   "slippage_model": "measured per-symbol $10k p90 slippage per fill (BTC/USD 0.3 bps, ETH/USD 0.75 bps, XRP/USD 1.55 bps, SOL/USD 1.32 bps)",
+   "slippage_mode": "measured",
+   "slippage_source": "Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists",
+   "wallet": 10000.0,
+   "recent_changes": [],
+   "duration_days": null,
+   "loss_cap_usd": null,
+   "stopped": false,
+   "stop_reason": "",
+   "stop_kind": "",
+   "stopped_at": "",
+   "run_started_at": "2027-01-02T08:55:49Z",
+   "run_started_ts": 1798880149,
+   "run_start_equity": 10000.0,
+   "run_ends_at": null,
+   "run_ends_ts": null,
+   "time_left_seconds": null,
+   "loss_cap_used_usd": 0.0,
+   "loss_cap_remaining_usd": null,
+   "pending_orders": [],
+   "funding_paid": 0.0,
+   "funding_rate_annual_pct": 8.0,
+   "funding_note": "Paper estimate: 8% a year on the borrowed part (notional minus margin). Not a real charge.",
+   "data_source": "binance",
+   "enabled": true,
+   "paused": false,
+   "scorecard_exempt": false,
+   "scorecard": {
+    "run_started_at": "2027-01-02T08:55:49Z",
+    "run_start_equity": 10000.0,
+    "elapsed_days": 0.0,
+    "equity": 10000.0,
+    "return_pct": 0.0,
+    "profit_factor": null,
+    "profit_factor_display": "n/a",
+    "win_rate_pct": null,
+    "trades": 0,
+    "wins": 0,
+    "losses": 0,
+    "trades_per_week": 0.0,
+    "max_drawdown_pct": 0.0,
+    "fees_usd": 0.0,
+    "fees_pct_of_start": 0.0,
+    "slippage_usd": 0.0,
+    "slippage_pct_of_start": 0.0,
+    "days_without_trade": 0.0,
+    "drawdown_pause_pct": 25.0,
+    "grade": "ok",
+    "grade_label": "OK",
+    "reason": "OK: no closed trades yet after 0.0 days; not enough record to grade.",
+    "auto_pause": {
+     "exempt": false,
+     "exempt_flag": false,
+     "eligible": true,
+     "would_pause": false,
+     "rule": null,
+     "reason": "",
+     "numbers": {}
+    },
+    "id": "pinbar-level-1d",
+    "name": "Pin Bar Level 1d"
+   },
+   "challenge": null,
+   "profile": "crypto-pinbar",
+   "profile_label": "crypto pin bar at a level: daily or 1d, 3-bar swing plus prior day/week levels, lower/upper wick at least 2 x body and 60% of range, 20-bar trend filter, stop 0.25 x ATR(14) beyond the pin, exit on a close below/above the 20-bar average. Auto-tuned: swing pivot 3, trend average 20, exit average 20, ATR period 14, wick ratio 2, stop ATR buffer 0.25",
+   "starting_balance": 10000.0,
+   "equity": 10000.0,
+   "cash": 10000.0,
+   "pnl": 0.0,
+   "pnl_pct": 0.0,
+   "today_pnl": 0.0,
+   "today_pnl_pct": 0.0,
+   "fees_paid": 0.0,
+   "peak_equity": 10000.0,
+   "max_drawdown_pct": 0.0,
+   "drawdown_limit_pct": 25.0,
+   "entries_blocked_by_drawdown": false,
+   "rules_version": 2,
+   "last_check": {
+    "time": "2027-01-02T08:55:49Z",
+    "ts": 1798880149,
+    "ok": true,
+    "errors": []
+   },
+   "last_gap": null,
+   "timeframe": "1d",
+   "trades_per_day": 0.0,
+   "fee_warning": "",
+   "open_positions": [],
+   "recent_trades": [],
+   "market_checks": [
+    {
+     "price": 47381.01,
+     "candle_time": "2027-01-01",
+     "close": 47381.01,
+     "high": 49657.06,
+     "low": 47021.51,
+     "atr": 2236.149285714285,
+     "trend_ma": 47377.536,
+     "exit_ma": 47377.536,
+     "level": null,
+     "as_of": "2027-01-02T08:55:49Z",
+     "long_ok": false,
+     "short_ok": false,
+     "pair": "BTC/USD",
+     "exit_plan": {
+      "side": "long",
+      "timeframe": "1d",
+      "level": null,
+      "stop": 46821.97267857143,
+      "entry": 47381.01,
+      "exit_ma": 20,
+      "fee_rate": 0.001,
+      "take_profit_r": 0.0,
+      "break_even": false,
+      "trail_atr": 0.0,
+      "break_even_price": null,
+      "exit_rule": "exits if a 1d candle closes below the 20-bar average",
+      "stop_line": "stop at 46,822",
+      "trailing_line": "",
+      "take_profit_line": "",
+      "lines": [
+       "exits if a 1d candle closes below the 20-bar average",
+       "stop at 46,822"
+      ],
+      "text": "exits if a 1d candle closes below the 20-bar average; stop at 46,822."
+     },
+     "exit_level": null,
+     "exit_plan_text": "exits if a 1d candle closes below the 20-bar average; stop at 46,822."
+    },
+    {
+     "price": 1550.28,
+     "candle_time": "2027-01-01",
+     "close": 1550.28,
+     "high": 1629.6,
+     "low": 1542.74,
+     "atr": 74.5842857142857,
+     "trend_ma": 1519.144,
+     "exit_ma": 1519.144,
+     "level": null,
+     "as_of": "2027-01-02T08:55:49Z",
+     "long_ok": false,
+     "short_ok": false,
+     "pair": "ETH/USD",
+     "exit_plan": {
+      "side": "long",
+      "timeframe": "1d",
+      "level": null,
+      "stop": 1531.6339285714284,
+      "entry": 1550.28,
+      "exit_ma": 20,
+      "fee_rate": 0.001,
+      "take_profit_r": 0.0,
+      "break_even": false,
+      "trail_atr": 0.0,
+      "break_even_price": null,
+      "exit_rule": "exits if a 1d candle closes below the 20-bar average",
+      "stop_line": "stop at 1,532",
+      "trailing_line": "",
+      "take_profit_line": "",
+      "lines": [
+       "exits if a 1d candle closes below the 20-bar average",
+       "stop at 1,532"
+      ],
+      "text": "exits if a 1d candle closes below the 20-bar average; stop at 1,532."
+     },
+     "exit_level": null,
+     "exit_plan_text": "exits if a 1d candle closes below the 20-bar average; stop at 1,532."
+    },
+    {
+     "price": 58.63,
+     "candle_time": "2027-01-01",
+     "close": 58.63,
+     "high": 61.31,
+     "low": 58.35,
+     "atr": 2.931428571428572,
+     "trend_ma": 58.722500000000004,
+     "exit_ma": 58.722500000000004,
+     "level": null,
+     "as_of": "2027-01-02T08:55:49Z",
+     "long_ok": false,
+     "short_ok": false,
+     "pair": "SOL/USD",
+     "exit_plan": {
+      "side": "long",
+      "timeframe": "1d",
+      "level": null,
+      "stop": 57.89714285714286,
+      "entry": 58.63,
+      "exit_ma": 20,
+      "fee_rate": 0.001,
+      "take_profit_r": 0.0,
+      "break_even": false,
+      "trail_atr": 0.0,
+      "break_even_price": null,
+      "exit_rule": "exits if a 1d candle closes below the 20-bar average",
+      "stop_line": "stop at 57.90",
+      "trailing_line": "",
+      "take_profit_line": "",
+      "lines": [
+       "exits if a 1d candle closes below the 20-bar average",
+       "stop at 57.90"
+      ],
+      "text": "exits if a 1d candle closes below the 20-bar average; stop at 57.90."
+     },
+     "exit_level": null,
+     "exit_plan_text": "exits if a 1d candle closes below the 20-bar average; stop at 57.90."
+    },
+    {
+     "price": 0.7298,
+     "candle_time": "2027-01-01",
+     "close": 0.7298,
+     "high": 0.7559,
+     "low": 0.7233,
+     "atr": 0.03504285714285713,
+     "trend_ma": 0.769775,
+     "exit_ma": 0.769775,
+     "level": null,
+     "as_of": "2027-01-02T08:55:49Z",
+     "long_ok": false,
+     "short_ok": false,
+     "pair": "XRP/USD",
+     "exit_plan": {
+      "side": "long",
+      "timeframe": "1d",
+      "level": null,
+      "stop": 0.7210392857142858,
+      "entry": 0.7298,
+      "exit_ma": 20,
+      "fee_rate": 0.001,
+      "take_profit_r": 0.0,
+      "break_even": false,
+      "trail_atr": 0.0,
+      "break_even_price": null,
+      "exit_rule": "exits if a 1d candle closes below the 20-bar average",
+      "stop_line": "stop at 0.721039",
+      "trailing_line": "",
+      "take_profit_line": "",
+      "lines": [
+       "exits if a 1d candle closes below the 20-bar average",
+       "stop at 0.721039"
+      ],
+      "text": "exits if a 1d candle closes below the 20-bar average; stop at 0.721039."
+     },
+     "exit_level": null,
+     "exit_plan_text": "exits if a 1d candle closes below the 20-bar average; stop at 0.721039."
+    },
+    {
+     "price": 449.7,
+     "candle_time": "2027-01-01",
+     "close": 449.7,
+     "high": 466.3,
+     "low": 447.4,
+     "atr": 16.28785714285714,
+     "trend_ma": 452.34,
+     "exit_ma": 452.34,
+     "level": null,
+     "as_of": "2027-01-02T08:55:49Z",
+     "long_ok": false,
+     "short_ok": false,
+     "pair": "BNB/USD",
+     "exit_plan": {
+      "side": "long",
+      "timeframe": "1d",
+      "level": null,
+      "stop": 445.6280357142857,
+      "entry": 449.7,
+      "exit_ma": 20,
+      "fee_rate": 0.001,
+      "take_profit_r": 0.0,
+      "break_even": false,
+      "trail_atr": 0.0,
+      "break_even_price": null,
+      "exit_rule": "exits if a 1d candle closes below the 20-bar average",
+      "stop_line": "stop at 445.63",
+      "trailing_line": "",
+      "take_profit_line": "",
+      "lines": [
+       "exits if a 1d candle closes below the 20-bar average",
+       "stop at 445.63"
+      ],
+      "text": "exits if a 1d candle closes below the 20-bar average; stop at 445.63."
+     },
+     "exit_level": null,
+     "exit_plan_text": "exits if a 1d candle closes below the 20-bar average; stop at 445.63."
+    },
+    {
+     "price": 0.04401,
+     "candle_time": "2027-01-01",
+     "close": 0.04401,
+     "high": 0.04688,
+     "low": 0.04343,
+     "atr": 0.002605,
+     "trend_ma": 0.0475885,
+     "exit_ma": 0.0475885,
+     "level": null,
+     "as_of": "2027-01-02T08:55:49Z",
+     "long_ok": false,
+     "short_ok": false,
+     "pair": "DOGE/USD",
+     "exit_plan": {
+      "side": "long",
+      "timeframe": "1d",
+      "level": null,
+      "stop": 0.04335875,
+      "entry": 0.04401,
+      "exit_ma": 20,
+      "fee_rate": 0.001,
+      "take_profit_r": 0.0,
+      "break_even": false,
+      "trail_atr": 0.0,
+      "break_even_price": null,
+      "exit_rule": "exits if a 1d candle closes below the 20-bar average",
+      "stop_line": "stop at 0.043359",
+      "trailing_line": "",
+      "take_profit_line": "",
+      "lines": [
+       "exits if a 1d candle closes below the 20-bar average",
+       "stop at 0.043359"
+      ],
+      "text": "exits if a 1d candle closes below the 20-bar average; stop at 0.043359."
+     },
+     "exit_level": null,
+     "exit_plan_text": "exits if a 1d candle closes below the 20-bar average; stop at 0.043359."
+    },
+    {
+     "price": 0.1225,
+     "candle_time": "2027-01-01",
+     "close": 0.1225,
+     "high": 0.1312,
+     "low": 0.1217,
+     "atr": 0.008271428571428574,
+     "trend_ma": 0.126155,
+     "exit_ma": 0.126155,
+     "level": null,
+     "as_of": "2027-01-02T08:55:49Z",
+     "long_ok": false,
+     "short_ok": false,
+     "pair": "ADA/USD",
+     "exit_plan": {
+      "side": "long",
+      "timeframe": "1d",
+      "level": null,
+      "stop": 0.12043214285714285,
+      "entry": 0.1225,
+      "exit_ma": 20,
+      "fee_rate": 0.001,
+      "take_profit_r": 0.0,
+      "break_even": false,
+      "trail_atr": 0.0,
+      "break_even_price": null,
+      "exit_rule": "exits if a 1d candle closes below the 20-bar average",
+      "stop_line": "stop at 0.120432",
+      "trailing_line": "",
+      "take_profit_line": "",
+      "lines": [
+       "exits if a 1d candle closes below the 20-bar average",
+       "stop at 0.120432"
+      ],
+      "text": "exits if a 1d candle closes below the 20-bar average; stop at 0.120432."
+     },
+     "exit_level": null,
+     "exit_plan_text": "exits if a 1d candle closes below the 20-bar average; stop at 0.120432."
+    }
+   ],
+   "curve": [
+    {
+     "t": "2027-01-02T08:55:49Z",
+     "ts": 1798880149,
+     "e": 10000.0
+    }
+   ],
+   "price_history": {
+    "BTC/USD": [
+     {
+      "t": "2027-01-02T08:55:49Z",
+      "ts": 1798880149,
+      "p": 47381.01
+     }
+    ],
+    "ETH/USD": [
+     {
+      "t": "2027-01-02T08:55:49Z",
+      "ts": 1798880149,
+      "p": 1550.28
+     }
+    ],
+    "SOL/USD": [
+     {
+      "t": "2027-01-02T08:55:49Z",
+      "ts": 1798880149,
+      "p": 58.63
+     }
+    ],
+    "XRP/USD": [
+     {
+      "t": "2027-01-02T08:55:49Z",
+      "ts": 1798880149,
+      "p": 0.7298
+     }
+    ],
+    "BNB/USD": [
+     {
+      "t": "2027-01-02T08:55:49Z",
+      "ts": 1798880149,
+      "p": 449.7
+     }
+    ],
+    "DOGE/USD": [
+     {
+      "t": "2027-01-02T08:55:49Z",
+      "ts": 1798880149,
+      "p": 0.04401
+     }
+    ],
+    "ADA/USD": [
+     {
+      "t": "2027-01-02T08:55:49Z",
+      "ts": 1798880149,
+      "p": 0.1225
+     }
+    ]
+   },
+   "auto_tune": null,
+   "stats": {
+    "closed_trades": 0,
+    "wins": 0,
+    "losses": 0,
+    "win_rate_pct": null
+   },
+   "manual_stats": {
+    "trades": 0,
+    "closed_trades": 0,
+    "manual_trades": 0,
+    "wins": 0,
+    "losses": 0,
+    "win_rate_pct": null,
+    "net_pnl": 0,
+    "net_pnl_usd": 0,
+    "open_positions": 0,
+    "open_unrealized_pnl": 0.0
+   },
+   "manual_open": false,
+   "manual_positions": [],
+   "manual_result": null,
+   "news": [
+    {
+     "title": "Bitcoin price news: BTC falls 4% on fresh wave of attacks against Iran - CoinDesk",
+     "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNS00yZnY2d1g2WE5UTVdsTWlhV3d2R0hyTnhnS0ZIbTZGLW5TODMxa2hTX1RJZzM2V0FFZWg0T1FXQ2tkV1ExVjR5QS1CZXliUG02U1JzbERNUjNzZEQ2WmFGWnFmTlRJMUJobnU0MjZ4VDhrdXh2b1NPT29rU3gzc1ZMNmFJSmFKdERXZ2h1S0tSTVhHcE5KTmt1RTh3b2tnN1lVUDdKM3FvRDdmM2c?oc=5",
+     "published": "Sat, 02 Jan 2027 02:45:00 GMT",
+     "source": "CoinDesk",
+     "matched": "BTC/USD",
+     "first_seen": "2027-01-02T08:55:49Z"
+    },
+    {
+     "title": "Bitcoin (BTC-USD) Today: What the Cryptocurrency\u2019s Latest Rally Tells Investors They Should Watch Next - Yahoo Finance",
+     "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxNcW1YTHJsSDA2azg2WElwem9fUFBKMkh2akNySHowTVJ2dXg2Y0E5emZDYXQ3WFJqNDBBejZFY1NOU3I5emU4emU5dWFKcWt1Qm9sUk1SNGc2d2dsSUk2WEFpUGxsWnJ0Z3l6c19QcGxYWjBXb1N3bG1xOUkwcElUNzJ3RUg1Mms1VGV1bl9GTWpUdVhrcW9hRXNEWDdURDB0YmJV?oc=5",
+     "published": "Thu, 31 Dec 2026 15:14:24 GMT",
+     "source": "Yahoo Finance",
+     "matched": "BTC/USD",
+     "first_seen": "2027-01-02T08:55:49Z"
+    },
+    {
+     "title": "Bitcoin Forecast 2027: BTC Will Make a Comeback This Year If History Repeats - FXEmpire",
+     "link": "https://news.google.com/rss/articles/CBMixAFBVV95cUxQdVNWcU9rNFc1STk4aG5GUnJaMVVZc2x4azNGRk9EMklLWEhMNHNpbmd1alk2R0MzWXpYWXF2VXMxdXZXMHlxWlZDSnlzZnV6MVNWYU1aVmZuM2hoVXR0V2M1MHJSalZLY1hOS0dmelloQ0U2anBqSUJkeHRGeGpkOVR3ajFUbWhIUzhyMEk3TVlGd2pZSzZRZEJ1ZTJXVWZtZHBobHhEazlmcFRpUzRHREQzYXlfRFB4WURTMVYxRW14V19h?oc=5",
+     "published": "Fri, 01 Jan 2027 15:32:32 GMT",
+     "source": "FXEmpire",
+     "matched": "BTC/USD",
+     "first_seen": "2027-01-02T08:55:49Z"
+    },
+    {
+     "title": "Bitcoin (BTC-USD) Today: What the Cryptocurrency's Latest Rally Tells Investors They Should Watch Next - 24/7 Wall St.",
+     "link": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxNaGpRd0dFcEJ3RHV5YnkwMlMyX0MxN3J4ZXNsZkZDakJHOGxTT2FhZHIyeldHbHJWX1BkM1FOVk9GaWVrM0E0Y1FMZmZmekJFVUU0V0dreGsya3I3OXJPaGdnLVU0LUFjZ1NHTlZKYV93V0hFenhuV0VjQWozWWpSTEJkYlZ0ZGhvd1RDOFBuOTAwZjA5RTEyTHpMS2IzOC15U1FEWGpLNW1Mc1VTeUx6aGk2RnNKY2QxU0dlQlh0TUx3TV9lTmhETFpXc1Z3aDlYSFRVRFVYNHVFZw?oc=5",
+     "published": "Thu, 31 Dec 2026 15:14:00 GMT",
+     "source": "24/7 Wall St.",
+     "matched": "BTC/USD",
+     "first_seen": "2027-01-02T08:55:49Z"
+    },
+    {
+     "title": "Bitcoin jumps above $51,000, and ZEC and DASH steal the show - CoinDesk",
+     "link": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxPYjczMkxDZnNkVUlfdGVsMF8zUFpqb3hyMGN6UFJHTjA4X0ZVMW91QXhhSl9sZnB4LXh4NFRCRFdGOHY4YVluZzV2RkRWMlQxNllQVVFuRk1Rd2lRYW15dHl4cjdqeEVEV052bEs0RVQtcFhqaHhudHpNdmpvYUtWWi1VUjJzUXBRZnhYc1gxQWV2VnRjTWFsdl9PeGxEcDB3TDV3R3JyLWI?oc=5",
+     "published": "Thu, 31 Dec 2026 16:32:12 GMT",
+     "source": "CoinDesk",
+     "matched": "BTC/USD",
+     "first_seen": "2027-01-02T08:55:49Z"
+    },
+    {
+     "title": "Bitcoin Just Recovered Above $50,000. Here\u2019s Why - Yahoo Finance",
+     "link": "https://news.google.com/rss/articles/CBMinAFBVV95cUxQOGJCbGozV2RUWGpQa1RZRHRIOHJnYmJyU2s3RnhDcUZtN3pIQ2JFdWpQSk9odjNTSWpkZzl2SzJfOEhhMTY5Y090MTJEdjQ2dFZmb0tMTVRITDRjOFpPM3R5NW5SWjA5TFp6OGJBQXUzV2tsbFk1NVliQ0RzcE05ZDJuRUN2aDZrbTQ2d1R1VGxLZERZYXFuLTdyYTI?oc=5",
+     "published": "Thu, 31 Dec 2026 02:50:00 GMT",
+     "source": "Yahoo Finance",
+     "matched": "BTC/USD",
+     "first_seen": "2027-01-02T08:55:49Z"
+    },
+    {
+     "title": "Bitcoin (BTC-USD) Today: Cuba Strike Drives the Cryptocurrency\u2019s Price Lower Today - 24/7 Wall St.",
+     "link": "https://news.google.com/rss/articles/CBMivwFBVV95cUxPSGh3RzRpdU5wVHVlNExLcnFKTF9LNGdsMHdYMGZTNGY3d3U0MzlDSl9QT1hjSk5BSl9MQ3d0TDFkdi1Pb0t5eGd0VUNieEdpMFBSRWRaVFdnRlh2UjVKb1lRWkQ3Y21YNW1BMEg5SVBOZFFpWlpHaXgwTEl0WTE5UEFoWlh3UEdWWW1CRTJUSkdBUHJubWE1X01CbDZOTWREVWJmVnJhaWgxQk9QRDJYZ3R4cWNZUkdzVTgtNjdxSQ?oc=5",
+     "published": "Mon, 28 Dec 2026 14:37:00 GMT",
+     "source": "24/7 Wall St.",
+     "matched": "BTC/USD",
+     "first_seen": "2027-01-02T08:55:49Z"
+    },
+    {
+     "title": "Bitcoin (BTC-USD) Today: Cuba Strike Drives the Cryptocurrency\u2019s Price Lower Today - Yahoo Finance",
+     "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxQeGRFSGtMLXk2RHUtVEJLV0VUQzJia0RwYUh4UElqMDZJSzBxYy0wcktudUVRVXZnUGhXNW5qTmd0THByMndYamw4cUlkOVRicjF4cGc0emxnMk1ENTZiWklPcVdoQURpU0cyaXN2dThqeWk0MFRYMnFEdnFlNGNRNFhqalNHOTVfREQxbkZ1VXFlTnctRmc?oc=5",
+     "published": "Mon, 28 Dec 2026 14:37:50 GMT",
+     "source": "Yahoo Finance",
+     "matched": "BTC/USD",
+     "first_seen": "2027-01-02T08:55:49Z"
+    },
+    {
+     "title": "U.S. launches military strike on Cuba. Bitcoin and gold drop - CoinDesk",
+     "link": "https://news.google.com/rss/articles/CBMiigFBVV95cUxQSGZXbkZkWW90eDRTbWFOTVhxeHNmR3RYUjdJa0EycEdEYW5SZERjeEtrd0x0MWNOY3RHR0ZfZktPNkRLVlVCeEtKZng0ZjExVEtlY2JYYWF2NWs2WUEteFhMNm1ldHdHc1ZPYW5KVEJNaEtJVkNaOGx2eDZJVktlRHFVWENmeVVPZGc?oc=5",
+     "published": "Mon, 28 Dec 2026 20:25:55 GMT",
+     "source": "CoinDesk",
+     "matched": "BTC/USD",
+     "first_seen": "2027-01-02T08:55:49Z"
+    },
+    {
+     "title": "Bitcoin Is Down Nearly 19% in a Month. Why Are Ethereum and Dogecoin Holding Up Better Than BTC? - Yahoo Finance",
+     "link": "https://news.google.com/rss/articles/CBMimAFBVV95cUxQcXNmemlJWkVrN3BRaU5YUkNjUXpiUk9qamxlVE8tRzBGblB2elh2RjVhTnJwbXFRM0tFbnhGQllsQm43Mm5leVd4M1NTU0FaM1hoRndsUl9pMl9mV0VoSkRqcm9TM3RVeEVhVkpaRk9SS2c4UUtPVk4wX3BnZWJYTmpXZkJ4TDlFZmdEOGtydDEza0ZkdDQxMw?oc=5",
+     "published": "Sun, 27 Dec 2026 13:01:05 GMT",
+     "source": "Yahoo Finance",
+     "matched": "BTC/USD",
+     "first_seen": "2027-01-02T08:55:49Z"
+    },
+    {
+     "title": "'NYE day massacre': Bond market melts down, hitting bitcoin, as Trump approves copper tariffs, mulls Iran strikes - CoinDesk",
+     "link": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxPZUJKTk9wczBDM2c2Q1hZWlF3VDBiOElaOVR0NEVwUGlkaGcyWVVpQzR2ZFVSUnVzeHJlMk5xNzFFUzdYTDcwTElFRENXNkVDa3RlT3M0aldZNGR6bGtkRHBnNjd0V05pWEt2YU9iMG1nYUFzV2RPR3VlRkIyNExEVHU5elVTZmR3cEZmdHY2NFZIcmdlQWFoWFV6YVlYazAwTUVIeE8tXzhGUGF2RTlTbWwwT2xjRzBrQWpJYWQzczJsNHAyUGo3RXFqLTZFeFNybDZsWUZlYXRzOXBLa0tWaVNZRWREZw?oc=5",
+     "published": "Thu, 31 Dec 2026 21:40:32 GMT",
+     "source": "CoinDesk",
+     "matched": "BTC/USD",
+     "first_seen": "2027-01-02T08:55:49Z"
+    },
+    {
+     "title": "Claude Predicts How Much Bitcoin Could Gain in the Next Halving Cycle - Yahoo Finance",
+     "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxPaGtxc2dSZWhkZTE1OER5ZzZ5MWNEaGpjbHlhS3JGYndmZlI2RWh2LWdCZ2toMVA0R2Y1UHB6Xzl3STVLWkcwX0QtZWJPYlNNMTYxck10d3JTTGt2R2N4a2pYNmxkQjdmdUdhQ1VycHltZEZHeVJER0tPTUpYQXV5Q05Qdk5zZDgyX2xKRmlPR3FWZENtaXgyUUV1VE1Ub3E4?oc=5",
+     "published": "Thu, 31 Dec 2026 20:56:45 GMT",
+     "source": "Yahoo Finance",
+     "matched": "BTC/USD",
+     "first_seen": "2027-01-02T08:55:49Z"
+    }
+   ],
+   "news_updated_at": "2027-01-02T08:55:49Z",
+   "ai": {
+    "note": "",
+    "at": "",
+    "tokens": 0,
+    "headlines": 0,
+    "model": "",
+    "enabled": false
+   },
+   "recent_log": [
+    {
+     "ts": "2027-01-02T08:55:49Z",
+     "run": "2027-01-02T08:55:49Z",
+     "bot": "pinbar-level-1d",
+     "pair": "BNB/USD",
+     "kind": "check",
+     "action": "NEW_CANDLE",
+     "reason": "New closed 1d candle 2027-01-01 for BNB/USD: close $449.70, open $463.60, high $466.30, low $447.40. Closed 1d candles only (no live price for the rule).",
+     "candle_time": "2027-01-01"
+    },
+    {
+     "ts": "2027-01-02T08:55:49Z",
+     "run": "2027-01-02T08:55:49Z",
+     "bot": "pinbar-level-1d",
+     "pair": "BNB/USD",
+     "kind": "check",
+     "action": "SIGNAL",
+     "reason": "No entry: no pin bar shape on this closed candle.",
+     "candle_time": "2027-01-01",
+     "close": 449.7,
+     "high": 466.3,
+     "low": 447.4,
+     "level": null,
+     "atr": 16.28785714285714
+    },
+    {
+     "ts": "2027-01-02T08:55:49Z",
+     "run": "2027-01-02T08:55:49Z",
+     "bot": "pinbar-level-1d",
+     "pair": "DOGE/USD",
+     "kind": "check",
+     "action": "NEW_CANDLE",
+     "reason": "New closed 1d candle 2027-01-01 for DOGE/USD: close $0.044010, open $0.046130, high $0.046880, low $0.043430. Closed 1d candles only (no live price for the rule).",
+     "candle_time": "2027-01-01"
+    },
+    {
+     "ts": "2027-01-02T08:55:49Z",
+     "run": "2027-01-02T08:55:49Z",
+     "bot": "pinbar-level-1d",
+     "pair": "DOGE/USD",
+     "kind": "check",
+     "action": "SIGNAL",
+     "reason": "No entry: no pin bar shape on this closed candle.",
+     "candle_time": "2027-01-01",
+     "close": 0.04401,
+     "high": 0.04688,
+     "low": 0.04343,
+     "level": null,
+     "atr": 0.002605
+    },
+    {
+     "ts": "2027-01-02T08:55:49Z",
+     "run": "2027-01-02T08:55:49Z",
+     "bot": "pinbar-level-1d",
+     "pair": "ADA/USD",
+     "kind": "check",
+     "action": "NEW_CANDLE",
+     "reason": "New closed 1d candle 2027-01-01 for ADA/USD: close $0.122500, open $0.124800, high $0.131200, low $0.121700. Closed 1d candles only (no live price for the rule).",
+     "candle_time": "2027-01-01"
+    },
+    {
+     "ts": "2027-01-02T08:55:49Z",
+     "run": "2027-01-02T08:55:49Z",
+     "bot": "pinbar-level-1d",
+     "pair": "ADA/USD",
+     "kind": "check",
+     "action": "SIGNAL",
+     "reason": "No entry: bearish pin shape, but shorting is off.",
+     "candle_time": "2027-01-01",
+     "close": 0.1225,
+     "high": 0.1312,
+     "low": 0.1217,
+     "level": null,
+     "atr": 0.008271428571428574
+    },
+    {
+     "ts": "2027-01-02T08:55:49Z",
+     "run": "2027-01-02T08:55:49Z",
+     "bot": "pinbar-level-1d",
+     "pair": "ALL",
+     "kind": "system",
+     "action": "DONE",
+     "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
+    },
+    {
+     "ts": "2027-01-02T08:55:49Z",
+     "run": "2027-01-02T08:55:49Z",
+     "bot": "pinbar-level-1d",
+     "pair": "NEWS",
+     "kind": "news",
+     "action": "NEWS_ERROR",
+     "reason": "Some news feeds failed (news.google.com: HTTPError). The other feeds still work."
+    },
+    {
+     "ts": "2027-01-02T08:55:49Z",
+     "run": "2027-01-02T08:55:49Z",
+     "bot": "pinbar-level-1d",
+     "pair": "NEWS",
+     "kind": "news",
+     "action": "NEWS",
+     "reason": "436 new headline(s) about BTC/USD, ETH/USD, SOL/USD, XRP/USD, BNB/USD, DOGE/USD, ADA/USD; newest 30 stored, rest dropped (matched 436 of 544 fetched): \"Bitcoin price news: BTC falls 4% on fresh wave of attacks against Iran - CoinDesk\"; \"Bitcoin (BTC-USD) Today: What the Cryptocurrency\u2019s Latest Rally Tells Investors They Should Watch Next - Yahoo Finance\"; \"Bitcoin Forecast 2027: BTC Will Make a Comeback This Year If History Repeats - FXEmpire\"; \"Bitcoin (BTC-USD) Today: What the Cryptocurrency's Latest Rally Tells Investors They Should Watch Next - 24/7 Wall St.\" ..."
+    },
+    {
+     "ts": "2027-01-02T08:55:49Z",
+     "run": "2027-01-02T08:55:49Z",
+     "bot": "pinbar-level-1d",
+     "pair": "NEWS",
+     "kind": "ai",
+     "action": "AI_OFF",
+     "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
+    }
+   ],
+   "settings": {
+    "ma_period": null,
+    "breakout": null,
+    "exit_ma": 20,
+    "volume_lookback": null,
+    "volume_factor": null,
+    "volume_gate": false,
+    "stop": "0.25 x ATR(14) below entry",
+    "risk_pct": 1.0,
+    "stop_mode": "atr",
+    "stop_value": 0.25,
+    "atr_period": 14,
+    "slope_lb": null,
+    "band_candle_minutes": null,
+    "stop_atr": 0.25,
+    "exit_mode": null,
+    "max_band_atr": null,
+    "profile_slippage": null,
+    "auto_tune": null,
+    "candle_minutes": 1440,
+    "daily_only": false,
+    "timeframe": "1d",
+    "strategy": "pinbar",
+    "allow_shorts": true,
+    "short_borrow_rate_daily_pct": 0.03,
+    "leverage": 1.0,
+    "leverage_max": 1.0,
+    "risk_mode": "pct",
+    "risk_value": 0.01,
+    "liq_gap": 1.6,
+    "day_entry": "current",
+    "day_exit": "filter_flip",
+    "maker_entry": false,
+    "entry_mode": "taker",
+    "maker_fee_pct": 0.1,
+    "taker_fee_pct": 0.1,
+    "slippage_mode": "measured",
+    "slippage_pct": 0.0155,
+    "slippage_bps": 1.55,
+    "slippage_by_symbol_bps": {
+     "BTC/USD": 0.3,
+     "ETH/USD": 0.75,
+     "XRP/USD": 1.55,
+     "SOL/USD": 1.32
+    },
+    "fee_model": "Binance spot Regular User",
+    "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+    "slippage_source": "Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists",
+    "round_trip_cost_pct": 0.231,
+    "taker_round_trip_cost_pct": 0.231,
+    "maker_round_trip_cost_pct": 0.216,
+    "fast": false
    }
   }
  ]
