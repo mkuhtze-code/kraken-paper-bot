@@ -1510,6 +1510,12 @@
    "ts": 1798878365,
    "e": 9912.1,
    "c": 9912.1
+  },
+  {
+   "t": "2027-01-02T08:30:48Z",
+   "ts": 1798878648,
+   "e": 9912.1,
+   "c": 9912.1
   }
  ],
  "fees_paid": 64.75225162924838,
@@ -1518,28 +1524,51 @@
  "peak_equity": 10000.0,
  "max_drawdown_pct": 0.8789890743924479,
  "last_processed_candle": {
-  "BTC/USD": 1798876800
+  "BTC/USD": 1798877700
  },
  "market": {
   "BTC/USD": {
-   "price": 46806.2,
-   "candle_time": "2027-01-02T08:00:00Z",
-   "close": 46825.1,
+   "price": 46855.3,
+   "candle_time": "2027-01-02T08:15:00Z",
+   "close": 46859.9,
    "timeframe": "15m",
-   "ma": 46861.67,
-   "prior_high": 46994.8,
-   "atr": 174.88571428571387,
+   "ma": 46866.479999999996,
+   "prior_high": 46957.0,
+   "atr": 173.82857142857134,
    "above_ma": false,
    "fresh_high": false,
-   "ma_rising": false,
-   "as_of": "2027-01-02T08:26:05Z"
+   "ma_rising": true,
+   "as_of": "2027-01-02T08:30:48Z",
+   "exit_level": 46866.479999999996,
+   "exit_plan": {
+    "side": "long",
+    "timeframe": "15m",
+    "level": 46866.479999999996,
+    "stop": 46507.64285714286,
+    "entry": 46855.3,
+    "exit_ma": 10,
+    "fee_rate": 0.008,
+    "take_profit_r": 0.0,
+    "break_even": false,
+    "trail_atr": 0.0,
+    "break_even_price": null,
+    "exit_rule": "exits if a 15m candle closes below 46,866",
+    "stop_line": "stop at 46,508",
+    "trailing_line": "",
+    "take_profit_line": "",
+    "lines": [
+     "exits if a 15m candle closes below 46,866",
+     "stop at 46,508"
+    ],
+    "text": "exits if a 15m candle closes below 46,866; stop at 46,508."
+   }
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T08:26:05Z",
-  "ts": 1798878365,
+  "time": "2027-01-02T08:30:48Z",
+  "ts": 1798878648,
   "ok": true,
   "errors": []
  },
@@ -2732,6 +2761,11 @@
     "t": "2027-01-02T08:26:05Z",
     "ts": 1798878365,
     "p": 46806.2
+   },
+   {
+    "t": "2027-01-02T08:30:48Z",
+    "ts": 1798878648,
+    "p": 46855.3
    }
   ]
  },
@@ -2749,5 +2783,31 @@
    "new": 5
   }
  ],
- "borrow_paid": 0.0
+ "borrow_paid": 0.0,
+ "manual_positions": {},
+ "manual_trades": [],
+ "exit_plans": {
+  "BTC/USD": {
+   "side": "long",
+   "timeframe": "15m",
+   "level": 46866.479999999996,
+   "stop": 46507.64285714286,
+   "entry": 46855.3,
+   "exit_ma": 10,
+   "fee_rate": 0.008,
+   "take_profit_r": 0.0,
+   "break_even": false,
+   "trail_atr": 0.0,
+   "break_even_price": null,
+   "exit_rule": "exits if a 15m candle closes below 46,866",
+   "stop_line": "stop at 46,508",
+   "trailing_line": "",
+   "take_profit_line": "",
+   "lines": [
+    "exits if a 15m candle closes below 46,866",
+    "stop at 46,508"
+   ],
+   "text": "exits if a 15m candle closes below 46,866; stop at 46,508."
+  }
+ }
 }

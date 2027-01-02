@@ -1948,6 +1948,12 @@
    "ts": 1798878365,
    "e": 9918.97,
    "c": 9918.97
+  },
+  {
+   "t": "2027-01-02T08:30:48Z",
+   "ts": 1798878648,
+   "e": 9918.97,
+   "c": 9918.97
   }
  ],
  "fees_paid": 40.54762719571636,
@@ -1955,28 +1961,51 @@
  "peak_equity": 10000.0,
  "max_drawdown_pct": 0.8102520202525375,
  "last_processed_candle": {
-  "XRP/USD": 1798876800
+  "XRP/USD": 1798877700
  },
  "market": {
   "XRP/USD": {
-   "price": 0.7145,
-   "candle_time": "2027-01-02T08:00:00Z",
-   "close": 0.71418,
+   "price": 0.71537,
+   "candle_time": "2027-01-02T08:15:00Z",
+   "close": 0.71573,
    "timeframe": "15m",
-   "ma": 0.733482,
+   "ma": 0.7330130666666667,
    "prior_high": 0.75244,
-   "atr": 0.002543571428571439,
+   "atr": 0.002621428571428584,
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
-   "as_of": "2027-01-02T08:26:05Z"
+   "as_of": "2027-01-02T08:30:48Z",
+   "exit_level": 0.7330130666666667,
+   "exit_plan": {
+    "side": "long",
+    "timeframe": "15m",
+    "level": 0.7330130666666667,
+    "stop": 0.6996414285714284,
+    "entry": 0.71537,
+    "exit_ma": 75,
+    "fee_rate": 0.008,
+    "take_profit_r": 0.0,
+    "break_even": false,
+    "trail_atr": 0.0,
+    "break_even_price": null,
+    "exit_rule": "exits if a 15m candle closes below 0.733013",
+    "stop_line": "stop at 0.699641",
+    "trailing_line": "",
+    "take_profit_line": "",
+    "lines": [
+     "exits if a 15m candle closes below 0.733013",
+     "stop at 0.699641"
+    ],
+    "text": "exits if a 15m candle closes below 0.733013; stop at 0.699641."
+   }
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T08:26:05Z",
-  "ts": 1798878365,
+  "time": "2027-01-02T08:30:48Z",
+  "ts": 1798878648,
   "ok": true,
   "errors": []
  },
@@ -3308,8 +3337,39 @@
     "t": "2027-01-02T08:26:05Z",
     "ts": 1798878365,
     "p": 0.7145
+   },
+   {
+    "t": "2027-01-02T08:30:48Z",
+    "ts": 1798878648,
+    "p": 0.71537
    }
   ]
  },
- "borrow_paid": 0.0
+ "borrow_paid": 0.0,
+ "manual_positions": {},
+ "manual_trades": [],
+ "exit_plans": {
+  "XRP/USD": {
+   "side": "long",
+   "timeframe": "15m",
+   "level": 0.7330130666666667,
+   "stop": 0.6996414285714284,
+   "entry": 0.71537,
+   "exit_ma": 75,
+   "fee_rate": 0.008,
+   "take_profit_r": 0.0,
+   "break_even": false,
+   "trail_atr": 0.0,
+   "break_even_price": null,
+   "exit_rule": "exits if a 15m candle closes below 0.733013",
+   "stop_line": "stop at 0.699641",
+   "trailing_line": "",
+   "take_profit_line": "",
+   "lines": [
+    "exits if a 15m candle closes below 0.733013",
+    "stop at 0.699641"
+   ],
+   "text": "exits if a 15m candle closes below 0.733013; stop at 0.699641."
+  }
+ }
 }

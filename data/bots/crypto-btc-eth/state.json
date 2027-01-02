@@ -961,6 +961,12 @@
    "ts": 1798878365,
    "e": 10000.0,
    "c": 10000.0
+  },
+  {
+   "t": "2027-01-02T08:30:48Z",
+   "ts": 1798878648,
+   "e": 10000.0,
+   "c": 10000.0
   }
  ],
  "fees_paid": 0.0,
@@ -973,7 +979,7 @@
  },
  "market": {
   "BTC/USD": {
-   "price": 46806.2,
+   "price": 46846.3,
    "candle_time": "2027-01-02T04:00:00Z",
    "close": 46738.1,
    "timeframe": "4h",
@@ -983,10 +989,33 @@
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": true,
-   "as_of": "2027-01-02T08:26:05Z"
+   "as_of": "2027-01-02T08:30:48Z",
+   "exit_level": 47636.535,
+   "exit_plan": {
+    "side": "long",
+    "timeframe": "4h",
+    "level": 47636.535,
+    "stop": 44503.985,
+    "entry": 46846.3,
+    "exit_ma": 100,
+    "fee_rate": 0.008,
+    "take_profit_r": 0.0,
+    "break_even": false,
+    "trail_atr": 0.0,
+    "break_even_price": null,
+    "exit_rule": "exits if a 4h candle closes below 47,637",
+    "stop_line": "stop at 44,504",
+    "trailing_line": "",
+    "take_profit_line": "",
+    "lines": [
+     "exits if a 4h candle closes below 47,637",
+     "stop at 44,504"
+    ],
+    "text": "exits if a 4h candle closes below 47,637; stop at 44,504."
+   }
   },
   "ETH/USD": {
-   "price": 1519.8,
+   "price": 1521.67,
    "candle_time": "2027-01-02T04:00:00Z",
    "close": 1520.86,
    "timeframe": "4h",
@@ -996,14 +1025,37 @@
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": true,
-   "as_of": "2027-01-02T08:26:05Z"
+   "as_of": "2027-01-02T08:30:48Z",
+   "exit_level": 1538.8862,
+   "exit_plan": {
+    "side": "long",
+    "timeframe": "4h",
+    "level": 1538.8862,
+    "stop": 1445.5865000000001,
+    "entry": 1521.67,
+    "exit_ma": 100,
+    "fee_rate": 0.008,
+    "take_profit_r": 0.0,
+    "break_even": false,
+    "trail_atr": 0.0,
+    "break_even_price": null,
+    "exit_rule": "exits if a 4h candle closes below 1,539",
+    "stop_line": "stop at 1,446",
+    "trailing_line": "",
+    "take_profit_line": "",
+    "lines": [
+     "exits if a 4h candle closes below 1,539",
+     "stop at 1,446"
+    ],
+    "text": "exits if a 4h candle closes below 1,539; stop at 1,446."
+   }
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T08:26:05Z",
-  "ts": 1798878365,
+  "time": "2027-01-02T08:30:48Z",
+  "ts": 1798878648,
   "ok": true,
   "errors": []
  },
@@ -1827,6 +1879,11 @@
     "t": "2027-01-02T08:26:05Z",
     "ts": 1798878365,
     "p": 46806.2
+   },
+   {
+    "t": "2027-01-02T08:30:48Z",
+    "ts": 1798878648,
+    "p": 46846.3
    }
   ],
   "ETH/USD": [
@@ -2609,6 +2666,11 @@
     "t": "2027-01-02T08:26:05Z",
     "ts": 1798878365,
     "p": 1519.8
+   },
+   {
+    "t": "2027-01-02T08:30:48Z",
+    "ts": 1798878648,
+    "p": 1521.67
    }
   ]
  },
@@ -2626,5 +2688,53 @@
    "new": 5
   }
  ],
- "borrow_paid": 0.0
+ "borrow_paid": 0.0,
+ "manual_positions": {},
+ "manual_trades": [],
+ "exit_plans": {
+  "BTC/USD": {
+   "side": "long",
+   "timeframe": "4h",
+   "level": 47636.535,
+   "stop": 44503.985,
+   "entry": 46846.3,
+   "exit_ma": 100,
+   "fee_rate": 0.008,
+   "take_profit_r": 0.0,
+   "break_even": false,
+   "trail_atr": 0.0,
+   "break_even_price": null,
+   "exit_rule": "exits if a 4h candle closes below 47,637",
+   "stop_line": "stop at 44,504",
+   "trailing_line": "",
+   "take_profit_line": "",
+   "lines": [
+    "exits if a 4h candle closes below 47,637",
+    "stop at 44,504"
+   ],
+   "text": "exits if a 4h candle closes below 47,637; stop at 44,504."
+  },
+  "ETH/USD": {
+   "side": "long",
+   "timeframe": "4h",
+   "level": 1538.8862,
+   "stop": 1445.5865000000001,
+   "entry": 1521.67,
+   "exit_ma": 100,
+   "fee_rate": 0.008,
+   "take_profit_r": 0.0,
+   "break_even": false,
+   "trail_atr": 0.0,
+   "break_even_price": null,
+   "exit_rule": "exits if a 4h candle closes below 1,539",
+   "stop_line": "stop at 1,446",
+   "trailing_line": "",
+   "take_profit_line": "",
+   "lines": [
+    "exits if a 4h candle closes below 1,539",
+    "stop at 1,446"
+   ],
+   "text": "exits if a 4h candle closes below 1,539; stop at 1,446."
+  }
+ }
 }

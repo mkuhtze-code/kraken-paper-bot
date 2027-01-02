@@ -1358,6 +1358,12 @@
    "ts": 1798878365,
    "e": 10000.0,
    "c": 10000.0
+  },
+  {
+   "t": "2027-01-02T08:30:48Z",
+   "ts": 1798878648,
+   "e": 10000.0,
+   "c": 10000.0
   }
  ],
  "fees_paid": 0.0,
@@ -1366,28 +1372,51 @@
  "peak_equity": 10000.0,
  "max_drawdown_pct": 0.0,
  "last_processed_candle": {
-  "ETH/USD": 1798876800
+  "ETH/USD": 1798877700
  },
  "market": {
   "ETH/USD": {
-   "price": 1519.8,
-   "candle_time": "2027-01-02T08:00:00Z",
-   "close": 1519.0,
+   "price": 1521.67,
+   "candle_time": "2027-01-02T08:15:00Z",
+   "close": 1521.96,
    "timeframe": "15m",
-   "ma": 1579.8624,
+   "ma": 1579.1167,
    "prior_high": 1616.01,
-   "atr": 6.922142857142895,
+   "atr": 6.6592857142857484,
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
-   "as_of": "2027-01-02T08:26:05Z"
+   "as_of": "2027-01-02T08:30:48Z",
+   "exit_level": 1579.1167,
+   "exit_plan": {
+    "side": "long",
+    "timeframe": "15m",
+    "level": 1579.1167,
+    "stop": 1501.692142857143,
+    "entry": 1521.67,
+    "exit_ma": 100,
+    "fee_rate": 0.008,
+    "take_profit_r": 0.0,
+    "break_even": false,
+    "trail_atr": 0.0,
+    "break_even_price": null,
+    "exit_rule": "exits if a 15m candle closes below 1,579",
+    "stop_line": "stop at 1,502",
+    "trailing_line": "",
+    "take_profit_line": "",
+    "lines": [
+     "exits if a 15m candle closes below 1,579",
+     "stop at 1,502"
+    ],
+    "text": "exits if a 15m candle closes below 1,579; stop at 1,502."
+   }
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T08:26:05Z",
-  "ts": 1798878365,
+  "time": "2027-01-02T08:30:48Z",
+  "ts": 1798878648,
   "ok": true,
   "errors": []
  },
@@ -2545,6 +2574,11 @@
     "t": "2027-01-02T08:26:05Z",
     "ts": 1798878365,
     "p": 1519.8
+   },
+   {
+    "t": "2027-01-02T08:30:48Z",
+    "ts": 1798878648,
+    "p": 1521.67
    }
   ]
  },
@@ -2562,5 +2596,31 @@
    "new": 5
   }
  ],
- "borrow_paid": 0.0
+ "borrow_paid": 0.0,
+ "manual_positions": {},
+ "manual_trades": [],
+ "exit_plans": {
+  "ETH/USD": {
+   "side": "long",
+   "timeframe": "15m",
+   "level": 1579.1167,
+   "stop": 1501.692142857143,
+   "entry": 1521.67,
+   "exit_ma": 100,
+   "fee_rate": 0.008,
+   "take_profit_r": 0.0,
+   "break_even": false,
+   "trail_atr": 0.0,
+   "break_even_price": null,
+   "exit_rule": "exits if a 15m candle closes below 1,579",
+   "stop_line": "stop at 1,502",
+   "trailing_line": "",
+   "take_profit_line": "",
+   "lines": [
+    "exits if a 15m candle closes below 1,579",
+    "stop at 1,502"
+   ],
+   "text": "exits if a 15m candle closes below 1,579; stop at 1,502."
+  }
+ }
 }
