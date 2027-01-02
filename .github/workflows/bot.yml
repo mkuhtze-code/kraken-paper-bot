@@ -37,6 +37,7 @@ on:
           - run
           - pause
           - resume
+          - reset_pool
       bot:
         description: "Optional bot id (only for pause/resume one bot). Leave empty for all bots."
         type: string
@@ -99,6 +100,8 @@ jobs:
             else
               python runner.py --resume
             fi
+          elif [ "$MODE" = "reset_pool" ]; then
+            python runner.py --reset-pool-kill
           else
             python runner.py
           fi
@@ -117,6 +120,7 @@ jobs:
           if [ -d data/archive ]; then git add data/archive; fi
           if [ -f data/auto_pause_log.jsonl ]; then git add data/auto_pause_log.jsonl; fi
           if [ -f data/alerts.json ]; then git add data/alerts.json; fi
+          if [ -f data/portfolio.json ]; then git add data/portfolio.json; fi
           if [ -f data/heartbeat.json ]; then git add data/heartbeat.json; fi
           if git diff --cached --quiet; then
             echo "No changes to commit."
