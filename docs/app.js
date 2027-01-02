@@ -1615,12 +1615,15 @@
   }
 
   var ASSET_RANGE_SECONDS = { "1D": 86400, "1W": 604800, "1M": 2592000, "1Y": 31536000 };
-  var assetState = { key: null, range: null, mode: "line" };
+  var assetState = { key: null, range: null, mode: "line", showMarks: true };
   var assetIndexPromise = null;
   var assetSeriesCache = {};
   var assetRenderSeq = 0;
   var currentAssetBot = null;
   var currentAssetData = null;
+  var assetPlot = null;
+  var assetRuler = { active: false, dragging: false, start: null, end: null };
+  var tvWidgetKey = null;
 
   function assetKey(b) { return String(b.id || "") + "|" + String((b.symbols || [])[0] || ""); }
   function livePricePoints(b, pair) {
@@ -1760,8 +1763,133 @@
     if (candleBtn) candleBtn.classList.toggle("active", mode === "candles");
     return mode;
   }
+  function collapseTvCard() {
+    var card = $("tv-chart-card");
+    if (!card) return;
+    card.classList.remove("expanded");
+    var btn = $("tv-expand");
+    if (btn) {
+      btn.textContent = "Expand";
+      btn.setAttribute("aria-pressed", "false");
+    }
+  }
+  function renderTradingView(b) {
+    var box = $("tv-chart-widget");
+    var meta = $("tv-chart-meta");
+    if (!box) return;
+    var CM = window.ChartMarks;
+    if (!CM) {
+      box.innerHTML = '<div class="chart-empty">Venue chart is unavailable: chart helper did not load.</div>';
+      return;
+    }
+    var cfg = CM.widgetConfig(b);
+    if (meta) meta.textContent = cfg.symbol + " \u00b7 " + cfg.intervalLabel + " \u00b7 data from TradingView";
+    var key = String(b.id || "") + "|" + cfg.symbol + "|" + cfg.interval;
+    if (tvWidgetKey === key && box.getAttribute("data-loaded") === "1") return;
+    tvWidgetKey = key;
+    box.setAttribute("data-loaded", "0");
+    box.innerHTML = "";
+    collapseTvCard();
+    var container = document.createElement("div");
+    container.className = "tradingview-widget-container";
+    var widget = document.createElement("div");
+    widget.className = "tradingview-widget-container__widget";
+    var copyright = document.createElement("div");
+    copyright.className = "tradingview-widget-copyright";
+    copyright.innerHTML = '<a href="https://www.tradingview.com/symbols/' + encodeURIComponent(String(cfg.symbol || "").replace(":", "-")) +
+      '/?utm_source=www.tradingview.com&utm_medium=widget_new&utm_campaign=advanced-chart" rel="noopener nofollow" target="_blank"><span class="blue-text">' +
+      esc(cfg.symbol) + ' chart</span></a><span class="trademark"> by TradingView</span>';
+    container.appendChild(widget);
+    container.appendChild(copyright);
+    box.appendChild(container);
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.async = true;
+    script.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
+    script.text = JSON.stringify({
+      autosize: true,
+      symbol: cfg.symbol,
+      interval: cfg.interval,
+      timezone: "Etc/UTC",
+      theme: "dark",
+      style: "1",
+      locale: "en",
+      withdateranges: true,
+      hide_side_toolbar: false,
+      allow_symbol_change: false,
+      save_image: false,
+      studies: [],
+      show_popup_button: true,
+      popup_width: "1000",
+      popup_height: "650",
+      support_host: "https://www.tradingview.com",
+    });
+    box.appendChild(script);
+    box.setAttribute("data-loaded", "1");
+  }
+  function assetMarksFor(b, pair) {
+    var CM = window.ChartMarks;
+    if (!CM || !b) return [];
+    return CM.buildMarks(b, pair);
+  }
+  function resetRulerMeasurement() {
+    assetRuler.dragging = false;
+    assetRuler.start = null;
+    assetRuler.end = null;
+    var ov = $("asset-ruler-overlay");
+    if (ov) ov.innerHTML = "";
+  }
+  function rulerPointFromEvent(ev) {
+    var box = $("asset-chart");
+    if (!box || !assetPlot) return null;
+    var rect = box.getBoundingClientRect();
+    if (!rect || !rect.width || !rect.height) return null;
+    var px = (ev.clientX - rect.left) / rect.width * assetPlot.W;
+    var py = (ev.clientY - rect.top) / rect.height * assetPlot.H;
+    px = Math.max(assetPlot.padL, Math.min(assetPlot.W - assetPlot.padR, px));
+    py = Math.max(assetPlot.padT, Math.min(assetPlot.padT + assetPlot.plotH, py));
+    var span = assetPlot.hi - assetPlot.lo;
+    var price = assetPlot.lo + (1 - (py - assetPlot.padT) / assetPlot.plotH) * span;
+    return { x: px, y: py, price: price };
+  }
+  function rulerReadout(start, end) {
+    var ro = $("asset-ruler-readout");
+    if (!ro) return;
+    var CM = window.ChartMarks;
+    var market = currentAssetBot ? currentAssetBot.market : "crypto";
+    var stats = CM ? CM.rulerStats(start.price, end.price, assetPlot && assetPlot.atr) : null;
+    if (!stats) { ro.textContent = "Ruler: price data unavailable."; return; }
+    var sign = stats.delta >= 0 ? "+" : "-";
+    var deltaText = sign + price(Math.abs(stats.delta), market);
+    var pctText = (stats.pct >= 0 ? "+" : "-") + Math.abs(stats.pct).toFixed(2) + "%";
+    var atrText = stats.atrMultiple == null ? "ATR n/a" : (stats.atrMultiple >= 0 ? "+" : "-") + stats.atrMultiple.toFixed(2) + " ATR(14)";
+    ro.textContent = "A " + assetTagPrice(stats.start, market) + " \u2192 B " + assetTagPrice(stats.end, market) +
+      " \u00b7 " + deltaText + " (" + pctText + ") \u00b7 " + atrText;
+  }
+  function drawRulerOverlay() {
+    var ov = $("asset-ruler-overlay");
+    if (!ov) return;
+    if (!assetPlot || !assetRuler.start || !assetRuler.end) { ov.innerHTML = ""; return; }
+    var a = assetRuler.start, b = assetRuler.end;
+    var stats = window.ChartMarks ? window.ChartMarks.rulerStats(a.price, b.price, assetPlot.atr) : null;
+    var col = stats && stats.delta < 0 ? RED : MINT;
+    var midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
+    var label = stats ? ((stats.delta >= 0 ? "+" : "-") + price(Math.abs(stats.delta), currentAssetBot ? currentAssetBot.market : "crypto") +
+      " (" + (stats.pct >= 0 ? "+" : "-") + Math.abs(stats.pct).toFixed(2) + "%)") : "";
+    var labW = Math.max(42, label.length * 5.6 + 8);
+    var labX = Math.max(assetPlot.padL, Math.min(assetPlot.W - assetPlot.padR - labW, midX - labW / 2));
+    var labY = Math.max(assetPlot.padT, Math.min(assetPlot.padT + assetPlot.plotH - 15, midY - 18));
+    ov.innerHTML = '<svg viewBox="0 0 ' + assetPlot.W + ' ' + assetPlot.H + '" aria-hidden="true">' +
+      '<line x1="' + a.x.toFixed(1) + '" y1="' + a.y.toFixed(1) + '" x2="' + b.x.toFixed(1) + '" y2="' + b.y.toFixed(1) + '" stroke="' + col + '" stroke-width="1.8" stroke-dasharray="5 3"/>' +
+      '<circle cx="' + a.x.toFixed(1) + '" cy="' + a.y.toFixed(1) + '" r="4" fill="#000" stroke="' + col + '" stroke-width="2"/>' +
+      '<circle cx="' + b.x.toFixed(1) + '" cy="' + b.y.toFixed(1) + '" r="4" fill="' + col + '" stroke="#000" stroke-width="1.5"/>' +
+      (label ? '<rect x="' + labX.toFixed(1) + '" y="' + labY.toFixed(1) + '" width="' + labW.toFixed(1) + '" height="15" rx="4" fill="#191c21"/>' +
+        '<text x="' + (labX + labW / 2).toFixed(1) + '" y="' + (labY + 10.5).toFixed(1) + '" fill="#e6edf3" font-size="9" font-weight="600" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif">' + esc(label) + '</text>' : '') +
+      '</svg>';
+  }
   function drawAssetSvg(box, pts, opts) {
     if (!box) return false;
+    assetPlot = null;
     if (!pts || pts.length < 2) {
       box.innerHTML = '<div class="chart-empty">' + esc(opts.empty || "No price history yet.") + "</div>";
       return false;
@@ -1771,17 +1899,32 @@
     var isCandles = opts.mode === "candles" && pts.every(function (p) {
       return isFinite(p.o) && isFinite(p.h) && isFinite(p.l) && isFinite(p.c);
     });
+    var firstTs = pts[0].ts, lastTs = pts[pts.length - 1].ts;
+    var allMarks = opts.showMarks === false ? [] : (opts.marks || []);
+    var visibleMarks = allMarks.filter(function (m) {
+      var priceOk = m && m.price != null && isFinite(Number(m.price));
+      if (!priceOk) return false;
+      if (m.type === "stop" || m.type === "target") {
+        var endTs = m.endTs != null ? Number(m.endTs) : lastTs;
+        return Number(m.ts) <= lastTs && endTs >= firstTs;
+      }
+      return Number(m.ts) >= firstTs && Number(m.ts) <= lastTs;
+    });
     var lows = [], highs = [];
     pts.forEach(function (p) {
       var lo = isCandles ? p.l : (p.p != null ? p.p : p.c);
       var hi = isCandles ? p.h : (p.p != null ? p.p : p.c);
       lows.push(Number(lo)); highs.push(Number(hi));
     });
+    visibleMarks.forEach(function (m) {
+      if (m.type === "stop" || m.type === "target" || m.type === "entry" || m.type === "exit") {
+        lows.push(Number(m.price)); highs.push(Number(m.price));
+      }
+    });
     var lo = Math.min.apply(null, lows), hi = Math.max.apply(null, highs);
     if (hi === lo) { var pad0 = Math.abs(hi) * 0.01 || 1; hi += pad0; lo -= pad0; }
     var vpad = (hi - lo) * 0.08; hi += vpad; lo -= vpad;
     var span = hi - lo, plotW = W - padL - padR, plotH = H - padT - padB;
-    var firstTs = pts[0].ts, lastTs = pts[pts.length - 1].ts;
     var x = function (ts) { return padL + plotW * ((ts - firstTs) / (lastTs - firstTs || 1)); };
     var y = function (v) { return padT + plotH * (1 - (v - lo) / span); };
     var gid = "ag" + String(opts.gid || "x").replace(/[^a-zA-Z0-9]/g, "");
@@ -1791,7 +1934,8 @@
       '<stop offset="0%" stop-color="' + MINT + '" stop-opacity="0.32"/>' +
       '<stop offset="68%" stop-color="' + MINT + '" stop-opacity="0.06"/>' +
       '<stop offset="100%" stop-color="#000000" stop-opacity="0"/>' +
-      '</linearGradient></defs>';
+      '</linearGradient>' +
+      '<clipPath id="' + gid + 'clip"><rect x="' + padL + '" y="' + padT + '" width="' + plotW + '" height="' + plotH + '"/></clipPath></defs>';
     var levels = 4;
     for (var li = 0; li < levels; li++) {
       var lv = lo + (span * li) / (levels - 1);
@@ -1830,8 +1974,43 @@
       svg += '<rect x="' + labX.toFixed(1) + '" y="' + labY.toFixed(1) + '" width="' + labW.toFixed(1) + '" height="15" rx="4" fill="#191c21"/>' +
         '<text x="' + (labX + labW / 2).toFixed(1) + '" y="' + (labY + 10.5).toFixed(1) + '" fill="#e6edf3" font-size="9.5" font-weight="600" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif">' + esc(lab) + "</text>";
     }
+    if (visibleMarks.length) {
+      svg += '<g clip-path="url(#' + gid + 'clip)">';
+      visibleMarks.sort(function (a, b) { return Number(a.ts) - Number(b.ts); });
+      visibleMarks.forEach(function (m) {
+        var col = m.type === "stop" ? "#e3b341" : m.type === "target" ? "#7aa2ff" :
+          (m.type === "entry" ? (m.side === "short" ? RED : MINT) : (m.type === "exit" ? "#e6edf3" : (m.side === "short" ? RED : MINT)));
+        if (m.type === "stop" || m.type === "target") {
+          var lineStart = Math.max(Number(m.ts), firstTs);
+          var lineEndTs = m.endTs != null ? Number(m.endTs) : lastTs;
+          var lineEnd = Math.min(Math.max(lineEndTs, Number(m.ts)), lastTs);
+          if (lineEnd < firstTs) return;
+          var mx1 = x(lineStart), mx2 = x(lineEnd);
+          if (mx2 <= mx1) mx2 = Math.min(W - padR, mx1 + 12);
+          var my = y(Number(m.price));
+          svg += '<line class="mark-line mark-' + m.type + '" x1="' + mx1.toFixed(1) + '" y1="' + my.toFixed(1) + '" x2="' + mx2.toFixed(1) + '" y2="' + my.toFixed(1) + '" stroke="' + col + '" stroke-width="1.4" stroke-dasharray="4 3"/>';
+          if (mx2 - mx1 > 22) svg += '<text x="' + (mx2 - 3).toFixed(1) + '" y="' + (my - 3).toFixed(1) + '" text-anchor="end" fill="' + col + '" font-size="8.5" font-weight="700" font-family="system-ui, -apple-system, sans-serif">' + (m.type === "stop" ? "STOP" : "TP") + '</text>';
+        } else {
+          var mts = Number(m.ts);
+          if (mts < firstTs || mts > lastTs) return;
+          var cxM = x(mts), cyM = y(Number(m.price));
+          var title = esc(m.label || m.type) + (m.price != null ? " " + esc(assetTagPrice(m.price, market)) : "");
+          if (m.type === "entry") {
+            if (m.side === "short") svg += '<polygon class="mark-entry mark-short" points="' + cxM.toFixed(1) + ',' + (cyM + 5).toFixed(1) + ' ' + (cxM - 4.5).toFixed(1) + ',' + (cyM - 3).toFixed(1) + ' ' + (cxM + 4.5).toFixed(1) + ',' + (cyM - 3).toFixed(1) + '" fill="' + col + '" stroke="#000" stroke-width="1"><title>' + title + '</title></polygon>';
+            else svg += '<polygon class="mark-entry mark-long" points="' + cxM.toFixed(1) + ',' + (cyM - 5).toFixed(1) + ' ' + (cxM - 4.5).toFixed(1) + ',' + (cyM + 3).toFixed(1) + ' ' + (cxM + 4.5).toFixed(1) + ',' + (cyM + 3).toFixed(1) + '" fill="' + col + '" stroke="#000" stroke-width="1"><title>' + title + '</title></polygon>';
+          } else if (m.type === "exit") {
+            svg += '<circle class="mark-exit" cx="' + cxM.toFixed(1) + '" cy="' + cyM.toFixed(1) + '" r="3.8" fill="' + col + '" stroke="#000" stroke-width="1.2"><title>' + title + '</title></circle>';
+          } else {
+            svg += '<circle class="mark-dot" cx="' + cxM.toFixed(1) + '" cy="' + cyM.toFixed(1) + '" r="1.5" fill="' + col + '" opacity="0.65"/>';
+          }
+        }
+      });
+      svg += '</g>';
+    }
     svg += "</svg>";
     box.innerHTML = svg;
+    assetPlot = { W: W, H: H, padL: padL, padR: padR, padT: padT, padB: padB, plotW: plotW, plotH: plotH,
+      firstTs: firstTs, lastTs: lastTs, lo: lo, hi: hi, market: market, atr: opts.atr, isCandles: isCandles };
     if (opts.goalStart) opts.goalStart.textContent = shortTs(firstTs);
     if (opts.goalMid) opts.goalMid.textContent = shortTs(pts[Math.floor((pts.length - 1) / 2)].ts);
     if (opts.goalEnd) {
@@ -1844,7 +2023,8 @@
     currentAssetBot = b; currentAssetData = d;
     var pair = (b.symbols || [])[0] || "\u2014";
     var key = assetKey(b);
-    if (assetState.key !== key) { assetState.key = key; assetState.range = null; assetState.mode = "line"; }
+    if (assetState.key !== key) { assetState.key = key; assetState.range = null; assetState.mode = "line"; resetRulerMeasurement(); }
+    var marks = assetMarksFor(b, pair);
     if ($("bot-pair")) $("bot-pair").textContent = pair;
     if ($("bot-icon")) { $("bot-icon").textContent = mktGlyph(b.market); $("bot-icon").className = "mkt-icon " + String(b.market || ""); }
     var live = livePricePoints(b, pair);
@@ -1878,6 +2058,11 @@
         checkEl.className = stale ? "stale-check" : "";
       } else { checkEl.textContent = "Last checked never"; checkEl.className = "stale-check"; }
     }
+    if ($("asset-marks-empty")) {
+      $("asset-marks-empty").textContent = marks.length ? "" :
+        ("No recorded trades for " + pair + " yet. No marks are drawn.");
+    }
+    renderTradingView(b);
     if (!assetState.range) assetState.range = live.length >= 2 ? "Live" : "1D";
     document.querySelectorAll(".asset-ranges .range-chip").forEach(function (btn) {
       btn.classList.toggle("active", btn.getAttribute("data-range") === assetState.range);
@@ -1887,7 +2072,12 @@
     var startEl = $("asset-chart-start"), midEl = $("asset-chart-mid"), endEl = $("asset-chart-end");
     if (assetState.range === "Live") {
       setAssetModes(false);
+      var liveAtr = null;
+      (b.market_checks || []).forEach(function (m) {
+        if (m.pair === pair && m.atr != null && isFinite(Number(m.atr))) liveAtr = Number(m.atr);
+      });
       var okLive = drawAssetSvg(box, live, { mode: "line", market: b.market, gid: key + "live", aria: "Live price", liveEnd: true,
+        marks: marks, showMarks: assetState.showMarks !== false, atr: liveAtr,
         goalStart: startEl, goalMid: midEl, goalEnd: endEl,
         empty: "Live price history starts on the next check. Use 1D, 1W, 1M or 1Y for recorded market history." });
       if (note) note.textContent = live.length >= 2 ? "Tick prices recorded by this bot (one per check)." : "No live tick prices recorded yet.";
@@ -1929,8 +2119,10 @@
         var pts = shown.map(function (x) {
           return { ts: x.t, o: x.o, h: x.h, l: x.l, c: x.c, p: x.c };
         });
+        var atr = (window.ChartMarks && window.ChartMarks.computeAtr) ? window.ChartMarks.computeAtr(vis, 14) : null;
         var ok = drawAssetSvg(box, pts, { mode: useBars ? "candles" : "line", market: b.market,
           gid: key + assetState.range, aria: pair + " price", liveEnd: false,
+          marks: marks, showMarks: assetState.showMarks !== false, atr: atr,
           goalStart: startEl, goalMid: midEl, goalEnd: endEl,
           empty: "Not enough recorded bars for " + assetState.range + "." });
         if (!ok) {
@@ -3439,6 +3631,7 @@
         if (key === "asset") {
           assetState.range = btn.getAttribute("data-range");
           row.querySelectorAll(".range-chip").forEach(function (b2) { b2.classList.toggle("active", b2 === btn); });
+          resetRulerMeasurement();
           redrawAsset();
           return;
         }
@@ -3453,14 +3646,86 @@
       document.querySelectorAll(".asset-ranges .range-chip").forEach(function (b2) {
         b2.classList.toggle("active", b2.getAttribute("data-range") === "Live");
       });
+      resetRulerMeasurement();
       redrawAsset();
     });
     document.querySelectorAll(".asset-modes .mode-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         if (btn.classList.contains("hidden")) return;
         assetState.mode = btn.getAttribute("data-asset-mode") === "candles" ? "candles" : "line";
+        resetRulerMeasurement();
         redrawAsset();
       });
+    });
+    if ($("asset-ruler-toggle")) {
+      $("asset-ruler-toggle").addEventListener("click", function () {
+        var btn = $("asset-ruler-toggle");
+        assetRuler.active = !assetRuler.active;
+        assetRuler.dragging = false;
+        assetRuler.start = null;
+        assetRuler.end = null;
+        btn.classList.toggle("active", assetRuler.active);
+        btn.setAttribute("aria-pressed", assetRuler.active ? "true" : "false");
+        var wrap = $("asset-chart-wrap");
+        if (wrap) wrap.classList.toggle("ruler-on", assetRuler.active);
+        var ro = $("asset-ruler-readout");
+        if (ro) ro.textContent = assetRuler.active ? "Drag A to B on our chart to measure." : "Tap Ruler, then drag A to B on our chart.";
+        drawRulerOverlay();
+      });
+    }
+    var assetChartBox = $("asset-chart");
+    if (assetChartBox) {
+      assetChartBox.addEventListener("pointerdown", function (ev) {
+        if (!assetRuler.active || !assetPlot) return;
+        var pt = rulerPointFromEvent(ev);
+        if (!pt) return;
+        ev.preventDefault();
+        if (assetChartBox.setPointerCapture) { try { assetChartBox.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ } }
+        assetRuler.dragging = true;
+        assetRuler.start = pt;
+        assetRuler.end = pt;
+        rulerReadout(pt, pt);
+        drawRulerOverlay();
+      });
+      assetChartBox.addEventListener("pointermove", function (ev) {
+        if (!assetRuler.dragging) return;
+        var pt = rulerPointFromEvent(ev);
+        if (!pt) return;
+        ev.preventDefault();
+        assetRuler.end = pt;
+        rulerReadout(assetRuler.start, pt);
+        drawRulerOverlay();
+      });
+      var endRulerDrag = function (ev) {
+        if (!assetRuler.dragging) return;
+        var pt = rulerPointFromEvent(ev);
+        if (pt) assetRuler.end = pt;
+        assetRuler.dragging = false;
+        if (assetRuler.start && assetRuler.end) rulerReadout(assetRuler.start, assetRuler.end);
+        drawRulerOverlay();
+      };
+      assetChartBox.addEventListener("pointerup", endRulerDrag);
+      assetChartBox.addEventListener("pointercancel", endRulerDrag);
+    }
+    if ($("asset-marks-toggle")) {
+      $("asset-marks-toggle").addEventListener("change", function () {
+        assetState.showMarks = !!$("asset-marks-toggle").checked;
+        redrawAsset();
+      });
+    }
+    if ($("tv-expand")) {
+      $("tv-expand").addEventListener("click", function () {
+        var card = $("tv-chart-card");
+        if (!card) return;
+        var on = !card.classList.contains("expanded");
+        card.classList.toggle("expanded", on);
+        var btn = $("tv-expand");
+        btn.textContent = on ? "Close full screen" : "Expand";
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape") collapseTvCard();
     });
     document.querySelectorAll(".chart-modes .mode-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -3504,6 +3769,7 @@
       else if (view === "activity") renderActivity(lastData);
       else if (view === "score") scorecardSummary(lastData);
     }
+    if (view !== "bot") collapseTvCard();
     if (view !== previousView || (m && bid !== previousBotId)) window.scrollTo(0, 0);
     previousView = view;
     previousBotId = bid;

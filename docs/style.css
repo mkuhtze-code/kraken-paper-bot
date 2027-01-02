@@ -702,7 +702,66 @@ a.trade { display: block; color: inherit; text-decoration: none; }
 .asset-price { font-size: 44px; font-weight: 700; letter-spacing: -1.2px; line-height: 1.08; margin: 2px 0 6px; overflow-wrap: anywhere; }
 .asset-chart-card { background: #000; }
 .asset-chart { background: #000; border-radius: 12px; }
+.asset-chart-wrap { position: relative; }
+.asset-chart-wrap.ruler-on { touch-action: none; }
+.asset-ruler-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.asset-ruler-overlay svg { display: block; width: 100%; height: 100%; }
 .asset-source { text-align: right; overflow-wrap: anywhere; font-size: 11px; }
+
+/* TradingView venue chart (free advanced chart embed) */
+.tv-chart-card { overflow: hidden; }
+.tv-head { align-items: center; flex-wrap: wrap; }
+.tv-badge {
+  display: inline-block; margin-left: 4px; padding: 2px 6px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--muted); font-size: 10px; font-weight: 800;
+  letter-spacing: 0.4px; vertical-align: middle;
+}
+.tv-note { margin: 6px 4px 8px; line-height: 1.4; overflow-wrap: anywhere; }
+.tv-widget-wrap {
+  width: 100%; min-width: 0; height: 340px; overflow: hidden;
+  background: #000; border: 1px solid var(--line); border-radius: 10px;
+}
+.tv-widget-wrap .tradingview-widget-container { width: 100%; height: 100%; }
+.tv-widget-wrap .tradingview-widget-container__widget { width: 100%; height: calc(100% - 28px); }
+.tv-widget-wrap iframe { width: 100%; max-width: 100%; }
+.tv-chart-card .tradingview-widget-copyright {
+  padding: 2px 4px; color: var(--muted); font-size: 10px; line-height: 1.4;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tv-chart-card .tradingview-widget-copyright a { color: var(--muted); text-decoration: none; }
+.tv-measure-note { margin: 6px 4px 0; line-height: 1.4; overflow-wrap: anywhere; }
+.tv-chart-card.expanded {
+  position: fixed; inset: 0; z-index: 2000; width: auto; max-width: none; margin: 0;
+  padding: 10px; border-radius: 0; background: #000; display: flex; flex-direction: column;
+}
+.tv-chart-card.expanded .tv-widget-wrap { flex: 1 1 auto; height: auto; min-height: 0; }
+.tv-chart-card.expanded .tradingview-widget-container,
+.tv-chart-card.expanded .tradingview-widget-container__widget { height: 100%; }
+.tv-chart-card.expanded .tradingview-widget-container__widget { height: calc(100% - 30px); }
+
+/* Built-in ruler and bot trade marks */
+.asset-tool-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; padding: 0 2px; }
+.asset-tool-row .pill-btn.small-btn, .tv-head .pill-btn.small-btn {
+  min-height: 44px; padding: 0 12px; font-size: 12px;
+}
+#asset-ruler-toggle.active {
+  color: var(--mint); border-color: rgba(47, 227, 160, 0.55);
+  background: rgba(47, 227, 160, 0.12);
+}
+.ruler-readout { min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.asset-marks-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; padding: 0 2px; }
+.marks-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-size: 12px; color: var(--text); cursor: pointer; }
+.marks-toggle input { width: 18px; height: 18px; accent-color: var(--mint); }
+.marks-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 0 2px; margin: 6px 0 0; line-height: 1.4; }
+.marks-legend li { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.mk-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
+.mk-dot.long { background: var(--mint); }
+.mk-dot.short { background: var(--red); }
+.mk-dot.exit { background: #e6edf3; }
+.mk-dot.tick { width: 5px; height: 5px; background: #8b93a1; }
+.mk-line { width: 16px; height: 0; border-top: 2px dashed #e3b341; display: inline-block; flex: 0 0 auto; }
+.mk-line.stop { border-top-color: #e3b341; }
+.mk-line.target { border-top-color: #7aa2ff; }
 .asset-live-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; padding: 0 2px; }
 .live-selector {
   min-height: 32px; padding: 0 12px; border-radius: 999px;

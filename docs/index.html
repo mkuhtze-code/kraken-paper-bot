@@ -188,12 +188,25 @@
       </div>
     </section>
 
+    <section class="chart-card tv-chart-card" id="tv-chart-card">
+      <div class="chart-head tv-head">
+        <span class="section-title">Venue chart <span class="tv-badge">TradingView</span></span>
+        <button id="tv-expand" class="pill-btn small-btn" type="button" aria-pressed="false">Expand</button>
+      </div>
+      <p class="tv-note muted small">Data from TradingView. This is the venue's own chart, not our recorded ticks. <span id="tv-chart-meta"></span></p>
+      <div id="tv-chart-widget" class="tv-widget-wrap" aria-label="TradingView venue chart"></div>
+      <p id="tv-measure-note" class="muted small tv-measure-note">Free TradingView embed: indicators work and the drawing toolbar is on. If your free embed does not show Measure, use the built-in Ruler on our recorded chart below.</p>
+    </section>
+
     <section class="chart-card asset-chart-card">
       <div class="chart-head">
-        <span class="section-title">Price</span>
+        <span class="section-title">Our recorded chart</span>
         <span id="asset-source-note" class="muted small asset-source"></span>
       </div>
-      <div id="asset-chart" class="chart asset-chart"></div>
+      <div id="asset-chart-wrap" class="asset-chart-wrap">
+        <div id="asset-chart" class="chart asset-chart"></div>
+        <div id="asset-ruler-overlay" class="asset-ruler-overlay" aria-hidden="true"></div>
+      </div>
       <div class="chart-axis muted small">
         <span id="asset-chart-start">&mdash;</span>
         <span id="asset-chart-mid" class="axis-mid"></span>
@@ -203,6 +216,22 @@
         <button id="asset-live-selector" class="live-selector" type="button" aria-label="Show live chart">Live</button>
         <span id="asset-chart-note" class="muted small"></span>
       </div>
+      <div class="asset-tool-row">
+        <button id="asset-ruler-toggle" class="pill-btn small-btn" type="button" aria-pressed="false">Ruler</button>
+        <span id="asset-ruler-readout" class="muted small ruler-readout" role="status">Tap Ruler, then drag A to B on our chart.</span>
+      </div>
+      <div class="asset-marks-row">
+        <label class="marks-toggle"><input id="asset-marks-toggle" type="checkbox" checked> Show bot marks</label>
+        <span id="asset-marks-empty" class="muted small"></span>
+      </div>
+      <ul class="marks-legend muted small" aria-label="Bot mark key">
+        <li><span class="mk-dot long"></span>Long entry</li>
+        <li><span class="mk-dot short"></span>Short entry</li>
+        <li><span class="mk-dot exit"></span>Exit</li>
+        <li><span class="mk-line stop"></span>Stop</li>
+        <li><span class="mk-line target"></span>Take profit</li>
+        <li><span class="mk-dot tick"></span>Tick mark</li>
+      </ul>
       <div class="range-row asset-ranges" data-chart="asset" role="group" aria-label="Asset chart range">
         <button class="range-chip" type="button" data-range="Live">Live</button>
         <button class="range-chip" type="button" data-range="1D">1D</button>
@@ -623,6 +652,7 @@
 <script src="backtest-search.js?v=4"></script>
 <script src="auto-tune.js?v=4"></script>
 <script src="aggressiveness.js?v=1"></script>
+<script src="chart-marks.js?v=1"></script>
 <script src="app.js?v=36"></script>
 </body>
 </html>
