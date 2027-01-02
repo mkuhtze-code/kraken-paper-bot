@@ -67,6 +67,7 @@ stopped bot stays stopped until restarted from its dashboard page.
 | Research verdict at true venue fees | [`docs/RESEARCH_VERDICT.md`](docs/RESEARCH_VERDICT.md) |
 | Multi-timeframe trend confirmation research and verdict (15m entry, 30m/1h confirm) | [`docs/MULTI_TIMEFRAME.md`](docs/MULTI_TIMEFRAME.md) |
 | Craig Percoco change-of-character + fair-value-gap test and verdict (REJECT) | [`docs/PERCOCO_MODEL.md`](docs/PERCOCO_MODEL.md) |
+| Slow momentum test and verdict (AQR time-series momentum, ACFR 2024, risk-management slow vs fast) | [`docs/TIME_SERIES_MOMENTUM.md`](docs/TIME_SERIES_MOMENTUM.md) |
 | Universe scan research (many coins versus one coin, 15m) | [`docs/UNIVERSE_SCAN.md`](docs/UNIVERSE_SCAN.md) |
 | Forex opening range breakout test and verdict (REJECT) | [`docs/FOREX_ORB.md`](docs/FOREX_ORB.md) |
 | Cross-sectional momentum test and verdict (REJECT) | [`docs/CROSS_SECTIONAL.md`](docs/CROSS_SECTIONAL.md) |
