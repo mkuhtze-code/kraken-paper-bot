@@ -49,17 +49,20 @@ jobs:
           python-version: "3.12"
 
       - name: Run the robustness attack
+        env:
+          RUN_IDS: ${{ inputs.run_ids }}
+          WORKERS: ${{ inputs.workers }}
         run: |
           set -e
           args=""
-          IFS=',' read -ra IDS <<< "${{ inputs.run_ids }}"
+          IFS=',' read -ra IDS <<< "$RUN_IDS"
           for id in "${IDS[@]}"; do
             id="$(echo "$id" | xargs)"
             [ -z "$id" ] && continue
             args="$args --run-id $id"
           done
-          if [ -n "${{ inputs.workers }}" ]; then
-            args="$args --workers ${{ inputs.workers }}"
+          if [ -n "$WORKERS" ]; then
+            args="$args --workers $WORKERS"
           fi
           node research/run.js robustness $args --out docs/ROBUSTNESS.md
 
