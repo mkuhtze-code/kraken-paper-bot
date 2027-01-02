@@ -36,6 +36,7 @@ import news as news_module
 import registry as registry_module
 import rules
 import scorecard
+import strategies as strategies_module
 from ai import GeminiAI
 from config import (AI_MAX_HEADLINES_PER_CALL, BOTS_DIR, DASHBOARD_PATH, FEE_SOURCE, FUNDING_RATE_ANNUAL,
                     LEGACY_BOT_ID, LEGACY_LOG, LEGACY_STATE, LEVERAGE_CAP_DEFAULT, LEVERAGE_MAX, LEVERAGE_WARN,
@@ -886,6 +887,160 @@ def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, price
                side=entry_chk.get("side") or "long")
 
 
+def _tick_symbol_volume(state, bot, profile, symbol, source, rec, now_iso, prices, ts):
+    """Volume-backed daily breakout: closed daily candles only, one check per day.
+
+    Entry: close above the prior 55-bar high AND volume above 1.5 x the
+    20-bar average, both on closed candles. Entry fills at the next daily
+    open with fee and measured slippage. Exit: a close below the 20-day
+    average queues an exit at the next daily open; the 1.5 x ATR(14) stop is
+    checked inside each daily candle. Reruns on the same candle only log a
+    skip and never trade twice.
+    """
+    try:
+        if hasattr(source, "daily"):
+            candles = source.daily(bot["market"], symbol)
+        else:
+            candles = source.candles(symbol, 1440)
+    except Exception as exc:  # noqa: BLE001
+        rec.add(symbol, "error", "ERROR", f"Could not get daily candles ({exc}). No action for {symbol} this run.")
+        return
+    if not candles:
+        rec.add(symbol, "error", "ERROR", f"No daily candles for {symbol} this run. No action.")
+        return
+    last = candles[-1]
+    candle_time = day_str(last["t"])
+    price = last["c"]
+    prices[symbol] = price
+    entry_chk = rules.evaluate_volume_entry(candles, profile)
+    exit_chk = rules.evaluate_volume_exit(candles, profile)
+    market_info = {
+        "price": price, "candle_time": candle_time, "close": price,
+        "volume": entry_chk.get("volume"), "volume_avg": entry_chk.get("volume_avg"),
+        "prior_high": entry_chk.get("prior_high"), "atr": entry_chk.get("atr"),
+        "ma": exit_chk.get("ma"), "exit_ma": profile.get("exit_ma"),
+        "volume_ok": entry_chk.get("volume_ok"), "breakout_ok": entry_chk.get("breakout_ok"),
+        "as_of": now_iso,
+    }
+    state.setdefault("market", {})[symbol] = market_info
+    if state["last_processed_candle"].get(symbol) == last["t"]:
+        rec.add(symbol, "skip", "SKIP",
+                f"No new daily candle for {symbol} since the last check (last closed daily candle: {candle_time}). "
+                f"The volume rule checks closed daily candles only, once a day, and does not trade the same candle twice. "
+                f"Last volume check: {entry_chk['reason']}",
+                candle_time=candle_time)
+        return
+    state["last_processed_candle"][symbol] = last["t"]
+    rec.add(symbol, "check", "NEW_DAY",
+            f"New daily candle {candle_time} for {symbol}: daily close {price_text(bot, price)}, "
+            f"open {price_text(bot, last['o'])}, high {price_text(bot, last['h'])}, low {price_text(bot, last['l'])}. "
+            f"Closed daily candles only (no live price).",
+            candle_time=candle_time)
+
+    # 1) A pending exit from the previous close fills at THIS daily open.
+    pexit = (state.get("pending_exit") or {}).get(symbol)
+    if pexit and state["positions"].get(symbol) and last["t"] > int(pexit.get("signal_ts") or 0):
+        state["pending_exit"].pop(symbol, None)
+        reason = (f"VOLUME EXIT: {pexit.get('reason') or exit_chk['reason']} "
+                  f"Sold at the next daily open {price_text(bot, last['o'])}.")
+        _close(state, symbol, last["o"], now_iso, "volume_exit", reason, rec, candle_time, bot=bot)
+
+    # 2) A pending entry from the previous close fills at THIS daily open.
+    pe = (state.get("pending_entry") or {}).get(symbol)
+    if pe and not state["positions"].get(symbol) and last["t"] > int(pe.get("signal_ts") or 0):
+        state["pending_entry"].pop(symbol, None)
+        slip = _slip_rate(bot, symbol)
+        slip_bps = round(slip * 10000.0, 3) if slip else 0.0
+        entry_fill = last["o"] * (1.0 + slip)
+        stop = rules.stop_for(profile, entry_fill, pe.get("atr"), side="long")
+        if stop is None:
+            rec.add(symbol, "skip", "SKIP",
+                    f"Next-open entry for {symbol} skipped: no valid stop price at the open.")
+        else:
+            risk_mode, risk_value = _risk_args(bot, profile)
+            maker_fee, taker_fee = _fee_rates(bot)
+            pos_new, msg = ledger.open_position(
+                state, symbol, entry_fill, now_iso, last["t"], pe["reason"], fee_rate=taker_fee,
+                risk_pct=profile["risk_pct"], stop=stop, side="long", leverage=_leverage(bot),
+                fee_mode="taker", ts=int(ts), risk_mode=risk_mode, risk_value=risk_value,
+                leverage_max=_leverage_max(bot), exit_fee_rate=taker_fee, exit_slippage=slip,
+                short_borrow=False)
+            if pos_new:
+                entry_slip_usd = pos_new["qty"] * entry_fill * slip if slip else 0.0
+                pos_new["entry_slippage_usd"] = entry_slip_usd
+                pos_new["slippage_bps"] = slip_bps
+                slip_txt = (f" Entry fill {price_text(bot, entry_fill)} includes measured slippage "
+                            f"{slip_bps:g} bps (${entry_slip_usd:,.2f})." if slip else "")
+                rec.add(symbol, "trade", "BUY",
+                        f"BUY {pos_new['qty']} {symbol} at {price_text(bot, entry_fill)} at the next daily candle open "
+                        f"({candle_time}). {pe['reason']} Hard stop at {price_text(bot, pos_new['stop_price'])} "
+                        f"({stop_description(profile, 'long')}). {_risk_text(pos_new, bot, profile)}. "
+                        f"Fee {fee_pct_text(taker_fee)} taker.{slip_txt} Leverage {pos_new['leverage']:g}x, "
+                        f"position ${pos_new['notional']:,.2f}, margin ${pos_new['margin']:,.2f}.",
+                        price=entry_fill, qty=pos_new["qty"], stop=round(pos_new["stop_price"], 2),
+                        risk=round(pos_new["risk_amount"], 3), fee=round(pos_new["entry_fee"], 2),
+                        slippage=round(entry_slip_usd, 2), slippage_bps=slip_bps, candle_time=candle_time,
+                        side="long", equity_after=round(ledger.current_equity(state, prices), 2))
+            else:
+                rec.add(symbol, "skip", "SKIP", f"Next-open entry for {symbol} not filled: {msg}")
+
+    # 3) Stop and exit-signal checks on this closed daily candle.
+    exit_queued = False
+    pos = state["positions"].get(symbol)
+    if pos:
+        stop = pos["stop_price"]
+        if last["o"] <= stop:
+            reason = (f"STOP HIT (gap): the daily candle opened at {price_text(bot, last['o'])}, below the hard stop "
+                      f"{price_text(bot, stop)}. Sold at the daily open.")
+            _close(state, symbol, last["o"], now_iso, "stop_gap", reason, rec, candle_time, bot=bot)
+            pos = None
+        elif last["l"] <= stop:
+            reason = (f"STOP HIT: the daily candle low {price_text(bot, last['l'])} reached the hard stop "
+                      f"{price_text(bot, stop)}. Sold at the stop.")
+            _close(state, symbol, stop, now_iso, "stop", reason, rec, candle_time, bot=bot)
+            pos = None
+        elif exit_chk["broken"]:
+            state.setdefault("pending_exit", {})[symbol] = {
+                "signal_ts": int(last["t"]), "reason": exit_chk["reason"]}
+            exit_queued = True
+            rec.add(symbol, "check", "NEXT_OPEN",
+                    f"VOLUME EXIT signal on the daily close of {candle_time}: {exit_chk['reason']} "
+                    f"The sale fills at the open of the NEXT daily candle, with normal fee and slippage.",
+                    candle_time=candle_time)
+        else:
+            dist = (price - stop) / price * 100.0 if price > 0 else 0.0
+            rec.add(symbol, "check", "HOLD",
+                    f"Open position: {pos['qty']} {symbol} bought at {price_text(bot, pos['entry_price'])}. "
+                    f"Hard stop {price_text(bot, stop)} is {dist:.2f}% below the daily close {price_text(bot, price)}. "
+                    f"{exit_chk['reason']} No exit.", candle_time=candle_time)
+
+    # 4) Entry signal check on every new closed daily candle (plain reason always).
+    extra = {"close": last["c"], "volume": entry_chk.get("volume"),
+             "volume_avg": entry_chk.get("volume_avg"), "prior_high": entry_chk.get("prior_high")}
+    rec.add(symbol, "check", "SIGNAL", entry_chk["reason"], candle_time=candle_time, **extra)
+    if exit_queued:
+        return
+    if state["positions"].get(symbol):
+        return
+    if (state.get("pending_entry") or {}).get(symbol):
+        return
+    if not entry_chk["ok"]:
+        return
+    eq = ledger.current_equity(state, prices)
+    peak = state["peak_equity"]
+    dd_now = (peak - eq) / peak * 100.0 if peak > 0 else 0.0
+    dd_limit = _drawdown_limit(bot)
+    if not _is_challenge(bot) and max(state["max_drawdown_pct"], dd_now) >= dd_limit:
+        rec.add(symbol, "skip", "SKIP",
+                f"BUY signal ignored: this bot's drawdown has reached the {dd_limit:g}% kill switch.")
+        return
+    state.setdefault("pending_entry", {})[symbol] = {
+        "signal_ts": int(last["t"]), "reason": entry_chk["reason"], "atr": entry_chk.get("atr"), "side": "long"}
+    rec.add(symbol, "check", "NEXT_OPEN",
+            f"BUY signal on the daily close of {candle_time}. The entry fills at the open of the NEXT daily candle "
+            f"(not at this close), with normal fee and slippage. {entry_chk['reason']}", candle_time=candle_time)
+
+
 def _tick_symbol_daily(state, bot, profile, symbol, source, rec, now_iso, prices, ts):
     """Stock and forex symbol: closed daily candles only, one action per new trading day."""
     try:
@@ -1361,10 +1516,22 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
     _fee_model = fees_module.fee_model_for(bot.get("data_source"))
     _maker_fee, _taker_fee = _fee_model["maker_fee"], _fee_model["taker_fee"]
     short_allowed = profile.get("strategy") == "daytrade" or _short_allowed(bot)
-    strategy_text = ("15m entries with a 4h trend filter; long AND short"
-                     if profile.get("strategy") == "daytrade"
-                     else ("long AND short (shorts labelled; borrow cost " + _short_borrow_text() + ")"
-                           if _short_allowed(bot) else "long only"))
+    if profile.get("strategy") == "daytrade":
+        strategy_text = "15m entries with a 4h trend filter; long AND short"
+    elif profile.get("strategy") == "volume-breakout":
+        strategy_text = ("daily volume-backed breakout; long only; 55-day high with volume above 1.5 x its 20-day average, "
+                         "exit on a close below the 20-day average or a 1.5 x ATR(14) stop")
+    else:
+        strategy_text = ("long AND short (shorts labelled; borrow cost " + _short_borrow_text() + ")"
+                         if _short_allowed(bot) else "long only")
+    if profile.get("strategy") == "volume-breakout":
+        stop_rule_text = ("The hard stop is 1.5 x ATR(14) at the signal daily candle, set at entry and never moved; "
+                          "size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap.")
+    else:
+        stop_rule_text = (f"The stop distance comes from each trade's own range "
+                          f"({float(profile.get('stop_value', 1.5)):g} x ATR({profile.get('atr_period', 14)}) of the signal timeframe "
+                          f"or the swing beyond the entry, whichever is further); "
+                          f"size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap.")
     rec.add("ALL", "system", "START",
             f"Paper check started {now_iso} UTC. PAPER ONLY: no real orders, no keys. Bot: {bot['name']} ({bid}). "
             f"Market: {bot['market']}. Symbols: {', '.join(bot['symbols'])}. Data source: {bot['data_source']}. "
@@ -1378,10 +1545,7 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
             f"Run: {_run_money_text(bot)}. Fee model: {_fee_model['label']}: {fee_pct_text(_maker_fee)} maker / "
             f"{fee_pct_text(_taker_fee)} taker for data_source {bot.get('data_source')} ({_fee_model['source']}). "
             f"Slippage: {SLIPPAGE * 10000:.2f} bps default measured per symbol ({SLIPPAGE_SOURCE}). "
-            f"Profile: {profile['label']}. The stop distance comes from each trade's own range "
-            f"({float(profile.get('stop_value', 1.5)):g} x ATR({profile.get('atr_period', 14)}) of the signal timeframe "
-            f"or the swing beyond the entry, whichever is further); "
-            f"size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. "
+            f"Profile: {profile['label']}. {stop_rule_text} "
             f"Slippage mode: {_eff_slippage_mode(bot)}. Entries fill at the next candle open after the signal candle.")
     if tf_changed:
         rec.add("ALL", "system", "TIMEFRAME",
@@ -1499,6 +1663,8 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
             try:
                 if profile.get("strategy") == "daytrade":
                     _tick_symbol_day(state, bot, profile, symbol, source, rec, now_iso, prices, ts)
+                elif profile.get("strategy") == "volume-breakout":
+                    _tick_symbol_volume(state, bot, profile, symbol, source, rec, now_iso, prices, ts)
                 elif bot["market"] == "crypto" or bot["data_source"] == "histdata":
                     _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, prices, ts)
                 else:
@@ -1762,7 +1928,9 @@ def bot_snapshot(bot, paths, now):
         challenge_payload["bot_name"] = bot["name"]
     return {
         "id": bid, "name": bot["name"], "market": bot["market"], "symbols": bot["symbols"],
-        "strategy": strategy, "short_allowed": short_allowed, "allow_shorts": bool(bot.get("allow_shorts")),
+        "strategy": strategy, "strategy_id": (bot.get("strategy_id") or
+            ("crypto-volume-breakout" if strategy == "volume-breakout" else strategies_module.strategy_for_engine(strategy))),
+        "short_allowed": short_allowed, "allow_shorts": bool(bot.get("allow_shorts")),
         "short_borrow_rate_daily_pct": SHORT_BORROW_RATE_DAILY * 100.0,
         "short_borrow_note": ("Paper assumption: " + _short_borrow_text() + " while a short is open. Not a real borrow rate."),
         "note": bot.get("note", ""), "calculator": calculator,
@@ -1826,6 +1994,8 @@ def bot_snapshot(bot, paths, now):
                "enabled": ai_module.ai_enabled()},
         "recent_log": tail_jsonl(paths.bot_log(bid), LOG_TAIL),
         "settings": {"ma_period": profile.get("ma_period"), "breakout": profile.get("breakout"), "exit_ma": profile.get("exit_ma"),
+                     "volume_lookback": profile.get("volume_lookback"), "volume_factor": profile.get("volume_factor"),
+                     "volume_gate": bool(profile.get("volume_gate", False)),
                      "stop": stop_description(profile), "risk_pct": profile["risk_pct"] * 100.0,
                      "stop_mode": profile.get("stop_mode"), "stop_value": profile.get("stop_value"),
                      "atr_period": profile.get("atr_period"), "slope_lb": profile.get("slope_lb"),

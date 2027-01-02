@@ -244,6 +244,7 @@
   }
   function defaultStrategyFor(inst) {
     if (inst && (inst.strategy === 'orb' || inst.profile === 'forex-orb')) { return 'orb'; }
+    if (inst && inst.strategy_id && strategyById(inst.strategy_id)) { return inst.strategy_id; }
     if (strategyById('trend-breakout')) { return (state.strategies && state.strategies.default_strategy) || 'trend-breakout'; }
     return 'trend-breakout';
   }
@@ -251,6 +252,7 @@
     var st = currentStrategy();
     return st ? st.engine : (isOrbInstrumentRaw() ? 'orb' : 'trend');
   }
+  function isVolumeBreakout() { return strategyEngine() === 'volume-breakout'; }
   function isOrbInstrumentRaw() {
     return !!(state.inst && (state.inst.strategy === 'orb' || state.inst.profile === 'forex-orb'));
   }
@@ -303,11 +305,13 @@
   }
   function updateStrategyUi() {
     var engine = strategyEngine();
-    var trendBox = $('trend-settings'), orbBox = $('orb-settings'), volBox = $('volume-settings');
+    var trendBox = $('trend-settings'), orbBox = $('orb-settings'), volBox = $('volume-settings'), vbBox = $('volume-breakout-settings');
     var isTrend = engine === 'trend';
+    var isVolume = engine === 'volume-breakout';
     if (trendBox) { trendBox.classList.toggle('hidden', !isTrend); }
     if (orbBox) { orbBox.classList.toggle('hidden', engine !== 'orb'); }
     if (volBox) { volBox.classList.toggle('hidden', !isTrend); }
+    if (vbBox) { vbBox.classList.toggle('hidden', !isVolume); }
     var block = strategyBlocker();
     var runBtn = $('run'), bestBtn = $('find-best'), resetBtn = $('reset');
     if (runBtn) { runBtn.disabled = !!block; }
@@ -316,6 +320,24 @@
     showStrategyStatus();
   }
   function settingsFromForm() {
+    if (isVolumeBreakout()) {
+      var vds = state.inst.default_settings || {};
+      return {
+        strategy: 'volume-breakout',
+        breakout: Number($('vb-breakout').value),
+        exit_ma: Number($('vb-exit-ma').value),
+        volume_lookback: Number($('vb-volume-lookback').value),
+        volume_factor: Number($('vb-volume-factor').value),
+        volume_gate: false, volume_direction: false,
+        stop_mode: 'atr', stop_atr: Number($('vb-stop-atr').value), stop_value: Number($('vb-stop-atr').value),
+        atr_period: Number($('vb-atr-period').value),
+        risk_pct: Number($('vb-risk').value) / 100.0,
+        fee: Number($('vb-fee').value) / 100.0,
+        slippage: Number($('vb-slip').value) / 100.0,
+        allow_shorts: false,
+        starting_balance: vds.starting_balance
+      };
+    }
     if (isOrbInstrument()) {
       var ds = state.inst.default_settings || {};
       return {
@@ -359,6 +381,21 @@
     if (engine === 'buy-hold' || engine === 'daytrade') {
       if ($('trend-settings')) { $('trend-settings').classList.add('hidden'); }
       if ($('orb-settings')) { $('orb-settings').classList.add('hidden'); }
+      updateStrategyUi();
+      return;
+    }
+    if (engine === 'volume-breakout') {
+      var vd = strategyDefaults();
+      var vs = function (k, fallback) { return settings[k] != null ? settings[k] : (vd[k] != null ? vd[k] : fallback); };
+      $('vb-breakout').value = vs('breakout', 55);
+      $('vb-exit-ma').value = vs('exit_ma', 20);
+      $('vb-volume-lookback').value = vs('volume_lookback', 20);
+      $('vb-volume-factor').value = vs('volume_factor', 1.5);
+      $('vb-stop-atr').value = settings.stop_value != null ? settings.stop_value : vs('stop_atr', 1.5);
+      $('vb-atr-period').value = vs('atr_period', 14);
+      $('vb-risk').value = +((vs('risk_pct', 0.01)) * 100).toFixed(4);
+      $('vb-fee').value = +((vs('fee', 0.001)) * 100).toFixed(4);
+      $('vb-slip').value = +((vs('slippage', 0.000155)) * 100).toFixed(4);
       updateStrategyUi();
       return;
     }
@@ -563,7 +600,7 @@
     catch (err) { setStatus(err.message); return; }
     var series = state.inst.series.map(function (sid) { return state.seriesData[sid]; });
     if (series.some(function (x) { return !x; })) { return; }
-    if (!isOrbInstrument() && settings.volume_gate) {
+    if (!isOrbInstrument() && (settings.volume_gate || settings.strategy === 'volume-breakout')) {
       var needVol = state.inst.series.filter(function (sid) {
         var x = state.seriesData[sid];
         return x && x.bars && !x.bars.some(function (b) { return b.v != null; }) &&
@@ -844,6 +881,9 @@
     ctx.textAlign = 'left';
     if (state.settings && state.settings.strategy === 'orb') {
       ctx.fillStyle = COL.fast; ctx.fillText('ORB ' + state.settings.band_candle_minutes + 'm band', plotL + 2, 4);
+    } else if (state.settings && state.settings.strategy === 'volume-breakout') {
+      ctx.fillStyle = COL.fast; ctx.fillText('Vol ' + state.settings.volume_factor + 'x avg' + state.settings.volume_lookback, plotL + 2, 4);
+      ctx.fillStyle = COL.slow; ctx.fillText('MA' + state.settings.exit_ma, plotL + 78, 4);
     } else {
       ctx.fillStyle = COL.fast; ctx.fillText('MA' + state.settings.entry_ma, plotL + 2, 4);
       ctx.fillStyle = COL.slow; ctx.fillText('MA' + state.settings.exit_ma, plotL + 46, 4);

@@ -353,7 +353,17 @@ class RegistryLeverageTests(unittest.TestCase):
         self.assertEqual(med["data_source"], "binance")
         self.assertEqual(med["duration_days"], 28)
         self.assertEqual(med["leverage"], 1)
-        self.assertEqual(len(reg["bots"]), 12)
+        # Two volume-backed daily breakout paper bots were added; no old bot changed.
+        for bid, sym in (("volume-breakout-btc", "BTC/USD"), ("volume-breakout-eth", "ETH/USD")):
+            vb = bots[bid]
+            self.assertEqual(vb["profile"], "crypto-volume-breakout")
+            self.assertEqual(vb["strategy"], "volume-breakout")
+            self.assertEqual(vb["data_source"], "binance")
+            self.assertEqual(vb["timeframe"], "1d")
+            self.assertEqual(vb["symbols"], [sym])
+            self.assertEqual(vb["leverage"], 1)
+            self.assertEqual(vb["wallet"], 10000)
+        self.assertEqual(len(reg["bots"]), 14)
 
 
 class LedgerLeverageTests(unittest.TestCase):

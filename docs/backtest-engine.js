@@ -87,15 +87,37 @@
   }
 
   function normaliseParams(params) {
-    var p = {};
+    var raw = {};
     var k;
-    for (k in DEFAULT_PARAMS) { p[k] = DEFAULT_PARAMS[k]; }
     if (params) {
       for (k in params) {
         if (Object.prototype.hasOwnProperty.call(params, k) && params[k] !== null && params[k] !== undefined) {
-          p[k] = params[k];
+          raw[k] = params[k];
         }
       }
+    }
+    var strategy = String(raw.strategy || 'trend').trim().toLowerCase();
+    if (strategy === 'crypto-volume-breakout' || strategy === 'volume_breakout' || strategy === 'volume-breakout') {
+      strategy = 'volume-breakout';
+      if (raw.breakout === undefined) { raw.breakout = 55; }
+      if (raw.volume_lookback === undefined) { raw.volume_lookback = 20; }
+      if (raw.volume_factor === undefined) { raw.volume_factor = 1.5; }
+      if (raw.volume_direction === undefined) { raw.volume_direction = false; }
+      if (raw.volume_gate === undefined) { raw.volume_gate = false; }
+      if (raw.exit_ma === undefined) { raw.exit_ma = 20; }
+      if (raw.stop_mode === undefined) { raw.stop_mode = 'atr'; }
+      if (raw.stop_value === undefined) { raw.stop_value = 1.5; }
+      if (raw.atr_period === undefined) { raw.atr_period = 14; }
+      if (raw.allow_shorts === undefined) { raw.allow_shorts = false; }
+    }
+    if (raw.stop_atr !== undefined && raw.stop_atr !== null && (raw.stop_value === undefined || raw.stop_value === null)) {
+      raw.stop_value = raw.stop_atr;
+      if (raw.stop_mode === undefined) { raw.stop_mode = 'atr'; }
+    }
+    var p = {};
+    for (k in DEFAULT_PARAMS) { p[k] = DEFAULT_PARAMS[k]; }
+    for (k in raw) {
+      if (Object.prototype.hasOwnProperty.call(raw, k)) { p[k] = raw[k]; }
     }
     var out = {};
     for (k in LIMITS) {
@@ -114,6 +136,7 @@
     if (out.entry_type !== 'breakout' && out.entry_type !== 'cross') { throw new Error('entry_type must be breakout or cross'); }
     if (out.stop_mode === 'pct' && out.stop_value >= 1.0) { out.stop_value = 0.5; }
     out.risk_pct = Math.min(out.risk_pct, MAX_RISK_PCT);
+    out.strategy = strategy;
     return out;
   }
 
@@ -122,7 +145,9 @@
     return {
       ma_period: q.entry_ma, breakout: q.breakout, slope_lb: q.slope_lb, exit_ma: q.exit_ma,
       entry_type: q.entry_type,
-      stop_mode: q.stop_mode, stop_value: q.stop_value, atr_period: q.atr_period, risk_pct: q.risk_pct
+      stop_mode: q.stop_mode, stop_value: q.stop_value, atr_period: q.atr_period, risk_pct: q.risk_pct,
+      strategy: q.strategy, volume_lookback: q.volume_lookback, volume_factor: q.volume_factor,
+      volume_direction: q.volume_direction
     };
   }
 
@@ -323,7 +348,9 @@
     var out = {};
     var maP = rp.ma_period, slopeLb = rp.slope_lb, breakout = rp.breakout, atrP = rp.atr_period || 14, exitP = rp.exit_ma;
     var entryType = rp.entry_type || 'breakout';
-    var need = Math.max(maP + slopeLb, breakout + 1, atrP + 1);
+    var isVolume = rp.strategy === 'volume-breakout';
+    var need = isVolume ? Math.max(breakout + 1, rp.volume_lookback, exitP, atrP + 1)
+                        : Math.max(maP + slopeLb, breakout + 1, atrP + 1);
     for (var key in prep) {
       if (!Object.prototype.hasOwnProperty.call(prep, key)) { continue; }
       var pr = prep[key], bars = pr.bars, closes = pr.closes, n = bars.length, i, k, s;
@@ -358,21 +385,34 @@
         atrArr[i] = s / atrP;
       }
       for (i = need - 1; i < n; i++) {
-        var ma = entryMa[i];
-        var maPrev = (i - slopeLb >= maP - 1) ? entryMa[i - slopeLb] : null;
         var priorHigh = -Infinity, priorLow = Infinity;
         for (k = i - breakout; k <= i - 1; k++) {
           if (bars[k].h > priorHigh) { priorHigh = bars[k].h; }
           if (bars[k].l < priorLow) { priorLow = bars[k].l; }
         }
         var close = closes[i];
-        maPrevArr[i] = maPrev;
         priorHighArr[i] = priorHigh;
         priorLowArr[i] = priorLow;
-        var crossed = entryType === 'cross' && i >= 1 && entryMa[i - 1] !== null && close > ma && closes[i - 1] <= entryMa[i - 1];
-        entryOk[i] = close > ma && ma > maPrev && (entryType === 'cross' ? crossed : close > priorHigh);
-        var crossedDown = entryType === 'cross' && i >= 1 && entryMa[i - 1] !== null && close < ma && closes[i - 1] >= entryMa[i - 1];
-        shortOk[i] = close < ma && ma < maPrev && (entryType === 'cross' ? crossedDown : close < priorLow);
+        if (isVolume) {
+          var vsum = 0, vbad = false;
+          for (k = i - rp.volume_lookback + 1; k <= i; k++) {
+            var vv = bars[k].v;
+            if (vv === undefined || vv === null || !isFinite(Number(vv)) || Number(vv) < 0) { vbad = true; break; }
+            vsum += Number(vv);
+          }
+          var vavg = rp.volume_lookback > 0 ? vsum / rp.volume_lookback : 0;
+          var vcur = Number(bars[i].v);
+          entryOk[i] = !vbad && vavg > 0 && vcur > 0 && vcur > vavg * rp.volume_factor && close > priorHigh;
+          shortOk[i] = false;
+        } else {
+          var ma = entryMa[i];
+          var maPrev = (i - slopeLb >= maP - 1) ? entryMa[i - slopeLb] : null;
+          maPrevArr[i] = maPrev;
+          var crossed = entryType === 'cross' && i >= 1 && entryMa[i - 1] !== null && close > ma && closes[i - 1] <= entryMa[i - 1];
+          entryOk[i] = close > ma && ma > maPrev && (entryType === 'cross' ? crossed : close > priorHigh);
+          var crossedDown = entryType === 'cross' && i >= 1 && entryMa[i - 1] !== null && close < ma && closes[i - 1] >= entryMa[i - 1];
+          shortOk[i] = close < ma && ma < maPrev && (entryType === 'cross' ? crossedDown : close < priorLow);
+        }
       }
       for (i = exitP - 1; i < n; i++) { exitBroken[i] = closes[i] < exitMa[i]; exitBrokenShort[i] = closes[i] > exitMa[i]; }
       out[key] = { entryOk: entryOk, atr: atrArr, exitBroken: exitBroken, entryMa: entryMa,
@@ -386,8 +426,10 @@
   function simulate(series, params, startTs, endTs) {
     var p = normaliseParams(params);
     var rp = ruleProfile(p);
+    var isVolume = p.strategy === 'volume-breakout';
     var exitMa = p.exit_ma;
     var W = Math.max(minCandles(rp), exitMa + 1, (rp.atr_period || 14) + 2);
+    if (isVolume) { W = Math.max(W, p.volume_lookback, p.breakout + 1, exitMa); }
     var fee = p.fee, slip = p.slippage, risk = p.risk_pct;
     var tpR = p.take_profit_r;
     var allowShorts = p.allow_shorts;
@@ -537,6 +579,10 @@
               reason = 'Trend broken: the candle closed at ' + fmtPrice(bar.c) + ', above the ' + exitMa +
                 '-bar average ' + fmtPrice(sig.exitMa[idx]) + '. Bought back at ' + fmtPrice(exitPrice) + ' (close plus ' + (slip * 100) + '% slippage).';
             }
+          } else if (isVolume && pos.exit_pending) {
+            exitPrice = bar.o * (1.0 - slip); kind = 'volume_exit';
+            reason = 'Volume exit: the prior daily candle closed below the ' + exitMa +
+              '-bar average. Sold at the next candle open ' + fmtPrice(bar.o) + ' minus ' + (slip * 100) + '% slippage.';
           } else if (pos.tp_pending) {
             exitPrice = bar.o * (1.0 - slip); kind = 'take_profit';
             reason = 'Take profit reached: the candle high touched the target ' + fmtPrice(target) +
@@ -554,9 +600,13 @@
             // Reached the target on this candle: exit at the NEXT open.
             pos.tp_pending = true;
           } else if (sig.exitBroken[idx]) {
-            exitPrice = bar.c * (1.0 - slip); kind = 'trend_break';
-            reason = 'Trend broken: the candle closed at ' + fmtPrice(bar.c) + ', below the ' + exitMa +
-              '-bar average ' + fmtPrice(sig.exitMa[idx]) + '. Sold at ' + fmtPrice(exitPrice) + ' (close minus ' + (slip * 100) + '% slippage).';
+            if (isVolume) {
+              pos.exit_pending = true;
+            } else {
+              exitPrice = bar.c * (1.0 - slip); kind = 'trend_break';
+              reason = 'Trend broken: the candle closed at ' + fmtPrice(bar.c) + ', below the ' + exitMa +
+                '-bar average ' + fmtPrice(sig.exitMa[idx]) + '. Sold at ' + fmtPrice(exitPrice) + ' (close minus ' + (slip * 100) + '% slippage).';
+            }
           }
           if (exitPrice !== null) {
             var feeOut, costB, pnl;
@@ -589,10 +639,14 @@
           }
         }
 
-        if (!pos && !pending[key2] && idx >= Math.max(p.entry_ma + p.slope_lb, p.breakout + 1)) {
-          var volOk = !p.volume_gate || volumeSignalOk(bars2, idx, p.volume_lookback, p.volume_factor, p.volume_direction);
+        var entryNeed = isVolume ? Math.max(p.breakout + 1, p.volume_lookback, exitMa, p.atr_period + 1)
+                                 : Math.max(p.entry_ma + p.slope_lb, p.breakout + 1);
+        if (!pos && !pending[key2] && idx >= entryNeed - 1) {
+          var volOk = isVolume ? true : (!p.volume_gate || volumeSignalOk(bars2, idx, p.volume_lookback, p.volume_factor, p.volume_direction));
           var entrySide = null;
-          if (allowShorts) {
+          if (isVolume) {
+            if (sig.entryOk[idx]) { entrySide = 'long'; }
+          } else if (allowShorts) {
             if (sig.entryOk[idx]) { entrySide = 'long'; }
             else if (sig.shortOk[idx]) { entrySide = 'short'; }
           } else if (sig.entryOk[idx]) {
@@ -602,7 +656,11 @@
             // Signal on this closed candle; the entry fills at the next
             // candle's open (with slippage), never at this close.
             var entryReason;
-            if (entrySide === 'short') {
+            if (isVolume) {
+              entryReason = 'Volume breakout: daily close ' + fmtPrice(bar.c) + ' is above the prior ' +
+                rp.breakout + '-bar high ' + fmtPrice(sig.priorHigh[idx]) + '; volume above ' +
+                rp.volume_factor + ' x its ' + rp.volume_lookback + '-bar average. BUY signal.';
+            } else if (entrySide === 'short') {
               if (rp.entry_type === 'cross') {
                 entryReason = 'Trend down: close ' + fmtPrice(bar.c) + ' crossed below the ' + rp.ma_period +
                   '-bar average ' + fmtPrice(sig.entryMa[idx]) + '; ' + rp.ma_period +

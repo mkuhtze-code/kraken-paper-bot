@@ -23,6 +23,8 @@ unchanged. Other bots run beside it and never share money or state with it.
 | `forex-eurusd` — Forex EUR/USD | forex | EUR/USD | Yahoo Finance daily | `forex` (2.5 x ATR stop) | $10,000 |
 | `crypto-xrp-15m` — Crypto XRP 15m (fast demo bot) | crypto | XRP/USD | Kraken 15m candles | `crypto` (3 x ATR stop) | $10,000 |
 | `crypto-btc-day` — Crypto BTC Day (day trading demo, 2x) | crypto | BTC/USD | Kraken 15m + 4h candles | `crypto-daytrade` (4h filter, 15m trigger) | $10,000 |
+| `volume-breakout-btc` — Volume Breakout BTC | crypto | BTC/USD | Binance daily candles | `crypto-volume-breakout` (55-day high, 1.5 x 20-day volume, 20-day exit average, 1.5 x ATR stop) | $10,000 |
+| `volume-breakout-eth` — Volume Breakout ETH | crypto | ETH/USD | Binance daily candles | `crypto-volume-breakout` (55-day high, 1.5 x 20-day volume, 20-day exit average, 1.5 x ATR stop) | $10,000 |
 
 Each bot also has a `leverage` setting: default 2, and a per-bot
 `leverage_max` ceiling: default 5 for new bots, up to 50 for crypto bots,
@@ -57,7 +59,7 @@ stopped bot stays stopped until restarted from its dashboard page.
 | Strategy review (why v2) | [`docs/STRATEGY_REVIEW.md`](docs/STRATEGY_REVIEW.md) |
 | Strategy research (what works by market) | [`docs/STRATEGY_RESEARCH.md`](docs/STRATEGY_RESEARCH.md) |
 | Strategy playbook (how to test and promote) | [`docs/STRATEGY_PLAYBOOK.md`](docs/STRATEGY_PLAYBOOK.md) |
-| Volume confirmation research (volume gate test) | [`docs/VOLUME_SIGNAL.md`](docs/VOLUME_SIGNAL.md) |
+| Volume-backed daily breakout (live on two paper bots) and older volume-gate research | [`docs/VOLUME_SIGNAL.md`](docs/VOLUME_SIGNAL.md) |
 | Win-rate research (levers and trade-off) | [`docs/WIN_RATE.md`](docs/WIN_RATE.md) |
 | Mean reversion research (signal test and verdict) | [`docs/MEAN_REVERSION.md`](docs/MEAN_REVERSION.md) |
 | Fee audit and retest at true venue fees | [`docs/FEE_AUDIT.md`](docs/FEE_AUDIT.md) |

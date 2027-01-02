@@ -213,6 +213,8 @@ def normalise_bot(raw, index=0):
             profile_name = "crypto-daytrade"
     elif strategy == "orb" and not profile_name:
         profile_name = "forex-orb"
+    elif strategy == "volume-breakout" and (not profile_name or profile_name == "crypto"):
+        profile_name = "crypto-volume-breakout"
     try:
         profile = get_profile(profile_name, market, timeframe)
     except ProfileError as exc:
@@ -225,6 +227,10 @@ def normalise_bot(raw, index=0):
         raise RegistryError(f"bot {bid}: ORB bots use profile 'forex-orb' (got {profile['name']!r})")
     if strategy != "orb" and profile.get("strategy") == "orb":
         raise RegistryError(f"bot {bid}: profile 'forex-orb' needs strategy 'orb'")
+    if strategy == "volume-breakout" and profile.get("strategy") != "volume-breakout":
+        raise RegistryError(f"bot {bid}: volume breakout bots use profile 'crypto-volume-breakout' (got {profile['name']!r})")
+    if strategy != "volume-breakout" and profile.get("strategy") == "volume-breakout":
+        raise RegistryError(f"bot {bid}: profile 'crypto-volume-breakout' needs strategy 'volume-breakout'")
     lev_raw = raw.get("leverage", LEVERAGE_DEFAULT)
     if isinstance(lev_raw, bool):
         raise RegistryError(f"bot {bid}: leverage must be a number between 1 and {LEVERAGE_MAX:g}")

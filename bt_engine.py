@@ -156,8 +156,25 @@ def volume_signal_ok(bars, i, lookback, factor, direction=False):
 
 def normalise_params(params=None):
     """Return a clean parameter dict. Risk is capped at 1% (same as live)."""
+    raw = dict(params or {})
+    strategy = str(raw.get("strategy") or "trend").strip().lower()
+    if strategy in ("crypto-volume-breakout", "volume_breakout", "volume-breakout"):
+        strategy = "volume-breakout"
+        raw.setdefault("breakout", 55)
+        raw.setdefault("volume_lookback", 20)
+        raw.setdefault("volume_factor", 1.5)
+        raw.setdefault("volume_direction", False)
+        raw.setdefault("volume_gate", False)
+        raw.setdefault("exit_ma", 20)
+        raw.setdefault("stop_mode", "atr")
+        raw.setdefault("stop_value", 1.5)
+        raw.setdefault("atr_period", 14)
+        raw.setdefault("allow_shorts", False)
+    if raw.get("stop_atr") is not None and raw.get("stop_value") is None:
+        raw["stop_value"] = raw["stop_atr"]
+        raw.setdefault("stop_mode", "atr")
     p = dict(DEFAULT_PARAMS)
-    p.update({k: v for k, v in (params or {}).items() if v is not None})
+    p.update({k: v for k, v in raw.items() if v is not None})
     out = {}
     for name, (lo, hi) in PARAM_LIMITS.items():
         try:
@@ -185,6 +202,7 @@ def normalise_params(params=None):
     if out["stop_mode"] == "pct" and out["stop_value"] >= 1.0:
         out["stop_value"] = 0.5  # a percent stop of 100% or more is not a stop
     out["risk_pct"] = min(out["risk_pct"], MAX_RISK_PCT)
+    out["strategy"] = strategy
     return out
 
 
@@ -196,6 +214,8 @@ def rule_profile(params):
         "exit_ma": p["exit_ma"], "entry_type": p["entry_type"],
         "stop_mode": p["stop_mode"], "stop_value": p["stop_value"],
         "atr_period": p["atr_period"], "risk_pct": p["risk_pct"],
+        "strategy": p["strategy"], "volume_lookback": p["volume_lookback"],
+        "volume_factor": p["volume_factor"], "volume_direction": p["volume_direction"],
     }
 
 
@@ -230,8 +250,11 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
     """
     p = normalise_params(params)
     rp = rule_profile(p)
+    is_volume = p["strategy"] == "volume-breakout"
     exit_ma = p["exit_ma"]
     W = _window_size(rp, exit_ma)
+    if is_volume:
+        W = max(W, rules.volume_min_candles(rp))
     fee, slip, risk = p["fee"], p["slippage"], p["risk_pct"]
     tp_r = p["take_profit_r"]
     allow_shorts = p["allow_shorts"]
@@ -369,7 +392,14 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                                       f"{exit_ma}-bar average {rules.fmt_price(ex['ma'])}. Bought back at "
                                       f"{rules.fmt_price(exit_price)} (close plus {slip * 100:g}% slippage).")
                 else:
-                    if pos.get("tp_pending"):
+                    if is_volume and pos.get("exit_pending"):
+                        # The close fell below the exit average on the prior daily
+                        # candle; the sale fills at this daily open with slippage.
+                        exit_price, kind = bar["o"] * (1.0 - slip), "volume_exit"
+                        reason = (f"Volume exit: the prior daily candle closed below the {exit_ma}-bar average. "
+                                  f"Sold at the next candle open {rules.fmt_price(bar['o'])} minus "
+                                  f"{slip * 100:g}% slippage.")
+                    elif pos.get("tp_pending"):
                         # The take-profit target was reached on an earlier candle;
                         # fill at this candle's open like every other exit.
                         exit_price, kind = bar["o"] * (1.0 - slip), "take_profit"
@@ -389,12 +419,15 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                         # Reached the target on this candle: exit at the NEXT open.
                         pos["tp_pending"] = True
                     else:
-                        ex = rules.evaluate_exit(win, rp)
+                        ex = rules.evaluate_volume_exit(win, rp) if is_volume else rules.evaluate_exit(win, rp)
                         if ex["broken"]:
-                            exit_price, kind = bar["c"] * (1.0 - slip), "trend_break"
-                            reason = (f"Trend broken: the candle closed at {rules.fmt_price(bar['c'])}, below the "
-                                      f"{exit_ma}-bar average {rules.fmt_price(ex['ma'])}. Sold at "
-                                      f"{rules.fmt_price(exit_price)} (close minus {slip * 100:g}% slippage).")
+                            if is_volume:
+                                pos["exit_pending"] = True
+                            else:
+                                exit_price, kind = bar["c"] * (1.0 - slip), "trend_break"
+                                reason = (f"Trend broken: the candle closed at {rules.fmt_price(bar['c'])}, below the "
+                                          f"{exit_ma}-bar average {rules.fmt_price(ex['ma'])}. Sold at "
+                                          f"{rules.fmt_price(exit_price)} (close minus {slip * 100:g}% slippage).")
                 if exit_price is not None:
                     if side == "short":
                         fee_out = pos["qty"] * exit_price * fee
@@ -423,8 +456,15 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                 else:
                     pos["bars"] += 1
 
-            if pos is None and key not in pending and i >= max(p["entry_ma"] + p["slope_lb"], p["breakout"] + 1):
-                if allow_shorts:
+            entry_need = (max(p["breakout"] + 1, p["volume_lookback"], exit_ma, p["atr_period"] + 1)
+                          if is_volume else max(p["entry_ma"] + p["slope_lb"], p["breakout"] + 1))
+            if pos is None and key not in pending and i >= entry_need - 1:
+                if is_volume:
+                    ev = rules.evaluate_volume_entry(win, rp)
+                    entry_side = "long"
+                    ev_ok = ev["ok"]
+                    vol_ok = True
+                elif allow_shorts:
                     ev_long = rules.evaluate_entry(win, rp)
                     ev_short = rules.evaluate_short_entry(win, rp)
                     if ev_long["ok"]:
@@ -438,8 +478,9 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                     ev = rules.evaluate_entry(win, rp)
                     entry_side = "long"
                     ev_ok = ev["ok"]
-                vol_ok = (not p["volume_gate"] or volume_signal_ok(
-                    bars, i, p["volume_lookback"], p["volume_factor"], p["volume_direction"]))
+                if not is_volume:
+                    vol_ok = (not p["volume_gate"] or volume_signal_ok(
+                        bars, i, p["volume_lookback"], p["volume_factor"], p["volume_direction"]))
                 if ev_ok and vol_ok and i + 1 < len(bars):
                     # Signal on this closed candle; the entry fills at the next
                     # candle's open (with slippage), never at this close.

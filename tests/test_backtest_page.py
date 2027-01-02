@@ -482,6 +482,21 @@ class PageData(unittest.TestCase):
                 self.assertEqual(s["slippage"], 0.0005)   # ORB keeps the 5 bps FX assumption
                 self.assertIn("11:00 NZ", inst["day_open_nz"])
                 continue
+            if prof.get("strategy") == "volume-breakout":
+                self.assertEqual(s["strategy"], "volume-breakout")
+                self.assertEqual(s["breakout"], prof["breakout"])
+                self.assertEqual(s["volume_lookback"], prof["volume_lookback"])
+                self.assertEqual(s["volume_factor"], prof["volume_factor"])
+                self.assertEqual(s["exit_ma"], prof["exit_ma"])
+                self.assertEqual(s["stop_mode"], "atr")
+                self.assertEqual(s["stop_value"], prof["stop_value"])
+                self.assertEqual(s["atr_period"], prof["atr_period"])
+                self.assertEqual(s["risk_pct"], prof["risk_pct"])
+                self.assertEqual(s["fee"], fees.fee_model_for("binance")["taker_fee"])
+                self.assertEqual(s["slippage"], config.SLIPPAGE)
+                self.assertEqual(s["starting_balance"], float(bots[inst["bot_id"]]["wallet"]))
+                self.assertEqual(inst["symbols"], bots[inst["bot_id"]]["symbols"])
+                continue
             self.assertEqual(s["entry_ma"], prof["ma_period"])
             self.assertEqual(s["exit_ma"], prof["exit_ma"])
             self.assertEqual(s["breakout"], prof["breakout"])
@@ -580,7 +595,7 @@ class WiderAssetList(unittest.TestCase):
             if inst.get("strategy") == "orb":
                 continue
             csv_name = builder.SERIES[inst["series"][0]]["csv"]
-            fm = fees.fee_model_for_series(csv_name)
+            fm = fees.fee_model_for("binance") if inst.get("strategy") == "volume-breakout" else fees.fee_model_for_series(csv_name)
             self.assertAlmostEqual(inst["default_settings"]["fee"], fm["taker_fee"], places=9)
             self.assertAlmostEqual(inst["costs"]["fee"], fm["taker_fee"], places=9)
             self.assertEqual(inst["fee_model"], fm["label"])

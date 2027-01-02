@@ -1,6 +1,6 @@
 {
  "format": "strategies-1",
- "engine": "bt_engine.py + docs/backtest-engine.js (trend, volume-gated trend, ORB), daytrade.py (daytrade), profiles.py (live defaults). strategies with engine 'research' are research-only (tools/strategy_ideas_research.py) and cannot be assigned to a bot. Buy and hold is the benchmark column, not a trading rule.",
+ "engine": "bt_engine.py + docs/backtest-engine.js (trend, volume-gated trend, volume breakout, ORB), daytrade.py (daytrade), profiles.py (live defaults). strategies with engine 'research' are research-only (tools/strategy_ideas_research.py) and cannot be assigned to a bot. Buy and hold is the benchmark column, not a trading rule.",
  "default_strategy": "trend-breakout",
  "status_values": [
   "passed on unseen data",
@@ -479,20 +479,19 @@
   {
    "id": "crypto-volume-breakout",
    "name": "Crypto volume-backed breakout",
-   "engine": "research",
-   "description": "Long only. Buy when the close is above the prior N-bar high and the signal candle's volume is above its 20-bar average times a factor. Exit when a close falls below the exit average or on a stop at a multiple of ATR(14).",
+   "engine": "volume-breakout",
+   "description": "Long only, daily crypto. Buy when the close is above the prior 55-bar high and the signal candle's volume is above its 20-bar average times 1.5. Exit when a close falls below the 20-bar average (next daily open) or on a 1.5 x ATR(14) stop. 1% risk, 1x leverage, one position per coin.",
    "markets": [
     "crypto"
    ],
    "timeframes": [
-    "15m",
     "1d"
    ],
    "status": "passed on unseen data",
-   "status_line": "Passed on unseen data on 1d BTC and ETH with breakout 55, volume factor 1.5, exit average 20 and stop 1.5 x ATR(14) (cluster: breakout 20-55, factor 1.5-2.0, exit average 20). 15m lost in every block.",
+   "status_line": "Passed on unseen data on 1d BTC and ETH with breakout 55, volume factor 1.5, exit average 20 and stop 1.5 x ATR(14). Live on the volume-breakout-btc and volume-breakout-eth paper bots; expect about 7 to 8 trades in 6 months across both coins. 15m lost in every block.",
    "tested_on": "8 Binance spot altcoin 15m files and BTC/USD, ETH/USD 1d Coinbase; true venue fees (Binance 0.10%, Coinbase 0.60% taker), measured slippage, next-open fills; breakout 20/55 bars, volume factor 1.5/2.0, exit average 20/50 bars, stop 1.5 x ATR(14).",
-   "evidence": "Docs/STRATEGY_IDEAS_2027_01.md. 1d: all 8 tested settings have positive median money per trade across BTC and ETH in tune, prove and sealed; grid median +$217.68 / +$149.93 / +$54.75, and sealed beats the fixed trend baseline (+$17.95) and buy-and-hold (-46.18%). Passing setting breakout 55, factor 1.5, exit average 20, stop 1.5 x ATR(14): median +$190.41 / +$102.82 / +$58.28 per trade, win rate 47.1% / 52.3% / 67.5%, drawdown 14.7% / 4.3% / 2.6%, both BTC and ETH positive in every block. Neighbours breakout 55 factor 2.0 and breakout 20 factor 2.0 pass too. Exit-average-50 settings are positive but their tune drawdown is 48-52%, over the 25% limit. The pre-set default (breakout 20, factor 1.5, exit 20) is positive in all blocks (+$153.36 / +$141.35 / +$8.06) but does not beat trend on unseen data. 15m default -$12.17 / -$14.05 / -$14.96 per trade, drawdown 67-75%; rejected on 15m. Research only: the live bot engine does not implement this rule yet, so it is not offered as a bot.",
-   "bot_available": false,
+   "evidence": "Docs/STRATEGY_IDEAS_2027_01.md and docs/VOLUME_SIGNAL.md. 1d: all 8 tested settings have positive median money per trade across BTC and ETH in tune, prove and sealed; grid median +$217.68 / +$149.93 / +$54.75, and sealed beats the fixed trend baseline (+$17.95) and buy-and-hold (-46.18%). Passing setting breakout 55, factor 1.5, exit average 20, stop 1.5 x ATR(14): median +$190.41 / +$102.82 / +$58.28 per trade, win rate 47.1% / 52.3% / 67.5%, drawdown 14.7% / 4.3% / 2.6%, both BTC and ETH positive in every block. On the sealed block it made 9 trades in 18 months across both coins (BTC +1.13%, ETH +3.76%; worst single drawdown 2.88%). Neighbours breakout 55 factor 2.0 and breakout 20 factor 2.0 pass too. Exit-average-50 settings are positive but their tune drawdown is 48-52%, over the 25% limit. The pre-set default (breakout 20, factor 1.5, exit 20) is positive in all blocks (+$153.36 / +$141.35 / +$8.06) but does not beat trend on unseen data. 15m default -$12.17 / -$14.05 / -$14.96 per trade, drawdown 67-75%; rejected on 15m. Live paper bots use Binance spot 0.10%/0.10% fees and measured slippage.",
+   "bot_available": true,
    "settings": [
     {
      "name": "breakout",

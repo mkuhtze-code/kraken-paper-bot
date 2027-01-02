@@ -131,7 +131,7 @@ appear in the backtest page strategy list with their status and verdict line.
 
 | Id | Idea | Tested on | Status | Verdict in plain words |
 | --- | --- | --- | --- | --- |
-| `crypto-volume-breakout` | Close above prior N-bar high and volume above its 20-bar average times a factor; exit below the exit average or ATR stop | Crypto 15m and 1d; **pass on 1d BTC/ETH only** | **passed on unseen data** | 1d: all 8 settings positive in all three blocks; grid median +$217.68 / +$149.93 / +$54.75 per trade; sealed beats trend (+$17.95) and buy-and-hold. Exact passing setting: breakout 55, volume factor 1.5, exit average 20, stop 1.5 x ATR(14) (cluster breakout 20-55, factor 1.5-2.0, exit 20). 15m rejected. Research-only; live engine does not implement it yet. |
+| `crypto-volume-breakout` | Close above prior N-bar high and volume above its 20-bar average times a factor; exit below the exit average or ATR stop | Crypto 15m and 1d; **pass on 1d BTC/ETH only** | **passed on unseen data** | 1d: all 8 settings positive in all three blocks; grid median +$217.68 / +$149.93 / +$54.75 per trade; sealed beats trend (+$17.95) and buy-and-hold. Exact passing setting: breakout 55, volume factor 1.5, exit average 20, stop 1.5 x ATR(14) (cluster breakout 20-55, factor 1.5-2.0, exit 20). 15m rejected. Live on the volume-breakout-btc and volume-breakout-eth paper bots; see docs/VOLUME_SIGNAL.md. |
 | `crypto-vwap` | Rolling VWAP cross from candles; long above, short below, exit opposite cross | Crypto 15m and 1d | rejected | 15m loses every block; 1d fails prove and the 25% drawdown limit and trails trend. |
 | `crypto-funding-extreme` | Funding average at trailing 90-day high/low percentile: short crowded longs, buy crowded shorts | Crypto 1d BTC/ETH | rejected | Loses every block; 0 of 12 settings positive in all three blocks. |
 | `crypto-oi-extreme` | Open-interest change at trailing 90-day high percentile with price direction: fade the crowded side | Crypto 1d BTC/ETH | rejected | Loses every block; 0 of 12 settings positive in all three blocks. |
@@ -183,5 +183,6 @@ strategies and none are offered as a bot strategy.
   Coinbase BTC/ETH/XRP 0.40%/0.60%, stocks/forex 0.10%/0.10%, ORB fixed spread).
   Measured slippage is charged per fill.
 - A past result on unseen data is not a promise. On the library list,
-  `trend-breakout` (1d BTC/ETH) and the research-only `crypto-volume-breakout`
-  (1d BTC/ETH) have passed unseen data; neither is promoted to a live bot.
+  `trend-breakout` (1d BTC/ETH) and `crypto-volume-breakout` (1d BTC/ETH) have
+  passed unseen data. `crypto-volume-breakout` runs live on the
+  `volume-breakout-btc` and `volume-breakout-eth` paper bots.

@@ -35,7 +35,7 @@ ID_ENGINE = {
     "orb": "orb",
     "buy-hold": "buy-hold",
     "crypto-vwap": "research",
-    "crypto-volume-breakout": "research",
+    "crypto-volume-breakout": "volume-breakout",
     "crypto-funding-extreme": "research",
     "crypto-oi-extreme": "research",
     "crypto-rsi-divergence": "research",

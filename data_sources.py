@@ -334,6 +334,10 @@ class BinanceSource:
         payload = _get_json(url, opener=self.opener, sleep=self.sleep)
         return parse_binance_klines(payload, int(self.now()), int(interval_minutes or 15))
 
+    def daily(self, market, symbol):
+        """Closed daily candles (volume included), oldest first. No live price."""
+        return self.candles(symbol, 1440)
+
     def price(self, symbol):
         qs = urllib.parse.urlencode({"symbol": binance_spot_symbol(symbol)})
         url = self.base + "/api/v3/ticker/price?" + qs

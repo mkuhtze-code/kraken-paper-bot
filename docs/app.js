@@ -1210,11 +1210,13 @@
       else { feeWarn.className = "banner warn hidden"; feeWarn.textContent = ""; }
     }
     var dayMode = b.strategy === "daytrade";
+    var volMode = b.strategy === "volume-breakout";
     var stratDef = strategyForBot(b);
     var stratName = stratDef ? stratDef.name : (b.strategy || "trend");
     $("bot-rules").innerHTML = "<b>Strategy:</b> " + esc(stratName) + " (" + esc(stratDef ? stratDef.status : "not loaded") + "). <b>Rules:</b> " + esc(b.profile_label) + ". Risk per trade: " + esc(b.risk_note || "") +
-      ". Size = risk amount / stop distance; stop distance = 1.5 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further; " +
-      "the size is cut to the bot's leverage ceiling (" + Number(b.leverage_max || 5) + "x) and the " + Number(b.liq_gap || 1.6) + "x liquidation gap. " +
+      (volMode
+        ? ". Long only on closed daily candles: close above the prior " + esc(st.breakout) + "-day high and volume above " + esc(st.volume_factor) + " x its " + esc(st.volume_lookback) + "-day average. Exit on a close below the " + esc(st.exit_ma) + "-day average (fills at the next daily open) or on the " + esc(st.stop) + ". 1% risk, 1x leverage, one position per coin. "
+        : ". Size = risk amount / stop distance; stop distance = 1.5 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further; the size is cut to the bot's leverage ceiling (" + Number(b.leverage_max || 5) + "x) and the " + Number(b.liq_gap || 1.6) + "x liquidation gap. ") +
       (dayMode ? "Exit when the 4h trend filter flips or the stop is hit. Entry rule: " + esc(b.day_entry || "current") +
         ". This is a DAY TRADING bot: it can go LONG or SHORT (shorts are labelled). " +
         "Leverage " + Number(b.leverage || 1) + "x (ceiling " + Number(b.leverage_max || 5) + "x). "
@@ -1279,6 +1281,14 @@
     var mk = b.market_checks || [];
     $("bot-market").innerHTML = mk.length ? mk.map(function (m) {
       var chip = function (label, on) { return '<span class="chip ' + (on ? "yes" : "no") + '">' + (on ? "\u2713 " : "\u2717 ") + esc(label) + "</span>"; };
+      if (b.strategy === "volume-breakout") {
+        return '<div class="mkt-pair"><div class="mkt-head"><span>' + esc(m.pair) + '</span><span>' + price(m.price, b.market) + "</span></div>" +
+          '<div class="chips">' + chip("Volume above " + esc(st.volume_factor) + "x " + esc(st.volume_lookback) + "-day avg", m.volume_ok) + chip("Close above " + esc(st.breakout) + "-day high", m.breakout_ok) + "</div>" +
+          '<div class="mkt-note">Close ' + price(m.close, b.market) + " \u00b7 prior " + esc(st.breakout) + "-day high " + price(m.prior_high, b.market) +
+          " \u00b7 volume " + (m.volume == null ? "n/a" : Number(m.volume).toLocaleString()) + " vs avg " + (m.volume_avg == null ? "n/a" : Number(m.volume_avg).toLocaleString()) +
+          " \u00b7 " + esc(st.exit_ma) + "-day avg " + price(m.ma, b.market) + " \u00b7 ATR " + price(m.atr, b.market) +
+          (m.candle_time ? " \u00b7 candle " + esc(m.candle_time) : "") + "</div></div>";
+      }
       if (b.strategy === "daytrade") {
         var trend = m.trend_4h || "flat";
         return '<div class="mkt-pair"><div class="mkt-head"><span>' + esc(m.pair) + '</span><span>' + price(m.price, b.market) + "</span></div>" +
@@ -1299,9 +1309,9 @@
         (trendShort && (m.long_reason || m.short_reason) ? '<div class="mkt-note">' + esc(m.long_reason || "") + " " + esc(m.short_reason || "") + "</div>" : "") + "</div>";
     }).join("") : '<div class="muted">No market check yet.</div>';
 
-    var tagText = { stop: "Stop loss", stop_gap: "Stop gap", trend_break: "Trend break", end_of_data: "End of data",
+    var tagText = { stop: "Stop loss", stop_gap: "Stop gap", trend_break: "Trend break", volume_exit: "Volume exit", end_of_data: "End of data",
                     liquidation: "Liquidation", filter_flip: "4h flip", config_change: "Setting change" };
-    var tagClass = { stop: "stop", stop_gap: "stop", trend_break: "trend", end_of_data: "end",
+    var tagClass = { stop: "stop", stop_gap: "stop", trend_break: "trend", volume_exit: "trend", end_of_data: "end",
                      liquidation: "stop", filter_flip: "trend", config_change: "trend" };
     $("bot-trades").innerHTML = (b.recent_trades || []).length ? b.recent_trades.map(function (t) {
       var cls = t.pnl > 0 ? "win" : t.pnl < 0 ? "loss" : "";
@@ -1519,6 +1529,7 @@
     var eng = b.strategy || "trend";
     if (eng === "daytrade") return "daytrade";
     if (eng === "orb") return "orb";
+    if (eng === "volume-breakout") return "crypto-volume-breakout";
     return (STRATEGY_DOC && STRATEGY_DOC.default_strategy) || "trend-breakout";
   }
   function strategyForBot(b) {

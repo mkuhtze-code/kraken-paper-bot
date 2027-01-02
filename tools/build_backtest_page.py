@@ -339,6 +339,18 @@ def live_settings(bot_entry, profile_name, market=None, timeframe=None):
     """The settings a bot runs today, in the backtest page's parameter names."""
     profile = profiles.get_profile(profile_name, market, timeframe)
     wallet = float(bot_entry["wallet"]) if bot_entry else config.STARTING_BALANCE
+    if profile.get("strategy") == "volume-breakout":
+        fee_key = (bot_entry or {}).get("data_source") or "binance"
+        model = fees.fee_model_for(fee_key)
+        return {
+            "strategy": "volume-breakout", "breakout": profile["breakout"],
+            "volume_lookback": profile["volume_lookback"], "volume_factor": profile["volume_factor"],
+            "volume_gate": False, "volume_direction": False, "exit_ma": profile["exit_ma"],
+            "stop_mode": "atr", "stop_atr": profile["stop_value"], "stop_value": profile["stop_value"],
+            "atr_period": profile["atr_period"], "risk_pct": profile["risk_pct"],
+            "fee": model["taker_fee"], "slippage": config.SLIPPAGE,
+            "starting_balance": wallet, "allow_shorts": False,
+        }
     if profile.get("strategy") == "orb":
         return {
             "strategy": "orb", "band_candle_minutes": profile["band_candle_minutes"],
@@ -519,8 +531,13 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
         # Binance altcoin 15m -> Binance 0.10/0.10, Coinbase -> 0.40/0.60,
         # Yahoo/HistData -> default 0.10/0.10, ORB has no taker fee.
         first_spec = SERIES[inst["series"][0]]
-        fm = fees.fee_model_for_series(first_spec["csv"])
-        fee_key = fees.venue_for_series(first_spec["csv"])
+        is_volume_inst = profile.get("strategy") == "volume-breakout"
+        if is_volume_inst:
+            fm = fees.fee_model_for((bot or {}).get("data_source") or "binance")
+            fee_key = fm["key"]
+        else:
+            fm = fees.fee_model_for_series(first_spec["csv"])
+            fee_key = fees.venue_for_series(first_spec["csv"])
         is_orb_inst = profile.get("strategy") == "orb"
         fee_taker = 0.0 if is_orb_inst else fm["taker_fee"]
         fee_maker = 0.0 if is_orb_inst else fm["maker_fee"]
@@ -549,7 +566,8 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
                     "from the fixed spread estimate, not real quote history. One trade per pair per day; each "
                     "pair has its own $10,000 wallet.") if is_orb else ""
         market_label = {"crypto": "Crypto", "stock": "Stocks", "forex": "Forex"}.get(inst["market"], inst["market"])
-        page_strategy_id = "orb" if is_orb else "trend-breakout"
+        is_volume = profile.get("strategy") == "volume-breakout"
+        page_strategy_id = "orb" if is_orb else ("crypto-volume-breakout" if is_volume else "trend-breakout")
         page_strategy = strategies.get_strategy(page_strategy_id)
         bot_strategy_id = inst.get("strategy_id") or page_strategy_id
         if inst.get("bot_id"):
@@ -627,7 +645,7 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
             "skipped": skipped,
             "notes": [
                 "Every candle CSV in data/backtest/ is included unless it fails the build check (negative/zero price, high below low, unordered or duplicate timestamps). Missing bars are kept as gaps, never filled. Some Yahoo daily FX bars have a low/open or low/close rounding mismatch of a few pips; the prices are stored as fetched.",
-                "Volume is not used by the backtest page engine, so zero-volume columns do not exclude a series (stock/forex files and some crypto 15m/1h bars carry v=0).",
+                "Volume is used by the volume-backed breakout rule and the optional volume gate. Page candle files carry volume for crypto; stock/forex files and some crypto 15m/1h bars carry v=0 and are not excluded.",
                 "Derivative funding and open-interest CSVs are research inputs, not candle series, so they are not in the picker.",
             ],
         },

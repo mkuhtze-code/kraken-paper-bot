@@ -184,6 +184,74 @@ def evaluate_short_entry(candles, p):
             "crossed_down": crossed_down, "entry_type": entry_type}
 
 
+def volume_min_candles(p):
+    """Closed candles needed before the volume-backed breakout rule can be checked."""
+    return max(int(p["breakout"]) + 1, int(p.get("volume_lookback", 20)),
+               int(p["exit_ma"]), int(p.get("atr_period", 14)) + 1)
+
+
+def evaluate_volume_entry(candles, p):
+    """Volume-backed breakout entry check on closed candles (long only).
+
+    Buy when the close is above the prior breakout-bar high AND the signal
+    candle volume is above the average of the last volume_lookback closed
+    candles times volume_factor. No lookahead: only candles up to and
+    including the signal candle are read. Returns plain reasons for the log.
+    """
+    breakout = int(p["breakout"])
+    lookback = int(p.get("volume_lookback", 20))
+    factor = float(p.get("volume_factor", 1.5))
+    n = len(candles)
+    need = volume_min_candles(p)
+    last = candles[-1] if n else None
+    if n < need:
+        return {"ok": False, "breakout_ok": False, "volume_ok": False,
+                "reason": f"Not enough history: need {need} closed daily candles, have {n}.",
+                "close": last["c"] if last else None, "prior_high": None, "atr": None,
+                "volume": last.get("v") if last else None, "volume_avg": None}
+    close = last["c"]
+    prior_high = max(c["h"] for c in candles[-(breakout + 1):-1])
+    vols = []
+    for c in candles[-lookback:]:
+        v = c.get("v")
+        if v is None or v != v or float(v) < 0:
+            vols = None
+            break
+        vols.append(float(v))
+    volume = float(last.get("v")) if last.get("v") is not None else None
+    volume_avg = (sum(vols) / len(vols)) if vols else None
+    breakout_ok = close > prior_high
+    volume_ok = bool(vols and volume_avg and volume_avg > 0 and volume is not None
+                     and volume > 0 and volume > volume_avg * factor)
+    ok = breakout_ok and volume_ok
+    p_close, p_hi = fmt_price(close), fmt_price(prior_high)
+    if volume is None:
+        vol_txt = "volume is missing"
+    elif volume_avg is None:
+        vol_txt = f"volume {volume:,.2f} cannot be compared (missing or bad volume in the {lookback}-bar average)"
+    else:
+        vol_txt = (f"volume {volume:,.2f} is {'above' if volume_ok else 'not above'} "
+                   f"{factor:g} x the {lookback}-bar average {volume_avg:,.2f}")
+    if ok:
+        reason = (f"Volume breakout: daily close {p_close} is above the prior {breakout}-bar high {p_hi}; "
+                  f"{vol_txt}. BUY signal.")
+    else:
+        misses = []
+        if not breakout_ok:
+            misses.append(f"close {p_close} is not above the prior {breakout}-bar high {p_hi}")
+        if not volume_ok:
+            misses.append(vol_txt)
+        reason = "No entry: " + "; ".join(misses) + "."
+    return {"ok": ok, "breakout_ok": breakout_ok, "volume_ok": volume_ok, "reason": reason,
+            "close": close, "prior_high": prior_high, "atr": atr(candles, p.get("atr_period", 14)),
+            "volume": volume, "volume_avg": volume_avg}
+
+
+def evaluate_volume_exit(candles, p):
+    """Volume-breakout exit: a close below the exit average queues a next-open exit."""
+    return evaluate_exit(candles, p, side="long")
+
+
 def evaluate_exit(candles, p, side="long"):
     """Trend-break exit: long closes below the exit average; short closes above it."""
     period = p["exit_ma"]

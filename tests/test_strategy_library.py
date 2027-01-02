@@ -31,7 +31,7 @@ class StrategyLibraryTests(unittest.TestCase):
                     "forex-support-resistance", "forex-ema-pullback"):
             self.assertEqual(by_id[sid]["status"], "rejected")
             self.assertFalse(strategies.is_bot_available(sid))
-        self.assertFalse(strategies.is_bot_available("crypto-volume-breakout"))
+        self.assertTrue(strategies.is_bot_available("crypto-volume-breakout"))
         self.assertIn("1d BTC and ETH", by_id["crypto-volume-breakout"]["status_line"])
         self.assertIn("breakout 55", by_id["crypto-volume-breakout"]["status_line"])
         for s in strategies.strategy_list():
@@ -118,7 +118,7 @@ class StrategyLibraryTests(unittest.TestCase):
         with self.assertRaises(registry.RegistryError):
             registry.normalise_bot({"id": "bh", "market": "crypto", "symbol": "BTC/USD",
                                     "strategy_id": "buy-hold"})
-        for sid in ("crypto-volume-breakout", "crypto-vwap", "forex-session-breakout"):
+        for sid in ("crypto-vwap", "forex-session-breakout"):
             market = "crypto" if sid.startswith("crypto") else "forex"
             symbol = "BTC/USD" if market == "crypto" else "EUR/USD"
             source = "kraken" if market == "crypto" else "histdata"

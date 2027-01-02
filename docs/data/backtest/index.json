@@ -491,19 +491,18 @@
   {
    "id": "crypto-volume-breakout",
    "name": "Crypto volume-backed breakout",
-   "engine": "research",
-   "description": "Long only. Buy when the close is above the prior N-bar high and the signal candle's volume is above its 20-bar average times a factor. Exit when a close falls below the exit average or on a stop at a multiple of ATR(14).",
+   "engine": "volume-breakout",
+   "description": "Long only, daily crypto. Buy when the close is above the prior 55-bar high and the signal candle's volume is above its 20-bar average times 1.5. Exit when a close falls below the 20-bar average (next daily open) or on a 1.5 x ATR(14) stop. 1% risk, 1x leverage, one position per coin.",
    "markets": [
     "crypto"
    ],
    "timeframes": [
-    "15m",
     "1d"
    ],
    "status": "passed on unseen data",
-   "status_line": "Passed on unseen data on 1d BTC and ETH with breakout 55, volume factor 1.5, exit average 20 and stop 1.5 x ATR(14) (cluster: breakout 20-55, factor 1.5-2.0, exit average 20). 15m lost in every block.",
+   "status_line": "Passed on unseen data on 1d BTC and ETH with breakout 55, volume factor 1.5, exit average 20 and stop 1.5 x ATR(14). Live on the volume-breakout-btc and volume-breakout-eth paper bots; expect about 7 to 8 trades in 6 months across both coins. 15m lost in every block.",
    "tested_on": "8 Binance spot altcoin 15m files and BTC/USD, ETH/USD 1d Coinbase; true venue fees (Binance 0.10%, Coinbase 0.60% taker), measured slippage, next-open fills; breakout 20/55 bars, volume factor 1.5/2.0, exit average 20/50 bars, stop 1.5 x ATR(14).",
-   "evidence": "Docs/STRATEGY_IDEAS_2027_01.md. 1d: all 8 tested settings have positive median money per trade across BTC and ETH in tune, prove and sealed; grid median +$217.68 / +$149.93 / +$54.75, and sealed beats the fixed trend baseline (+$17.95) and buy-and-hold (-46.18%). Passing setting breakout 55, factor 1.5, exit average 20, stop 1.5 x ATR(14): median +$190.41 / +$102.82 / +$58.28 per trade, win rate 47.1% / 52.3% / 67.5%, drawdown 14.7% / 4.3% / 2.6%, both BTC and ETH positive in every block. Neighbours breakout 55 factor 2.0 and breakout 20 factor 2.0 pass too. Exit-average-50 settings are positive but their tune drawdown is 48-52%, over the 25% limit. The pre-set default (breakout 20, factor 1.5, exit 20) is positive in all blocks (+$153.36 / +$141.35 / +$8.06) but does not beat trend on unseen data. 15m default -$12.17 / -$14.05 / -$14.96 per trade, drawdown 67-75%; rejected on 15m. Research only: the live bot engine does not implement this rule yet, so it is not offered as a bot.",
+   "evidence": "Docs/STRATEGY_IDEAS_2027_01.md and docs/VOLUME_SIGNAL.md. 1d: all 8 tested settings have positive median money per trade across BTC and ETH in tune, prove and sealed; grid median +$217.68 / +$149.93 / +$54.75, and sealed beats the fixed trend baseline (+$17.95) and buy-and-hold (-46.18%). Passing setting breakout 55, factor 1.5, exit average 20, stop 1.5 x ATR(14): median +$190.41 / +$102.82 / +$58.28 per trade, win rate 47.1% / 52.3% / 67.5%, drawdown 14.7% / 4.3% / 2.6%, both BTC and ETH positive in every block. On the sealed block it made 9 trades in 18 months across both coins (BTC +1.13%, ETH +3.76%; worst single drawdown 2.88%). Neighbours breakout 55 factor 2.0 and breakout 20 factor 2.0 pass too. Exit-average-50 settings are positive but their tune drawdown is 48-52%, over the 25% limit. The pre-set default (breakout 20, factor 1.5, exit 20) is positive in all blocks (+$153.36 / +$141.35 / +$8.06) but does not beat trend on unseen data. 15m default -$12.17 / -$14.05 / -$14.96 per trade, drawdown 67-75%; rejected on 15m. Live paper bots use Binance spot 0.10%/0.10% fees and measured slippage.",
    "settings": [
     {
      "name": "breakout",
@@ -554,7 +553,7 @@
      "help": "ATR length used for the stop. Tested fixed at 14."
     }
    ],
-   "bot_available": false,
+   "bot_available": true,
    "page_engine": "none",
    "page_note": ""
   },
@@ -953,7 +952,7 @@
    "page_note": "Benchmark only: shown beside each rule result, not a trading rule."
   }
  ],
- "generated_at": "2027-01-02T00:45:05Z",
+ "generated_at": "2027-01-02T05:01:41Z",
  "paper_only": true,
  "how": "The page runs the rules in your browser on the candle file you pick (same code as bt_engine.py). Candles are loaded on demand, one symbol at a time. The trade list is exact for the chosen dates and settings. The chart draws only the candles in view.",
  "splits": {
@@ -1816,8 +1815,8 @@
    },
    "default_result": {
     "trades": 18,
-    "total_return_pct": 0.2023234508079952,
-    "max_drawdown_pct": 5.535739667300788,
+    "total_return_pct": 0.7854393024664619,
+    "max_drawdown_pct": 5.53573966730194,
     "win_rate_pct": 27.77777777777778,
     "buy_hold_pct": 0.39834905333806514,
     "bars_in_range": 2600
@@ -2578,6 +2577,154 @@
     "win_rate_pct": 14.19753086419753,
     "buy_hold_pct": -47.329263906484165,
     "bars_in_range": 35020
+   }
+  },
+  {
+   "id": "volume-breakout-btc",
+   "label": "Volume Breakout BTC (BTC/USD, 1d)",
+   "menu_label": "Volume Breakout BTC \u00b7 1d",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": "volume-breakout-btc",
+   "profile": "crypto-volume-breakout",
+   "profile_label": "crypto volume breakout: 1d, 55-day high breakout with volume above 1.5 x its 20-day average, exit on a close below the 20-day average or a 1.5 x ATR(14) stop",
+   "strategy": "volume-breakout",
+   "strategy_id": "crypto-volume-breakout",
+   "bot_strategy_id": "crypto-volume-breakout",
+   "strategy_name": "Crypto volume-backed breakout",
+   "strategy_status": "passed on unseen data",
+   "strategy_status_line": "Passed on unseen data on 1d BTC and ETH with breakout 55, volume factor 1.5, exit average 20 and stop 1.5 x ATR(14). Live on the volume-breakout-btc and volume-breakout-eth paper bots; expect about 7 to 8 trades in 6 months across both coins. 15m lost in every block.",
+   "timeframe": "1d",
+   "fast": false,
+   "fee_warning": "",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": ""
+   },
+   "symbols": [
+    "BTC/USD"
+   ],
+   "series": [
+    "btc-1d"
+   ],
+   "default_settings": {
+    "strategy": "volume-breakout",
+    "breakout": 55,
+    "volume_lookback": 20,
+    "volume_factor": 1.5,
+    "volume_gate": false,
+    "volume_direction": false,
+    "exit_ma": 20,
+    "stop_mode": "atr",
+    "stop_atr": 1.5,
+    "stop_value": 1.5,
+    "atr_period": 14,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0,
+    "allow_shorts": false
+   },
+   "range": {
+    "start_ts": 1464739200,
+    "end_ts": 1798847999,
+    "start_date": "2016-06-01",
+    "end_date": "2027-01-01"
+   },
+   "default_result": {
+    "trades": 39,
+    "total_return_pct": 80.87197888502968,
+    "max_drawdown_pct": 11.745253996576155,
+    "win_rate_pct": 58.97435897435898,
+    "buy_hold_pct": 8786.743887115963,
+    "bars_in_range": 3867
+   }
+  },
+  {
+   "id": "volume-breakout-eth",
+   "label": "Volume Breakout ETH (ETH/USD, 1d)",
+   "menu_label": "Volume Breakout ETH \u00b7 1d",
+   "market": "crypto",
+   "market_label": "Crypto",
+   "bot_id": "volume-breakout-eth",
+   "profile": "crypto-volume-breakout",
+   "profile_label": "crypto volume breakout: 1d, 55-day high breakout with volume above 1.5 x its 20-day average, exit on a close below the 20-day average or a 1.5 x ATR(14) stop",
+   "strategy": "volume-breakout",
+   "strategy_id": "crypto-volume-breakout",
+   "bot_strategy_id": "crypto-volume-breakout",
+   "strategy_name": "Crypto volume-backed breakout",
+   "strategy_status": "passed on unseen data",
+   "strategy_status_line": "Passed on unseen data on 1d BTC and ETH with breakout 55, volume factor 1.5, exit average 20 and stop 1.5 x ATR(14). Live on the volume-breakout-btc and volume-breakout-eth paper bots; expect about 7 to 8 trades in 6 months across both coins. 15m lost in every block.",
+   "timeframe": "1d",
+   "fast": false,
+   "fee_warning": "",
+   "fee_model": "Binance spot Regular User",
+   "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+   "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+   "fee_range_note": "",
+   "orb_note": "",
+   "day_open_utc": null,
+   "day_open_nz": null,
+   "costs": {
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "maker_fee": 0.001,
+    "round_trip_taker_pct": 0.23,
+    "round_trip_maker_pct": 0.22,
+    "maker_fill_candles": 3,
+    "fast_round_trips_per_day": 5,
+    "maker_note": ""
+   },
+   "symbols": [
+    "ETH/USD"
+   ],
+   "series": [
+    "eth-1d"
+   ],
+   "default_settings": {
+    "strategy": "volume-breakout",
+    "breakout": 55,
+    "volume_lookback": 20,
+    "volume_factor": 1.5,
+    "volume_gate": false,
+    "volume_direction": false,
+    "exit_ma": 20,
+    "stop_mode": "atr",
+    "stop_atr": 1.5,
+    "stop_value": 1.5,
+    "atr_period": 14,
+    "risk_pct": 0.01,
+    "fee": 0.001,
+    "slippage": 0.000155,
+    "starting_balance": 10000.0,
+    "allow_shorts": false
+   },
+   "range": {
+    "start_ts": 1464739200,
+    "end_ts": 1798847999,
+    "start_date": "2016-06-01",
+    "end_date": "2027-01-01"
+   },
+   "default_result": {
+    "trades": 39,
+    "total_return_pct": 70.60547570721778,
+    "max_drawdown_pct": 17.5590173098393,
+    "win_rate_pct": 41.02564102564102,
+    "buy_hold_pct": 10815.956400065956,
+    "bars_in_range": 3867
    }
   },
   {
@@ -4373,8 +4520,8 @@
    },
    "default_result": {
     "trades": 526,
-    "total_return_pct": -34.42069269622491,
-    "max_drawdown_pct": 46.623570015868545,
+    "total_return_pct": -33.773689493752535,
+    "max_drawdown_pct": 46.62357001561365,
     "win_rate_pct": 30.038022813688215,
     "buy_hold_pct": -48.696026022975445,
     "bars_in_range": 108000
@@ -4911,7 +5058,7 @@
   "skipped": [],
   "notes": [
    "Every candle CSV in data/backtest/ is included unless it fails the build check (negative/zero price, high below low, unordered or duplicate timestamps). Missing bars are kept as gaps, never filled. Some Yahoo daily FX bars have a low/open or low/close rounding mismatch of a few pips; the prices are stored as fetched.",
-   "Volume is not used by the backtest page engine, so zero-volume columns do not exclude a series (stock/forex files and some crypto 15m/1h bars carry v=0).",
+   "Volume is used by the volume-backed breakout rule and the optional volume gate. Page candle files carry volume for crypto; stock/forex files and some crypto 15m/1h bars carry v=0 and are not excluded.",
    "Derivative funding and open-interest CSVs are research inputs, not candle series, so they are not in the picker."
   ]
  },

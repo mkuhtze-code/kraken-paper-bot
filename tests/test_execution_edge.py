@@ -165,7 +165,7 @@ class ExecutionResultsTests(unittest.TestCase):
             bots = json.load(fh)
         items = bots["bots"] if isinstance(bots, dict) else bots
         ids = {b["id"] for b in items}
-        self.assertEqual(len(items), 12)
+        self.assertEqual(len(items), 14)
         for bot_id in ("crypto-btc-eth", "crypto-xrp", "stock-nvda", "forex-eurusd",
                        "crypto-xrp-15m", "forex-orb", "crypto-btc-day"):
             self.assertIn(bot_id, ids)
@@ -176,6 +176,16 @@ class ExecutionResultsTests(unittest.TestCase):
         self.assertEqual(med["data_source"], "binance")
         self.assertEqual(med["duration_days"], 28)
         self.assertEqual(med["leverage"], 1)
+        for bid, sym in (("volume-breakout-btc", "BTC/USD"), ("volume-breakout-eth", "ETH/USD")):
+            self.assertIn(bid, ids)
+            vb = next(b for b in items if b["id"] == bid)
+            self.assertEqual(vb.get("symbol") or vb.get("symbols"), sym if "symbol" in vb else [sym])
+            self.assertEqual(vb["profile"], "crypto-volume-breakout")
+            self.assertEqual(vb["data_source"], "binance")
+            self.assertEqual(vb["timeframe"], "1d")
+            self.assertEqual(vb["leverage"], 1)
+            self.assertEqual(vb["wallet"], 10000)
+            self.assertTrue(vb["enabled"])
 
 
 class DaytradeHourGateTests(unittest.TestCase):

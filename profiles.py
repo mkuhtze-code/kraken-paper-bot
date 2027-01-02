@@ -28,6 +28,18 @@ PROFILES = {
         "stop_mode": "pct", "stop_value": 0.05, "atr_period": 14, "risk_pct": 0.01,
         "take_profit_r": 0.0, "daily_only": False,
     },
+    # Volume-backed daily breakout (passed on unseen data on BTC and ETH only).
+    # Long only: close above the prior 55-day high AND volume above 1.5 x its
+    # 20-day average; exit on a close below the 20-day average (fills next
+    # daily open) or a 1.5 x ATR(14) stop set at entry. 1% risk, 1x leverage.
+    "crypto-volume-breakout": {
+        "market": "crypto",
+        "label": ("crypto volume breakout: 1d, 55-day high breakout with volume above 1.5 x its 20-day average, "
+                  "exit on a close below the 20-day average or a 1.5 x ATR(14) stop"),
+        "candle_minutes": 1440, "breakout": 55, "volume_lookback": 20, "volume_factor": 1.5,
+        "exit_ma": 20, "stop_mode": "atr", "stop_value": 1.5, "atr_period": 14,
+        "risk_pct": 0.01, "take_profit_r": 0.0, "daily_only": True, "strategy": "volume-breakout",
+    },
     # Day trading profile: 15m entries filtered by the 4h trend. Shorts allowed
     # here only. The rules live in daytrade.py; these numbers are the same ones.
     "crypto-daytrade": {
@@ -184,6 +196,31 @@ def apply_auto_tune(p, assigned):
             if v is not None:
                 out["atr_period"] = v
                 parts.append(f"ATR period {v}")
+    elif strategy == "volume-breakout":
+        for key, lo, hi, label in (("breakout", 2, 400, "breakout lookback"), ("exit_ma", 2, 400, "exit avg"),
+                                   ("volume_lookback", 2, 400, "volume lookback")):
+            if key in assigned:
+                v = _auto_tune_int(assigned.get(key), lo, hi)
+                if v is not None:
+                    out[key] = v
+                    parts.append(f"{label} {v}")
+        if "volume_factor" in assigned:
+            v = _auto_tune_float(assigned.get("volume_factor"), 1.0, 5.0)
+            if v is not None:
+                out["volume_factor"] = v
+                parts.append(f"volume factor {v:g}")
+        stop_raw = assigned.get("stop_atr", assigned.get("stop_value"))
+        if stop_raw is not None:
+            v = _auto_tune_float(stop_raw, 0.1, 10.0)
+            if v is not None:
+                out["stop_value"] = v
+                out["stop_mode"] = "atr"
+                parts.append(f"stop {v:g} x ATR")
+        if "atr_period" in assigned:
+            v = _auto_tune_int(assigned.get("atr_period"), 2, 100)
+            if v is not None:
+                out["atr_period"] = v
+                parts.append(f"ATR period {v}")
     elif strategy == "trend":
         for key, lo, hi, label in (("ma_period", 2, 400, "fast avg"), ("breakout", 2, 400, "lookback"),
                                    ("slope_lb", 1, 60, "slope lookback")):
@@ -277,6 +314,8 @@ def get_profile(name, market=None, timeframe=None, overrides=None):
             raise ProfileError("forex bots use 15m, 1h, 4h or 1d candles")
         if p.get("strategy") == "daytrade" and tf != "15m":
             raise ProfileError("day trading uses 15m entries with a 4h trend filter (timeframe 15m)")
+        if p.get("strategy") == "volume-breakout" and tf != "1d":
+            raise ProfileError("the volume breakout rule uses daily candles (timeframe 1d)")
         p["timeframe"] = tf
     else:
         p["timeframe"] = base_tf
