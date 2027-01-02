@@ -13,8 +13,8 @@ jobs:
       - name: Download and verify patch
         run: |
           set -e
-          curl -fsSL --max-time 60 https://paste.rs/Il1cB -o /tmp/feature.patch
-          echo "0c5fc84cdbc6a1a7f29a209b7a63b951a6d515f6ba119d8f614d20a3c7a76e48  /tmp/feature.patch" | sha256sum -c -
+          curl -fsSL --max-time 60 https://paste.rs/09dra -o /tmp/feature.patch
+          echo "01ec164ca9fa69abbce47791ef4b4d63ecd9ff9a2b19a914b14535ce637f5093  /tmp/feature.patch" | sha256sum -c -
       - name: Apply patch
         run: git apply /tmp/feature.patch
       - name: Python tests
@@ -28,8 +28,7 @@ jobs:
           set -e
           git config user.name paper-bot
           git config user.email paper-bot@users.noreply.github.com
-          git rm -f .github/workflows/apply-pool.yml
-          git add .github/workflows/bot-tools.yml brackets.py data/binance_brackets.json data/pool.json docs/binance_brackets.js pool.py tests/test_pool_brackets.py tools/bot_tools.py tools/fetch_binance_brackets.py bt_engine.py docs/app.js docs/backtest-engine.js docs/backtest.html docs/calculator.html docs/calculator.js docs/index.html docs/loss-calculator.js docs/style.css ledger.py position_calculator.py runner.py tests/test_daytrade.py tests/test_position_calculator.py tests/test_auto_tune.py tests/test_control_panel.py tests/test_challenge.py tools/build_backtest_page.py docs/data/backtest/index.json
+          git add brackets.py data/binance_brackets.json data/pool.json docs/binance_brackets.js pool.py tests/test_pool_brackets.py tools/bot_tools.py tools/fetch_binance_brackets.py bt_engine.py docs/app.js docs/backtest-engine.js docs/backtest.html docs/calculator.html docs/calculator.js docs/index.html docs/loss-calculator.js docs/style.css ledger.py position_calculator.py runner.py tests/test_daytrade.py tests/test_position_calculator.py tests/test_auto_tune.py tests/test_control_panel.py tests/test_challenge.py tools/build_backtest_page.py docs/data/backtest/index.json
           git commit -m "Add fixed 50k equity pool, Binance leverage brackets and shared calculator/backtester"
           for i in 1 2 3 4 5; do
             if git push origin HEAD:main; then exit 0; fi
