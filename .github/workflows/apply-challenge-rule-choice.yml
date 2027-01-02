@@ -18,10 +18,12 @@ jobs:
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase origin main
           curl -fsSL https://envs.sh/OvClkmmP.gz -o /tmp/payload.tar.gz
-          tar -xzf /tmp/payload.tar.gz -C .
-          python3 - <<'PY'
+          git fetch origin main
+          git reset --hard origin/main
+          apply_payload() {
+            tar -xzf /tmp/payload.tar.gz -C .
+            python3 - <<'PY'
           import json, os, datetime as dt
           sp = 'data/bots/challenge-50-to-1000/state.json'
           s = json.load(open(sp, encoding='utf-8'))
@@ -40,15 +42,21 @@ jobs:
           now = dt.datetime.now(dt.timezone.utc)
           runner.write_dashboard(reg, runner.Paths(os.getcwd()), now, heartbeat_ts=int(now.timestamp()))
           PY
-          git rm -f .github/workflows/apply-challenge-rule-choice.yml
-          git add registry.py runner.py strategies.json docs/data/strategies.json docs/app.js data/bots.json tools/challenge_rule_choice.py data/challenge_rule_choice_20270102.json tests/test_challenge_rule_choice.py tests/test_challenge.py tests/test_bot_backtest.py tests/test_allow_shorts.py docs/CHALLENGE_RULE_CHOICE.md data/bots/challenge-50-to-1000/state.json docs/data/dashboard.json
+            git rm -f .github/workflows/apply-challenge-rule-choice.yml
+            git add registry.py runner.py strategies.json docs/data/strategies.json docs/app.js data/bots.json tools/challenge_rule_choice.py data/challenge_rule_choice_20270102.json tests/test_challenge_rule_choice.py tests/test_challenge.py tests/test_bot_backtest.py tests/test_allow_shorts.py docs/CHALLENGE_RULE_CHOICE.md data/bots/challenge-50-to-1000/state.json docs/data/dashboard.json
+          }
+          apply_payload
           node --check docs/app.js
           python3 -m unittest tests.test_challenge_rule_choice tests.test_challenge tests.test_bot_backtest tests.test_strategy_library tests.test_allow_shorts.ShortRunnerTests tests.test_volume_breakout.VolumeRunnerTests.test_daily_path_logs_reason_never_trades_same_candle_twice_and_fills_next_open -q
           git commit -m "feat: switch challenge to BTC 4h trend, add 20% kill rule and BTC-only rule study"
-          for i in 1 2 3 4 5; do
-            if git pull --rebase origin main && git push origin HEAD:main; then
+          for i in 1 2 3 4 5 6 7 8; do
+            if git push origin HEAD:main; then
               exit 0
             fi
-            sleep 5
+            sleep 3
+            git fetch origin main
+            git reset --hard origin/main
+            apply_payload
+            git commit -m "feat: switch challenge to BTC 4h trend, add 20% kill rule and BTC-only rule study"
           done
           exit 1
