@@ -952,7 +952,7 @@
    "page_note": "Benchmark only: shown beside each rule result, not a trading rule."
   }
  ],
- "generated_at": "2027-01-02T05:01:41Z",
+ "generated_at": "2027-01-02T05:49:29Z",
  "paper_only": true,
  "how": "The page runs the rules in your browser on the candle file you pick (same code as bt_engine.py). Candles are loaded on demand, one symbol at a time. The trade list is exact for the chosen dates and settings. The chart draws only the candles in view.",
  "splits": {
@@ -1730,7 +1730,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 5.0
    },
    "range": {
     "start_ts": 1767312000,
@@ -1740,8 +1742,8 @@
    },
    "default_result": {
     "trades": 151,
-    "total_return_pct": -44.257782931867496,
-    "max_drawdown_pct": 48.308649740557925,
+    "total_return_pct": -44.25778293186755,
+    "max_drawdown_pct": 48.308649740557975,
     "win_rate_pct": 13.245033112582782,
     "buy_hold_pct": -61.63543086549641,
     "bars_in_range": 35018
@@ -1805,7 +1807,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 5.0
    },
    "range": {
     "start_ts": 1483315200,
@@ -1815,8 +1819,8 @@
    },
    "default_result": {
     "trades": 18,
-    "total_return_pct": 0.7854393024664619,
-    "max_drawdown_pct": 5.53573966730194,
+    "total_return_pct": 0.7854393024664841,
+    "max_drawdown_pct": 5.535739667301905,
     "win_rate_pct": 27.77777777777778,
     "buy_hold_pct": 0.39834905333806514,
     "bars_in_range": 2600
@@ -1880,7 +1884,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 5.0
    },
    "range": {
     "start_ts": 1767312000,
@@ -1890,8 +1896,8 @@
    },
    "default_result": {
     "trades": 151,
-    "total_return_pct": -44.257782931867496,
-    "max_drawdown_pct": 48.308649740557925,
+    "total_return_pct": -44.25778293186755,
+    "max_drawdown_pct": 48.308649740557975,
     "win_rate_pct": 13.245033112582782,
     "buy_hold_pct": -61.63543086549641,
     "bars_in_range": 35018
@@ -1955,7 +1961,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 2.0,
+    "leverage_max": 50.0
    },
    "range": {
     "start_ts": 1767312000,
@@ -1965,8 +1973,8 @@
    },
    "default_result": {
     "trades": 309,
-    "total_return_pct": -90.72235756414868,
-    "max_drawdown_pct": 90.7604380190367,
+    "total_return_pct": -90.77558959237815,
+    "max_drawdown_pct": 90.81214364679626,
     "win_rate_pct": 7.766990291262135,
     "buy_hold_pct": -47.329263906484165,
     "bars_in_range": 35020
@@ -2030,7 +2038,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 5.0,
+    "leverage_max": 5.0
    },
    "range": {
     "start_ts": 1701388800,
@@ -2040,9 +2050,9 @@
    },
    "default_result": {
     "trades": 562,
-    "total_return_pct": -44.04697002679933,
-    "max_drawdown_pct": 54.18851777470076,
-    "win_rate_pct": 25.97864768683274,
+    "total_return_pct": -43.70526192378137,
+    "max_drawdown_pct": 55.44632951704121,
+    "win_rate_pct": 25.800711743772244,
     "buy_hold_pct": -0.14661098265269512,
     "bars_in_range": 108000
    }
@@ -2105,7 +2115,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 5.0
    },
    "range": {
     "start_ts": 1767312000,
@@ -2115,8 +2127,8 @@
    },
    "default_result": {
     "trades": 162,
-    "total_return_pct": -58.208140158406366,
-    "max_drawdown_pct": 58.65595491402177,
+    "total_return_pct": -58.208140158406295,
+    "max_drawdown_pct": 58.6559549140217,
     "win_rate_pct": 14.19753086419753,
     "buy_hold_pct": -47.329263906484165,
     "bars_in_range": 35020
@@ -2180,7 +2192,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 5.0,
+    "leverage_max": 5.0
    },
    "range": {
     "start_ts": 1767312000,
@@ -2190,8 +2204,8 @@
    },
    "default_result": {
     "trades": 165,
-    "total_return_pct": -58.0211211789273,
-    "max_drawdown_pct": 58.0211211789273,
+    "total_return_pct": -58.28161744945874,
+    "max_drawdown_pct": 58.28161744945874,
     "win_rate_pct": 12.121212121212121,
     "buy_hold_pct": -49.032348688785575,
     "bars_in_range": 35020
@@ -2257,7 +2271,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 5.0
    },
    "range": {
     "start_ts": 1464739200,
@@ -2332,7 +2348,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 5.0
    },
    "range": {
     "start_ts": 1483453800,
@@ -2342,7 +2360,7 @@
    },
    "default_result": {
     "trades": 35,
-    "total_return_pct": 24.9568463959865,
+    "total_return_pct": 24.956846395986453,
     "max_drawdown_pct": 5.805215806985346,
     "win_rate_pct": 40.0,
     "buy_hold_pct": 5054.745437534106,
@@ -2407,7 +2425,7 @@
     "slippage": 0.0005,
     "starting_balance": 10000.0,
     "leverage": 1.0,
-    "leverage_max": 1.0,
+    "leverage_max": 5.0,
     "fee": 0.0
    },
    "range": {
@@ -2487,7 +2505,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1767312000,
@@ -2562,7 +2582,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 50.0
+    "starting_balance": 50.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1767312000,
@@ -2572,8 +2594,8 @@
    },
    "default_result": {
     "trades": 162,
-    "total_return_pct": -58.20725712547219,
-    "max_drawdown_pct": 58.65508104408532,
+    "total_return_pct": -58.20725712547225,
+    "max_drawdown_pct": 58.65508104408539,
     "win_rate_pct": 14.19753086419753,
     "buy_hold_pct": -47.329263906484165,
     "bars_in_range": 35020
@@ -2636,7 +2658,9 @@
     "fee": 0.001,
     "slippage": 0.000155,
     "starting_balance": 10000.0,
-    "allow_shorts": false
+    "allow_shorts": false,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1464739200,
@@ -2710,7 +2734,9 @@
     "fee": 0.001,
     "slippage": 0.000155,
     "starting_balance": 10000.0,
-    "allow_shorts": false
+    "allow_shorts": false,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1464739200,
@@ -2785,7 +2811,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1464739200,
@@ -2795,8 +2823,8 @@
    },
    "default_result": {
     "trades": 114,
-    "total_return_pct": 147.59376016768408,
-    "max_drawdown_pct": 13.378015289628998,
+    "total_return_pct": 147.59376016768422,
+    "max_drawdown_pct": 13.378015289629005,
     "win_rate_pct": 36.84210526315789,
     "buy_hold_pct": 8698.318046890885,
     "bars_in_range": 23194
@@ -2860,7 +2888,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1464739200,
@@ -2870,7 +2900,7 @@
    },
    "default_result": {
     "trades": 105,
-    "total_return_pct": 219.3255739299106,
+    "total_return_pct": 219.3255739299105,
     "max_drawdown_pct": 10.88447888654506,
     "win_rate_pct": 39.04761904761905,
     "buy_hold_pct": 10707.33927001278,
@@ -2935,7 +2965,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1735776000,
@@ -2945,8 +2977,8 @@
    },
    "default_result": {
     "trades": 94,
-    "total_return_pct": -36.46198948995698,
-    "max_drawdown_pct": 37.354258824546584,
+    "total_return_pct": -36.461989489956935,
+    "max_drawdown_pct": 37.35425882454654,
     "win_rate_pct": 12.76595744680851,
     "buy_hold_pct": -50.477551633596654,
     "bars_in_range": 17513
@@ -3010,7 +3042,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1735776000,
@@ -3020,8 +3054,8 @@
    },
    "default_result": {
     "trades": 87,
-    "total_return_pct": -25.083383826169825,
-    "max_drawdown_pct": 25.20938901347323,
+    "total_return_pct": -25.083383826169758,
+    "max_drawdown_pct": 25.209389013473153,
     "win_rate_pct": 12.643678160919542,
     "buy_hold_pct": -54.39628467587918,
     "bars_in_range": 17513
@@ -3085,7 +3119,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1735776000,
@@ -3095,8 +3131,8 @@
    },
    "default_result": {
     "trades": 70,
-    "total_return_pct": -0.25423619679175724,
-    "max_drawdown_pct": 15.360420850917361,
+    "total_return_pct": -0.2542361967916795,
+    "max_drawdown_pct": 15.360420850917352,
     "win_rate_pct": 17.142857142857142,
     "buy_hold_pct": -69.0697607029333,
     "bars_in_range": 17513
@@ -3160,7 +3196,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1464739200,
@@ -3171,7 +3209,7 @@
    "default_result": {
     "trades": 18,
     "total_return_pct": 70.20672567911382,
-    "max_drawdown_pct": 11.434214641143344,
+    "max_drawdown_pct": 11.434214641143326,
     "win_rate_pct": 44.44444444444444,
     "buy_hold_pct": 8698.318046890885,
     "bars_in_range": 3867
@@ -3235,7 +3273,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1464739200,
@@ -3245,7 +3285,7 @@
    },
    "default_result": {
     "trades": 19,
-    "total_return_pct": 29.828434966894424,
+    "total_return_pct": 29.828434966894378,
     "max_drawdown_pct": 67.59028635746705,
     "win_rate_pct": 42.10526315789473,
     "buy_hold_pct": 10707.33927001278,
@@ -3310,7 +3350,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1551139200,
@@ -3385,7 +3427,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1551196800,
@@ -3395,8 +3439,8 @@
    },
    "default_result": {
     "trades": 56,
-    "total_return_pct": 39.74024744442344,
-    "max_drawdown_pct": 14.36045181723889,
+    "total_return_pct": 39.74024744442348,
+    "max_drawdown_pct": 14.360451817238904,
     "win_rate_pct": 19.642857142857142,
     "buy_hold_pct": 113.0709147316276,
     "bars_in_range": 11767
@@ -3460,7 +3504,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1483453800,
@@ -3470,7 +3516,7 @@
    },
    "default_result": {
     "trades": 35,
-    "total_return_pct": 24.9568463959865,
+    "total_return_pct": 24.956846395986453,
     "max_drawdown_pct": 5.805215806985346,
     "win_rate_pct": 40.0,
     "buy_hold_pct": 5054.745437534106,
@@ -3535,7 +3581,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1483315200,
@@ -3610,7 +3658,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1609711200,
@@ -3620,8 +3670,8 @@
    },
    "default_result": {
     "trades": 788,
-    "total_return_pct": -85.29693160256721,
-    "max_drawdown_pct": 85.31629198882001,
+    "total_return_pct": -85.29693160256724,
+    "max_drawdown_pct": 85.31629198882004,
     "win_rate_pct": 12.944162436548224,
     "buy_hold_pct": -10.165599153078153,
     "bars_in_range": 142984
@@ -3685,7 +3735,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1609711200,
@@ -3695,8 +3747,8 @@
    },
    "default_result": {
     "trades": 803,
-    "total_return_pct": -85.27534296849076,
-    "max_drawdown_pct": 85.27534296849076,
+    "total_return_pct": -85.27534296849066,
+    "max_drawdown_pct": 85.27534296849068,
     "win_rate_pct": 15.193026151930262,
     "buy_hold_pct": -3.4178224914267696,
     "bars_in_range": 142906
@@ -3760,7 +3812,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1609711200,
@@ -3770,8 +3824,8 @@
    },
    "default_result": {
     "trades": 834,
-    "total_return_pct": -80.67973910015131,
-    "max_drawdown_pct": 80.80904339450368,
+    "total_return_pct": -80.6797391001513,
+    "max_drawdown_pct": 80.80904339450365,
     "win_rate_pct": 18.705035971223023,
     "buy_hold_pct": 54.542349025746994,
     "bars_in_range": 142900
@@ -3835,7 +3889,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1767312000,
@@ -3845,8 +3901,8 @@
    },
    "default_result": {
     "trades": 151,
-    "total_return_pct": -44.257782931867496,
-    "max_drawdown_pct": 48.308649740557925,
+    "total_return_pct": -44.25778293186755,
+    "max_drawdown_pct": 48.308649740557975,
     "win_rate_pct": 13.245033112582782,
     "buy_hold_pct": -61.63543086549641,
     "bars_in_range": 35018
@@ -3910,7 +3966,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1767312000,
@@ -3920,8 +3978,8 @@
    },
    "default_result": {
     "trades": 162,
-    "total_return_pct": -58.208140158406366,
-    "max_drawdown_pct": 58.65595491402177,
+    "total_return_pct": -58.208140158406295,
+    "max_drawdown_pct": 58.6559549140217,
     "win_rate_pct": 14.19753086419753,
     "buy_hold_pct": -47.329263906484165,
     "bars_in_range": 35020
@@ -3985,7 +4043,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1767312000,
@@ -4060,7 +4120,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1701388800,
@@ -4070,8 +4132,8 @@
    },
    "default_result": {
     "trades": 562,
-    "total_return_pct": -44.04697002679933,
-    "max_drawdown_pct": 54.18851777470076,
+    "total_return_pct": -44.04697002679926,
+    "max_drawdown_pct": 54.18851777470069,
     "win_rate_pct": 25.97864768683274,
     "buy_hold_pct": -0.14661098265269512,
     "bars_in_range": 108000
@@ -4135,7 +4197,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1701388800,
@@ -4145,8 +4209,8 @@
    },
    "default_result": {
     "trades": 534,
-    "total_return_pct": -42.15915302393736,
-    "max_drawdown_pct": 54.58833061187705,
+    "total_return_pct": -42.15915302393734,
+    "max_drawdown_pct": 54.58833061187703,
     "win_rate_pct": 24.719101123595504,
     "buy_hold_pct": -67.41578210041928,
     "bars_in_range": 108000
@@ -4210,7 +4274,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1701388800,
@@ -4220,8 +4286,8 @@
    },
    "default_result": {
     "trades": 538,
-    "total_return_pct": -36.13545539363721,
-    "max_drawdown_pct": 50.357176050363464,
+    "total_return_pct": -36.13545539363716,
+    "max_drawdown_pct": 50.357176050363414,
     "win_rate_pct": 28.066914498141266,
     "buy_hold_pct": -74.35836607798831,
     "bars_in_range": 108000
@@ -4285,7 +4351,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1701388800,
@@ -4295,8 +4363,8 @@
    },
    "default_result": {
     "trades": 549,
-    "total_return_pct": -65.84622709694577,
-    "max_drawdown_pct": 69.31409020754423,
+    "total_return_pct": -65.8462270969459,
+    "max_drawdown_pct": 69.31409020754433,
     "win_rate_pct": 22.22222222222222,
     "buy_hold_pct": -19.292341300606843,
     "bars_in_range": 108000
@@ -4360,7 +4428,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1701388800,
@@ -4370,8 +4440,8 @@
    },
    "default_result": {
     "trades": 525,
-    "total_return_pct": 1.3402088859204353,
-    "max_drawdown_pct": 37.80997153891262,
+    "total_return_pct": 1.3402088859208794,
+    "max_drawdown_pct": 37.8099715389125,
     "win_rate_pct": 24.761904761904763,
     "buy_hold_pct": -44.68688554874406,
     "bars_in_range": 108000
@@ -4435,7 +4505,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1701388800,
@@ -4445,8 +4517,8 @@
    },
    "default_result": {
     "trades": 532,
-    "total_return_pct": -46.72330724154109,
-    "max_drawdown_pct": 51.77707574682115,
+    "total_return_pct": -46.7233072415411,
+    "max_drawdown_pct": 51.777075746821154,
     "win_rate_pct": 25.93984962406015,
     "buy_hold_pct": -90.53896412742837,
     "bars_in_range": 108000
@@ -4510,7 +4582,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1701388800,
@@ -4520,8 +4594,8 @@
    },
    "default_result": {
     "trades": 526,
-    "total_return_pct": -33.773689493752535,
-    "max_drawdown_pct": 46.62357001561365,
+    "total_return_pct": -33.7736894937525,
+    "max_drawdown_pct": 46.62357001561369,
     "win_rate_pct": 30.038022813688215,
     "buy_hold_pct": -48.696026022975445,
     "bars_in_range": 108000
@@ -4585,7 +4659,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1701388800,
@@ -4595,7 +4671,7 @@
    },
    "default_result": {
     "trades": 625,
-    "total_return_pct": -84.84795329393745,
+    "total_return_pct": -84.84795329393744,
     "max_drawdown_pct": 85.0020724810211,
     "win_rate_pct": 22.56,
     "buy_hold_pct": -43.362550594360094,
@@ -4660,7 +4736,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1483108200,
@@ -4735,7 +4813,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1483108200,
@@ -4745,7 +4825,7 @@
    },
    "default_result": {
     "trades": 34,
-    "total_return_pct": 8.470792152087636,
+    "total_return_pct": 8.47079215208768,
     "max_drawdown_pct": 7.310766042190023,
     "win_rate_pct": 29.411764705882355,
     "buy_hold_pct": 613.3554628745892,
@@ -4810,7 +4890,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1483108200,
@@ -4820,8 +4902,8 @@
    },
    "default_result": {
     "trades": 30,
-    "total_return_pct": 14.579865373275268,
-    "max_drawdown_pct": 5.635908528493146,
+    "total_return_pct": 14.579865373275291,
+    "max_drawdown_pct": 5.635908528493113,
     "win_rate_pct": 36.666666666666664,
     "buy_hold_pct": 609.3902903006671,
     "bars_in_range": 2512
@@ -4885,7 +4967,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1483108200,
@@ -4960,7 +5044,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1483108200,
@@ -5035,7 +5121,9 @@
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_direction": false,
-    "starting_balance": 10000.0
+    "starting_balance": 10000.0,
+    "leverage": 1.0,
+    "leverage_max": 1.0
    },
    "range": {
     "start_ts": 1483108200,
@@ -5045,7 +5133,7 @@
    },
    "default_result": {
     "trades": 33,
-    "total_return_pct": 11.222991427711616,
+    "total_return_pct": 11.222991427711637,
     "max_drawdown_pct": 4.547770525401964,
     "win_rate_pct": 45.45454545454545,
     "buy_hold_pct": 226.86832140876461,

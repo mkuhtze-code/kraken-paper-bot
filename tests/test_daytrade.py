@@ -385,10 +385,9 @@ class LedgerLeverageTests(unittest.TestCase):
             self.assertAlmostEqual(pos["margin"], pos["notional"] / lev, places=6)
             self.assertAlmostEqual(pos["borrowed"], pos["notional"] - pos["margin"], places=6)
             self.assertLessEqual(pos["margin"] + pos["entry_fee"], 10000.0 + 1e-6)
-            if lev == 1:
-                self.assertIsNone(pos["liquidation_price"])
-            else:
-                self.assertAlmostEqual(pos["liquidation_price"], 100.0 * (1 - 1.0 / lev), places=6)
+            # BTC/USD uses the real Binance bracket maintenance margin rate (0.4% in bracket 1).
+            mmr = pos["maintenance_margin_rate"]
+            self.assertAlmostEqual(pos["liquidation_price"], 100.0 * (1 - 1.0 / lev + mmr), places=6)
             self.assertAlmostEqual(st["cash"], 10000.0 - pos["margin"] - pos["entry_fee"], places=6)
 
     def test_leverage_caps_position_size_but_never_raises_risk(self):
@@ -432,16 +431,17 @@ class LedgerLeverageTests(unittest.TestCase):
         pos, _ = ledger.open_position(st, "BTC/USD", 100.0, "2026-01-01T00:00:00Z", 1, "test",
                                       stop=75.0, leverage=5, leverage_max=50)
         self.assertTrue(pos["liq_capped"])
-        self.assertAlmostEqual(pos["leverage"], 2.4)
-        self.assertAlmostEqual(pos["liquidation_price"], 100.0 * (1 - 1 / 2.4), places=9)
+        # Real BTC bracket MMR 0.4%: allowed leverage = 1 / (1.6 x 0.25 + 0.004) = 2.475 -> 2.47x.
+        self.assertAlmostEqual(pos["leverage"], 2.47)
+        self.assertAlmostEqual(pos["liquidation_price"], 100.0 * (1 - 1 / 2.47 + pos["maintenance_margin_rate"]), places=9)
         self.assertFalse(pos["liq_before_stop"])
         self.assertGreaterEqual(pos["liq_gap"], 1.6 - 1e-9)
-        self.assertLessEqual(pos["stop_distance_pct"], pos["liq_distance_pct"] * 0.6 + 1e-9)
+        self.assertLessEqual(pos["stop_distance_pct"], pos["liq_distance_pct"] / 1.6 + 1e-9)
         st2 = ledger.new_state("2026-01-01T00:00:00Z", 10000)
         p2, _ = ledger.open_position(st2, "BTC/USD", 100.0, "2026-01-01T00:00:00Z", 1, "test",
                                      stop=97.0, leverage=2)
         self.assertFalse(p2["liq_capped"] or p2["liq_before_stop"])
-        self.assertAlmostEqual(p2["liquidation_price"], 50.0)
+        self.assertAlmostEqual(p2["liquidation_price"], 50.4)
 
     def test_refuses_bad_stops_and_duplicate_candles(self):
         st = ledger.new_state("2026-01-01T00:00:00Z", 10000)
@@ -592,7 +592,7 @@ class DaytradeRunnerTests(unittest.TestCase):
         self.assertEqual(pos["side"], "long")
         self.assertEqual(pos["leverage"], 2.0)
         self.assertAlmostEqual(pos["margin"], pos["notional"] / 2, places=6)
-        self.assertAlmostEqual(pos["liquidation_price"], pos["entry_price"] * 0.5, places=6)
+        self.assertAlmostEqual(pos["liquidation_price"], pos["entry_price"] * 0.504, places=6)
         self.assertLessEqual(pos["risk_pct_of_equity"], 1.0 + 1e-9)
         self.assertLessEqual(pos["margin"] + pos["entry_fee"], 10000.0 + 1e-6)
         logs = read_log(paths)
@@ -616,7 +616,7 @@ class DaytradeRunnerTests(unittest.TestCase):
         s = load_state(paths)
         pos = s["positions"]["BTC/USD"]
         self.assertEqual(pos["side"], "short")
-        self.assertAlmostEqual(pos["liquidation_price"], pos["entry_price"] * 1.5, places=6)
+        self.assertAlmostEqual(pos["liquidation_price"], pos["entry_price"] * 1.496, places=6)
         logs = read_log(paths)
         short = [r for r in logs if r["kind"] == "trade" and r["action"] == "SHORT"]
         self.assertEqual(len(short), 1)
@@ -765,8 +765,8 @@ class DaytradeRunnerTests(unittest.TestCase):
             self.assertIn(key, p)
         self.assertEqual(p["leverage"], 2.0)
         self.assertAlmostEqual(p["margin_used"], p["notional"] / 2, places=1)
-        self.assertAlmostEqual(p["liquidation_price"], p["entry_price"] * 0.5, places=6)
-        self.assertAlmostEqual(p["distance_to_liquidation_pct"], 50.0, places=2)
+        self.assertAlmostEqual(p["liquidation_price"], p["entry_price"] * 0.504, places=6)
+        self.assertAlmostEqual(p["distance_to_liquidation_pct"], 49.6, places=2)
         self.assertIn("8%", p["funding_note"])
         self.assertEqual(p["funding_rate_annual_pct"], 8.0)
         self.assertEqual(snap["settings"]["leverage"], 2)
@@ -1001,8 +1001,8 @@ class CalculatorTests(unittest.TestCase):
         self.assertAlmostEqual(pos["risk_setting"], 250.0)
         self.assertAlmostEqual(pos["stop_distance"], 1.0)
         self.assertAlmostEqual(pos["stop_distance_pct"], 1.0)
-        self.assertAlmostEqual(pos["liq_distance_pct"], 50.0)
-        self.assertAlmostEqual(pos["liq_gap"], 50.0)
+        self.assertAlmostEqual(pos["liq_distance_pct"], 49.6)
+        self.assertAlmostEqual(pos["liq_gap"], 49.6)
         self.assertGreater(pos["round_trip_fee"], 0.0)
         self.assertGreater(pos["funding_est_per_day"], 0.0)
         self.assertFalse(pos["liq_before_stop"])

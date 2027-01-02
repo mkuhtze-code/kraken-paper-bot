@@ -93,7 +93,10 @@ def _empty_result():
         "qty": 0.0, "notional": 0.0, "position_value": 0.0, "margin": 0.0, "borrowed": 0.0,
         "leverage_set": DEFAULT_LEVERAGE, "leverage_max": LEVERAGE_CAP,
         "leverage_used": 1.0, "leverage_capped": False, "liq_capped": False,
-        "liquidation_price": None, "liq_distance": 0.0, "liq_distance_pct": 0.0, "liq_gap": None,
+        "bracket_capped": False, "effective_leverage_cap": DEFAULT_LEVERAGE,
+        "bracket": None, "bracket_max_leverage": None,
+        "maintenance_margin_rate": 0.0, "maintenance_margin_usd": 0.0,
+        "skip_code": "", "liquidation_price": None, "liq_distance": 0.0, "liq_distance_pct": 0.0, "liq_gap": None,
         "entry_fee": 0.0, "exit_fee": 0.0, "exit_fee_est": 0.0,
         "fees_total": 0.0, "entry_slippage_usd": 0.0, "exit_slippage_usd": 0.0,
         "slippage_usd": 0.0, "total_cost": 0.0,
@@ -228,19 +231,26 @@ def calculate(balance=None, risk_pct=None, entry=None, stop=None, stop_loss=None
         calc = ledger.calc_trade(
             bal, bal, entry_fill, stop_value, fee_rate=info["taker_fee"], side=side,
             leverage=lev_in, leverage_max=LEVERAGE_CAP, risk_mode="usd", risk_value=planned,
-            exit_slippage=slip, exit_fee_rate=info["taker_fee"])
+            exit_slippage=slip, exit_fee_rate=info["taker_fee"], pair=info["name"])
     else:
         calc = ledger.calc_trade(
             bal, bal, entry_fill, stop_value, fee_rate=info["taker_fee"], side=side,
             leverage=lev_in, leverage_max=LEVERAGE_CAP, risk_mode="pct",
             risk_value=eff_rp / 100.0, exit_slippage=slip,
-            exit_fee_rate=info["taker_fee"])
+            exit_fee_rate=info["taker_fee"], pair=info["name"])
     out["reason"] = calc.get("reason") or ""
     out.update({
         "qty": calc["qty"], "notional": calc["notional"], "position_value": calc["notional"],
         "margin": calc["margin"], "borrowed": calc["borrowed"],
         "leverage_used": calc["leverage_used"], "leverage_capped": bool(calc["leverage_capped"]),
-        "liq_capped": bool(calc["liq_capped"]), "liquidation_price": calc["liquidation_price"],
+        "liq_capped": bool(calc["liq_capped"]),
+        "bracket_capped": bool(calc.get("bracket_capped")),
+        "effective_leverage_cap": calc.get("effective_leverage_cap"),
+        "bracket": calc.get("bracket"), "bracket_max_leverage": calc.get("bracket_max_leverage"),
+        "maintenance_margin_rate": calc.get("maintenance_margin_rate"),
+        "maintenance_margin_usd": calc.get("maintenance_margin_usd"),
+        "skip_code": calc.get("skip_code") or "",
+        "liquidation_price": calc["liquidation_price"],
         "liq_distance": calc["liq_distance"], "liq_distance_pct": calc["liq_distance_pct"],
         "liq_gap": calc["liq_gap"], "risk_amount": calc["risk_amount"],
         "risk_planned": calc["risk_planned"], "risk_after": calc["risk_after"],
@@ -305,6 +315,8 @@ def calculate(balance=None, risk_pct=None, entry=None, stop=None, stop_loss=None
                            bal * LEVERAGE_CAP)
         if calc["liq_capped"]:
             caps.append("liquidation gap")
+        if calc.get("bracket_capped"):
+            caps.append("Binance bracket cap")
         if qty < qty_risk - 1e-12 and qty_risk * entry_fill > max_notional + 1e-9:
             if lev_in > LEVERAGE_CAP + 1e-9:
                 caps.append(f"{LEVERAGE_CAP:g}x leverage cap")

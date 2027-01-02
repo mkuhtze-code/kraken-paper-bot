@@ -25,6 +25,7 @@ import datetime as dt
 from config import (FUNDING_RATE_ANNUAL, LEVERAGE_CAP_DEFAULT, LIQ_GAP, LIQ_STOP_FRACTION, RISK_PCT_DEFAULT, RISK_USD_DEFAULT,
                     RULES_VERSION, SHORT_BORROW_RATE_DAILY, STARTING_BALANCE, TAKER_FEE)
 from strategy import RISK_PCT, stop_price
+import brackets
 
 QTY_DECIMALS = 8
 MAX_ENTRY_KEYS = 400
@@ -61,17 +62,25 @@ def _floor_qty(qty):
     return math.floor(qty * 10 ** QTY_DECIMALS) / 10 ** QTY_DECIMALS
 
 
-def liquidation_price(side, entry_price, leverage):
-    """Paper liquidation price for isolated margin, no maintenance margin.
+def liquidation_price(side, entry_price, leverage, mmr=0.0):
+    """Paper isolated-margin liquidation price with a maintenance margin rate.
 
-    Long: entry x (1 - 1/L). Short: entry x (1 + 1/L). None at 1x (no borrowing).
+    Long: entry x (1 - 1/L + mmr). Short: entry x (1 + 1/L - mmr).
+    With mmr=0 this is the old no-maintenance formula; at 1x and mmr=0 it
+    returns None (no borrowing). With a real Binance bracket mmr it returns the
+    real estimated liquidation price even at 1x.
     """
     lev = float(leverage or 1.0)
-    if lev <= 1.0 or not entry_price or entry_price <= 0:
+    mmr = max(0.0, float(mmr or 0.0))
+    if not entry_price or entry_price <= 0:
+        return None
+    if lev <= 1.0 and mmr <= 0.0:
         return None
     if side == "short":
-        return entry_price * (1.0 + 1.0 / lev)
-    return entry_price * (1.0 - 1.0 / lev)
+        px = entry_price * (1.0 + 1.0 / lev - mmr)
+    else:
+        px = entry_price * (1.0 - 1.0 / lev + mmr)
+    return px if px > 0 else None
 
 
 def funding_cost(borrowed, seconds, annual_rate=FUNDING_RATE_ANNUAL):
@@ -166,31 +175,41 @@ def risk_amount_for(equity, risk_mode="pct", risk_value=None):
 
 def calc_trade(equity, cash, entry, stop, fee_rate=TAKER_FEE, side="long", leverage=1.0,
                leverage_max=None, risk_mode="pct", risk_value=None, exit_slippage=0.0,
-               funding_rate=FUNDING_RATE_ANNUAL, exit_fee_rate=None):
-    """The loss calculator: size one trade from its own stop distance and the risk amount.
+               funding_rate=FUNDING_RATE_ANNUAL, exit_fee_rate=None, pair=None):
+    """The one loss calculator: size one trade from its stop and risk amount.
 
-    1. Stop distance = |entry - stop| (from the trade's own range, see daytrade.stop_for).
+    1. Stop distance = |entry - stop| (the trade's own stop).
     2. Risk amount = risk_mode/risk_value of this bot's equity (dollar or percent).
-    3. Size = risk amount / loss per unit at the stop (stop distance + entry fee + exit fee).
-    4. Cut the size to fit the per-bot leverage cap and the cash (margin + entry fee).
-    5. Keep the stop at least LIQ_GAP times nearer than the liquidation price
-       (1.6x): if not, use less leverage (a smaller, more cash-backed position).
-    6. Skip the trade if no whole unit fits, or the stop is not valid.
+    3. Size = risk amount / loss per unit at the stop (fees and slippage included).
+    4. Leverage ceiling = the lower of the bot setting, the bot ceiling and the
+       Binance USD-M bracket max leverage for the position's notional size. A
+       tighter bracket reduces the leverage (and therefore the size if margin
+       is the limit), never the other way. The stop stays LIQ_GAP times nearer
+       than the liquidation price, using the bracket's real maintenance margin
+       rate. Liquidation: long entry x (1 - 1/L + mmr), short entry x (1 + 1/L - mmr).
+    5. Cut the size to fit the cash (margin + entry fee) and skip with a clear
+       reason when the margin is short, the stop is too close to liquidation, or
+       no whole unit fits.
 
     Returns a dict with every number shown in the calculator block. Leverage
-    changes the position size, never the money at risk.
+    changes the position size, never the money at risk. Pair is optional for
+    old callers; when given and listed in data/binance_brackets.json the real
+    Binance bracket table is used.
     """
     exit_fee_rate = TAKER_FEE if exit_fee_rate is None else exit_fee_rate
-    out = {"skip": True, "reason": "", "side": side, "entry": entry, "stop": stop,
-           "stop_distance": 0.0, "stop_distance_pct": 0.0, "risk_mode": risk_mode,
+    out = {"skip": True, "skip_code": "", "reason": "", "side": side, "entry": entry, "stop": stop,
+           "pair": pair, "stop_distance": 0.0, "stop_distance_pct": 0.0, "risk_mode": risk_mode,
            "risk_setting": risk_value, "risk_amount": 0.0, "risk_planned": 0.0,
            "qty": 0.0, "notional": 0.0, "margin": 0.0, "borrowed": 0.0,
            "leverage_set": float(leverage or 1.0), "leverage_max": float(leverage_max or 0.0),
+           "effective_leverage_cap": float(leverage or 1.0),
            "leverage_used": 1.0, "leverage_capped": False, "liq_capped": False,
+           "bracket": None, "bracket_max_leverage": None, "bracket_capped": False,
+           "maintenance_margin_rate": 0.0, "maintenance_margin_usd": 0.0,
            "liquidation_price": None, "liq_distance": 0.0, "liq_distance_pct": 0.0,
            "liq_gap": None, "entry_fee": 0.0, "exit_fee_est": 0.0, "round_trip_fee": 0.0,
            "funding_est_per_day": 0.0, "funding_rate_annual": funding_rate,
-           "risk_after": 0.0, "equity": float(equity or 0.0)}
+           "risk_after": 0.0, "equity": float(equity or 0.0), "cash": float(cash or 0.0)}
     try:
         entry = float(entry)
         stop = float(stop)
@@ -214,59 +233,161 @@ def calc_trade(equity, cash, entry, stop, fee_rate=TAKER_FEE, side="long", lever
     out.update({"stop_distance": stop_dist, "stop_distance_pct": stop_dist / entry * 100.0,
                 "risk_planned": planned, "risk_note": note})
     if loss_per_unit <= 0 or planned <= 0:
+        out["skip_code"] = "risk_zero"
         out["reason"] = "The risk amount is zero, so no trade is possible."
         return out
     lev_set = max(1.0, float(leverage or 1.0))
-    lev_max = float(leverage_max) if leverage_max else lev_set
+    lev_max = max(1.0, float(leverage_max) if leverage_max else lev_set)
     lev_cap = max(1.0, min(lev_set, lev_max))
     lev_capped = lev_cap < lev_set - 1e-9
-
-    # Liquidation gap: stop must be LIQ_GAP times nearer than the liquidation price.
-    # A long at leverage L is liquidated entry / L below the entry (short: above).
-    liq_capped = False
-    lev_used = lev_cap
-    if lev_used > 1.0:
-        lev_allowed = min(entry / (LIQ_GAP * stop_dist), LIQ_STOP_FRACTION * entry / stop_dist)
-        if lev_allowed < lev_used - 1e-9:
-            liq_capped = True
-            lev_used = max(1.0, math.floor(lev_allowed * 100.0) / 100.0)
-    out.update({"leverage_set": lev_set, "leverage_max": lev_max, "leverage_used": lev_used,
-                "leverage_capped": lev_capped, "liq_capped": liq_capped})
-
     qty_risk = planned / loss_per_unit
     notional_risk = qty_risk * entry
-    # Margin plus the entry fee must fit in the cash we have.
-    max_notional = min(cash / (1.0 / lev_used + fee_rate), cash * lev_max)
-    notional = min(notional_risk, max_notional)
-    qty = _floor_qty(notional / entry)
-    if qty <= 0 or notional <= 0 or cash <= 0:
-        out["reason"] = (f"Not enough cash: the smallest whole unit needs more margin than the "
+
+    use_bracket = bool(pair and brackets.has_brackets(pair))
+
+    def max_notional_for(lev):
+        return min(cash / (1.0 / lev + fee_rate), cash * lev_max)
+
+    def provisional_notional(lev):
+        return min(notional_risk, max_notional_for(lev))
+
+    liq_capped = False
+    bracket_capped = False
+    lev_used = lev_cap
+    bracket = None
+    mmr = 0.0
+    bracket_max = None
+    effective_cap = lev_cap
+    if use_bracket:
+        # Tighten the leverage to fit the notional bracket, then the stop-to-
+        # liquidation gap using the bracket's real maintenance margin rate.
+        for _ in range(12):
+            b = brackets.bracket_for_notional(pair, provisional_notional(lev_used))
+            if not b:
+                break
+            bmax = max(1.0, float(b["max_leverage"]))
+            eff = min(lev_cap, bmax)
+            if eff < effective_cap:
+                effective_cap = eff
+            if eff < lev_used - 1e-9:
+                bracket_capped = True
+                lev_used = max(1.0, eff)
+                continue
+            break
+        b = brackets.bracket_for_notional(pair, provisional_notional(lev_used))
+        if b:
+            mmr = float(b["maintenance_margin_rate"])
+            bracket = b
+            bracket_max = max(1.0, float(b["max_leverage"]))
+            effective_cap = max(1.0, min(effective_cap, bracket_max))
+        if lev_used > 1.0:
+            denom = LIQ_GAP * stop_dist / entry + mmr
+            lev_allowed = (1.0 / denom) if denom > 0 else lev_used
+            if lev_allowed < lev_used - 1e-9:
+                liq_capped = True
+                lev_used = max(1.0, math.floor(lev_allowed * 100.0) / 100.0)
+        # A smaller position after a leverage cut may fall in another bracket.
+        for _ in range(12):
+            b = brackets.bracket_for_notional(pair, provisional_notional(lev_used))
+            if not b:
+                break
+            bmax = max(1.0, float(b["max_leverage"]))
+            if lev_used > bmax + 1e-9:
+                bracket_capped = True
+                lev_used = max(1.0, bmax)
+                continue
+            bracket = b
+            bracket_max = bmax
+            mmr = float(b["maintenance_margin_rate"])
+            effective_cap = max(1.0, min(effective_cap, bmax))
+            break
+    else:
+        # Legacy path for callers with no pair / unsupported pairs.
+        if lev_used > 1.0:
+            lev_allowed = min(entry / (LIQ_GAP * stop_dist), LIQ_STOP_FRACTION * entry / stop_dist)
+            if lev_allowed < lev_used - 1e-9:
+                liq_capped = True
+                lev_used = max(1.0, math.floor(lev_allowed * 100.0) / 100.0)
+    out.update({"leverage_set": lev_set, "leverage_max": lev_max,
+                "effective_leverage_cap": effective_cap,
+                "leverage_used": lev_used, "leverage_capped": lev_capped,
+                "liq_capped": liq_capped, "bracket_capped": bracket_capped,
+                "bracket": bracket, "bracket_max_leverage": bracket_max,
+                "maintenance_margin_rate": mmr})
+
+    if cash <= 0:
+        out["skip_code"] = "margin_short"
+        out["reason"] = (f"Not enough cash (margin short): the smallest whole unit needs more margin than the "
                          f"${cash:,.2f} available at {lev_used:g}x.")
         return out
-    notional = qty * entry
+    qty = 0.0
+    notional = 0.0
+    for _ in range(12):
+        max_notional = max_notional_for(lev_used)
+        notional = min(notional_risk, max_notional)
+        qty = _floor_qty(notional / entry)
+        if qty <= 0 or notional <= 0:
+            out["skip_code"] = "margin_short"
+            out["reason"] = (f"Not enough cash (margin short): the smallest whole unit needs more margin than the "
+                             f"${cash:,.2f} available at {lev_used:g}x.")
+            return out
+        notional = qty * entry
+        if not use_bracket:
+            break
+        b = brackets.bracket_for_notional(pair, notional)
+        if not b:
+            break
+        bmax = max(1.0, float(b["max_leverage"]))
+        if lev_used > bmax + 1e-9:
+            bracket_capped = True
+            lev_used = max(1.0, bmax)
+            continue
+        bracket = b
+        bracket_max = bmax
+        mmr = float(b["maintenance_margin_rate"])
+        effective_cap = max(1.0, min(effective_cap, bmax))
+        break
+    out.update({"leverage_used": lev_used, "effective_leverage_cap": effective_cap,
+                "bracket_capped": bracket_capped, "bracket": bracket,
+                "bracket_max_leverage": bracket_max, "maintenance_margin_rate": mmr})
     margin = notional / lev_used
     borrowed = notional - margin
     entry_fee = notional * fee_rate
     exit_fee_est = qty * stop * exit_fee_rate
     round_trip_fee = entry_fee + exit_fee_est
-    liq = liquidation_price(side, entry, lev_used)
+    liq = liquidation_price(side, entry, lev_used, mmr=mmr if use_bracket else 0.0)
     liq_dist = abs(entry - liq) if liq else 0.0
     risk_after = qty * loss_per_unit
-    if risk_after > planned * 1.000001 and notional_risk <= max_notional:
+    if risk_after > planned * 1.000001 and notional_risk <= max_notional_for(lev_used):
+        out["skip_code"] = "min_unit"
         out["reason"] = "Risk amount is smaller than one unit at the stop."
         return out
+    if use_bracket and liq and stop_dist > 0 and liq_dist < stop_dist - 1e-12:
+        out["skip_code"] = "stop_too_close_to_liquidation"
+        out["reason"] = (f"The stop is too close to the liquidation price (stop {stop_dist / entry * 100:.2f}% away, "
+                         f"liquidation {liq_dist / entry * 100:.2f}% away at {lev_used:g}x). "
+                         f"No trade: the liquidation price would be hit before the stop.")
+        out.update({"liquidation_price": liq, "liq_distance": liq_dist,
+                    "liq_distance_pct": (liq_dist / entry * 100.0) if liq else 0.0,
+                    "liq_gap": (liq_dist / stop_dist) if (liq and stop_dist > 0) else None,
+                    "notional": notional, "margin": margin})
+        return out
     out.update({
-        "skip": False, "qty": qty, "notional": notional, "margin": margin, "borrowed": borrowed,
+        "skip": False, "skip_code": "", "qty": qty, "notional": notional, "margin": margin, "borrowed": borrowed,
         "liquidation_price": liq, "liq_distance": liq_dist,
         "liq_distance_pct": (liq_dist / entry * 100.0) if liq else 0.0,
         "liq_gap": (liq_dist / stop_dist) if (liq and stop_dist > 0) else None,
         "entry_fee": entry_fee, "exit_fee_est": exit_fee_est, "round_trip_fee": round_trip_fee,
         "funding_est_per_day": float(borrowed) * float(funding_rate) / 365.0,
+        "maintenance_margin_usd": notional * mmr if use_bracket else 0.0,
         "risk_amount": planned, "risk_after": risk_after,
         "capped_by_leverage": notional < notional_risk - 1e-9,
         "reason": (f"Size cut to fit {lev_used:g}x leverage and the cash available."
                    if notional < notional_risk - 1e-9 else ""),
     })
+    if bracket_capped:
+        cap_note = f"Bracket cap applied: leverage cut to {lev_used:g}x to fit this notional bracket."
+        out["reason"] = (out["reason"] + " " + cap_note).strip()
     return out
 
 
@@ -301,7 +422,7 @@ def size_position(equity, entry_price, stop, fee_rate=TAKER_FEE, risk_pct=RISK_P
 def open_position(state, pair, price, time_iso, candle_ts, reason, fee_rate=TAKER_FEE, risk_pct=RISK_PCT,
                   exit_slippage=0.0, stop=None, side="long", leverage=1.0, fee_mode="taker", ts=None,
                   risk_mode="pct", risk_value=None, leverage_max=None, exit_fee_rate=None,
-                  short_borrow=False):
+                  short_borrow=False, capital_equity=None, capital_cash=None, pool_slice=None):
     """Open a paper position (long or short). Returns (position_or_None, message).
 
     stop is the hard stop price from the bot's rules (fixed percent, ATR or
@@ -332,13 +453,16 @@ def open_position(state, pair, price, time_iso, candle_ts, reason, fee_rate=TAKE
     if side == "short" and stop <= price:
         return None, "Refused: stop price is not above the entry price of a short."
 
-    equity = current_equity(state)
+    raw_equity = current_equity(state)
+    equity = float(capital_equity) if capital_equity is not None else raw_equity
+    cash_avail = float(capital_cash) if capital_cash is not None else state["cash"]
     if (risk_mode or "pct").lower() == "pct" and risk_value is None:
         risk_value = risk_pct
-    calc = calc_trade(equity, state["cash"], price, stop, fee_rate=fee_rate, side=side, leverage=lev,
+    calc = calc_trade(equity, cash_avail, price, stop, fee_rate=fee_rate, side=side, leverage=lev,
                       leverage_max=leverage_max, risk_mode=risk_mode, risk_value=risk_value,
                       exit_slippage=exit_slippage,
-                      exit_fee_rate=TAKER_FEE if exit_fee_rate is None else exit_fee_rate)
+                      exit_fee_rate=TAKER_FEE if exit_fee_rate is None else exit_fee_rate,
+                      pair=pair)
     if calc["skip"]:
         return None, f"Refused: {calc['reason']}"
     qty, notional, margin = calc["qty"], calc["notional"], calc["margin"]
@@ -393,6 +517,13 @@ def open_position(state, pair, price, time_iso, candle_ts, reason, fee_rate=TAKE
         "fee_mode": fee_mode,
         "capped_by_leverage": bool(calc["capped_by_leverage"]),
         "liq_capped": bool(calc["liq_capped"]),
+        "bracket_capped": bool(calc.get("bracket_capped")),
+        "effective_leverage_cap": calc.get("effective_leverage_cap"),
+        "bracket_max_leverage": calc.get("bracket_max_leverage"),
+        "maintenance_margin_rate": calc.get("maintenance_margin_rate"),
+        "bracket": calc.get("bracket"),
+        "pool_slice": pool_slice,
+        "calculator": dict(calc),
     }
     state["positions"][pair] = pos
     state["entry_keys"].append(key)
@@ -446,6 +577,13 @@ def close_position(state, pair, price, time_iso, kind, reason, fee_rate=TAKER_FE
         "leverage_set": pos.get("leverage_set", pos.get("leverage", 1.0)),
         "liq_gap": pos.get("liq_gap"),
         "round_trip_fee": pos.get("round_trip_fee"),
+        "effective_leverage_cap": pos.get("effective_leverage_cap"),
+        "bracket_max_leverage": pos.get("bracket_max_leverage"),
+        "maintenance_margin_rate": pos.get("maintenance_margin_rate"),
+        "bracket_capped": pos.get("bracket_capped"),
+        "bracket": pos.get("bracket"),
+        "pool_slice": pos.get("pool_slice"),
+        "calculator": pos.get("calculator"),
         "qty": qty,
         "entry_price": pos["entry_price"],
         "entry_time": pos["entry_time"],

@@ -32,6 +32,8 @@ import challenge as challenge_module
 import daytrade
 import fees as fees_module
 import ledger
+import brackets as brackets_module
+import pool as pool_module
 import news as news_module
 import registry as registry_module
 import rules
@@ -65,6 +67,7 @@ class Paths:
         self.paused_file = os.path.join(root, PAUSED_FILE)
         self.dashboard = os.path.join(root, DASHBOARD_PATH)
         self.auto_pause_log = os.path.join(root, "data", "auto_pause_log.jsonl")
+        self.pool = os.path.join(root, "data", "pool.json")
         self.deleted_dir = os.path.join(root, "data", "deleted")
         self.legacy_state = os.path.join(root, LEGACY_STATE)
         self.legacy_log = os.path.join(root, LEGACY_LOG)
@@ -285,6 +288,52 @@ def _eff_slippage_mode(bot):
 def _is_challenge(bot):
     """True for a bot in a tracked challenge (the 30-day $50 to $1,000 run)."""
     return isinstance(bot.get("challenge"), dict) and bool(bot["challenge"].get("start_date"))
+
+
+def _attach_pool(bot, paths):
+    """Attach the bot's pool slice to the working bot dict (ephemeral, not saved)."""
+    doc = pool_module.load_pool(getattr(paths, "pool", ""))
+    if doc is None:
+        bot["_pool_doc"] = None
+        bot["_pool_slice_amount"] = None
+        bot["_pool_free_cash"] = None
+        return None
+    summ = pool_module.summary(doc)
+    bot["_pool_doc"] = doc
+    bot["_pool_summary"] = summ
+    if pool_module.is_pool_member(bot):
+        bot["_pool_slice_amount"] = float(summ["allocations"].get(bot["id"], 0.0))
+        bot["_pool_free_cash"] = float(summ["free_cash"])
+    else:
+        bot["_pool_slice_amount"] = None
+        bot["_pool_free_cash"] = None
+    return summ
+
+
+def _pool_capital(bot, state, prices=None):
+    """(equity, available cash, slice) for a pool bot; None for legacy/challenge."""
+    if not pool_module.is_pool_member(bot):
+        return None
+    if bot.get("_pool_slice_amount") is None:
+        return None
+    slice_amt = float(bot.get("_pool_slice_amount") or 0.0)
+    equity, cash = pool_module.bot_capital(slice_amt, state, prices or {})
+    return equity, cash, slice_amt
+
+
+def _open_bot_position(state, bot, symbol, price, time_iso, candle_ts, reason, **kwargs):
+    """Open one position with the bot's shared calculator and pool slice cap."""
+    ctx = _pool_capital(bot, state)
+    if ctx is not None:
+        eq, cash, slice_amt = ctx
+        if eq <= 0 or cash <= 0:
+            return None, (f"Refused: this bot's pool slice (${slice_amt:,.2f}) is used up or lost. "
+                          f"Slice equity ${eq:,.2f}, slice cash ${cash:,.2f}. It sits idle until the owner "
+                          f"adds more slice on the dashboard.")
+        kwargs["capital_equity"] = eq
+        kwargs["capital_cash"] = cash
+        kwargs["pool_slice"] = slice_amt
+    return ledger.open_position(state, symbol, price, time_iso, candle_ts, reason, **kwargs)
 
 
 def _close(state, pair, price, now_iso, kind, reason, rec, candle_time=None,
@@ -683,8 +732,8 @@ def _check_pending(state, bot, symbol, candles, rec, now_iso, prices, profile, t
     del state["pending"][symbol]
     risk_mode, risk_value = _risk_args(bot, profile)
     maker_fee, taker_fee = _fee_rates(bot)
-    pos, msg = ledger.open_position(
-        state, symbol, limit, now_iso, fill_bar["t"], pending["reason"], fee_rate=maker_fee,
+    pos, msg = _open_bot_position(
+        state, bot, symbol, limit, now_iso, fill_bar["t"], pending["reason"], fee_rate=maker_fee,
         risk_pct=profile["risk_pct"], stop=pending["stop"], side=side, leverage=_leverage(bot),
         fee_mode="maker", ts=int(ts), risk_mode=risk_mode, risk_value=risk_value,
         leverage_max=_leverage_max(bot), exit_fee_rate=taker_fee,
@@ -740,7 +789,7 @@ def _try_entry(state, bot, profile, symbol, price, candle_ts, candle_time, entry
     lev = _leverage(bot)
     risk_mode, risk_value = _risk_args(bot, profile)
     maker_fee, taker_fee = _fee_rates(bot)
-    pos, msg = ledger.open_position(state, symbol, entry_fill, now_iso, candle_ts, entry_chk["reason"],
+    pos, msg = _open_bot_position(state, bot, symbol, entry_fill, now_iso, candle_ts, entry_chk["reason"],
                                     fee_rate=taker_fee, risk_pct=profile["risk_pct"], stop=stop, side=side,
                                     leverage=lev, fee_mode="taker", ts=int(ts) if ts is not None else None,
                                     risk_mode=risk_mode, risk_value=risk_value, leverage_max=_leverage_max(bot),
@@ -959,8 +1008,8 @@ def _tick_symbol_volume(state, bot, profile, symbol, source, rec, now_iso, price
         else:
             risk_mode, risk_value = _risk_args(bot, profile)
             maker_fee, taker_fee = _fee_rates(bot)
-            pos_new, msg = ledger.open_position(
-                state, symbol, entry_fill, now_iso, last["t"], pe["reason"], fee_rate=taker_fee,
+            pos_new, msg = _open_bot_position(
+                state, bot, symbol, entry_fill, now_iso, last["t"], pe["reason"], fee_rate=taker_fee,
                 risk_pct=profile["risk_pct"], stop=stop, side="long", leverage=_leverage(bot),
                 fee_mode="taker", ts=int(ts), risk_mode=risk_mode, risk_value=risk_value,
                 leverage_max=_leverage_max(bot), exit_fee_rate=taker_fee, exit_slippage=slip,
@@ -1101,8 +1150,8 @@ def _tick_symbol_daily(state, bot, profile, symbol, source, rec, now_iso, prices
         else:
             risk_mode, risk_value = _risk_args(bot, profile)
             maker_fee, taker_fee = _fee_rates(bot)
-            pos_new, msg = ledger.open_position(
-                state, symbol, entry_fill, now_iso, last["t"], pe["reason"], fee_rate=taker_fee,
+            pos_new, msg = _open_bot_position(
+                state, bot, symbol, entry_fill, now_iso, last["t"], pe["reason"], fee_rate=taker_fee,
                 risk_pct=profile["risk_pct"], stop=stop, side=side, leverage=_leverage(bot),
                 fee_mode="taker", ts=int(ts), risk_mode=risk_mode, risk_value=risk_value,
                 leverage_max=_leverage_max(bot), exit_fee_rate=taker_fee, exit_slippage=slip,
@@ -1365,7 +1414,7 @@ def _tick_symbol_day(state, bot, profile, symbol, source, rec, now_iso, prices, 
         return
     risk_mode, risk_value = _risk_args(bot, profile)
     maker_fee, taker_fee = _fee_rates(bot)
-    pos, msg = ledger.open_position(state, symbol, entry_fill, now_iso, last["t"], reason,
+    pos, msg = _open_bot_position(state, bot, symbol, entry_fill, now_iso, last["t"], reason,
                                     risk_pct=profile["risk_pct"], stop=stop, side=side,
                                     leverage=_leverage(bot), fee_mode="taker", ts=int(ts),
                                     risk_mode=risk_mode, risk_value=risk_value, fee_rate=taker_fee,
@@ -1482,6 +1531,7 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
     tf = tf_label(profile)
     rec = Recorder(bid, now)
     os.makedirs(paths.bot_dir(bid), exist_ok=True)
+    _attach_pool(bot, paths)
     migrated = migrate_legacy_account(paths, bid)
     state = load_state(paths.bot_state(bid), now_iso, bot["wallet"])
     state["profile"] = profile["name"]
@@ -1731,15 +1781,28 @@ def bot_snapshot(bot, paths, now):
     profile = get_profile(bot.get("profile"), bot["market"], bot.get("timeframe"),
                           overrides=_auto_tune_overrides(bot))
     state = load_state(paths.bot_state(bid), iso(now), bot["wallet"])
+    _attach_pool(bot, paths)
     fee_model = fees_module.fee_model_for(bot.get("data_source"))
     maker_fee, taker_fee = float(fee_model["maker_fee"]), float(fee_model["taker_fee"])
     slip_mode = _eff_slippage_mode(bot)
     news_doc = _read_json(paths.bot_news(bid)) or {"items": [], "ai": {}}
     prices = {s: info.get("price") for s, info in (state.get("market") or {}).items() if info.get("price")}
-    equity = ledger.current_equity(state, prices)
-    start = state.get("starting_balance", bot["wallet"])
+    raw_equity = ledger.current_equity(state, prices)
+    raw_start = state.get("starting_balance", bot["wallet"])
+    pool_ctx = _pool_capital(bot, state, prices)
+    if pool_ctx is not None:
+        equity, pool_cash, slice_amt = pool_ctx
+        pool_member = True
+        start = slice_amt
+        carried_pnl = raw_equity - raw_start
+    else:
+        equity, pool_cash, slice_amt = raw_equity, state["cash"], None
+        pool_member = False
+        start = raw_start
+        carried_pnl = raw_equity - raw_start
     today = iso(now)[:10]
     baseline = _today_baseline(state, today)
+    today_pnl = raw_equity - baseline
     stopped = bool(state.get("stopped"))
     paused = (not stopped) and (_bot_paused(bot, paths) or bool(state.get("paused")))
     duration_days = bot.get("duration_days")
@@ -1792,6 +1855,11 @@ def bot_snapshot(bot, paths, now):
             "distance_to_liquidation_usd": round(abs(last - liq), 2) if liq else None,
             "liq_before_stop": bool(pos.get("liq_before_stop")),
             "liq_gap": pos.get("liq_gap"),
+            "bracket_capped": bool(pos.get("bracket_capped")),
+            "effective_leverage_cap": pos.get("effective_leverage_cap"),
+            "bracket_max_leverage": pos.get("bracket_max_leverage"),
+            "maintenance_margin_rate": pos.get("maintenance_margin_rate"),
+            "bracket": pos.get("bracket"),
             "round_trip_fee": round(pos.get("round_trip_fee") or 0.0, 2),
             "leverage_set": pos.get("leverage_set", lev),
             "funding_cost": round(pos.get("funding_paid", 0.0), 2),
@@ -1820,6 +1888,11 @@ def bot_snapshot(bot, paths, now):
                               "exit_price": t["exit_price"], "exit_time": t["exit_time"], "exit_kind": t["exit_kind"],
                               "exit_reason": t["exit_reason"], "entry_reason": t["entry_reason"],
                               "liquidation_price": t.get("liquidation_price"),
+                              "effective_leverage_cap": t.get("effective_leverage_cap"),
+                              "maintenance_margin_rate": t.get("maintenance_margin_rate"),
+                              "bracket": t.get("bracket"), "bracket_capped": t.get("bracket_capped"),
+                              "pool_slice": t.get("pool_slice"),
+                              "calculator": t.get("calculator"),
                               "funding": round(t.get("funding", 0.0), 2), "fee_mode": t.get("fee_mode", "taker"),
                               "borrow": round(t.get("borrow", 0.0), 2),
                               "borrow_rate_daily_pct": round(float(t.get("borrow_rate_daily", 0.0) or 0.0) * 100.0, 4),
@@ -1834,6 +1907,10 @@ def bot_snapshot(bot, paths, now):
         if info:
             market_checks.append(dict(info, pair=sym))
     curve = _thin_curve(state)
+    if pool_member:
+        curve = [dict(p, e=round(slice_amt + (float(p.get("e", raw_start)) - raw_start), 2),
+                      c=round(slice_amt + (float(p.get("c", raw_start)) - raw_start), 2))
+                 for p in curve]
     if curve:
         curve[-1] = {"t": iso(now), "ts": int(now.timestamp()), "e": round(equity, 2)}
     else:
@@ -1872,6 +1949,9 @@ def bot_snapshot(bot, paths, now):
             "leverage_used": p["leverage"], "leverage_set": p.get("leverage_set"), "leverage_max": lev_max_bot,
             "liquidation_price": p["liquidation_price"], "liq_distance_pct": p.get("distance_to_liquidation_pct_entry"),
             "liq_gap": p.get("liq_gap"), "round_trip_fee": p["round_trip_fee"],
+            "effective_leverage_cap": p.get("effective_leverage_cap"),
+            "bracket": p.get("bracket"), "bracket_capped": p.get("bracket_capped"),
+            "maintenance_margin_rate": p.get("maintenance_margin_rate"),
             "entry_fee": p["entry_fee"], "fee_mode": p["fee_mode"],
             "funding_est_per_day": p.get("funding_est_per_day"),
             "funding_rate_annual_pct": FUNDING_RATE_ANNUAL * 100.0,
@@ -1892,9 +1972,9 @@ def bot_snapshot(bot, paths, now):
             if stop is None:
                 continue
             fee_rate = maker_fee if maker else taker_fee
-            c = ledger.calc_trade(equity, state["cash"], price, stop, fee_rate=fee_rate, side=side,
-                                  leverage=lev, leverage_max=lev_max_bot, risk_mode=risk_mode,
-                                  risk_value=risk_value, exit_fee_rate=taker_fee)
+            c = ledger.calc_trade(equity, pool_cash if pool_member else state["cash"], price, stop, fee_rate=fee_rate,
+                                  side=side, leverage=lev, leverage_max=lev_max_bot, risk_mode=risk_mode,
+                                  risk_value=risk_value, exit_fee_rate=taker_fee, pair=sym)
             if c["skip"]:
                 calculator = {"kind": "example", "pair": sym, "side": side, "entry": price, "skip": True,
                               "reason": c["reason"], "risk_planned": c["risk_planned"]}
@@ -1907,7 +1987,10 @@ def bot_snapshot(bot, paths, now):
                     "qty": c["qty"], "notional": c["notional"], "margin": c["margin"],
                     "leverage_used": c["leverage_used"], "leverage_set": lev, "leverage_max": lev_max_bot,
                     "liquidation_price": c["liquidation_price"], "liq_distance_pct": c["liq_distance_pct"],
-                    "liq_gap": c["liq_gap"], "round_trip_fee": c["round_trip_fee"],
+                    "liq_gap": c["liq_gap"], "effective_leverage_cap": c.get("effective_leverage_cap"),
+                    "bracket": c.get("bracket"), "bracket_capped": c.get("bracket_capped"),
+                    "maintenance_margin_rate": c.get("maintenance_margin_rate"),
+                    "round_trip_fee": c["round_trip_fee"],
                     "entry_fee": c["entry_fee"], "fee_mode": "maker" if maker else "taker",
                     "funding_est_per_day": c["funding_est_per_day"],
                     "funding_rate_annual_pct": FUNDING_RATE_ANNUAL * 100.0,
@@ -1926,6 +2009,82 @@ def bot_snapshot(bot, paths, now):
         challenge_payload = challenge_module.status(bot["challenge"], equity, now)
         challenge_payload["bot_id"] = bid
         challenge_payload["bot_name"] = bot["name"]
+
+    # Binance bracket table and effective leverage cap for each pair.
+    bracket_info = []
+    for sym in bot["symbols"]:
+        table = brackets_module.table_for_pair(sym, leverage_set=lev, leverage_max=lev_max_bot)
+        if not table:
+            continue
+        ref_notional = 0.0
+        for p in positions:
+            if p["pair"] == sym:
+                ref_notional = float(p.get("notional") or 0.0)
+        if ref_notional <= 0 and calculator and calculator.get("pair") == sym and not calculator.get("skip"):
+            ref_notional = float(calculator.get("notional") or 0.0)
+        b = brackets_module.bracket_for_notional(sym, ref_notional)
+        eff = brackets_module.effective_leverage_cap(sym, ref_notional, lev, lev_max_bot)
+        bracket_info.append({
+            "pair": sym, "symbol": brackets_module.symbol_for_pair(sym),
+            "leverage_set": lev, "leverage_max": lev_max_bot,
+            "reference_notional": round(ref_notional, 2),
+            "effective_leverage_cap": eff,
+            "bracket_max_leverage": float(b["max_leverage"]) if b else None,
+            "maintenance_margin_rate": float(b["maintenance_margin_rate"]) if b else 0.0,
+            "bracket": b, "table": table,
+        })
+
+    # Calculator check from the latest market data (works even when the bot is flat).
+    calculator_check = calculator
+    if calculator_check is None:
+        for sym in bot["symbols"]:
+            info = (state.get("market") or {}).get(sym) or {}
+            price = info.get("price")
+            if not price or price <= 0:
+                continue
+            side = info.get("trend_4h") if strategy == "daytrade" else "long"
+            if side not in ("long", "short"):
+                continue
+            stop = None
+            if strategy == "daytrade":
+                trg = {"atr": info.get("atr"), "swing_low": info.get("swing_low"), "swing_high": info.get("swing_high")}
+                stop = daytrade.stop_for_signal(side, price, trg, stop_atr=daytrade.params_from_profile(profile)["stop_atr"])
+            else:
+                stop = rules.stop_for(profile, price, info.get("atr"), side=side)
+            if stop is None:
+                continue
+            fee_rate = maker_fee if maker else taker_fee
+            c = ledger.calc_trade(equity, pool_cash if pool_member else state["cash"], price, stop,
+                                  fee_rate=fee_rate, side=side, leverage=lev, leverage_max=lev_max_bot,
+                                  risk_mode=risk_mode, risk_value=risk_value,
+                                  exit_slippage=_slip_rate(bot, sym), exit_fee_rate=taker_fee, pair=sym)
+            if c["skip"]:
+                calculator_check = {"kind": "calculator_check", "pair": sym, "side": side, "entry": price,
+                                    "stop": stop, "skip": True, "reason": c["reason"],
+                                    "risk_planned": c["risk_planned"], "skip_code": c.get("skip_code", ""),
+                                    "leverage_set": lev, "effective_leverage_cap": c.get("effective_leverage_cap"),
+                                    "bracket": c.get("bracket"), "bracket_capped": c.get("bracket_capped"),
+                                    "maintenance_margin_rate": c.get("maintenance_margin_rate")}
+            else:
+                calculator_check = {
+                    "kind": "calculator_check", "pair": sym, "side": side, "entry": price, "stop": stop,
+                    "stop_distance": c["stop_distance"], "stop_distance_pct": c["stop_distance_pct"],
+                    "risk_mode": risk_mode, "risk_setting": risk_value, "risk_amount": c["risk_amount"],
+                    "risk_planned": c["risk_planned"], "risk_pct": (c["risk_amount"] / equity * 100.0) if equity else 0.0,
+                    "qty": c["qty"], "notional": c["notional"], "margin": c["margin"],
+                    "leverage_used": c["leverage_used"], "leverage_set": lev, "leverage_max": lev_max_bot,
+                    "effective_leverage_cap": c.get("effective_leverage_cap"),
+                    "liquidation_price": c["liquidation_price"], "liq_distance_pct": c["liq_distance_pct"],
+                    "liq_gap": c["liq_gap"], "bracket": c.get("bracket"),
+                    "bracket_capped": c.get("bracket_capped"),
+                    "maintenance_margin_rate": c.get("maintenance_margin_rate"),
+                    "round_trip_fee": c["round_trip_fee"], "entry_fee": c["entry_fee"],
+                    "fee_mode": "maker" if maker else "taker", "funding_est_per_day": c["funding_est_per_day"],
+                    "funding_rate_annual_pct": FUNDING_RATE_ANNUAL * 100.0,
+                }
+            break
+
+    backtest_doc = _read_json(os.path.join(paths.bot_dir(bid), "backtest.json"))
     return {
         "id": bid, "name": bot["name"], "market": bot["market"], "symbols": bot["symbols"],
         "strategy": strategy, "strategy_id": (bot.get("strategy_id") or
@@ -1934,6 +2093,20 @@ def bot_snapshot(bot, paths, now):
         "short_borrow_rate_daily_pct": SHORT_BORROW_RATE_DAILY * 100.0,
         "short_borrow_note": ("Paper assumption: " + _short_borrow_text() + " while a short is open. Not a real borrow rate."),
         "note": bot.get("note", ""), "calculator": calculator,
+        "calculator_check": calculator_check,
+        "brackets": bracket_info,
+        "bracket_table": bracket_info[0]["table"] if bracket_info else [],
+        "effective_leverage_cap": bracket_info[0]["effective_leverage_cap"] if bracket_info else None,
+        "bracket": bracket_info[0]["bracket"] if bracket_info else None,
+        "backtest": backtest_doc,
+        "pool_member": pool_member, "pool_slice": slice_amt,
+        "pool_free_cash": bot.get("_pool_free_cash"),
+        "pool_total": pool_module.POOL_TOTAL if bot.get("_pool_summary") else None,
+        "pool_allocated": (bot.get("_pool_summary") or {}).get("allocated") if bot.get("_pool_summary") else None,
+        "slice_lost": bool(pool_member and (equity <= 0 or pool_cash <= 0)),
+        "slice_equity": round(equity, 2), "slice_cash": round(pool_cash, 2),
+        "carried_pnl": round(carried_pnl, 2), "raw_equity": round(raw_equity, 2),
+        "raw_cash": round(state["cash"], 2), "legacy_starting_balance": raw_start,
         "risk_mode": risk_mode, "risk_value": risk_value, "risk_note": risk_note,
         "aggressiveness": bot.get("aggressiveness"),
         "drawdown_pause_pct": _drawdown_limit(bot),
@@ -1971,10 +2144,11 @@ def bot_snapshot(bot, paths, now):
         "scorecard_exempt": bool(bot.get("scorecard_exempt")), "scorecard": score,
         "challenge": challenge_payload,
         "profile": profile["name"], "profile_label": profile["label"],
-        "starting_balance": start, "equity": round(equity, 2), "cash": round(state["cash"], 2),
+        "starting_balance": start, "equity": round(equity, 2),
+        "cash": round(pool_cash if pool_member else state["cash"], 2),
         "pnl": round(equity - start, 2), "pnl_pct": ((equity - start) / start * 100.0) if start else 0.0,
-        "today_pnl": round(equity - baseline, 2),
-        "today_pnl_pct": ((equity - baseline) / baseline * 100.0) if baseline else 0.0,
+        "today_pnl": round(today_pnl, 2),
+        "today_pnl_pct": (today_pnl / baseline * 100.0) if baseline else 0.0,
         "fees_paid": round(state["fees_paid"], 2), "peak_equity": round(state["peak_equity"], 2),
         "max_drawdown_pct": state["max_drawdown_pct"], "drawdown_limit_pct": _drawdown_limit(bot),
         "entries_blocked_by_drawdown": (not _is_challenge(bot)) and max(state["max_drawdown_pct"], ((state["peak_equity"] - equity) / state["peak_equity"] * 100.0) if state["peak_equity"] > 0 else 0.0) >= _drawdown_limit(bot),
@@ -2130,6 +2304,20 @@ def build_dashboard(bots_reg, paths, now, heartbeat_ts=None):
             bots.append(snap)
         else:
             bots.append(bot_snapshot(bot, paths, now))
+    pool_doc = pool_module.load_pool(paths.pool)
+    pool_sum = None
+    if pool_doc is not None:
+        pool_sum = pool_module.summary(pool_doc, bots_reg["bots"])
+        by_id = {b["id"]: b for b in bots}
+        for item in pool_sum["slices"]:
+            snap = by_id.get(item["bot_id"])
+            if snap:
+                item.update({
+                    "equity": snap["equity"], "pnl": snap["pnl"], "pnl_pct": snap["pnl_pct"],
+                    "slice_equity": snap.get("slice_equity"), "slice_cash": snap.get("slice_cash"),
+                    "slice_lost": bool(snap.get("slice_lost")),
+                    "pool_member": bool(snap.get("pool_member")),
+                })
     starting = sum(b["starting_balance"] for b in bots)
     equity = sum(b["equity"] for b in bots)
     today = sum(b["today_pnl"] for b in bots)
@@ -2152,6 +2340,7 @@ def build_dashboard(bots_reg, paths, now, heartbeat_ts=None):
         "scorecard_rules": scorecard.SCORECARD_RULES,
         "scorecards": scorecards,
         "auto_pauses": read_auto_pauses(paths.auto_pause_log, 20),
+        "pool": pool_sum,
         "total": {
             "starting": round(starting, 2), "equity": round(equity, 2), "pnl": round(equity - starting, 2),
             "pnl_pct": ((equity - starting) / starting * 100.0) if starting else 0.0,
@@ -2161,6 +2350,12 @@ def build_dashboard(bots_reg, paths, now, heartbeat_ts=None):
             "open_positions": sum(len(b["open_positions"]) for b in bots),
             "trades": sum(b["stats"]["closed_trades"] for b in bots),
             "fees_paid": round(sum(b["fees_paid"] for b in bots), 2),
+            "pool_total": round(pool_sum["total"], 2) if pool_sum else None,
+            "pool_allocated": round(pool_sum["allocated"], 2) if pool_sum else None,
+            "pool_free_cash": round(pool_sum["free_cash"], 2) if pool_sum else None,
+            "pool_invariant_ok": bool(pool_sum["invariant_ok"]) if pool_sum else None,
+            "pool_member_equity": round(sum(b["equity"] for b in bots if b.get("pool_member")), 2),
+            "challenge_equity": round(sum(b["equity"] for b in bots if not b.get("pool_member")), 2),
         },
         "curve": combined_curve(bots),
         "feed": build_feed(bots_reg, bots, paths, now),

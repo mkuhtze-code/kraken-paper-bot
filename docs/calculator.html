@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <meta name="robots" content="noindex">
 <title>Position calculator · Paper Bots</title>
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 <link rel="stylesheet" href="calculator.css?v=1">
 </head>
 <body>
@@ -116,6 +116,11 @@
           <small id="out-margin-sub"></small>
         </div>
         <div class="calc-out">
+          <span>Liquidation price (paper est.)</span>
+          <b id="out-liq">&mdash;</b>
+          <small id="out-liq-sub"></small>
+        </div>
+        <div class="calc-out">
           <span>If the stop is hit you lose</span>
           <b id="out-risk">&mdash;</b>
           <small id="out-risk-sub"></small>
@@ -149,7 +154,8 @@
     </section>
   </div>
 </main>
+<script src="binance_brackets.js?v=1"></script>
 <script src="loss-calculator.js?v=1"></script>
-<script src="calculator.js?v=2"></script>
+<script src="calculator.js?v=3"></script>
 </body>
 </html>

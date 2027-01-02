@@ -350,6 +350,8 @@ def live_settings(bot_entry, profile_name, market=None, timeframe=None):
             "atr_period": profile["atr_period"], "risk_pct": profile["risk_pct"],
             "fee": model["taker_fee"], "slippage": config.SLIPPAGE,
             "starting_balance": wallet, "allow_shorts": False,
+            "leverage": float((bot_entry or {}).get("leverage", 1)),
+            "leverage_max": float((bot_entry or {}).get("leverage_max", (bot_entry or {}).get("leverage", 1))),
         }
     if profile.get("strategy") == "orb":
         return {
@@ -359,7 +361,8 @@ def live_settings(bot_entry, profile_name, market=None, timeframe=None):
             "exit_mode": profile["exit_mode"], "max_band_atr": profile["max_band_atr"],
             "risk_pct": profile["risk_pct"], "slippage": profile.get("slippage", config.SLIPPAGE),
             "starting_balance": wallet, "leverage": float((bot_entry or {}).get("leverage", 1)),
-            "leverage_max": 1.0, "fee": 0.0,
+            "leverage_max": float((bot_entry or {}).get("leverage_max", (bot_entry or {}).get("leverage", 1))),
+            "fee": 0.0,
         }
     # Fee matches the data venue of the candle series (Coinbase Exchange for
     # crypto: 0.40% maker / 0.60% taker; 0.10%/0.10% default elsewhere).
@@ -379,6 +382,8 @@ def live_settings(bot_entry, profile_name, market=None, timeframe=None):
         "volume_factor": profile.get("volume_factor", 1.0),
         "volume_direction": bool(profile.get("volume_direction", False)),
         "starting_balance": wallet,
+        "leverage": float((bot_entry or {}).get("leverage", 1)),
+        "leverage_max": float((bot_entry or {}).get("leverage_max", (bot_entry or {}).get("leverage", 1))),
     }
 
 

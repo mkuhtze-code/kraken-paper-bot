@@ -41,10 +41,10 @@ class AutoTuneUiAndUnitTests(unittest.TestCase):
         tune = read("docs/auto-tune.js")
         worker = read("docs/auto-tune-worker.js")
         # Script order: engine, search, auto-tune, app.
-        engine = html.index("backtest-engine.js?v=5")
+        engine = html.index("backtest-engine.js?v=6")
         search = html.index("backtest-search.js?v=4")
         auto = html.index("auto-tune.js?v=4")
-        app = html.index("app.js?v=33")
+        app = html.index("app.js?v=34")
         self.assertLess(engine, search)
         self.assertLess(search, auto)
         self.assertLess(auto, app)

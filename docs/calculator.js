@@ -91,9 +91,9 @@
     }
 
     if (!res.ok) {
-      ['out-qty', 'out-notional', 'out-margin', 'out-risk', 'out-tp', 'out-entry-fee', 'out-exit-fee',
+      ['out-qty', 'out-notional', 'out-margin', 'out-liq', 'out-risk', 'out-tp', 'out-entry-fee', 'out-exit-fee',
        'out-slippage', 'out-total-cost'].forEach(function (id) { setText(id, '\u2014'); });
-      ['out-qty-sub', 'out-notional-sub', 'out-margin-sub', 'out-risk-sub', 'out-tp-sub', 'out-entry-fee-sub',
+      ['out-qty-sub', 'out-notional-sub', 'out-margin-sub', 'out-liq-sub', 'out-risk-sub', 'out-tp-sub', 'out-entry-fee-sub',
        'out-exit-fee-sub', 'out-slippage-sub', 'out-total-cost-sub'].forEach(function (id) { setText(id, ''); });
       return;
     }
@@ -104,6 +104,15 @@
     setText('out-notional-sub', 'entry fill ' + priceText(res.entry_fill) + ' incl. slippage');
     setText('out-margin', money(res.margin));
     setText('out-margin-sub', 'leverage used ' + Number(res.leverage_used).toFixed(2).replace(/\.00$/, '') + 'x');
+    if (res.liquidation_price) {
+      setText('out-liq', priceText(res.liquidation_price));
+      setText('out-liq-sub', (res.liq_distance_pct == null ? '' : Number(res.liq_distance_pct).toFixed(2) + '% away') +
+        (res.effective_leverage_cap ? ' · effective cap ' + trimLev(res.effective_leverage_cap) + 'x' : '') +
+        (res.maintenance_margin_rate != null ? ' · MMR ' + (Number(res.maintenance_margin_rate) * 100).toFixed(2) + '%' : ''));
+    } else {
+      setText('out-liq', '\u2014');
+      setText('out-liq-sub', '');
+    }
     var actualRiskPct = res.balance ? res.stop_loss_usd / res.balance * 100 : 0;
     setText('out-risk', money(res.stop_loss_usd) + ' (' + pctText(actualRiskPct) + ' of your ' + moneyWhole(res.balance) + ')');
     setText('out-risk-sub', 'Fees and slippage included · stop move on 1 ' + res.market + ': ' +

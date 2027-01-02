@@ -68,7 +68,7 @@ class SizingTests(unittest.TestCase):
         engine = ledger.calc_trade(10000, 10000, entry_fill, 49000, fee_rate=fee, side="long",
                                    leverage=2, leverage_max=config.LEVERAGE_CAP_DEFAULT,
                                    risk_mode="pct", risk_value=0.01, exit_slippage=slip,
-                                   exit_fee_rate=fee)
+                                   exit_fee_rate=fee, pair="BTC/USD")
         self.assertFalse(engine["skip"], engine["reason"])
         for key in ("qty", "notional", "margin", "borrowed", "risk_after",
                     "leverage_used", "liq_distance_pct"):

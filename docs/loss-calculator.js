@@ -52,11 +52,93 @@
     return Math.floor(qty * f) / f;
   }
 
-  function liquidationPrice(side, entryPrice, leverage) {
+  function liquidationPrice(side, entryPrice, leverage, mmr) {
     var lev = Number(leverage || 1.0);
-    if (lev <= 1.0 || !entryPrice || entryPrice <= 0) { return null; }
-    if (side === 'short') { return entryPrice * (1.0 + 1.0 / lev); }
-    return entryPrice * (1.0 - 1.0 / lev);
+    var m = Math.max(0.0, Number(mmr || 0.0));
+    if (!entryPrice || entryPrice <= 0) { return null; }
+    if (lev <= 1.0 && m <= 0.0) { return null; }
+    var px = side === 'short' ? entryPrice * (1.0 + 1.0 / lev - m) : entryPrice * (1.0 - 1.0 / lev + m);
+    return px > 0 ? px : null;
+  }
+
+  var BRACKET_DOC = null;
+  function bracketRoot() {
+    if (typeof globalThis !== 'undefined') { return globalThis; }
+    if (typeof self !== 'undefined') { return self; }
+    if (typeof window !== 'undefined') { return window; }
+    return {};
+  }
+  function bracketData() {
+    if (BRACKET_DOC) { return BRACKET_DOC; }
+    var raw = null;
+    if (typeof module === 'object' && module.exports && typeof require === 'function') {
+      try { raw = require('../data/binance_brackets.json'); } catch (e) { raw = null; }
+    }
+    if (!raw) {
+      var rt = bracketRoot();
+      if (rt.BINANCE_BRACKETS) { raw = rt.BINANCE_BRACKETS; }
+    }
+    var out = {};
+    if (raw && raw.brackets) {
+      if (Array.isArray(raw.brackets)) {
+        for (var i = 0; i < raw.brackets.length; i++) {
+          var b = raw.brackets[i];
+          if (b && b.symbol) { out[String(b.symbol).toUpperCase()] = b.riskBrackets || []; }
+        }
+      } else {
+        var keys = Object.keys(raw.brackets);
+        for (var k = 0; k < keys.length; k++) { out[String(keys[k]).toUpperCase()] = raw.brackets[keys[k]] || []; }
+      }
+    }
+    BRACKET_DOC = out;
+    return out;
+  }
+  function bracketSymbol(pair) {
+    var raw = String(pair || '').trim().toUpperCase().replace(/_/g, '/').replace(/-/g, '/');
+    if (!raw) { return null; }
+    if (raw.indexOf('/') >= 0) {
+      var base = raw.split('/')[0];
+      return base ? base + 'USDT' : null;
+    }
+    if (raw.slice(-4) === 'USDT') { return raw; }
+    if (raw.slice(-3) === 'USD') { return raw.slice(0, -3) + 'USDT'; }
+    return raw + 'USDT';
+  }
+  function hasBrackets(pair) {
+    var sym = bracketSymbol(pair);
+    return !!(sym && bracketData()[sym]);
+  }
+  function normaliseBracket(b) {
+    return {
+      bracketSeq: b.bracketSeq,
+      notional_floor: Number(b.bracketNotionalFloor || 0),
+      notional_cap: Number(b.bracketNotionalCap || 0),
+      bracketNotionalFloor: b.bracketNotionalFloor,
+      bracketNotionalCap: b.bracketNotionalCap,
+      bracketMaintenanceMarginRate: Number(b.bracketMaintenanceMarginRate || 0),
+      cumFastMaintenanceAmount: Number(b.cumFastMaintenanceAmount || 0),
+      minOpenPosLeverage: b.minOpenPosLeverage,
+      maxOpenPosLeverage: Number(b.maxOpenPosLeverage || 1.0),
+      maintenance_margin_rate: Number(b.bracketMaintenanceMarginRate || 0),
+      max_leverage: Number(b.maxOpenPosLeverage || 1.0)
+    };
+  }
+  function bracketForNotional(pair, notional) {
+    var sym = bracketSymbol(pair);
+    if (!sym) { return null; }
+    var rows = bracketData()[sym];
+    if (!rows || !rows.length) { return null; }
+    var n = Number(notional || 0.0);
+    if (n <= 0) { return normaliseBracket(rows[0]); }
+    for (var i = 0; i < rows.length; i++) {
+      var b = rows[i];
+      var floor = Number(b.bracketNotionalFloor || 0);
+      var cap = b.bracketNotionalCap === null || b.bracketNotionalCap === undefined ? Infinity : Number(b.bracketNotionalCap);
+      if (floor <= n && n <= cap) { return normaliseBracket(b); }
+    }
+    var last = rows[rows.length - 1];
+    if (n > Number(last.bracketNotionalCap || 0)) { return normaliseBracket(last); }
+    return normaliseBracket(rows[0]);
   }
 
   /* ledger.risk_amount_for: dollar amount or percent of equity. */
@@ -70,18 +152,24 @@
 
   /* ledger.calc_trade port. Same steps, same order, same rounding. */
   function calcTrade(opts) {
+    opts = opts || {};
     var exitFeeRate = opts.exitFeeRate === undefined || opts.exitFeeRate === null ? TAKER_FEE : opts.exitFeeRate;
     var fundingRate = opts.fundingRate === undefined ? FUNDING_RATE_ANNUAL : opts.fundingRate;
     var side = opts.side || 'long';
+    var pair = opts.pair === undefined ? null : opts.pair;
     var out = {
-      skip: true, reason: '', side: side, entry: opts.entry, stop: opts.stop,
+      skip: true, skip_code: '', reason: '', side: side, entry: opts.entry, stop: opts.stop, pair: pair,
       stop_distance: 0.0, stop_distance_pct: 0.0, risk_mode: opts.riskMode, risk_setting: opts.riskValue,
       risk_amount: 0.0, risk_planned: 0.0, qty: 0.0, notional: 0.0, margin: 0.0, borrowed: 0.0,
       leverage_set: Number(opts.leverage || 1.0), leverage_max: Number(opts.leverageMax || 0.0),
+      effective_leverage_cap: Number(opts.leverage || 1.0),
       leverage_used: 1.0, leverage_capped: false, liq_capped: false,
+      bracket: null, bracket_max_leverage: null, bracket_capped: false,
+      maintenance_margin_rate: 0.0, maintenance_margin_usd: 0.0,
       liquidation_price: null, liq_distance: 0.0, liq_distance_pct: 0.0, liq_gap: null,
       entry_fee: 0.0, exit_fee_est: 0.0, round_trip_fee: 0.0, funding_est_per_day: 0.0,
-      funding_rate_annual: fundingRate, risk_after: 0.0, equity: Number(opts.equity || 0.0)
+      funding_rate_annual: fundingRate, risk_after: 0.0, equity: Number(opts.equity || 0.0),
+      cash: Number(opts.cash || 0.0)
     };
     var entry = Number(opts.entry);
     var stop = Number(opts.stop);
@@ -99,52 +187,137 @@
     out.stop_distance_pct = stopDist / entry * 100.0;
     var planned = riskAmountFor(opts.equity, opts.riskMode, opts.riskValue);
     out.risk_planned = planned;
-    if (lossPerUnit <= 0 || planned <= 0) { out.reason = 'The risk amount is zero, so no trade is possible.'; return out; }
+    if (lossPerUnit <= 0 || planned <= 0) {
+      out.skip_code = 'risk_zero';
+      out.reason = 'The risk amount is zero, so no trade is possible.';
+      return out;
+    }
     var levSet = Math.max(1.0, Number(opts.leverage || 1.0));
-    var levMax = opts.leverageMax ? Number(opts.leverageMax) : levSet;
+    var levMax = Math.max(1.0, opts.leverageMax ? Number(opts.leverageMax) : levSet);
     var levCap = Math.max(1.0, Math.min(levSet, levMax));
     var levCapped = levCap < levSet - 1e-9;
+    var cash = Number(opts.cash || 0.0);
+    var qtyRisk = planned / lossPerUnit;
+    var notionalRisk = qtyRisk * entry;
+    var useBracket = !!(pair && hasBrackets(pair));
+    function maxNotionalFor(lev) { return Math.min(cash / (1.0 / lev + feeRate), cash * levMax); }
+    function provisionalNotional(lev) { return Math.min(notionalRisk, maxNotionalFor(lev)); }
 
-    var liqCapped = false;
-    var levUsed = levCap;
-    if (levUsed > 1.0) {
-      var levAllowed = Math.min(entry / (LIQ_GAP * stopDist), LIQ_STOP_FRACTION * entry / stopDist);
-      if (levAllowed < levUsed - 1e-9) {
+    var liqCapped = false, bracketCapped = false, levUsed = levCap;
+    var bracket = null, mmr = 0.0, bracketMax = null, effectiveCap = levCap;
+    if (useBracket) {
+      for (var bi = 0; bi < 12; bi++) {
+        var b0 = bracketForNotional(pair, provisionalNotional(levUsed));
+        if (!b0) { break; }
+        var bmax0 = Math.max(1.0, Number(b0.max_leverage));
+        var eff0 = Math.min(levCap, bmax0);
+        if (eff0 < effectiveCap) { effectiveCap = eff0; }
+        if (eff0 < levUsed - 1e-9) { bracketCapped = true; levUsed = Math.max(1.0, eff0); continue; }
+        break;
+      }
+      var b1 = bracketForNotional(pair, provisionalNotional(levUsed));
+      if (b1) {
+        mmr = Number(b1.maintenance_margin_rate);
+        bracket = b1;
+        bracketMax = Math.max(1.0, Number(b1.max_leverage));
+        effectiveCap = Math.max(1.0, Math.min(effectiveCap, bracketMax));
+      }
+      if (levUsed > 1.0) {
+        var denom = LIQ_GAP * stopDist / entry + mmr;
+        var levAllowed = denom > 0 ? 1.0 / denom : levUsed;
+        if (levAllowed < levUsed - 1e-9) {
+          liqCapped = true;
+          levUsed = Math.max(1.0, Math.floor(levAllowed * 100.0) / 100.0);
+        }
+      }
+      for (var bj = 0; bj < 12; bj++) {
+        var b2 = bracketForNotional(pair, provisionalNotional(levUsed));
+        if (!b2) { break; }
+        var bmax2 = Math.max(1.0, Number(b2.max_leverage));
+        if (levUsed > bmax2 + 1e-9) { bracketCapped = true; levUsed = Math.max(1.0, bmax2); continue; }
+        bracket = b2; bracketMax = bmax2; mmr = Number(b2.maintenance_margin_rate);
+        effectiveCap = Math.max(1.0, Math.min(effectiveCap, bmax2));
+        break;
+      }
+    } else if (levUsed > 1.0) {
+      var allowed = Math.min(entry / (LIQ_GAP * stopDist), LIQ_STOP_FRACTION * entry / stopDist);
+      if (allowed < levUsed - 1e-9) {
         liqCapped = true;
-        levUsed = Math.max(1.0, Math.floor(levAllowed * 100.0) / 100.0);
+        levUsed = Math.max(1.0, Math.floor(allowed * 100.0) / 100.0);
       }
     }
     out.leverage_set = levSet;
     out.leverage_max = levMax;
+    out.effective_leverage_cap = effectiveCap;
     out.leverage_used = levUsed;
     out.leverage_capped = levCapped;
     out.liq_capped = liqCapped;
+    out.bracket_capped = bracketCapped;
+    out.bracket = bracket;
+    out.bracket_max_leverage = bracketMax;
+    out.maintenance_margin_rate = mmr;
 
-    var cash = Number(opts.cash || 0.0);
-    var qtyRisk = planned / lossPerUnit;
-    var notionalRisk = qtyRisk * entry;
-    var maxNotional = Math.min(cash / (1.0 / levUsed + feeRate), cash * levMax);
-    var notional = Math.min(notionalRisk, maxNotional);
-    var qty = floorQty(notional / entry);
-    if (qty <= 0 || notional <= 0 || cash <= 0) {
-      out.reason = 'Not enough cash: the smallest whole unit needs more margin than the $' +
+    if (cash <= 0) {
+      out.skip_code = 'margin_short';
+      out.reason = 'Not enough cash (margin short): the smallest whole unit needs more margin than the $' +
         cash.toFixed(2) + ' available at ' + levUsed + 'x.';
       return out;
     }
-    notional = qty * entry;
+    var qty = 0.0, notional = 0.0;
+    for (var si = 0; si < 12; si++) {
+      var maxNotional = maxNotionalFor(levUsed);
+      notional = Math.min(notionalRisk, maxNotional);
+      qty = floorQty(notional / entry);
+      if (qty <= 0 || notional <= 0) {
+        out.skip_code = 'margin_short';
+        out.reason = 'Not enough cash (margin short): the smallest whole unit needs more margin than the $' +
+          cash.toFixed(2) + ' available at ' + levUsed + 'x.';
+        return out;
+      }
+      notional = qty * entry;
+      if (!useBracket) { break; }
+      var b3 = bracketForNotional(pair, notional);
+      if (!b3) { break; }
+      var bmax3 = Math.max(1.0, Number(b3.max_leverage));
+      if (levUsed > bmax3 + 1e-9) { bracketCapped = true; levUsed = Math.max(1.0, bmax3); continue; }
+      bracket = b3; bracketMax = bmax3; mmr = Number(b3.maintenance_margin_rate);
+      effectiveCap = Math.max(1.0, Math.min(effectiveCap, bmax3));
+      break;
+    }
+    out.leverage_used = levUsed;
+    out.effective_leverage_cap = effectiveCap;
+    out.bracket_capped = bracketCapped;
+    out.bracket = bracket;
+    out.bracket_max_leverage = bracketMax;
+    out.maintenance_margin_rate = mmr;
     var margin = notional / levUsed;
     var borrowed = notional - margin;
     var entryFee = notional * feeRate;
     var exitFeeEst = qty * stop * exitFeeRate;
     var roundTripFee = entryFee + exitFeeEst;
-    var liq = liquidationPrice(side, entry, levUsed);
+    var liq = liquidationPrice(side, entry, levUsed, useBracket ? mmr : 0.0);
     var liqDist = liq ? Math.abs(entry - liq) : 0.0;
     var riskAfter = qty * lossPerUnit;
-    if (riskAfter > planned * 1.000001 && notionalRisk <= maxNotional) {
+    if (riskAfter > planned * 1.000001 && notionalRisk <= maxNotionalFor(levUsed)) {
+      out.skip_code = 'min_unit';
       out.reason = 'Risk amount is smaller than one unit at the stop.';
       return out;
     }
+    if (useBracket && liq && stopDist > 0 && liqDist < stopDist - 1e-12) {
+      out.skip_code = 'stop_too_close_to_liquidation';
+      out.reason = 'The stop is too close to the liquidation price (stop ' + (stopDist / entry * 100).toFixed(2) +
+        '% away, liquidation ' + (liqDist / entry * 100).toFixed(2) + '% away at ' + levUsed + 'x). ' +
+        'No trade: the liquidation price would be hit before the stop.';
+      out.liquidation_price = liq;
+      out.liq_distance = liqDist;
+      out.liq_distance_pct = liq ? liqDist / entry * 100.0 : 0.0;
+      out.liq_gap = liq && stopDist > 0 ? liqDist / stopDist : null;
+      out.notional = notional;
+      out.margin = margin;
+      return out;
+    }
     out.skip = false;
+    out.skip_code = '';
     out.qty = qty;
     out.notional = notional;
     out.margin = margin;
@@ -157,10 +330,15 @@
     out.exit_fee_est = exitFeeEst;
     out.round_trip_fee = roundTripFee;
     out.funding_est_per_day = borrowed * fundingRate / 365.0;
+    out.maintenance_margin_usd = useBracket ? notional * mmr : 0.0;
     out.risk_amount = planned;
     out.risk_after = riskAfter;
     out.capped_by_leverage = notional < notionalRisk - 1e-9;
     out.reason = out.capped_by_leverage ? 'Size cut to fit ' + levUsed + 'x leverage and the cash available.' : '';
+    if (bracketCapped) {
+      var capNote = 'Bracket cap applied: leverage cut to ' + levUsed + 'x to fit this notional bracket.';
+      out.reason = (out.reason ? out.reason + ' ' : '') + capNote;
+    }
     return out;
   }
 
@@ -209,7 +387,9 @@
       take_profit_exit_fee: 0.0, take_profit_cost: 0.0,
       qty: 0.0, notional: 0.0, position_value: 0.0, margin: 0.0, borrowed: 0.0,
       leverage_set: DEFAULT_LEVERAGE, leverage_max: LEVERAGE_CAP, leverage_used: 1.0,
-      leverage_capped: false, liq_capped: false,
+      leverage_capped: false, liq_capped: false, bracket_capped: false,
+      effective_leverage_cap: DEFAULT_LEVERAGE, bracket: null, bracket_max_leverage: null,
+      maintenance_margin_rate: 0.0, maintenance_margin_usd: 0.0, skip_code: '',
       liquidation_price: null, liq_distance: 0.0, liq_distance_pct: 0.0, liq_gap: null,
       entry_fee: 0.0, exit_fee: 0.0, exit_fee_est: 0.0, fees_total: 0.0,
       entry_slippage_usd: 0.0, exit_slippage_usd: 0.0, slippage_usd: 0.0, total_cost: 0.0,
@@ -339,13 +519,13 @@
       calc = calcTrade({
         equity: bal, cash: bal, entry: entryFill, stop: stopValue, feeRate: info.taker_fee, side: side,
         leverage: levIn, leverageMax: LEVERAGE_CAP, riskMode: 'usd', riskValue: planned,
-        exitSlippage: slip, exitFeeRate: info.taker_fee
+        exitSlippage: slip, exitFeeRate: info.taker_fee, pair: info.name
       });
     } else {
       calc = calcTrade({
         equity: bal, cash: bal, entry: entryFill, stop: stopValue, feeRate: info.taker_fee, side: side,
         leverage: levIn, leverageMax: LEVERAGE_CAP, riskMode: 'pct', riskValue: effRp / 100.0,
-        exitSlippage: slip, exitFeeRate: info.taker_fee
+        exitSlippage: slip, exitFeeRate: info.taker_fee, pair: info.name
       });
     }
     out.reason = calc.reason || '';
@@ -357,6 +537,13 @@
     out.leverage_used = calc.leverage_used;
     out.leverage_capped = !!calc.leverage_capped;
     out.liq_capped = !!calc.liq_capped;
+    out.bracket_capped = !!calc.bracket_capped;
+    out.effective_leverage_cap = calc.effective_leverage_cap;
+    out.bracket = calc.bracket;
+    out.bracket_max_leverage = calc.bracket_max_leverage;
+    out.maintenance_margin_rate = calc.maintenance_margin_rate;
+    out.maintenance_margin_usd = calc.maintenance_margin_usd;
+    out.skip_code = calc.skip_code || '';
     out.liquidation_price = calc.liquidation_price;
     out.liq_distance = calc.liq_distance;
     out.liq_distance_pct = calc.liq_distance_pct;
@@ -422,6 +609,7 @@
       var qtyRisk = lossPerUnit > 0 ? floorQty(calc.risk_planned / lossPerUnit) : 0.0;
       var maxNotional = Math.min(bal / (1.0 / calc.leverage_used + info.taker_fee), bal * LEVERAGE_CAP);
       if (calc.liq_capped) { caps.push('liquidation gap'); }
+      if (calc.bracket_capped) { caps.push('Binance bracket cap'); }
       if (qty < qtyRisk - 1e-12 && qtyRisk * entryFill > maxNotional + 1e-9) {
         if (levIn > LEVERAGE_CAP + 1e-9) { caps.push(LEVERAGE_CAP + 'x leverage cap'); }
         caps.push('available margin');
@@ -448,6 +636,7 @@
     DEFAULT_LEVERAGE: DEFAULT_LEVERAGE, MAX_TOTAL_DRAWDOWN_PCT: MAX_TOTAL_DRAWDOWN_PCT,
     MARKETS: MARKETS, MARKET_ORDER: MARKET_ORDER,
     floorQty: floorQty, liquidationPrice: liquidationPrice, riskAmountFor: riskAmountFor,
+    bracketForNotional: bracketForNotional, hasBrackets: hasBrackets, bracketSymbol: bracketSymbol,
     calcTrade: calcTrade, marketKey: marketKey, marketDetails: marketDetails, calculate: calculate
   };
 });

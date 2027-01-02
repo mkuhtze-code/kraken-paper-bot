@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <meta name="robots" content="noindex">
 <title>Paper Bot Terminal</title>
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
 <header class="topbar">
@@ -41,6 +41,36 @@
     <div id="refresh-result" class="refresh-result small" role="status" aria-live="polite"></div>
 
     <section id="challenge-card" class="challenge-card hidden" aria-label="Challenge"></section>
+
+    <section class="card pool-card" id="pool-card" aria-label="Fixed equity pool">
+      <div class="pool-head">
+        <h2>Fixed equity pool</h2>
+        <span class="mini-pill">$50,000</span>
+      </div>
+      <p class="small muted">One paper wallet. Every bot gets a slice; bots never create new money. A bot's equity = its slice + its own profit and loss. The challenge bot stays separate with its own $50 wallet.</p>
+      <div class="pool-summary">
+        <div><span class="label">Pool total</span><b id="pool-total">$50,000</b></div>
+        <div><span class="label">Allocated to bots</span><b id="pool-allocated">&mdash;</b></div>
+        <div><span class="label">Free cash</span><b id="pool-free">&mdash;</b></div>
+      </div>
+      <p id="pool-invariant" class="small pool-invariant"></p>
+      <div id="pool-slices" class="pool-slices"></div>
+      <div class="pool-actions">
+        <button id="pool-save" class="btn primary" type="button">Save slices</button>
+        <span class="small muted">Sum of slices + free cash must equal $50,000.</span>
+      </div>
+      <div id="pool-result" class="refresh-result small" role="status" aria-live="polite"></div>
+      <details class="more-details pool-tools">
+        <summary>Run a bot's backtest or calculator check</summary>
+        <p class="small muted">Runs on the server (cached candles, same maths) and refreshes the dashboard. Needs the GitHub token with Actions read/write.</p>
+        <div class="pool-tool-row">
+          <select id="dash-tool-bot" aria-label="Bot for tools"></select>
+          <button id="dash-run-backtest" class="btn" type="button">Run backtest</button>
+          <button id="dash-run-check" class="btn" type="button">Calculator check</button>
+        </div>
+        <div id="dash-tool-result" class="refresh-result small" role="status" aria-live="polite"></div>
+      </details>
+    </section>
 
     <section class="hero-card">
       <div class="hero-label">Total equity</div>
@@ -175,6 +205,11 @@
       <div class="amc-bot"><span id="asset-market-bot">&mdash;</span><span class="dot-sep">&middot;</span><span id="asset-market-check">&mdash;</span></div>
     </section>
 
+    <section class="card" id="bot-pool-card">
+      <h2>Pool slice</h2>
+      <div id="bot-pool-body"></div>
+    </section>
+
     <section class="hero-card">
       <div class="hero-label">Equity</div>
       <div id="bot-equity" class="big-number"><span class="big-int">&mdash;</span></div>
@@ -251,6 +286,22 @@
         <h2>Loss calculator</h2>
         <p class="small muted" id="bot-calc-note">The worst case if the stop is hit comes first in dollars and percent. The size is risk &divide; stop distance, cut to the leverage ceiling and the 1.6x liquidation gap. <a href="#/help">More</a></p>
         <div id="bot-calc"></div>
+      </section>
+      <section class="card" id="bot-brackets-card">
+        <h2>Binance USD-M leverage brackets</h2>
+        <p class="small muted">Leverage ceiling = lower of the bot's own setting and the bracket max for the position notional. If size pushes into a tighter bracket, leverage is cut to fit. Liquidation uses the bracket's real maintenance margin rate.</p>
+        <div id="bot-brackets"></div>
+      </section>
+      <section class="card" id="bot-tools-card">
+        <h2>Bot backtest and calculator check</h2>
+        <p class="small muted">Same sizing maths and cost model as the dashboard calculator and live bots. Server-side on cached candles; fast on a phone. The calculator check uses this bot's slice, risk setting, entry, stop, pair and leverage.</p>
+        <div id="bot-calc-check"></div>
+        <div class="pool-tool-row">
+          <button id="bot-run-backtest" class="btn" type="button">Run backtest</button>
+          <button id="bot-run-check" class="btn" type="button">Run calculator check</button>
+        </div>
+        <div id="bot-tool-result" class="refresh-result small" role="status" aria-live="polite"></div>
+        <div id="bot-backtest"></div>
       </section>
     </div>
 
@@ -462,9 +513,17 @@
       <p>Make a fine-grained GitHub token at github.com/settings/personal-access-tokens/new for this repo only with Contents: Read and write (and Metadata: Read-only), then paste it in Settings. It stays in this browser only and is never saved in the repo.</p>
       <p>Create fills defaults. The bot picks the rule that fits the timeframe. A pair with no data is blocked. Edit keeps the record and equity history. If the asset or timeframe changes while a trade is open, the bot closes that trade at market at the next check with the normal fees and slippage, then switches. Use Restart only to start a fresh run with a fresh loss cap and duration. Delete removes the bot from data/bots.json and archives its state, trade record, log and news to data/deleted/&lt;id&gt;-&lt;timestamp&gt;/ so the record is kept.</p>
 
+      <h2>Fixed equity pool</h2>
+      <p>There is one paper wallet of $50,000. Each bot has a slice set on the home dashboard under Fixed equity pool. A bot's equity is its slice plus its own realised and unrealised profit and loss. Free cash is $50,000 minus the sum of every slice, and the total always adds to $50,000. A bot can only open a position its slice and free cash support; if its slice is lost it sits idle until you give it more. You can move money between bots by changing the slice values; the sum cannot exceed $50,000. The challenge-50-to-1000 bot is separate with its own $50 wallet and end date.</p>
+      <p>Existing bots keep their history: old profit or loss is carried on top of the new slice, and starting paper balances are not reset.</p>
+
+      <h2>Binance leverage brackets</h2>
+      <p>Each pair has a Binance USD-M leverage bracket table (notional brackets, max leverage and maintenance margin rate). The effective leverage ceiling is the lower of the bot's own leverage setting and the bracket max for the position's notional size. If the size pushes into a tighter bracket, the calculator cuts leverage to fit and never exceeds the bracket cap. Liquidation price uses the bracket's real maintenance margin rate.</p>
+
       <h2>Fees and costs</h2>
       <p>Fee model is fixed at 0.10% maker / 0.10% taker (source: DAILY_PROFIT_FEASIBILITY.md). Slippage defaults to 1.55 bps per fill (source: EXECUTION_EDGE.md). Leverage at 3x or more shows a plain warning and adds funding cost on the borrowed part.</p>
-      <p>Loss calculator: how the size is set: risk amount / stop distance (from the trade's own range: 1.5 x ATR(14) or the swing beyond the entry, whichever is further), then cut to the bot's leverage ceiling, the margin available and the 1.6x liquidation gap.</p>
+      <p>Loss calculator: one shared implementation (ledger.calc_trade and docs/loss-calculator.js) used by the dashboard calculator, position cards, bots before every entry and the backtester. It returns size, margin, fees, expected loss, liquidation price, effective leverage cap, and a clear skip when the stop is too close to liquidation, margin is short or the bracket cap is hit. Each trade logs its calculator result so it can be audited. The stop distance uses the trade's own range: 1.5 x ATR(14) or the swing beyond the entry, whichever is further.</p>
+      <p>Backtester: same maths and cost model as the live bots (Binance 0.10% / 0.10%, measured slippage, funding on perps, borrow on shorts). A bot can run its own backtest and calculator check from its page, and the owner can run both from the home dashboard; the extra search stays on the server.</p>
 
       <h2>Scorecard</h2>
       <p>Every bot gets a grade from its own record since its run start: strong, ok, weak or failing, worst first. The grade uses the whole curve, not the best trade.</p>
@@ -509,10 +568,12 @@
   </div>
 </div>
 
-<script src="backtest-engine.js?v=5"></script>
+<script src="binance_brackets.js?v=1"></script>
+<script src="loss-calculator.js?v=1"></script>
+<script src="backtest-engine.js?v=6"></script>
 <script src="backtest-search.js?v=4"></script>
 <script src="auto-tune.js?v=4"></script>
 <script src="aggressiveness.js?v=1"></script>
-<script src="app.js?v=33"></script>
+<script src="app.js?v=34"></script>
 </body>
 </html>

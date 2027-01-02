@@ -34,8 +34,9 @@ gives the same numbers again.
 import bisect
 import math
 
+import ledger
 import rules
-from config import SHORT_BORROW_RATE_DAILY
+from config import FUNDING_RATE_ANNUAL, SHORT_BORROW_RATE_DAILY
 
 ENGINE_VERSION = 2  # v2: entries fill at the next candle's open after the signal candle
 MAX_RISK_PCT = 0.01  # never risk more than 1% of equity per trade
@@ -52,6 +53,8 @@ DEFAULT_PARAMS = {
     "take_profit_r": 0.0,
     # Trend shorts (default OFF): mirror the long rule and charge daily borrow.
     "allow_shorts": False,
+    # Leverage and Binance USD-M bracket cap (same calculator as the live bots).
+    "leverage": 1.0, "leverage_max": 1.0,
 }
 
 PARAM_LIMITS = {
@@ -61,6 +64,7 @@ PARAM_LIMITS = {
     "fee": (0.0, 0.05), "slippage": (0.0, 0.05), "starting_balance": (10.0, 10_000_000.0),
     "volume_lookback": (2, 400), "volume_factor": (1.0, 5.0),
     "take_profit_r": (0.0, 10.0),
+    "leverage": (1.0, 125.0), "leverage_max": (1.0, 125.0),
 }
 
 
@@ -260,11 +264,15 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
     allow_shorts = p["allow_shorts"]
     borrow_rate = SHORT_BORROW_RATE_DAILY
     start_balance = p["starting_balance"]
+    leverage = p["leverage"]
+    leverage_max = p["leverage_max"]
+    funding_rate = FUNDING_RATE_ANNUAL
 
     prep = {}
     for s in series:
         bars = sorted(s["bars"], key=lambda b: b["t"])
-        prep[s["key"]] = {"label": s.get("label", s["key"]), "bars": bars,
+        prep[s["key"]] = {"label": s.get("label", s["key"]),
+                          "pair": s.get("pair") or s.get("label", s["key"]), "bars": bars,
                           "closes": [b["c"] for b in bars],
                           "index": {b["t"]: i for i, b in enumerate(bars)}}
     keys = [s["key"] for s in series]
@@ -288,10 +296,20 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
             if pos.get("side") == "short":
                 total += pos["margin"] + pos["qty"] * (pos["entry_price"] - last_close[k])
             else:
-                total += pos["qty"] * last_close[k]
+                total += pos["margin"] + pos["qty"] * (last_close[k] - pos["entry_price"])
         return total
 
     for t in timestamps:
+        # Accrue funding on the borrowed part of perp positions (zero at 1x).
+        for k, pos in positions.items():
+            sec = t - pos.get("funding_ts", t)
+            if sec > 0:
+                borrowed = max(0.0, pos["notional"] - pos["margin"])
+                cost_f = borrowed * funding_rate * sec / (365.0 * 86400.0)
+                if cost_f:
+                    cash -= cost_f
+                    pos["funding_paid"] = pos.get("funding_paid", 0.0) + cost_f
+                pos["funding_ts"] = t
         # Accrue simple daily borrow cost on open short notional (assumption).
         for k, pos in positions.items():
             if pos.get("side") != "short":
@@ -313,47 +331,34 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
             sig = pending.pop(key, None)
             if sig is not None and key not in positions:
                 side = sig.get("side", "long")
-                if side == "short":
-                    price = bar["o"] * (1.0 - slip)
-                    stop = rules.stop_for(rp, price, sig["atr"], side="short")
-                    if stop is not None:
-                        stop_fill = stop * (1.0 + slip)
-                        loss_per_coin = (stop_fill - price) + price * fee + stop_fill * fee
-                        eq = equity()
-                        qty = math.floor((eq * risk / loss_per_coin) * 1e8) / 1e8
-                        max_qty = math.floor((cash / (price * (1.0 + fee))) * 1e8) / 1e8
-                        qty = min(qty, max_qty)
-                        if qty > 0:
-                            cost = qty * price
-                            entry_fee = cost * fee
-                            cash -= cost + entry_fee
-                            positions[key] = {
-                                "side": "short", "qty": qty, "entry_price": price, "entry_fee": entry_fee, "stop": stop,
-                                "entry_time": t, "entry_i": i, "bars": 0, "entry_reason": sig["reason"],
-                                "target": (price - tp_r * (stop - price)) if tp_r > 0 else None,
-                                "margin": cost, "notional": cost, "borrow_ts": t, "borrow_paid": 0.0,
-                                "tp_pending": False,
-                            }
-                else:
-                    price = bar["o"] * (1.0 + slip)
-                    stop = rules.stop_for(rp, price, sig["atr"])
-                    if stop is not None:
-                        stop_fill = stop * (1.0 - slip)
-                        loss_per_coin = (price - stop_fill) + price * fee + stop_fill * fee
-                        eq = equity()
-                        qty = math.floor((eq * risk / loss_per_coin) * 1e8) / 1e8
-                        max_qty = math.floor((cash / (price * (1.0 + fee))) * 1e8) / 1e8
-                        qty = min(qty, max_qty)
-                        if qty > 0:
-                            cost = qty * price
-                            entry_fee = cost * fee
-                            cash -= cost + entry_fee
-                            positions[key] = {
-                                "side": "long", "qty": qty, "entry_price": price, "entry_fee": entry_fee, "stop": stop,
-                                "entry_time": t, "entry_i": i, "bars": 0, "entry_reason": sig["reason"],
-                                "target": (price + tp_r * (price - stop)) if tp_r > 0 else None,
-                                "tp_pending": False,
-                            }
+                price = bar["o"] * (1.0 - slip) if side == "short" else bar["o"] * (1.0 + slip)
+                stop = rules.stop_for(rp, price, sig["atr"], side="short") if side == "short" else rules.stop_for(rp, price, sig["atr"])
+                if stop is not None:
+                    c = ledger.calc_trade(equity(), cash, price, stop, fee_rate=fee, side=side,
+                                          leverage=leverage, leverage_max=leverage_max,
+                                          risk_mode="pct", risk_value=risk, exit_slippage=slip,
+                                          exit_fee_rate=fee, funding_rate=funding_rate,
+                                          pair=pr.get("pair"))
+                    if not c["skip"] and c["qty"] > 0:
+                        qty = c["qty"]
+                        entry_fee = c["entry_fee"]
+                        margin = c["margin"]
+                        cash -= margin + entry_fee
+                        positions[key] = {
+                            "side": side, "qty": qty, "entry_price": price, "entry_fee": entry_fee, "stop": stop,
+                            "entry_time": t, "entry_i": i, "bars": 0, "entry_reason": sig["reason"],
+                            "target": ((price - tp_r * (stop - price)) if side == "short" else
+                                       (price + tp_r * (price - stop))) if tp_r > 0 else None,
+                            "margin": margin, "notional": c["notional"],
+                            "leverage": c["leverage_used"], "leverage_set": c["leverage_set"],
+                            "effective_leverage_cap": c.get("effective_leverage_cap"),
+                            "liquidation_price": c.get("liquidation_price"),
+                            "maintenance_margin_rate": c.get("maintenance_margin_rate"),
+                            "bracket": c.get("bracket"), "bracket_capped": bool(c.get("bracket_capped")),
+                            "funding_ts": t, "funding_paid": 0.0,
+                            "borrow_ts": t, "borrow_paid": 0.0, "tp_pending": False,
+                            "calculator": c,
+                        }
             last_close[key] = bar["c"]
             total_slots += 1
             win = bars[max(0, i - W + 1):i + 1]
@@ -368,11 +373,17 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                 kind = None
                 reason = None
                 if side == "short":
+                    liq = pos.get("liquidation_price")
                     if pos.get("tp_pending"):
                         exit_price, kind = bar["o"] * (1.0 + slip), "take_profit"
                         reason = (f"Take profit reached: the candle low touched the target "
                                   f"{rules.fmt_price(target)} = entry - {tp_r:g} x stop distance. Bought back at the "
                                   f"next candle open {rules.fmt_price(bar['o'])} plus {slip * 100:g}% slippage.")
+                    elif liq is not None and bar["o"] >= liq:
+                        exit_price, kind = bar["o"] * (1.0 + slip), "liquidation"
+                        reason = (f"Liquidated at the open: the candle opened at {rules.fmt_price(bar['o'])}, "
+                                  f"above the liquidation price {rules.fmt_price(liq)}. Bought back at "
+                                  f"{rules.fmt_price(exit_price)} ({slip * 100:g}% slippage). Margin lost.")
                     elif bar["o"] >= stop:
                         exit_price, kind = bar["o"] * (1.0 + slip), "stop_gap"
                         reason = (f"Hard stop hit at the open: the candle opened at {rules.fmt_price(bar['o'])}, "
@@ -406,6 +417,11 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                         reason = (f"Take profit reached: the candle high touched the target "
                                   f"{rules.fmt_price(target)} = entry + {tp_r:g} x stop distance. Sold at the "
                                   f"next candle open {rules.fmt_price(bar['o'])} minus {slip * 100:g}% slippage.")
+                    elif pos.get("liquidation_price") is not None and bar["o"] <= pos["liquidation_price"]:
+                        exit_price, kind = bar["o"] * (1.0 - slip), "liquidation"
+                        reason = (f"Liquidated at the open: the candle opened at {rules.fmt_price(bar['o'])}, "
+                                  f"below the liquidation price {rules.fmt_price(pos['liquidation_price'])}. "
+                                  f"Sold at {rules.fmt_price(exit_price)} ({slip * 100:g}% slippage). Margin lost.")
                     elif bar["o"] <= stop:
                         exit_price, kind = bar["o"] * (1.0 - slip), "stop_gap"
                         reason = (f"Hard stop hit at the open: the candle opened at {rules.fmt_price(bar['o'])}, "
@@ -429,18 +445,15 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                                           f"{exit_ma}-bar average {rules.fmt_price(ex['ma'])}. Sold at "
                                           f"{rules.fmt_price(exit_price)} (close minus {slip * 100:g}% slippage).")
                 if exit_price is not None:
-                    if side == "short":
-                        fee_out = pos["qty"] * exit_price * fee
-                        gross = pos["qty"] * (pos["entry_price"] - exit_price)
-                        cash += pos["margin"] + gross - fee_out
-                        cost = pos["qty"] * pos["entry_price"]
-                        pnl = gross - pos["entry_fee"] - fee_out - pos["borrow_paid"]
-                    else:
-                        proceeds = pos["qty"] * exit_price
-                        fee_out = proceeds * fee
-                        cash += proceeds - fee_out
-                        cost = pos["qty"] * pos["entry_price"]
-                        pnl = proceeds - cost - pos["entry_fee"] - fee_out
+                    fee_out = pos["qty"] * exit_price * fee
+                    gross = (pos["qty"] * (pos["entry_price"] - exit_price) if side == "short"
+                             else pos["qty"] * (exit_price - pos["entry_price"]))
+                    returned = pos["margin"] + gross - fee_out
+                    if kind == "liquidation":
+                        returned = max(0.0, returned)
+                    cash += returned
+                    cost = pos["qty"] * pos["entry_price"]
+                    pnl = (returned - pos["margin"]) - pos["entry_fee"] - pos.get("funding_paid", 0.0) - pos.get("borrow_paid", 0.0)
                     trades.append({
                         "symbol": key, "label": pr["label"], "side": side,
                         "entry_t": pos["entry_time"], "exit_t": t,
@@ -448,6 +461,12 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                         "entry_price": pos["entry_price"], "exit_price": exit_price, "qty": pos["qty"],
                         "pnl": pnl, "pnl_pct": pnl / cost * 100.0, "fees": pos["entry_fee"] + fee_out,
                         "borrow": pos.get("borrow_paid", 0.0),
+                        "funding": pos.get("funding_paid", 0.0),
+                        "margin": pos["margin"], "notional": pos["notional"],
+                        "leverage": pos.get("leverage"), "effective_leverage_cap": pos.get("effective_leverage_cap"),
+                        "liquidation_price": pos.get("liquidation_price"),
+                        "maintenance_margin_rate": pos.get("maintenance_margin_rate"),
+                        "bracket_capped": pos.get("bracket_capped"), "calculator": pos.get("calculator"),
                         "exit_kind": kind, "bars": pos["bars"], "stop": stop,
                         "entry_reason": pos["entry_reason"], "exit_reason": reason,
                     })
@@ -493,27 +512,26 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
     for key in list(positions):
         pos = positions.pop(key)
         side = pos.get("side", "long")
-        if side == "short":
-            exit_price = last_close[key] * (1.0 + slip)
-            fee_out = pos["qty"] * exit_price * fee
-            gross = pos["qty"] * (pos["entry_price"] - exit_price)
-            cash += pos["margin"] + gross - fee_out
-            cost = pos["qty"] * pos["entry_price"]
-            pnl = gross - pos["entry_fee"] - fee_out - pos["borrow_paid"]
-        else:
-            exit_price = last_close[key] * (1.0 - slip)
-            proceeds = pos["qty"] * exit_price
-            fee_out = proceeds * fee
-            cash += proceeds - fee_out
-            cost = pos["qty"] * pos["entry_price"]
-            pnl = proceeds - cost - pos["entry_fee"] - fee_out
+        exit_price = (last_close[key] * (1.0 + slip) if side == "short" else last_close[key] * (1.0 - slip))
+        fee_out = pos["qty"] * exit_price * fee
+        gross = (pos["qty"] * (pos["entry_price"] - exit_price) if side == "short"
+                 else pos["qty"] * (exit_price - pos["entry_price"]))
+        returned = pos["margin"] + gross - fee_out
+        cash += returned
+        cost = pos["qty"] * pos["entry_price"]
+        pnl = (returned - pos["margin"]) - pos["entry_fee"] - pos.get("funding_paid", 0.0) - pos.get("borrow_paid", 0.0)
         trades.append({
             "symbol": key, "label": prep[key]["label"], "side": side,
             "entry_t": pos["entry_time"], "exit_t": curve[-1][0] if curve else pos["entry_time"],
             "entry_i": pos["entry_i"], "exit_i": len(prep[key]["bars"]) - 1,
             "entry_price": pos["entry_price"], "exit_price": exit_price, "qty": pos["qty"],
             "pnl": pnl, "pnl_pct": pnl / cost * 100.0, "fees": pos["entry_fee"] + fee_out,
-            "borrow": pos.get("borrow_paid", 0.0),
+            "borrow": pos.get("borrow_paid", 0.0), "funding": pos.get("funding_paid", 0.0),
+            "margin": pos["margin"], "notional": pos["notional"],
+            "leverage": pos.get("leverage"), "effective_leverage_cap": pos.get("effective_leverage_cap"),
+            "liquidation_price": pos.get("liquidation_price"),
+            "maintenance_margin_rate": pos.get("maintenance_margin_rate"),
+            "bracket_capped": pos.get("bracket_capped"), "calculator": pos.get("calculator"),
             "exit_kind": "end_of_data", "bars": pos["bars"], "stop": pos["stop"],
             "entry_reason": pos["entry_reason"],
             "exit_reason": ((f"Still open at the end of the test: closed at the last price "
@@ -555,6 +573,7 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
         "max_drawdown_pct": max_dd,
         "fees_paid": sum(x["fees"] for x in trades),
         "borrow_paid": sum(x.get("borrow", 0.0) for x in trades),
+        "funding_paid": sum(x.get("funding", 0.0) for x in trades),
         "profit_factor": (gross_profit / gross_loss) if gross_loss > 0 else None,
         "exposure_pct": (held_slots / total_slots * 100.0) if total_slots else 0.0,
         "exit_kinds": {k: sum(1 for x in trades if x["exit_kind"] == k)

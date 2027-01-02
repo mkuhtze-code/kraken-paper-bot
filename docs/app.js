@@ -585,11 +585,194 @@
       '</div></a>';
   }
 
+  var lastPoolSummary = "";
+  function renderPool(d) {
+    var box = $("pool-card");
+    if (!box) return;
+    var p = d && d.pool;
+    if (!p) { box.classList.add("hidden"); return; }
+    box.classList.remove("hidden");
+    $("pool-total").textContent = usd(p.total, 0);
+    $("pool-allocated").textContent = usd(p.allocated);
+    $("pool-free").textContent = usd(p.free_cash);
+    var inv = $("pool-invariant");
+    if (inv) {
+      inv.textContent = p.invariant_ok
+        ? "Adds up: allocated " + usd(p.allocated) + " + free cash " + usd(p.free_cash) + " = " + usd(p.total, 0) + "."
+        : "Allocated and free cash do not add up to " + usd(p.total, 0) + ".";
+      inv.className = "small pool-invariant " + (p.invariant_ok ? "ok" : "bad");
+    }
+    var slicesBox = $("pool-slices");
+    if (!slicesBox) return;
+    var focused = document.activeElement && slicesBox.contains(document.activeElement);
+    var key = JSON.stringify((p.slices || []).map(function (x) {
+      return [x.bot_id, x.slice, x.equity, x.pnl, x.slice_lost];
+    })) + "|" + p.total + "|" + p.allocated + "|" + p.free_cash;
+    if (!focused && key !== lastPoolSummary) {
+      lastPoolSummary = key;
+      slicesBox.innerHTML = (p.slices || []).map(function (x) {
+        var val = x.slice == null ? 0 : Number(x.slice);
+        var eq = x.equity == null ? "" : "equity " + usd(x.equity) + " · P/L " + signedUsd(x.pnl || 0);
+        return '<label class="pool-slice">' +
+          '<span class="pool-slice-name">' + esc(x.name || x.bot_id) + ' <small class="muted">' + esc(x.bot_id) + '</small>' +
+          (x.slice_lost ? ' <span class="tag stop">IDLE · slice lost</span>' : '') + '</span>' +
+          '<span class="pool-slice-input"><span>$</span><input type="number" inputmode="decimal" min="0" step="50" data-pool-bot="' + esc(x.bot_id) + '" value="' + val + '" aria-label="Slice for ' + esc(x.name || x.bot_id) + '"></span>' +
+          '<span class="small muted pool-slice-eq">' + esc(eq) + '</span></label>';
+      }).join("");
+    }
+    var sel = $("dash-tool-bot");
+    if (sel) {
+      var ids = (d.bots || []).map(function (b) { return b.id; });
+      var built = sel.getAttribute("data-built") || "";
+      if (built !== ids.join(",")) {
+        sel.setAttribute("data-built", ids.join(","));
+        sel.innerHTML = (d.bots || []).map(function (b) {
+          return '<option value="' + esc(b.id) + '">' + esc(b.name) + '</option>';
+        }).join("");
+      }
+    }
+  }
+
+  function savePoolSlices() {
+    var p = lastData && lastData.pool;
+    if (!p) { setText("pool-result", "Pool data is not loaded yet.", true); return; }
+    var inputs = document.querySelectorAll("[data-pool-bot]");
+    var allocations = {}, sum = 0, bad = false;
+    for (var i = 0; i < inputs.length; i++) {
+      var id = inputs[i].getAttribute("data-pool-bot");
+      var val = Number(inputs[i].value);
+      if (!isFinite(val) || val < 0) { bad = true; break; }
+      val = Math.round(val * 100) / 100;
+      allocations[id] = val;
+      sum += val;
+    }
+    if (bad) { setText("pool-result", "Each slice must be zero or more dollars.", true); return; }
+    sum = Math.round(sum * 100) / 100;
+    if (sum > Number(p.total) + 1e-6) {
+      setText("pool-result", "Slices sum to " + usd(sum) + ", which exceeds the " + usd(p.total, 0) + " pool. Lower a slice first (free cash would be negative).", true);
+      return;
+    }
+    setText("pool-result", "Saving slices...", false);
+    ghGetFile("data/pool.json").then(function (file) {
+      if (!file) throw new Error("data/pool.json was not found on GitHub.");
+      var doc;
+      try { doc = JSON.parse(file.text); } catch (e) { throw new Error("data/pool.json is not valid JSON: " + e.message); }
+      doc.version = doc.version || 1;
+      doc.total = Number(p.total);
+      doc.allocations = allocations;
+      doc.updated_at = new Date().toISOString();
+      return ghPutFileWithSha("data/pool.json", JSON.stringify(doc, null, 2) + "\n", "Update pool slices from dashboard", file.sha);
+    }).then(function () {
+      p.allocations = allocations;
+      p.allocated = sum;
+      p.free_cash = Math.round((Number(p.total) - sum) * 100) / 100;
+      p.invariant_ok = Math.abs((p.allocated + p.free_cash) - Number(p.total)) < 1e-6;
+      (p.slices || []).forEach(function (x) { if (allocations[x.bot_id] != null) x.slice = allocations[x.bot_id]; });
+      // Rebuild slice key so the inputs and summary redraw with saved values.
+      lastPoolSummary = "";
+      var active = document.activeElement;
+      if (active && active.blur) active.blur();
+      renderPool(lastData);
+      setText("pool-result", "Saved. Free cash is now " + usd(p.free_cash) + ". The next bot check uses the new slices; existing P/L is carried.", false);
+    }).catch(function (e) {
+      setText("pool-result", "Could not save slices: " + (e && e.message ? e.message : "unknown error"), true);
+    });
+  }
+
+  function renderPoolSlice(b) {
+    var box = $("bot-pool-body");
+    if (!box) return;
+    if (!b.pool_member) {
+      box.innerHTML = '<p class="small muted">Separate challenge wallet: not part of the $50,000 pool. It keeps its own $50 start and end date. Equity ' + usd(b.equity) + '.</p>';
+      return;
+    }
+    var carried = Number(b.carried_pnl || 0);
+    box.innerHTML =
+      '<div class="kv"><span>Slice assigned from pool</span><b>' + usd(b.pool_slice) + '</b></div>' +
+      '<div class="kv"><span>This bot’s own P/L carried (realised + unrealised)</span><b class="' + tone(carried) + '">' + signedUsd(carried) + '</b></div>' +
+      '<div class="kv"><span>Bot equity = slice + own P/L</span><b>' + usd(b.slice_equity != null ? b.slice_equity : b.equity) + '</b></div>' +
+      '<div class="kv"><span>Slice cash available for new margin</span><b>' + usd(b.slice_cash) + '</b></div>' +
+      '<div class="kv"><span>Pool free cash (all bots)</span><b>' + usd(b.pool_free_cash) + '</b></div>' +
+      (b.slice_lost
+        ? '<p class="reason">This bot’s slice is used up or lost. It sits idle and opens no new positions until the owner adds more slice on the home dashboard under Fixed equity pool.</p>'
+        : '<p class="small muted">Change this slice on the home dashboard under Fixed equity pool. It can only open positions its slice and free cash support.</p>');
+  }
+
+  function renderBrackets(b) {
+    var box = $("bot-brackets");
+    if (!box) return;
+    var infos = b.brackets || [];
+    if (!infos.length) {
+      box.innerHTML = '<div class="empty">No Binance USD-M bracket table for this pair (forex or stock, or no bracket data).</div>';
+      return;
+    }
+    box.innerHTML = infos.map(function (info) {
+      var rows = (info.table || []).map(function (r) {
+        var cur = info.bracket && info.bracket.seq === r.seq;
+        return '<tr class="' + (cur ? "current" : "") + '"><td>' + esc(r.seq) + '</td><td>' + usd(r.floor, 0) + ' – ' + usd(r.cap, 0) + '</td><td>' + Number(r.max_leverage).toFixed(0) + 'x</td><td>' + Number(r.maintenance_margin_pct).toFixed(2) + '%</td></tr>';
+      }).join("");
+      return '<div class="bracket-block">' +
+        '<div class="bracket-head"><b>' + esc(info.pair) + '</b> <span class="muted small">(' + esc(info.symbol || "") + ')</span> ' +
+        '<span class="mini-pill">Effective cap ' + Number(info.effective_leverage_cap || 1) + 'x</span> ' +
+        '<span class="muted small">Bot setting ' + Number(info.leverage_set || 1) + 'x · bracket max ' + (info.bracket_max_leverage == null ? "—" : Number(info.bracket_max_leverage).toFixed(0) + "x") + ' · MMR ' + Number((info.maintenance_margin_rate || 0) * 100).toFixed(2) + '%</span></div>' +
+        '<div class="table-wrap"><table class="bracket-table"><thead><tr><th>#</th><th>Notional bracket</th><th>Max leverage</th><th>Maint. margin</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<p class="small muted">Reference notional ' + usd(info.reference_notional || 0) + '. Highlighted row is the bracket this size sits in. Leverage ceiling = lower of the bot setting and this bracket max; a tighter bracket cuts leverage, never the cap.</p>' +
+        '</div>';
+    }).join("");
+  }
+
+  function calcCheckHtml(c, b) {
+    if (!c) return '<div class="empty">No calculator check yet. This bot needs one market check with a price and stop; tap Run calculator check to run it on the server.</div>';
+    var isShort = c.side === "short";
+    var head = '<div class="pos-head"><span class="pos-pair">' + esc(c.pair || "") + ' <span class="tag ' + (isShort ? "sell" : "info") + '">' + (isShort ? "SHORT" : "LONG") + ' · ' + (c.kind === "position" ? "OPEN POSITION" : "CALCULATOR CHECK") + '</span></span></div>';
+    if (c.skip) {
+      return '<article class="pos">' + head + '<p class="reason">Trade skipped: ' + esc(c.reason || "no trade") + '</p></article>';
+    }
+    return '<article class="pos">' + head +
+      '<div class="kv"><span>Entry / stop</span><b>' + price(c.entry, b.market) + ' / ' + price(c.stop, b.market) + '</b></div>' +
+      '<div class="kv"><span>Size (notional)</span><b>' + qty(c.qty) + ' (' + usd(c.notional) + ')</b></div>' +
+      '<div class="kv"><span>Margin used</span><b>' + usd(c.margin) + '</b></div>' +
+      '<div class="kv"><span>Expected loss at stop</span><b>' + usd(c.risk_amount != null ? c.risk_amount : c.risk_planned) + ' (' + Number(c.risk_pct || 0).toFixed(2) + '% of equity)</b></div>' +
+      '<div class="kv"><span>Leverage used / effective cap</span><b>' + Number(c.leverage_used || 1) + 'x / ' + Number(c.effective_leverage_cap || 1) + 'x (set ' + Number(c.leverage_set || 1) + 'x)</b></div>' +
+      (c.bracket ? '<div class="kv"><span>Bracket / maintenance margin</span><b>#' + esc(c.bracket.seq) + ' · ' + Number(c.maintenance_margin_rate || 0).toFixed(2) + '% MMR</b></div>' : '') +
+      (c.liquidation_price ? '<div class="kv stop"><span>Liquidation price (paper est.)</span><b>' + price(c.liquidation_price, b.market) + '</b></div>' : '') +
+      '<div class="kv"><span>Fees round trip / funding per day</span><b>' + usd(c.round_trip_fee) + ' / ' + usd(c.funding_est_per_day) + '</b></div>' +
+      (c.bracket_capped ? '<p class="calc-cap-note">Bracket cap applied: leverage was cut to fit this notional bracket.</p>' : '') +
+      '</article>';
+  }
+  function renderCalcCheck(b) {
+    var box = $("bot-calc-check");
+    if (!box) return;
+    box.innerHTML = calcCheckHtml(b.calculator_check || b.calculator, b);
+  }
+
+  function renderBotBacktest(b) {
+    var box = $("bot-backtest");
+    if (!box) return;
+    var r = b.backtest;
+    if (!r || !r.stats) {
+      box.innerHTML = '<div class="empty">No saved backtest for this bot yet. Tap Run backtest: it runs on the server on cached candles with the same cost model (0.10% / 0.10%, measured slippage, funding on perps, borrow on shorts).</div>';
+      return;
+    }
+    var st = r.stats || {}, ho = (r.holdout || {}).stats || {};
+    box.innerHTML = '<div class="bt-summary">' +
+      '<p class="small muted">Saved backtest' + (r.generated_at ? " · " + esc(String(r.generated_at).replace("T", " ").replace("Z", " UTC")) : "") + ' · start ' + usd(r.starting_balance != null ? r.starting_balance : b.pool_slice, 0) + '</p>' +
+      '<div class="stat-grid">' +
+      '<div><span class="label">Return (all)</span><b>' + pct(st.total_return_pct) + '</b></div>' +
+      '<div><span class="label">Unseen holdout</span><b>' + pct(ho.total_return_pct) + '</b></div>' +
+      '<div><span class="label">Trades</span><b>' + esc(st.trades == null ? "—" : st.trades) + '</b></div>' +
+      '<div><span class="label">Win rate</span><b>' + (st.win_rate_pct == null ? "—" : Number(st.win_rate_pct).toFixed(1) + "%") + '</b></div>' +
+      '<div><span class="label">Max drawdown</span><b>-' + Number(st.max_drawdown_pct || 0).toFixed(2) + '%</b></div>' +
+      '<div><span class="label">Fees / funding</span><b>' + usd(st.fees_paid) + ' / ' + usd(st.funding_paid || 0) + '</b></div>' +
+      '</div><p class="small muted">' + esc(r.note || "") + '</p></div>';
+  }
+
   function renderHome(d) {
     var t = d.total || {};
     document.title = "Paper Bots \u00b7 " + signedUsd(t.pnl);
     statusBlock("", d, null);
     renderChallengeCard(d);
+    renderPool(d);
     bigMoney($("total-equity"), t.equity);
     setPill($("total-pnl"), t.pnl, t.pnl_pct);
     setPill($("total-today"), t.today_pnl, t.today_pnl_pct);
@@ -616,6 +799,8 @@
         '<span class="botcard-title"><span class="botname">' + esc(b.name) + "</span>" +
         '<span class="botmeta">' + esc(marketName(b.market)) + " \u00b7 " + esc((b.symbols || []).join(", ")) + " \u00b7 " + esc(tfShort(b.timeframe)) +
         ' <span class="mini-pill">' + esc(Number(b.leverage || 1) + "x") + "</span>" +
+        (b.pool_member ? ' <span class="mini-pill">Slice ' + usd(b.pool_slice, 0) + "</span>" : ' <span class="mini-pill">Challenge</span>') +
+        (b.slice_lost ? ' <span class="tag stop">IDLE</span>' : "") +
         ((b.open_positions || []).some(function (p) { return p.side === "short"; }) ? ' <span class="tag sell">SHORT</span>' : "") +
         (b.leverage_warning ? ' <span class="tag stop">' + esc(Number(b.leverage) + "x leverage") + "</span>" : "") + "</span></span>" +
         '<span class="estate ' + cls + '">' + esc(state) + "</span></div>" +
@@ -1272,6 +1457,10 @@
     if (noteEl) { noteEl.textContent = b.note || ""; }
     renderScorecard(b);
     renderCalculator(b);
+    renderPoolSlice(b);
+    renderBrackets(b);
+    renderCalcCheck(b);
+    renderBotBacktest(b);
     chart($("bot-chart"), $("bot-chart-start"), $("bot-chart-end"), b.curve, b.starting_balance, "bot");
     renderAsset(b, d);
 
@@ -1507,6 +1696,43 @@
       });
     });
   }
+  function ghPutFileWithSha(path, text, message, sha) {
+    var headers = ghHeaders(true);
+    var body = { message: message, content: b64encode(text), branch: GH_BRANCH };
+    if (sha) body.sha = sha;
+    return fetch(GH_API + path, {
+      method: "PUT", headers: headers, body: JSON.stringify(body)
+    }).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (j) {
+        if (!res.ok) throw new Error(ghErrorMessage(res, j));
+        return j;
+      });
+    });
+  }
+  function ghDispatchWorkflow(file, inputs) {
+    var tok = getToken();
+    if (!tok) throw new Error("Save a GitHub token in Settings first. Running server tools needs a token with Actions: Read and write.");
+    return fetch("https://api.github.com/repos/" + GH_REPO + "/actions/workflows/" + file + "/dispatches", {
+      method: "POST",
+      headers: { "Accept": "application/vnd.github+json", "Content-Type": "application/json", "Authorization": "Bearer " + tok },
+      body: JSON.stringify({ ref: GH_BRANCH, inputs: inputs || {} })
+    }).then(function (res) {
+      if (res.status === 204) return true;
+      return res.json().catch(function () { return null; }).then(function (j) {
+        throw new Error((j && j.message) || ("GitHub HTTP " + res.status));
+      });
+    });
+  }
+  function runServerTool(botId, action, resultId) {
+    if (!botId) { setText(resultId, "Pick a bot first.", true); return; }
+    setText(resultId, "Starting " + action + " for " + botId + " on the server...", false);
+    ghDispatchWorkflow("bot-tools.yml", { bot_id: botId, action: action }).then(function () {
+      setText(resultId, "Started on the server for " + botId + " (" + action + "). The result is committed to the dashboard, usually in under a minute. Tap Refresh now shortly.", false);
+    }).catch(function (e) {
+      setText(resultId, "Could not start: " + (e && e.message ? e.message : "unknown error"), true);
+    });
+  }
+
   function ghDeleteFile(path, sha, message) {
     var headers = ghHeaders(true);
     return fetch(GH_API + path, {
@@ -2011,10 +2237,15 @@
         ? "Several assets: " + (b.symbols || []).join(", ") + ". Edit data/bots.json to change."
         : (b.strategy === "daytrade" ? "Day trade bot: timeframe stays 15m." : "");
       var vals = editValues(b);
+      if (b.pool_member) vals["bot-edit-wallet"] = b.pool_slice == null ? "" : b.pool_slice;
       Object.keys(vals).forEach(function (id) {
         var el = $(id);
         if (el) { el.value = String(vals[id] == null ? "" : vals[id]); el.dataset.dirty = ""; }
       });
+      if ($("bot-edit-wallet")) {
+        $("bot-edit-wallet").disabled = !!b.pool_member;
+        $("bot-edit-wallet").title = b.pool_member ? "Change this bot's slice in Fixed equity pool on the home dashboard." : "";
+      }
       var agg = aggForBot(b);
       var aggNote = $("bot-edit-aggressiveness-note");
       if (aggNote) aggNote.textContent = agg.summary + (agg.explicit ? "" : " (default: this bot has no saved level yet)") +
@@ -2433,6 +2664,19 @@
     });
     loadStrategyLib();
     if ($("create-bot-btn")) $("create-bot-btn").addEventListener("click", createBotFromForm);
+    if ($("pool-save")) $("pool-save").addEventListener("click", savePoolSlices);
+    if ($("dash-run-backtest")) $("dash-run-backtest").addEventListener("click", function () {
+      var sel = $("dash-tool-bot"); runServerTool(sel ? sel.value : "", "backtest", "dash-tool-result");
+    });
+    if ($("dash-run-check")) $("dash-run-check").addEventListener("click", function () {
+      var sel = $("dash-tool-bot"); runServerTool(sel ? sel.value : "", "check", "dash-tool-result");
+    });
+    if ($("bot-run-backtest")) $("bot-run-backtest").addEventListener("click", function () {
+      runServerTool(currentBotId, "backtest", "bot-tool-result");
+    });
+    if ($("bot-run-check")) $("bot-run-check").addEventListener("click", function () {
+      runServerTool(currentBotId, "check", "bot-tool-result");
+    });
     if ($("bot-save-settings")) $("bot-save-settings").addEventListener("click", saveBotSettings);
     if ($("bot-restart")) $("bot-restart").addEventListener("click", restartBot);
     if ($("bot-delete-btn")) $("bot-delete-btn").addEventListener("click", openDeleteConfirm);

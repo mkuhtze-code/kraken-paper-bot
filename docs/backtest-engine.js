@@ -9,6 +9,12 @@
 (function (global) {
   'use strict';
 
+  // Same calculator as the dashboard and live bots (loaded before this file in the browser).
+  var PC = (typeof PositionCalculator !== 'undefined') ? PositionCalculator : null;
+  if (!PC && typeof require === 'function') {
+    try { PC = require('./loss-calculator.js'); } catch (e) { PC = null; }
+  }
+
   // =========================================================================
   // Engine (keep in step with bt_engine.py and rules.py)
   // =========================================================================
@@ -25,7 +31,9 @@
     // Fixed take profit in multiples of the stop distance at entry (0 = off).
     take_profit_r: 0.0,
     // Trend shorts (default OFF): mirror the long rule and charge daily borrow.
-    allow_shorts: false
+    allow_shorts: false,
+    // Leverage and Binance USD-M bracket cap (same calculator as the live bots).
+    leverage: 1.0, leverage_max: 1.0
   };
   // Paper assumption: simple daily borrow cost on short notional.
   var SHORT_BORROW_RATE_DAILY = 0.0003;
@@ -33,7 +41,8 @@
     entry_ma: [2, 400], exit_ma: [2, 400], breakout: [2, 400], slope_lb: [1, 60],
     stop_value: [0.0001, 50.0], atr_period: [2, 100], risk_pct: [0.0001, MAX_RISK_PCT],
     fee: [0.0, 0.05], slippage: [0.0, 0.05], starting_balance: [10.0, 10000000.0],
-    volume_lookback: [2, 400], volume_factor: [1.0, 5.0], take_profit_r: [0.0, 10.0]
+    volume_lookback: [2, 400], volume_factor: [1.0, 5.0], take_profit_r: [0.0, 10.0],
+    leverage: [1.0, 125.0], leverage_max: [1.0, 125.0]
   };
   var INT_KEYS = { entry_ma: 1, exit_ma: 1, breakout: 1, slope_lb: 1, atr_period: 1, volume_lookback: 1 };
 
@@ -435,6 +444,8 @@
     var allowShorts = p.allow_shorts;
     var borrowRate = SHORT_BORROW_RATE_DAILY;
     var startBalance = p.starting_balance;
+    var leverage = p.leverage, leverageMax = p.leverage_max;
+    var fundingRate = PC ? PC.FUNDING_RATE_ANNUAL : 0.08;
     var prep = {}, keys = [], s, i, k;
     for (i = 0; i < series.length; i++) {
       s = series[i];
@@ -442,7 +453,7 @@
       var closes = new Array(bars.length);
       var index = {};
       for (k = 0; k < bars.length; k++) { closes[k] = bars[k].c; index[bars[k].t] = k; }
-      prep[s.key] = { label: s.label || s.key, bars: bars, closes: closes, index: index };
+      prep[s.key] = { label: s.label || s.key, pair: s.pair || s.label || s.key, bars: bars, closes: closes, index: index };
       keys.push(s.key);
     }
     var signals = prepareSignals(prep, rp, W);
@@ -470,7 +481,7 @@
         if (Object.prototype.hasOwnProperty.call(positions, key)) {
           var pv = positions[key];
           if (pv.side === 'short') { eq += pv.margin + pv.qty * (pv.entry_price - lastClose[key]); }
-          else { eq += pv.qty * lastClose[key]; }
+          else { eq += pv.margin + pv.qty * (lastClose[key] - pv.entry_price); }
         }
       }
       return eq;
@@ -478,6 +489,21 @@
 
     for (var ti = 0; ti < tsList.length; ti++) {
       var t = tsList[ti];
+      // Accrue funding on the borrowed part of perp positions (zero at 1x).
+      for (var fk in positions) {
+        if (!Object.prototype.hasOwnProperty.call(positions, fk)) { continue; }
+        var fp = positions[fk];
+        var fsec = t - (fp.funding_ts === undefined ? t : fp.funding_ts);
+        if (fsec > 0) {
+          var borrowed = Math.max(0.0, fp.notional - fp.margin);
+          var fcost = borrowed * fundingRate * fsec / (365.0 * 86400.0);
+          if (fcost) {
+            cash -= fcost;
+            fp.funding_paid = (fp.funding_paid || 0.0) + fcost;
+          }
+          fp.funding_ts = t;
+        }
+      }
       // Accrue simple daily borrow cost on open short notional (assumption).
       for (var bk in positions) {
         if (!Object.prototype.hasOwnProperty.call(positions, bk)) { continue; }
@@ -505,46 +531,31 @@
         if (pend && !positions[key2]) {
           delete pending[key2];
           var pendSide = pend.side || 'long';
-          if (pendSide === 'short') {
-            var entryPS = bar.o * (1.0 - slip);
-            var stopPendS = stopFor(rp, entryPS, pend.atr, 'short');
-            if (stopPendS !== null) {
-              var stopFillPS = stopPendS * (1.0 + slip);
-              var lossPS = (stopFillPS - entryPS) + entryPS * fee + stopFillPS * fee;
-              var eqPS = equityValue();
-              var qtyPS = Math.floor((eqPS * risk / lossPS) * 1e8) / 1e8;
-              var maxQtyPS = Math.floor((cash / (entryPS * (1.0 + fee))) * 1e8) / 1e8;
-              qtyPS = Math.min(qtyPS, maxQtyPS);
-              if (qtyPS > 0) {
-                var costPS = qtyPS * entryPS;
-                var entryFeePS = costPS * fee;
-                cash -= costPS + entryFeePS;
-                positions[key2] = { side: 'short', qty: qtyPS, entry_price: entryPS, entry_fee: entryFeePS, stop: stopPendS,
-                                    entry_time: t, entry_i: idx, bars: 0, entry_reason: pend.reason,
-                                    target: tpR > 0 ? entryPS - tpR * (stopPendS - entryPS) : null,
-                                    margin: costPS, notional: costPS, borrow_ts: t, borrow_paid: 0.0,
-                                    tp_pending: false };
-              }
-            }
-          } else {
-            var entryP = bar.o * (1.0 + slip);
-            var stopPend = stopFor(rp, entryP, pend.atr);
-            if (stopPend !== null) {
-              var stopFillP = stopPend * (1.0 - slip);
-              var lossP = (entryP - stopFillP) + entryP * fee + stopFillP * fee;
-              var eqP = equityValue();
-              var qtyP = Math.floor((eqP * risk / lossP) * 1e8) / 1e8;
-              var maxQtyP = Math.floor((cash / (entryP * (1.0 + fee))) * 1e8) / 1e8;
-              qtyP = Math.min(qtyP, maxQtyP);
-              if (qtyP > 0) {
-                var costP = qtyP * entryP;
-                var entryFeeP = costP * fee;
-                cash -= costP + entryFeeP;
-                positions[key2] = { side: 'long', qty: qtyP, entry_price: entryP, entry_fee: entryFeeP, stop: stopPend,
-                                    entry_time: t, entry_i: idx, bars: 0, entry_reason: pend.reason,
-                                    target: tpR > 0 ? entryP + tpR * (entryP - stopPend) : null,
-                                    tp_pending: false };
-              }
+          var entryPS = bar.o * (pendSide === 'short' ? (1.0 - slip) : (1.0 + slip));
+          var stopPend = stopFor(rp, entryPS, pend.atr, pendSide === 'short' ? 'short' : 'long');
+          if (stopPend !== null) {
+            var c = PC.calcTrade({
+              equity: equityValue(), cash: cash, entry: entryPS, stop: stopPend,
+              feeRate: fee, side: pendSide, leverage: leverage, leverageMax: leverageMax,
+              riskMode: 'pct', riskValue: risk, exitSlippage: slip, exitFeeRate: fee,
+              fundingRate: fundingRate, pair: pr.pair
+            });
+            if (!c.skip && c.qty > 0) {
+              var qtyPS = c.qty;
+              var entryFeePS = c.entry_fee;
+              var marginPS = c.margin;
+              cash -= marginPS + entryFeePS;
+              positions[key2] = { side: pendSide, qty: qtyPS, entry_price: entryPS, entry_fee: entryFeePS, stop: stopPend,
+                                  entry_time: t, entry_i: idx, bars: 0, entry_reason: pend.reason,
+                                  target: tpR > 0 ? (pendSide === 'short' ? entryPS - tpR * (stopPend - entryPS) : entryPS + tpR * (entryPS - stopPend)) : null,
+                                  margin: marginPS, notional: c.notional,
+                                  leverage: c.leverage_used, leverage_set: c.leverage_set,
+                                  effective_leverage_cap: c.effective_leverage_cap,
+                                  liquidation_price: c.liquidation_price,
+                                  maintenance_margin_rate: c.maintenance_margin_rate,
+                                  bracket: c.bracket, bracket_capped: !!c.bracket_capped,
+                                  funding_ts: t, funding_paid: 0.0,
+                                  borrow_ts: t, borrow_paid: 0.0, tp_pending: false, calculator: c };
             }
           }
         }
@@ -559,11 +570,17 @@
           var posSide = pos.side || 'long';
           var exitPrice = null, kind = null, reason = null;
           if (posSide === 'short') {
+            var liqS = pos.liquidation_price;
             if (pos.tp_pending) {
               exitPrice = bar.o * (1.0 + slip); kind = 'take_profit';
               reason = 'Take profit reached: the candle low touched the target ' + fmtPrice(target) +
                 ' = entry - ' + tpR + ' x stop distance. Bought back at the next candle open ' + fmtPrice(bar.o) +
                 ' plus ' + (slip * 100) + '% slippage.';
+            } else if (liqS !== null && liqS !== undefined && bar.o >= liqS) {
+              exitPrice = bar.o * (1.0 + slip); kind = 'liquidation';
+              reason = 'Liquidated at the open: the candle opened at ' + fmtPrice(bar.o) +
+                ', above the liquidation price ' + fmtPrice(liqS) + '. Bought back at ' + fmtPrice(exitPrice) +
+                ' (' + (slip * 100) + '% slippage). Margin lost.';
             } else if (bar.o >= stop) {
               exitPrice = bar.o * (1.0 + slip); kind = 'stop_gap';
               reason = 'Hard stop hit at the open: the candle opened at ' + fmtPrice(bar.o) + ', above the stop ' +
@@ -588,6 +605,11 @@
             reason = 'Take profit reached: the candle high touched the target ' + fmtPrice(target) +
               ' = entry + ' + tpR + ' x stop distance. Sold at the next candle open ' + fmtPrice(bar.o) +
               ' minus ' + (slip * 100) + '% slippage.';
+          } else if (pos.liquidation_price !== null && pos.liquidation_price !== undefined && bar.o <= pos.liquidation_price) {
+            exitPrice = bar.o * (1.0 - slip); kind = 'liquidation';
+            reason = 'Liquidated at the open: the candle opened at ' + fmtPrice(bar.o) +
+              ', below the liquidation price ' + fmtPrice(pos.liquidation_price) + '. Sold at ' + fmtPrice(exitPrice) +
+              ' (' + (slip * 100) + '% slippage). Margin lost.';
           } else if (bar.o <= stop) {
             exitPrice = bar.o * (1.0 - slip); kind = 'stop_gap';
             reason = 'Hard stop hit at the open: the candle opened at ' + fmtPrice(bar.o) + ', below the stop ' +
@@ -609,26 +631,22 @@
             }
           }
           if (exitPrice !== null) {
-            var feeOut, costB, pnl;
-            if (posSide === 'short') {
-              feeOut = pos.qty * exitPrice * fee;
-              var grossS = pos.qty * (pos.entry_price - exitPrice);
-              cash += pos.margin + grossS - feeOut;
-              costB = pos.qty * pos.entry_price;
-              pnl = grossS - pos.entry_fee - feeOut - pos.borrow_paid;
-            } else {
-              var proceeds = pos.qty * exitPrice;
-              feeOut = proceeds * fee;
-              cash += proceeds - feeOut;
-              costB = pos.qty * pos.entry_price;
-              pnl = proceeds - costB - pos.entry_fee - feeOut;
-            }
+            var feeOutC = pos.qty * exitPrice * fee;
+            var grossC = posSide === 'short' ? pos.qty * (pos.entry_price - exitPrice) : pos.qty * (exitPrice - pos.entry_price);
+            var returnedC = pos.margin + grossC - feeOutC;
+            if (kind === 'liquidation') { returnedC = Math.max(0.0, returnedC); }
+            cash += returnedC;
+            var costC = pos.qty * pos.entry_price;
+            var closePnl = (returnedC - pos.margin) - pos.entry_fee - (pos.funding_paid || 0.0) - (pos.borrow_paid || 0.0);
             trades.push({
               symbol: key2, label: pr.label, side: posSide, entry_t: pos.entry_time, exit_t: t,
-              entry_i: pos.entry_i, exit_i: idx,
-              entry_price: pos.entry_price, exit_price: exitPrice, qty: pos.qty,
-              pnl: pnl, pnl_pct: pnl / costB * 100.0, fees: pos.entry_fee + feeOut,
-              borrow: pos.borrow_paid || 0.0,
+              entry_i: pos.entry_i, exit_i: idx, entry_price: pos.entry_price, exit_price: exitPrice,
+              qty: pos.qty, pnl: closePnl, pnl_pct: closePnl / costC * 100.0,
+              fees: pos.entry_fee + feeOutC, borrow: pos.borrow_paid || 0.0, funding: pos.funding_paid || 0.0,
+              margin: pos.margin, notional: pos.notional, leverage: pos.leverage,
+              effective_leverage_cap: pos.effective_leverage_cap, liquidation_price: pos.liquidation_price,
+              maintenance_margin_rate: pos.maintenance_margin_rate, bracket_capped: pos.bracket_capped,
+              calculator: pos.calculator,
               exit_kind: kind, bars: pos.bars, stop: stop,
               entry_reason: pos.entry_reason, exit_reason: reason
             });
@@ -698,29 +716,24 @@
       var pos2 = positions[ok2];
       delete positions[ok2];
       var side2 = pos2.side || 'long';
-      var exitP, feeOut2, cost2, pnl2;
-      if (side2 === 'short') {
-        exitP = lastClose[ok2] * (1.0 + slip);
-        feeOut2 = pos2.qty * exitP * fee;
-        var gross2 = pos2.qty * (pos2.entry_price - exitP);
-        cash += pos2.margin + gross2 - feeOut2;
-        cost2 = pos2.qty * pos2.entry_price;
-        pnl2 = gross2 - pos2.entry_fee - feeOut2 - pos2.borrow_paid;
-      } else {
-        exitP = lastClose[ok2] * (1.0 - slip);
-        var proceeds2 = pos2.qty * exitP;
-        feeOut2 = proceeds2 * fee;
-        cash += proceeds2 - feeOut2;
-        cost2 = pos2.qty * pos2.entry_price;
-        pnl2 = proceeds2 - cost2 - pos2.entry_fee - feeOut2;
-      }
+      var exitP = side2 === 'short' ? lastClose[ok2] * (1.0 + slip) : lastClose[ok2] * (1.0 - slip);
+      var feeOut2 = pos2.qty * exitP * fee;
+      var gross2 = side2 === 'short' ? pos2.qty * (pos2.entry_price - exitP) : pos2.qty * (exitP - pos2.entry_price);
+      var returned2 = pos2.margin + gross2 - feeOut2;
+      cash += returned2;
+      var cost2 = pos2.qty * pos2.entry_price;
+      var pnl2 = (returned2 - pos2.margin) - pos2.entry_fee - (pos2.funding_paid || 0.0) - (pos2.borrow_paid || 0.0);
       trades.push({
         symbol: ok2, label: prep[ok2].label, side: side2, entry_t: pos2.entry_time,
         exit_t: curve.length ? curve[curve.length - 1][0] : pos2.entry_time,
         entry_i: pos2.entry_i, exit_i: prep[ok2].bars.length - 1,
         entry_price: pos2.entry_price, exit_price: exitP, qty: pos2.qty,
         pnl: pnl2, pnl_pct: pnl2 / cost2 * 100.0, fees: pos2.entry_fee + feeOut2,
-        borrow: pos2.borrow_paid || 0.0,
+        borrow: pos2.borrow_paid || 0.0, funding: pos2.funding_paid || 0.0,
+        margin: pos2.margin, notional: pos2.notional, leverage: pos2.leverage,
+        effective_leverage_cap: pos2.effective_leverage_cap, liquidation_price: pos2.liquidation_price,
+        maintenance_margin_rate: pos2.maintenance_margin_rate, bracket_capped: pos2.bracket_capped,
+        calculator: pos2.calculator,
         exit_kind: 'end_of_data', bars: pos2.bars, stop: pos2.stop,
         entry_reason: pos2.entry_reason,
         exit_reason: side2 === 'short'
@@ -754,8 +767,8 @@
     for (r = 0; r < Math.min(3, ranked.length); r++) {
       if (ranked[r] && ranked[r].pnl <= 0) { biggestLosses.push(brief(ranked[r])); }
     }
-    var feesTotal = 0, borrowTotal = 0;
-    for (i = 0; i < trades.length; i++) { feesTotal += trades[i].fees; borrowTotal += (trades[i].borrow || 0.0); }
+    var feesTotal = 0, borrowTotal = 0, fundingTotal = 0;
+    for (i = 0; i < trades.length; i++) { feesTotal += trades[i].fees; borrowTotal += (trades[i].borrow || 0.0); fundingTotal += (trades[i].funding || 0.0); }
     var exitKinds = {};
     for (i = 0; i < trades.length; i++) { exitKinds[trades[i].exit_kind] = (exitKinds[trades[i].exit_kind] || 0) + 1; }
 
@@ -783,6 +796,7 @@
       max_drawdown_pct: maxDd,
       fees_paid: feesTotal,
       borrow_paid: borrowTotal,
+      funding_paid: fundingTotal,
       profit_factor: grossLoss > 0 ? grossProfit / grossLoss : null,
       exposure_pct: totalSlots ? (heldSlots / totalSlots * 100.0) : 0.0,
       exit_kinds: exitKinds,
