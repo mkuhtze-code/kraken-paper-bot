@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <title>Paper Bot Terminal</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=29&chart=1&prof=1">
+<link rel="stylesheet" href="style.css?v=30&chart=1&prof=1">
 </head>
 <body>
 <header class="topbar">
@@ -43,119 +43,27 @@
 
     <section id="challenge-card" class="challenge-card hidden" aria-label="Challenge"></section>
 
-    <section id="hunt-card" class="hunt-card" aria-label="Edge Hunt">
-      <div class="hunt-head">
-        <span class="hunt-title">HUNT</span>
-        <span class="hunt-sub">EDGE HUNT &middot; PAPER RESEARCH</span>
-        <span id="hunt-pill" class="mini-pill">LOADING</span>
-      </div>
-      <div id="hunt-body" class="hunt-body">
-        <div class="hunt-empty">Loading hunt data&hellip;</div>
-      </div>
-    </section>
+    <section id="home-selected" class="selected-block hidden" aria-label="Selected bot"></section>
 
-    <section class="card pool-card" id="pool-card" aria-label="Fixed equity pool">
-      <div class="pool-head">
-        <h2>Fixed equity pool</h2>
-        <span class="mini-pill">$50,000</span>
-      </div>
-      <p class="small muted">One paper wallet. Every bot gets a slice; bots never create new money. A bot's equity = its slice + its own profit and loss. The challenge bot stays separate with its own $100 wallet.</p>
-      <div class="pool-summary">
-        <div><span class="label">Pool total</span><b id="pool-total">$50,000</b></div>
-        <div><span class="label">Allocated to bots</span><b id="pool-allocated">&mdash;</b></div>
-        <div><span class="label">Free cash</span><b id="pool-free">&mdash;</b></div>
-      </div>
-      <p id="pool-invariant" class="small pool-invariant"></p>
-      <div id="pool-slices" class="pool-slices"></div>
-      <div class="pool-actions">
-        <button id="pool-save" class="btn primary" type="button">Save slices</button>
-        <span class="small muted">Sum of slices + free cash must equal $50,000.</span>
-      </div>
-      <div id="pool-result" class="refresh-result small" role="status" aria-live="polite"></div>
-      <details class="more-details pool-tools">
-        <summary>Run a bot's backtest or calculator check</summary>
-        <p class="small muted">Runs on the server (cached candles, same maths) and refreshes the dashboard. Needs the GitHub token with Actions read/write.</p>
-        <div class="pool-tool-row">
-          <select id="dash-tool-bot" aria-label="Bot for tools"></select>
-          <button id="dash-run-backtest" class="btn" type="button">Run backtest</button>
-          <button id="dash-run-check" class="btn" type="button">Calculator check</button>
-        </div>
-        <div id="dash-tool-result" class="refresh-result small" role="status" aria-live="polite"></div>
-      </details>
-    </section>
-
-    <details id="saved-profiles-card" class="profiles-entry">
-      <summary id="profiles-toggle" class="profiles-summary">
-        <span>Profiles <span id="profiles-count" class="small muted"></span></span>
-        <span class="small muted">Saved settings &middot; tap to open</span>
-      </summary>
-      <div id="profiles-panel" class="profiles-panel">
-        <p class="small muted">Tap a saved profile to start a new bot with its settings. Delete removes only the saved profile; bots already made from it keep their copied settings.</p>
-        <div id="saved-profiles" class="profile-list"></div>
-        <div id="saved-profiles-result" class="refresh-result small" role="status" aria-live="polite"></div>
-        <details class="more-details">
-          <summary>Save a bot as a profile</summary>
-          <div class="formgrid">
-            <label>Profile name<input id="profile-name" type="text" maxlength="80" placeholder="My BTC trend"></label>
-            <label>Bot to copy<select id="profile-source-bot"></select></label>
-          </div>
-          <button id="save-profile-btn" class="btn" type="button">Save bot as profile</button>
-        </details>
-        <details class="more-details">
-          <summary>Edit a saved profile</summary>
-          <div class="formgrid">
-            <label>Profile<select id="profile-edit-id"></select></label>
-            <label>Name<input id="profile-edit-name" type="text" maxlength="80"></label>
-            <label>Risk per trade (%)<input id="profile-edit-risk" type="number" inputmode="decimal" min="0.01" step="any"></label>
-            <label>Leverage (x)<input id="profile-edit-leverage" type="number" inputmode="decimal" min="1" step="1"></label>
-            <label>Stop size<input id="profile-edit-stop" type="number" inputmode="decimal" min="0" step="any"></label>
-          </div>
-          <button id="update-profile-btn" class="btn" type="button">Update profile</button>
-          <button id="delete-profile-btn" class="btn" type="button">Delete profile</button>
-        </details>
-      </div>
-    </details>
-
-    <section class="hero-card">
-      <div class="hero-label">Total equity</div>
-      <div id="total-equity" class="big-number"><span class="big-int">&mdash;</span></div>
-      <div class="pill-row">
-        <span id="total-pnl" class="change-pill flat">&mdash;</span>
-        <span class="pill-label">Since start</span>
-      </div>
-      <div class="pill-row">
-        <span id="total-today" class="change-pill flat">&mdash;</span>
-        <span class="pill-label">Today</span>
-      </div>
-      <div class="stat-grid">
-        <div><span class="label">Open positions</span><b id="total-open">&mdash;</b></div>
-        <div><span class="label">Bots on</span><b id="total-on">&mdash;</b></div>
-        <div><span class="label">Start</span><b id="total-start">&mdash;</b></div>
-        <div><span class="label">Fees paid</span><b id="total-fees">&mdash;</b></div>
-        <div><span class="label">Trades closed</span><b id="total-trades">&mdash;</b></div>
-        <div><span class="label">Data</span><b id="total-updated" class="small-num">&mdash;</b></div>
-      </div>
-    </section>
-
-    <section class="chart-card">
+    <section class="chart-card" id="home-chart-card">
       <div class="chart-head">
-        <span class="section-title">Combined equity</span>
+        <span id="home-chart-title" class="section-title">Equity</span>
         <div class="chart-modes">
-          <button class="mode-btn active" type="button" data-chart="total" data-mode="fill" aria-label="Area fill" title="Area fill">
+          <button class="mode-btn active" type="button" data-chart="home" data-mode="fill" aria-label="Area fill" title="Area fill">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V9l5-3 5 4 6-5v13z" fill="currentColor" opacity=".9"/></svg>
           </button>
-          <button class="mode-btn" type="button" data-chart="total" data-mode="scale" aria-label="Show start balance" title="Show start balance">
+          <button class="mode-btn" type="button" data-chart="home" data-mode="scale" aria-label="Show start balance" title="Show start balance">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16M4 11l4-3M4 11l4 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2 3" stroke-linecap="round"/></svg>
           </button>
         </div>
       </div>
-      <div id="total-chart" class="chart"></div>
+      <div id="home-chart" class="chart"></div>
       <div class="chart-axis muted small">
-        <span id="total-chart-start">&mdash;</span>
-        <span id="total-chart-mid" class="axis-mid"></span>
-        <span id="total-chart-end">&mdash;</span>
+        <span id="home-chart-start">&mdash;</span>
+        <span id="home-chart-mid" class="axis-mid"></span>
+        <span id="home-chart-end">&mdash;</span>
       </div>
-      <div class="range-row" data-chart="total" role="group" aria-label="Chart range">
+      <div class="range-row" data-chart="home" role="group" aria-label="Chart range">
         <button class="range-chip" type="button" data-range="1D">1D</button>
         <button class="range-chip" type="button" data-range="1W">1W</button>
         <button class="range-chip" type="button" data-range="1M">1M</button>
@@ -163,12 +71,14 @@
       </div>
     </section>
 
-    <div class="section-head">
-      <span class="section-title">Bots</span>
-      <a class="pill-btn" href="#/create">New bot</a>
-    </div>
-    <div id="home-result" class="refresh-result small" role="status" aria-live="polite"></div>
-    <div id="bots" class="bot-list"></div>
+    <aside class="home-side" aria-label="Bot list">
+      <div class="section-head">
+        <span class="section-title">Bots</span>
+        <a class="pill-btn" href="#/create">New bot</a>
+      </div>
+      <div id="home-result" class="refresh-result small" role="status" aria-live="polite"></div>
+      <div id="home-bots" class="home-bot-list"></div>
+    </aside>
   </div>
 
   <!-- BOT TERMINAL -->
@@ -502,6 +412,156 @@
     </div>
   </div>
 
+  <!-- MORE (per bot) -->
+  <div id="morepage" class="view hidden">
+    <div class="page-head">
+      <a class="icon-btn" href="#/" aria-label="Bots">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <h1 id="more-title">More</h1>
+    </div>
+    <p id="more-rule" class="more-rule muted small"></p>
+    <div id="more-rows" class="more-list"></div>
+  </div>
+
+  <!-- HUNT -->
+  <div id="huntpage" class="view hidden">
+    <div class="page-head">
+      <a class="icon-btn" href="#/more/challenge-50-to-1000" aria-label="Back to bot">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <h1>EDGE HUNT</h1>
+    </div>
+    <section id="hunt-card" class="hunt-card" aria-label="Edge Hunt">
+      <div class="hunt-head">
+        <span class="hunt-title">HUNT</span>
+        <span class="hunt-sub">EDGE HUNT &middot; PAPER RESEARCH</span>
+        <span id="hunt-pill" class="mini-pill">LOADING</span>
+      </div>
+      <div id="hunt-body" class="hunt-body">
+        <div class="hunt-empty">Loading hunt data&hellip;</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- POOL, TOTALS AND PROFILES -->
+  <div id="controlpage" class="view hidden">
+    <div class="page-head">
+      <a class="icon-btn" href="#/" aria-label="Bots">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <h1>Pool, totals &amp; profiles</h1>
+    </div>
+    <section class="card pool-card" id="pool-card" aria-label="Fixed equity pool">
+      <div class="pool-head">
+        <h2>Fixed equity pool</h2>
+        <span class="mini-pill">$50,000</span>
+      </div>
+      <p class="small muted">One paper wallet. Every bot gets a slice; bots never create new money. A bot's equity = its slice + its own profit and loss. The challenge bot stays separate with its own $100 wallet.</p>
+      <div class="pool-summary">
+        <div><span class="label">Pool total</span><b id="pool-total">$50,000</b></div>
+        <div><span class="label">Allocated to bots</span><b id="pool-allocated">&mdash;</b></div>
+        <div><span class="label">Free cash</span><b id="pool-free">&mdash;</b></div>
+      </div>
+      <p id="pool-invariant" class="small pool-invariant"></p>
+      <div id="pool-slices" class="pool-slices"></div>
+      <div class="pool-actions">
+        <button id="pool-save" class="btn primary" type="button">Save slices</button>
+        <span class="small muted">Sum of slices + free cash must equal $50,000.</span>
+      </div>
+      <div id="pool-result" class="refresh-result small" role="status" aria-live="polite"></div>
+      <details class="more-details pool-tools">
+        <summary>Run a bot's backtest or calculator check</summary>
+        <p class="small muted">Runs on the server (cached candles, same maths) and refreshes the dashboard. Needs the GitHub token with Actions read/write.</p>
+        <div class="pool-tool-row">
+          <select id="dash-tool-bot" aria-label="Bot for tools"></select>
+          <button id="dash-run-backtest" class="btn" type="button">Run backtest</button>
+          <button id="dash-run-check" class="btn" type="button">Calculator check</button>
+        </div>
+        <div id="dash-tool-result" class="refresh-result small" role="status" aria-live="polite"></div>
+      </details>
+    </section>
+
+    <details id="saved-profiles-card" class="profiles-entry">
+      <summary id="profiles-toggle" class="profiles-summary">
+        <span>Profiles <span id="profiles-count" class="small muted"></span></span>
+        <span class="small muted">Saved settings &middot; tap to open</span>
+      </summary>
+      <div id="profiles-panel" class="profiles-panel">
+        <p class="small muted">Tap a saved profile to start a new bot with its settings. Delete removes only the saved profile; bots already made from it keep their copied settings.</p>
+        <div id="saved-profiles" class="profile-list"></div>
+        <div id="saved-profiles-result" class="refresh-result small" role="status" aria-live="polite"></div>
+        <details class="more-details">
+          <summary>Save a bot as a profile</summary>
+          <div class="formgrid">
+            <label>Profile name<input id="profile-name" type="text" maxlength="80" placeholder="My BTC trend"></label>
+            <label>Bot to copy<select id="profile-source-bot"></select></label>
+          </div>
+          <button id="save-profile-btn" class="btn" type="button">Save bot as profile</button>
+        </details>
+        <details class="more-details">
+          <summary>Edit a saved profile</summary>
+          <div class="formgrid">
+            <label>Profile<select id="profile-edit-id"></select></label>
+            <label>Name<input id="profile-edit-name" type="text" maxlength="80"></label>
+            <label>Risk per trade (%)<input id="profile-edit-risk" type="number" inputmode="decimal" min="0.01" step="any"></label>
+            <label>Leverage (x)<input id="profile-edit-leverage" type="number" inputmode="decimal" min="1" step="1"></label>
+            <label>Stop size<input id="profile-edit-stop" type="number" inputmode="decimal" min="0" step="any"></label>
+          </div>
+          <button id="update-profile-btn" class="btn" type="button">Update profile</button>
+          <button id="delete-profile-btn" class="btn" type="button">Delete profile</button>
+        </details>
+      </div>
+    </details>
+
+    <section class="hero-card">
+      <div class="hero-label">Total equity</div>
+      <div id="total-equity" class="big-number"><span class="big-int">&mdash;</span></div>
+      <div class="pill-row">
+        <span id="total-pnl" class="change-pill flat">&mdash;</span>
+        <span class="pill-label">Since start</span>
+      </div>
+      <div class="pill-row">
+        <span id="total-today" class="change-pill flat">&mdash;</span>
+        <span class="pill-label">Today</span>
+      </div>
+      <div class="stat-grid">
+        <div><span class="label">Open positions</span><b id="total-open">&mdash;</b></div>
+        <div><span class="label">Bots on</span><b id="total-on">&mdash;</b></div>
+        <div><span class="label">Start</span><b id="total-start">&mdash;</b></div>
+        <div><span class="label">Fees paid</span><b id="total-fees">&mdash;</b></div>
+        <div><span class="label">Trades closed</span><b id="total-trades">&mdash;</b></div>
+        <div><span class="label">Data</span><b id="total-updated" class="small-num">&mdash;</b></div>
+      </div>
+    </section>
+
+    <section class="chart-card">
+      <div class="chart-head">
+        <span class="section-title">Combined equity</span>
+        <div class="chart-modes">
+          <button class="mode-btn active" type="button" data-chart="total" data-mode="fill" aria-label="Area fill" title="Area fill">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V9l5-3 5 4 6-5v13z" fill="currentColor" opacity=".9"/></svg>
+          </button>
+          <button class="mode-btn" type="button" data-chart="total" data-mode="scale" aria-label="Show start balance" title="Show start balance">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16M4 11l4-3M4 11l4 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2 3" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="total-chart" class="chart"></div>
+      <div class="chart-axis muted small">
+        <span id="total-chart-start">&mdash;</span>
+        <span id="total-chart-mid" class="axis-mid"></span>
+        <span id="total-chart-end">&mdash;</span>
+      </div>
+      <div class="range-row" data-chart="total" role="group" aria-label="Chart range">
+        <button class="range-chip" type="button" data-range="1D">1D</button>
+        <button class="range-chip" type="button" data-range="1W">1W</button>
+        <button class="range-chip" type="button" data-range="1M">1M</button>
+        <button class="range-chip active" type="button" data-range="All">All</button>
+      </div>
+    </section>
+  </div>
+
   <!-- SCORECARD -->
   <div id="scorepage" class="view hidden">
     <div class="page-head">
@@ -681,6 +741,6 @@
 <script src="aggressiveness.js?v=1"></script>
 <script src="chart-marks.js?v=1"></script>
 <script src="bot-scorecard.js?v=1"></script>
-<script src="app.js?v=37&chart=1&prof=1"></script>
+<script src="app.js?v=38&chart=1&prof=1"></script>
 </body>
 </html>

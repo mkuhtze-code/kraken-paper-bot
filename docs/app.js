@@ -593,7 +593,7 @@
     var oldLink = oldRun.href ? '<a class="challenge-old" href="' + esc(oldRun.href) + '">' +
       '<span class="old-badge">ARCHIVED</span> ' + esc(oldRun.label || "Old run") + ' <span aria-hidden="true">\u203a</span></a>' : "";
     box.className = "challenge-card" + (c.down ? " down" : "");
-    box.innerHTML = '<a class="challenge-link" href="#/bot/' + encodeURIComponent(b.id) + '">' +
+    box.innerHTML = '<a class="challenge-link" href="#/more/' + encodeURIComponent(b.id) + '">' +
       '<div class="challenge-head"><span class="challenge-name">' + esc(b.name) + '</span>' +
       (shortOpen ? '<span class="tag sell">SHORT OPEN</span>' : '') +
       (c.dead ? '<span class="tag sell">DEAD</span>' : '') +
@@ -609,13 +609,34 @@
       '</div></a>' + oldLink;
   }
 
+  var lastHunt = null;
+  function huntNextText(h) {
+    if (h && h.next_run) {
+      return String(h.next_run).replace("T", " ").replace(/\.\d+/, "")
+        .replace(/:\d{2}Z?$/, "").replace(/Z$/, "") + " UTC";
+    }
+    var now = new Date();
+    var addDays = (1 - now.getUTCDay() + 7) % 7;
+    if (addDays === 0 && now.getUTCHours() * 60 + now.getUTCMinutes() >= 6 * 60 + 17) addDays = 7;
+    var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    return days[(now.getUTCDay() + addDays) % 7] + " 06:17 UTC";
+  }
+  function huntShortLine(h) {
+    if (!h || !h.last_run) return "No hunt run yet.";
+    var setLeft = Number(h.settings_untested);
+    if (!isFinite(setLeft)) setLeft = 0;
+    return "Next run " + huntNextText(h) + " \u00b7 " + setLeft + " settings untested";
+  }
   function renderHunt(h) {
+    lastHunt = h || null;
     var box = $("hunt-body");
     var pill = $("hunt-pill");
     if (!box) return;
     if (!h || !h.last_run) {
       if (pill) pill.textContent = "NO RUN";
       box.innerHTML = '<div class="hunt-empty">No hunt run yet.</div>';
+      var moreLine0 = $("more-hunt-line");
+      if (moreLine0 && typeof huntShortLine === "function") moreLine0.textContent = huntShortLine(null);
       return;
     }
     var passes = Array.isArray(h.passes) ? h.passes : [];
@@ -669,6 +690,8 @@
       '</div>' +
       '<div class="hunt-passes"><div class="hunt-passes-head">PASSES <span>' + esc(passes.length) + '</span></div>' +
       rows + '</div>';
+    var moreLine = $("more-hunt-line");
+    if (moreLine && typeof huntShortLine === "function") moreLine.textContent = huntShortLine(h);
   }
 
   function loadHunt() {
@@ -1177,11 +1200,121 @@
     });
   }
 
+  var HOME_BOT_KEY = "paperbot_home_bot";
+  var homeBotId = null;
+  function readHomeBot() {
+    try { return localStorage.getItem(HOME_BOT_KEY) || ""; } catch (e) { return ""; }
+  }
+  function writeHomeBot(id) {
+    try { if (id) localStorage.setItem(HOME_BOT_KEY, id); } catch (e) { /* private mode */ }
+  }
+  function resolveHomeBot(bots, wanted) {
+    var list = bots || [];
+    if (!list.length) return null;
+    var id = wanted || "";
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].id === id) return list[i];
+    }
+    for (var j = 0; j < list.length; j++) {
+      if (list[j] && list[j].id === "challenge-50-to-1000") return list[j];
+    }
+    for (var k = 0; k < list.length; k++) {
+      if (list[k] && list[k].challenge) return list[k];
+    }
+    return list[0] || null;
+  }
+  function botRuleLine(b) {
+    if (!b) return "";
+    if (b.challenge && b.challenge.rule_line) return b.challenge.rule_line;
+    var p = String(b.profile_label || "").toLowerCase();
+    var s = String(b.strategy || "").toLowerCase();
+    if (s === "pinbar" || p.indexOf("pinbar") >= 0) return "Daily pin bar at a key level, long and short";
+    if (s === "volume-breakout") return "Daily volume breakout above the 55-day high";
+    if (s === "daytrade") return "15m day trades with the 4h trend filter";
+    if (b.profile === "crypto-session-1h") return "1h breakout in the Europe session, break-even after +1R";
+    if (p.indexOf("crypto") >= 0) return "Crypto trend breakout on closed candles with an ATR stop";
+    if (p.indexOf("stock") >= 0) return "Stock trend breakout on daily candles with an ATR stop";
+    if (p.indexOf("forex") >= 0) return "Forex opening range breakout with an ATR stop";
+    return "Trend breakout on closed candles with an ATR stop";
+  }
+  function homeStatusDot(b) {
+    if (!b) return "ok";
+    if (b.kill_triggered || b.stopped) return "bad";
+    if (!b.enabled || b.paused) return "warn";
+    return "ok";
+  }
+  function runStatusText(b) {
+    if (!b) return "";
+    if (b.kill_triggered) return "DEAD \u00b7 kill floor";
+    if (b.stopped) return botStateLabel(b);
+    if (!b.enabled) return "OFF";
+    if (b.paused) return "PAUSED";
+    var c = b.challenge || {};
+    if (c.days_left != null) return c.days_left + " days left \u00b7 ends " + c.end_date;
+    var tl = Number(b.time_left_seconds);
+    if (isFinite(tl) && tl > 0) return Math.ceil(tl / 86400) + " days left" + (b.run_ends_at ? " \u00b7 ends " + shortTime(b.run_ends_at) : "");
+    if (b.run_ends_at) return "Ends " + shortTime(b.run_ends_at);
+    return "ON \u00b7 no end date";
+  }
+  function changePillHtml(amount, pctVal) {
+    var a = Number(amount);
+    var arrow = a > 0 ? "\u2191 " : a < 0 ? "\u2193 " : "";
+    return '<span class="change-pill ' + tone(a) + '">' + arrow + signedUsd(amount) + " (" + pct(pctVal) + ")</span>";
+  }
+  function renderHomeSelected(d) {
+    var box = $("home-selected");
+    var b = resolveHomeBot(d.bots, homeBotId);
+    if (box) {
+      if (!b || b.challenge) {
+        box.className = "selected-block hidden";
+        box.innerHTML = "";
+      } else {
+        box.className = "selected-block";
+        var selectedWin = winRateInfo(tradeSource(b));
+        box.innerHTML = '<a class="selected-link" href="#/more/' + encodeURIComponent(b.id) + '">' +
+          '<div class="selected-top"><span class="mkt-icon ' + esc(b.market) + '">' + esc(mktGlyph(b.market)) + '</span>' +
+          '<span class="selected-name">' + esc(b.name) + '</span><span class="dot ' + homeStatusDot(b) + '"></span></div>' +
+          '<div class="selected-rule">' + esc(botRuleLine(b)) + '</div>' +
+          '<div class="selected-nums">' +
+          '<div><span class="label">Equity</span><b class="' + tone(b.pnl) + '">' + usd(b.equity) + '</b></div>' +
+          '<div><span class="label">Since start</span>' + changePillHtml(b.pnl, b.pnl_pct) + '</div>' +
+          '<div><span class="label">Run</span><b class="selected-run">' + esc(runStatusText(b)) + '</b></div>' +
+          '</div><span class="selected-more">More for this bot \u203a</span></a>';
+      }
+    }
+    if ($("home-chart-title")) $("home-chart-title").textContent = b ? (b.name + " equity") : "Equity";
+    chart($("home-chart"), $("home-chart-start"), $("home-chart-end"), b ? b.curve : [], b ? b.starting_balance : 0, "home");
+    return b;
+  }
+  // Legacy card classes botcard-win / botcard-waiting moved to the bot detail views.
+  function renderHomeBotList(d, b) {
+    var box = $("home-bots");
+    if (!box) return;
+    box.innerHTML = (d.bots || []).map(function (x) {
+      var active = b && x.id === b.id;
+      return '<div class="home-bot-row' + (active ? " active" : "") + '">' +
+        '<button class="home-bot-switch" type="button" data-home-bot="' + esc(x.id) + '" aria-pressed="' + (active ? "true" : "false") + '">' +
+        '<span class="home-bot-name">' + esc(x.name) + '</span>' +
+        '<span class="home-bot-eq">' + usd(x.equity) + '</span>' +
+        '<span class="home-bot-chg ' + tone(x.pnl) + '">' + pct(x.pnl_pct) + '</span>' +
+        '<span class="dot ' + homeStatusDot(x) + '" aria-label="' + esc(botStateLabel(x)) + '"></span>' +
+        '</button>' +
+        '<a class="home-bot-more" href="#/more/' + encodeURIComponent(x.id) + '" aria-label="More for ' + esc(x.name) + '">\u203a</a>' +
+        '</div>';
+    }).join("") || '<div class="empty">No bots yet.</div>';
+  }
   function renderHome(d) {
     var t = d.total || {};
     document.title = "Paper Bots \u00b7 " + signedUsd(t.pnl);
     statusBlock("", d, null);
     renderChallengeCard(d);
+    homeBotId = (resolveHomeBot(d.bots, homeBotId || readHomeBot()) || {}).id || homeBotId;
+    if (homeBotId) writeHomeBot(homeBotId);
+    var b = renderHomeSelected(d);
+    renderHomeBotList(d, b);
+  }
+  function renderTotals(d) {
+    var t = d.total || {};
     renderPool(d);
     renderSavedProfiles(d);
     bigMoney($("total-equity"), t.equity);
@@ -1195,39 +1328,42 @@
     if ($("total-updated")) $("total-updated").textContent = d.generated_at ? String(d.generated_at).replace("T", " ").replace("Z", "") + " UTC" : "\u2014";
     chart($("total-chart"), $("total-chart-start"), $("total-chart-end"), d.curve, t.starting, "total");
     scorecardSummary(d);
-
-    var box = $("bots");
-    box.innerHTML = (d.bots || []).map(function (b) {
-      var state = botStateLabel(b);
-      var cls = b.stopped ? "stop" : (!b.enabled ? "off" : (b.paused ? "pause" : "on"));
-      var lc = b.last_check;
-      var s = b.scorecard || {};
-      var wr = winRateInfo(tradeSource(b));
-      var grade = s.grade ? '<span class="' + gradeClass(s.grade) + '">' + esc(s.grade_label || s.grade) + "</span>" : "";
-      return '<a class="botcard" href="#/bot/' + encodeURIComponent(b.id) + '">' +
-        '<div class="botcard-top">' +
-        '<span class="mkt-icon ' + esc(b.market) + '">' + esc(mktGlyph(b.market)) + "</span>" +
-        '<span class="botcard-title"><span class="botname">' + esc(b.name) + "</span>" +
-        '<span class="botmeta">' + esc(marketName(b.market)) + " \u00b7 " + esc((b.symbols || []).join(", ")) + " \u00b7 " + esc(tfShort(b.timeframe)) +
-        ' <span class="mini-pill">' + esc(Number(b.leverage || 1) + "x") + "</span>" +
-        (b.pool_member ? ' <span class="mini-pill">Slice ' + usd(b.pool_slice, 0) + "</span>" : ' <span class="mini-pill">Challenge</span>') +
-        (b.slice_lost ? ' <span class="tag stop">IDLE</span>' : "") +
-        ((b.open_positions || []).some(function (p) { return p.side === "short"; }) ? ' <span class="tag sell">SHORT</span>' : "") +
-        (b.leverage_warning ? ' <span class="tag stop">' + esc(Number(b.leverage) + "x leverage") + "</span>" : "") + "</span></span>" +
-        '<span class="estate ' + cls + '">' + esc(state) + "</span></div>" +
-        '<div class="botcard-nums">' +
-        '<div><span class="label">Equity</span><b>' + usd(b.equity) + "</b></div>" +
-        '<div><span class="label">Return</span><b class="' + tone(b.pnl) + '">' + pct(b.pnl_pct) + "</b></div>" +
-        '<div><span class="label">Today</span><b class="' + tone(b.today_pnl) + '">' + pct(b.today_pnl_pct) + "</b></div>" +
-        "</div>" +
-        (b.kill_triggered && b.kill_reason ? '<div class="botcard-stop">' + esc(b.kill_reason) + "</div>" : "") +
-        (b.stopped && b.stop_reason ? '<div class="botcard-stop">' + esc(b.stop_reason) + "</div>" : "") +
-        '<div class="botcard-win"><span class="label">Win rate</span> <b>' + esc(wr.text) + "</b></div>" +
-        '<div class="botcard-win"><span class="label">Aggressiveness</span> <b>' + esc(aggForBot(b).summary) + "</b></div>" +
-        '<div class="botcard-waiting">' + esc(waitingInfo(b)) + "</div>" +
-        '<div class="botcard-foot">' + grade + "<span>Last checked " + ago(lc && lc.ts) + (lc && !lc.ok ? " \u00b7 data error" : "") + " \u203a</span></div>" +
-        "</a>";
-    }).join("") || '<div class="empty">No bots yet.</div>';
+  }
+  function moreRow(href, title, sub) {
+    return '<a class="more-row" href="' + esc(href) + '"><span class="more-main"><b>' + esc(title) + '</b>' +
+      (sub ? '<span class="more-sub">' + esc(sub) + '</span>' : '') + '</span><span class="more-arrow" aria-hidden="true">\u203a</span></a>';
+  }
+  function renderMore(d, bid) {
+    var b = resolveHomeBot(d.bots, bid);
+    var rows = $("more-rows");
+    if (!b) {
+      if ($("more-title")) $("more-title").textContent = "Bot not found";
+      if ($("more-rule")) $("more-rule").textContent = "";
+      if (rows) rows.innerHTML = '<div class="empty">Bot not found.</div>';
+      return;
+    }
+    if ($("more-title")) $("more-title").textContent = b.name;
+    if ($("more-rule")) $("more-rule").textContent = botRuleLine(b);
+    if (!rows) return;
+    var id = encodeURIComponent(b.id);
+    var out = [];
+    out.push(moreRow("#/bot/" + id + "/positions", "Positions and chart", "Open trades, stops, exit plan and manual trade"));
+    out.push(moreRow("#/bot/" + id + "/trades", "Trades", "Closed trades and results"));
+    out.push(moreRow("#/bot/" + id + "/market", "Market check", "Rules checked on the latest candle"));
+    out.push(moreRow("#/bot/" + id + "/news", "News", "Headlines and AI notes"));
+    out.push(moreRow("#/bot/" + id + "/log", "Log", "Recent bot messages"));
+    out.push(moreRow("#/bot/" + id + "/score", "Scorecard and Gate V2", "Grade, drawdown, trades and fixed rules"));
+    out.push(moreRow("#/bot/" + id + "/brain", "Brain", "Shadow decisions; changes nothing"));
+    out.push(moreRow("#/bot/" + id + "/backtest", "Backtest", "Run saved settings and read the Gate V2 score card"));
+    out.push(moreRow("#/bot/" + id + "/manage", "Settings and control panel", "Edit, restart, calculator check and delete"));
+    out.push('<a class="more-row" href="#/hunt"><span class="more-main"><b>HUNT</b>' +
+      '<span id="more-hunt-line" class="more-sub">' + esc(huntShortLine(lastHunt)) + '</span></span>' +
+      '<span class="more-arrow" aria-hidden="true">\u203a</span></a>');
+    if (b.challenge && b.challenge.old_run && b.challenge.old_run.href) {
+      out.push(moreRow(b.challenge.old_run.href, "Old run (archive)", "Archived trades, not counted in this run"));
+    }
+    out.push(moreRow("#/control", "Pool, totals and profiles", "Pool slices, combined equity, saved profiles"));
+    rows.innerHTML = out.join("");
   }
 
   function isoToTs(text) {
@@ -3859,6 +3995,17 @@
     chart(a.box, a.startLabel, a.endLabel, a.curve, a.base, key);
   }
   function initShell() {
+    if ($("home-bots")) $("home-bots").addEventListener("click", function (e) {
+      var t = e.target.closest ? e.target.closest("[data-home-bot]") : null;
+      if (!t) return;
+      e.preventDefault();
+      homeBotId = t.getAttribute("data-home-bot");
+      writeHomeBot(homeBotId);
+      if (lastData) {
+        var b = renderHomeSelected(lastData);
+        renderHomeBotList(lastData, b);
+      }
+    });
     if ($("menu-btn")) $("menu-btn").addEventListener("click", function () { openSheet(menuHtml()); });
     var sheet = $("sheet");
     if (sheet) {
@@ -3996,27 +4143,45 @@
 
   function route() {
     var hash = location.hash || "#/";
-    var m = hash.match(/^#\/bot\/(.+)$/);
+    var m = hash.match(/^#\/bot\/([^\/]+)(?:\/([a-z-]+))?$/);
+    var mm = hash.match(/^#\/more\/(.+)$/);
     var view = "home";
     var bid = null;
-    if (m) { view = "bot"; bid = decodeURIComponent(m[1]); }
+    var tab = "positions";
+    if (m) { view = "bot"; bid = decodeURIComponent(m[1]); tab = m[2] || "positions"; }
+    else if (mm) { view = "more"; bid = decodeURIComponent(mm[1]); }
+    else if (hash.indexOf("#/hunt") === 0) view = "hunt";
+    else if (hash.indexOf("#/control") === 0) view = "control";
     else if (hash.indexOf("#/score") === 0) view = "score";
     else if (hash.indexOf("#/activity") === 0 || hash.indexOf("#/feed") === 0) view = "activity";
     else if (hash.indexOf("#/create") === 0) view = "create";
     else if (hash.indexOf("#/settings") === 0) view = "settings";
     else if (hash.indexOf("#/help") === 0) view = "help";
-    var pages = { home: "home", bot: "botpage", score: "scorepage", activity: "activitypage", create: "createpage", settings: "settingspage", help: "helppage" };
+    var pages = { home: "home", bot: "botpage", more: "morepage", hunt: "huntpage", control: "controlpage", score: "scorepage", activity: "activitypage", create: "createpage", settings: "settingspage", help: "helppage" };
     Object.keys(pages).forEach(function (k) {
       var el = $(pages[k]);
       if (el) el.className = k === view ? "view" : "view hidden";
     });
-    var navKey = view === "bot" ? "home" : view;
+    var navKey = (view === "bot" || view === "more" || view === "hunt" || view === "control") ? "home" : view;
     document.querySelectorAll("[data-nav]").forEach(function (el) {
       el.classList.toggle("active", el.getAttribute("data-nav") === navKey);
     });
     if (lastData) {
-      if (view === "bot") renderBot(lastData, bid);
+      if (view === "bot") {
+        renderBot(lastData, bid);
+        var btn = document.querySelector('.subtab[data-btab="' + tab + '"]');
+        if (!btn) tab = "positions";
+        setBotTab(tab);
+        if (tab === "brain" && $("bot-brain-card")) $("bot-brain-card").scrollIntoView({ block: "start" });
+        if (tab === "backtest") {
+          setBotTab("manage");
+          if ($("bot-tools-card")) $("bot-tools-card").scrollIntoView({ block: "start" });
+        }
+      }
       else if (view === "home") renderHome(lastData);
+      else if (view === "more") renderMore(lastData, bid);
+      else if (view === "hunt") { if (lastHunt) renderHunt(lastHunt); else loadHunt(); }
+      else if (view === "control") renderTotals(lastData);
       else if (view === "activity") renderActivity(lastData);
       else if (view === "score") scorecardSummary(lastData);
     }
