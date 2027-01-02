@@ -1824,7 +1824,7 @@
       popup_height: "650",
       support_host: "https://www.tradingview.com",
     });
-    box.appendChild(script);
+    container.appendChild(script);
     box.setAttribute("data-loaded", "1");
   }
   function assetMarksFor(b, pair) {

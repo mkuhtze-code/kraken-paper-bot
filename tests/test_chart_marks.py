@@ -46,7 +46,7 @@ class ChartUiTests(unittest.TestCase):
         for token in ('id="tv-chart-card"', 'id="tv-chart-widget"', 'id="tv-expand"',
                       'id="tv-chart-meta"', "Venue chart", "Data from TradingView",
                       "This is the venue's own chart, not our recorded ticks",
-                      "Our recorded chart"):
+                      "Measure is in the drawing toolbar", "Our recorded chart"):
             self.assertIn(token, html, token)
         for token in ("function renderTradingView", "embed-widget-advanced-chart.js",
                       "hide_side_toolbar: false", "studies: []", "withdateranges: true",

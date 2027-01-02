@@ -18,8 +18,10 @@ venue's own candles and data, not prices made from our ticks. It is labelled
 - **Indicators:** the free embed includes the indicator menu, so moving
   averages and the other built-in studies can be added on the widget.
 - **Drawing toolbar / measure:** the embed is loaded with the drawing toolbar
-  shown (`hide_side_toolbar: false`). If the free embed on your device does not
-  show the Measure tool, use the built-in Ruler on our recorded chart below.
+  shown (`hide_side_toolbar: false`). In the live check the free embed included
+  the **Indicators** menu and **Measure** in the drawing toolbar (the widget
+  labels the button `Measure`). The built-in Ruler on our recorded chart below
+  is still there for measuring our own recorded bars.
 - **Phone:** the widget is 340 px tall and fits a 360 px screen. The **Expand**
   button opens it full screen; **Close full screen** or Esc returns.
 - **Limit:** the free TradingView embed does not accept our own bot trade marks
