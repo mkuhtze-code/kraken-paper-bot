@@ -4,7 +4,7 @@
  "mode": "paper",
  "created_at": "2027-01-01T19:50:46Z",
  "starting_balance": 50.0,
- "cash": 27.291182768740345,
+ "cash": 27.291114911576376,
  "positions": {
   "BTC/USD": {
    "pair": "BTC/USD",
@@ -24,7 +24,7 @@
    "risk_pct_of_equity": 1.9999997990847673,
    "equity_at_entry": 49.76864138685478,
    "entry_reason": "Trend up: close 47,003.61 is above the 10-bar average 46,909.71; fresh 3-bar higher high (beat the 46,960.37 high of the last 3 candles); 10-bar average is rising. BUY signal.",
-   "last_price": 47000.02,
+   "last_price": 47024.58,
    "leverage": 5.0,
    "leverage_set": 5.0,
    "leverage_max": 5.0,
@@ -40,8 +40,8 @@
    "exit_fee_est": 0.11105899518678469,
    "funding_est_per_day": 0.01960822397000373,
    "funding_rate_annual": 0.08,
-   "funding_paid": 0.0,
-   "funding_ts": 1798881347,
+   "funding_paid": 6.785716397026754e-05,
+   "funding_ts": 1798881646,
    "borrow_rate_daily": 0.0,
    "borrow_paid": 0.0,
    "borrow_ts": null,
@@ -133,6 +133,12 @@
      "ts": 1798881347,
      "price": 47000.02,
      "unrealized_pnl": -0.0
+    },
+    {
+     "t": "2027-01-02T09:20:46Z",
+     "ts": 1798881646,
+     "price": 47024.58,
+     "unrealized_pnl": 0.06
     }
    ]
   }
@@ -1574,10 +1580,16 @@
    "ts": 1798881347,
    "e": 49.65,
    "c": 27.29
+  },
+  {
+   "t": "2027-01-02T09:20:46Z",
+   "ts": 1798881646,
+   "e": 49.71,
+   "c": 27.29
   }
  ],
  "fees_paid": 0.31163022639525567,
- "funding_paid": 0.0,
+ "funding_paid": 6.785716397026754e-05,
  "realized_pnl": -0.23135861314522163,
  "peak_equity": 50.21683961860905,
  "max_drawdown_pct": 1.1218968224395773,
@@ -1586,7 +1598,7 @@
  },
  "market": {
   "BTC/USD": {
-   "price": 47000.02,
+   "price": 47024.58,
    "candle_time": "2027-01-02T09:00:00Z",
    "close": 47003.61,
    "timeframe": "15m",
@@ -1596,29 +1608,29 @@
    "above_ma": true,
    "fresh_high": true,
    "ma_rising": true,
-   "as_of": "2027-01-02T09:15:47Z",
+   "as_of": "2027-01-02T09:20:46Z",
    "exit_level": 46909.705,
    "exit_plan": {
-    "side": "short",
+    "side": "long",
     "timeframe": "15m",
     "level": 46909.705,
-    "stop": 47323.29714285714,
-    "entry": 47000.02,
+    "stop": 46678.152857742854,
+    "entry": 47001.4300006,
     "exit_ma": 10,
     "fee_rate": 0.001,
     "take_profit_r": 0.0,
     "break_even": false,
     "trail_atr": 0.0,
     "break_even_price": null,
-    "exit_rule": "exits if a 15m candle closes above 46,910",
-    "stop_line": "stop at 47,323",
+    "exit_rule": "exits if a 15m candle closes below 46,910",
+    "stop_line": "stop at 46,678",
     "trailing_line": "",
     "take_profit_line": "",
     "lines": [
-     "exits if a 15m candle closes above 46,910",
-     "stop at 47,323"
+     "exits if a 15m candle closes below 46,910",
+     "stop at 46,678"
     ],
-    "text": "exits if a 15m candle closes above 46,910; stop at 47,323."
+    "text": "exits if a 15m candle closes below 46,910; stop at 46,678."
    },
    "allow_shorts": true,
    "prior_low": 46803.32,
@@ -1634,8 +1646,8 @@
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T09:15:47Z",
-  "ts": 1798881347,
+  "time": "2027-01-02T09:20:46Z",
+  "ts": 1798881646,
   "ok": true,
   "errors": []
  },
@@ -2498,6 +2510,11 @@
     "t": "2027-01-02T09:15:47Z",
     "ts": 1798881347,
     "p": 47000.02
+   },
+   {
+    "t": "2027-01-02T09:20:46Z",
+    "ts": 1798881646,
+    "p": 47024.58
    }
   ]
  },
@@ -2560,26 +2577,26 @@
  "manual_trades": [],
  "exit_plans": {
   "BTC/USD": {
-   "side": "short",
+   "side": "long",
    "timeframe": "15m",
    "level": 46909.705,
-   "stop": 47323.29714285714,
-   "entry": 47000.02,
+   "stop": 46678.152857742854,
+   "entry": 47001.4300006,
    "exit_ma": 10,
    "fee_rate": 0.001,
    "take_profit_r": 0.0,
    "break_even": false,
    "trail_atr": 0.0,
    "break_even_price": null,
-   "exit_rule": "exits if a 15m candle closes above 46,910",
-   "stop_line": "stop at 47,323",
+   "exit_rule": "exits if a 15m candle closes below 46,910",
+   "stop_line": "stop at 46,678",
    "trailing_line": "",
    "take_profit_line": "",
    "lines": [
-    "exits if a 15m candle closes above 46,910",
-    "stop at 47,323"
+    "exits if a 15m candle closes below 46,910",
+    "stop at 46,678"
    ],
-   "text": "exits if a 15m candle closes above 46,910; stop at 47,323."
+   "text": "exits if a 15m candle closes below 46,910; stop at 46,678."
   }
  }
 }
