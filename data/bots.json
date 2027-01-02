@@ -263,13 +263,12 @@
       "leverage": 1,
       "leverage_max": 1,
       "risk_mode": "pct",
-      "risk_value": 0.04,
+      "risk_value": 0.02,
       "maker_entry": false,
       "slippage_mode": "measured",
       "allow_shorts": true,
       "scorecard_exempt": true,
       "enabled": true,
-      "loss_cap_usd": null,
       "challenge": {
         "start_date": "2027-01-02",
         "end_date": "2027-02-01",
@@ -285,7 +284,24 @@
       "stop_mode": "atr",
       "stop_value": 2,
       "atr_period": 14,
-      "slope_lb": 2
+      "slope_lb": 2,
+      "aggressiveness": "aggressive",
+      "drawdown_pause_pct": 40,
+      "strategy_id": "trend-breakout",
+      "entry_type": "breakout",
+      "take_profit_r": 0,
+      "volume_gate": false,
+      "volume_lookback": 20,
+      "volume_factor": 1,
+      "volume_direction": false,
+      "auto_tune": {
+        "source": "dashboard-auto-tune",
+        "at": "2027-01-02T05:14:42Z",
+        "action": "failed",
+        "summary": "The search did not finish (timed out), so your values were used.",
+        "assigned": {},
+        "verdict": "error"
+      }
     },
     {
       "id": "volume-breakout-btc",
