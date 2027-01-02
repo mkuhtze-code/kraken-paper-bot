@@ -1,0 +1,3135 @@
+{
+  "version": 1,
+  "updated_at": "2027-01-02T13:48:43Z",
+  "tested": {
+    "aqr_momentum_ensemble::{\"rebalance\":\"monthly\",\"side\":\"long_only\",\"sizing\":\"raw\"}": {
+      "family": "aqr_momentum_ensemble",
+      "family_label": "AQR multi-lookback momentum ensemble (30/90/365d)",
+      "settings": {
+        "rebalance": "monthly",
+        "side": "long_only",
+        "sizing": "raw"
+      },
+      "setting_key": "aqr_momentum_ensemble::{\"rebalance\":\"monthly\",\"side\":\"long_only\",\"sizing\":\"raw\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 45,
+      "profit_factor": 0.837,
+      "net_return_pct": -4.91,
+      "avg_trade_usd": -76.42,
+      "worst_drawdown_pct": 50.77,
+      "metrics": {
+        "trades": 45,
+        "wins": 21,
+        "losses": 24,
+        "win_rate_pct": 46.67,
+        "profit_factor": 0.837,
+        "net_return_pct": -4.91,
+        "avg_trade_usd": -76.42,
+        "median_trade_usd": -61.1,
+        "avg_win_usd": 841.33,
+        "avg_loss_usd": -879.45,
+        "worst_drawdown_pct": 50.77,
+        "pooled_drawdown_pct": 26.48,
+        "longest_losing_streak": 7,
+        "trades_per_month": 2.54,
+        "orders": 61,
+        "fees": 242.56,
+        "borrow": 0.0,
+        "total_trade_pnl": -3438.83,
+        "green_weeks_pct": 34.62,
+        "green_months_pct": 27.78,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": false,
+          "avg_trade_above_0": false,
+          "worst_drawdown_under_25": false
+        },
+        "reasons": [
+          "profit factor is not above 1.2 (0.837)",
+          "net return is not above 0 (-4.91)",
+          "average trade is not above 0 (-76.42)",
+          "worst drawdown is not under 25% (50.77)"
+        ],
+        "median_trade_usd": -61.1,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "aqr_momentum_ensemble::{\"rebalance\":\"monthly\",\"side\":\"long_only\",\"sizing\":\"rv1\"}": {
+      "family": "aqr_momentum_ensemble",
+      "family_label": "AQR multi-lookback momentum ensemble (30/90/365d)",
+      "settings": {
+        "rebalance": "monthly",
+        "side": "long_only",
+        "sizing": "rv1"
+      },
+      "setting_key": "aqr_momentum_ensemble::{\"rebalance\":\"monthly\",\"side\":\"long_only\",\"sizing\":\"rv1\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 45,
+      "profit_factor": 1.002,
+      "net_return_pct": 0.02,
+      "avg_trade_usd": 0.32,
+      "worst_drawdown_pct": 21.39,
+      "metrics": {
+        "trades": 45,
+        "wins": 21,
+        "losses": 24,
+        "win_rate_pct": 46.67,
+        "profit_factor": 1.002,
+        "net_return_pct": 0.02,
+        "avg_trade_usd": 0.32,
+        "median_trade_usd": -18.02,
+        "avg_win_usd": 310.57,
+        "avg_loss_usd": -271.15,
+        "worst_drawdown_pct": 21.39,
+        "pooled_drawdown_pct": 9.71,
+        "longest_losing_streak": 7,
+        "trades_per_month": 2.54,
+        "orders": 61,
+        "fees": 107.35,
+        "borrow": 0.0,
+        "total_trade_pnl": 14.37,
+        "green_weeks_pct": 35.9,
+        "green_months_pct": 27.78,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": true,
+          "avg_trade_above_0": true,
+          "worst_drawdown_under_25": true
+        },
+        "reasons": [
+          "profit factor is not above 1.2 (1.002)"
+        ],
+        "median_trade_usd": -18.02,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "aqr_momentum_ensemble::{\"rebalance\":\"monthly\",\"side\":\"long_short\",\"sizing\":\"raw\"}": {
+      "family": "aqr_momentum_ensemble",
+      "family_label": "AQR multi-lookback momentum ensemble (30/90/365d)",
+      "settings": {
+        "rebalance": "monthly",
+        "side": "long_short",
+        "sizing": "raw"
+      },
+      "setting_key": "aqr_momentum_ensemble::{\"rebalance\":\"monthly\",\"side\":\"long_short\",\"sizing\":\"raw\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 119,
+      "profit_factor": 1.16,
+      "net_return_pct": 12.41,
+      "avg_trade_usd": 72.98,
+      "worst_drawdown_pct": 58.01,
+      "metrics": {
+        "trades": 119,
+        "wins": 66,
+        "losses": 53,
+        "win_rate_pct": 55.46,
+        "profit_factor": 1.16,
+        "net_return_pct": 12.41,
+        "avg_trade_usd": 72.98,
+        "median_trade_usd": 153.46,
+        "avg_win_usd": 951.99,
+        "avg_loss_usd": -1021.63,
+        "worst_drawdown_pct": 58.01,
+        "pooled_drawdown_pct": 28.94,
+        "longest_losing_streak": 9,
+        "trades_per_month": 6.72,
+        "orders": 119,
+        "fees": 706.7,
+        "borrow": 5663.49,
+        "total_trade_pnl": 8685.2,
+        "green_weeks_pct": 56.41,
+        "green_months_pct": 50.0,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": true,
+          "avg_trade_above_0": true,
+          "worst_drawdown_under_25": false
+        },
+        "reasons": [
+          "profit factor is not above 1.2 (1.16)",
+          "worst drawdown is not under 25% (58.01)"
+        ],
+        "median_trade_usd": 153.46,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "aqr_momentum_ensemble::{\"rebalance\":\"monthly\",\"side\":\"long_short\",\"sizing\":\"rv1\"}": {
+      "family": "aqr_momentum_ensemble",
+      "family_label": "AQR multi-lookback momentum ensemble (30/90/365d)",
+      "settings": {
+        "rebalance": "monthly",
+        "side": "long_short",
+        "sizing": "rv1"
+      },
+      "setting_key": "aqr_momentum_ensemble::{\"rebalance\":\"monthly\",\"side\":\"long_short\",\"sizing\":\"rv1\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 119,
+      "profit_factor": 1.284,
+      "net_return_pct": 7.08,
+      "avg_trade_usd": 41.63,
+      "worst_drawdown_pct": 30.38,
+      "metrics": {
+        "trades": 119,
+        "wins": 66,
+        "losses": 53,
+        "win_rate_pct": 55.46,
+        "profit_factor": 1.284,
+        "net_return_pct": 7.08,
+        "avg_trade_usd": 41.63,
+        "median_trade_usd": 37.09,
+        "avg_win_usd": 338.93,
+        "avg_loss_usd": -328.6,
+        "worst_drawdown_pct": 30.38,
+        "pooled_drawdown_pct": 12.07,
+        "longest_losing_streak": 9,
+        "trades_per_month": 6.72,
+        "orders": 119,
+        "fees": 266.3,
+        "borrow": 1701.3,
+        "total_trade_pnl": 4953.86,
+        "green_weeks_pct": 58.97,
+        "green_months_pct": 55.56,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": true,
+          "net_return_above_0": true,
+          "avg_trade_above_0": true,
+          "worst_drawdown_under_25": false
+        },
+        "reasons": [
+          "worst drawdown is not under 25% (30.38)"
+        ],
+        "median_trade_usd": 37.09,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "aqr_momentum_ensemble::{\"rebalance\":\"weekly\",\"side\":\"long_only\",\"sizing\":\"raw\"}": {
+      "family": "aqr_momentum_ensemble",
+      "family_label": "AQR multi-lookback momentum ensemble (30/90/365d)",
+      "settings": {
+        "rebalance": "weekly",
+        "side": "long_only",
+        "sizing": "raw"
+      },
+      "setting_key": "aqr_momentum_ensemble::{\"rebalance\":\"weekly\",\"side\":\"long_only\",\"sizing\":\"raw\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 205,
+      "profit_factor": 1.027,
+      "net_return_pct": 2.16,
+      "avg_trade_usd": 7.39,
+      "worst_drawdown_pct": 39.9,
+      "metrics": {
+        "trades": 205,
+        "wins": 93,
+        "losses": 112,
+        "win_rate_pct": 45.37,
+        "profit_factor": 1.027,
+        "net_return_pct": 2.16,
+        "avg_trade_usd": 7.39,
+        "median_trade_usd": -54.24,
+        "avg_win_usd": 609.51,
+        "avg_loss_usd": -492.58,
+        "worst_drawdown_pct": 39.9,
+        "pooled_drawdown_pct": 24.67,
+        "longest_losing_streak": 15,
+        "trades_per_month": 11.58,
+        "orders": 211,
+        "fees": 542.12,
+        "borrow": 0.0,
+        "total_trade_pnl": 1515.49,
+        "green_weeks_pct": 33.33,
+        "green_months_pct": 27.78,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": true,
+          "avg_trade_above_0": true,
+          "worst_drawdown_under_25": false
+        },
+        "reasons": [
+          "profit factor is not above 1.2 (1.027)",
+          "worst drawdown is not under 25% (39.9)"
+        ],
+        "median_trade_usd": -54.24,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "aqr_momentum_ensemble::{\"rebalance\":\"weekly\",\"side\":\"long_only\",\"sizing\":\"rv1\"}": {
+      "family": "aqr_momentum_ensemble",
+      "family_label": "AQR multi-lookback momentum ensemble (30/90/365d)",
+      "settings": {
+        "rebalance": "weekly",
+        "side": "long_only",
+        "sizing": "rv1"
+      },
+      "setting_key": "aqr_momentum_ensemble::{\"rebalance\":\"weekly\",\"side\":\"long_only\",\"sizing\":\"rv1\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 205,
+      "profit_factor": 1.171,
+      "net_return_pct": 4.04,
+      "avg_trade_usd": 13.81,
+      "worst_drawdown_pct": 14.07,
+      "metrics": {
+        "trades": 205,
+        "wins": 93,
+        "losses": 112,
+        "win_rate_pct": 45.37,
+        "profit_factor": 1.171,
+        "net_return_pct": 4.04,
+        "avg_trade_usd": 13.81,
+        "median_trade_usd": -14.07,
+        "avg_win_usd": 208.02,
+        "avg_loss_usd": -147.45,
+        "worst_drawdown_pct": 14.07,
+        "pooled_drawdown_pct": 8.74,
+        "longest_losing_streak": 15,
+        "trades_per_month": 11.58,
+        "orders": 240,
+        "fees": 237.52,
+        "borrow": 0.0,
+        "total_trade_pnl": 2831.07,
+        "green_weeks_pct": 34.62,
+        "green_months_pct": 27.78,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": true,
+          "avg_trade_above_0": true,
+          "worst_drawdown_under_25": true
+        },
+        "reasons": [
+          "profit factor is not above 1.2 (1.171)"
+        ],
+        "median_trade_usd": -14.07,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "aqr_momentum_ensemble::{\"rebalance\":\"weekly\",\"side\":\"long_short\",\"sizing\":\"raw\"}": {
+      "family": "aqr_momentum_ensemble",
+      "family_label": "AQR multi-lookback momentum ensemble (30/90/365d)",
+      "settings": {
+        "rebalance": "weekly",
+        "side": "long_short",
+        "sizing": "raw"
+      },
+      "setting_key": "aqr_momentum_ensemble::{\"rebalance\":\"weekly\",\"side\":\"long_short\",\"sizing\":\"raw\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 539,
+      "profit_factor": 1.04,
+      "net_return_pct": 8.19,
+      "avg_trade_usd": 10.64,
+      "worst_drawdown_pct": 60.34,
+      "metrics": {
+        "trades": 539,
+        "wins": 287,
+        "losses": 252,
+        "win_rate_pct": 53.25,
+        "profit_factor": 1.04,
+        "net_return_pct": 8.19,
+        "avg_trade_usd": 10.64,
+        "median_trade_usd": 38.17,
+        "avg_win_usd": 519.22,
+        "avg_loss_usd": -568.58,
+        "worst_drawdown_pct": 60.34,
+        "pooled_drawdown_pct": 39.84,
+        "longest_losing_streak": 15,
+        "trades_per_month": 30.44,
+        "orders": 510,
+        "fees": 1812.84,
+        "borrow": 6081.03,
+        "total_trade_pnl": 5734.04,
+        "green_weeks_pct": 57.69,
+        "green_months_pct": 50.0,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": true,
+          "avg_trade_above_0": true,
+          "worst_drawdown_under_25": false
+        },
+        "reasons": [
+          "profit factor is not above 1.2 (1.04)",
+          "worst drawdown is not under 25% (60.34)"
+        ],
+        "median_trade_usd": 38.17,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "aqr_momentum_ensemble::{\"rebalance\":\"weekly\",\"side\":\"long_short\",\"sizing\":\"rv1\"}": {
+      "family": "aqr_momentum_ensemble",
+      "family_label": "AQR multi-lookback momentum ensemble (30/90/365d)",
+      "settings": {
+        "rebalance": "weekly",
+        "side": "long_short",
+        "sizing": "rv1"
+      },
+      "setting_key": "aqr_momentum_ensemble::{\"rebalance\":\"weekly\",\"side\":\"long_short\",\"sizing\":\"rv1\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 539,
+      "profit_factor": 1.036,
+      "net_return_pct": 2.37,
+      "avg_trade_usd": 3.08,
+      "worst_drawdown_pct": 35.59,
+      "metrics": {
+        "trades": 539,
+        "wins": 287,
+        "losses": 252,
+        "win_rate_pct": 53.25,
+        "profit_factor": 1.036,
+        "net_return_pct": 2.37,
+        "avg_trade_usd": 3.08,
+        "median_trade_usd": 13.32,
+        "avg_win_usd": 168.87,
+        "avg_loss_usd": -185.73,
+        "worst_drawdown_pct": 35.59,
+        "pooled_drawdown_pct": 19.57,
+        "longest_losing_streak": 15,
+        "trades_per_month": 30.44,
+        "orders": 539,
+        "fees": 682.88,
+        "borrow": 1879.83,
+        "total_trade_pnl": 1662.19,
+        "green_weeks_pct": 58.97,
+        "green_months_pct": 50.0,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": true,
+          "avg_trade_above_0": true,
+          "worst_drawdown_under_25": false
+        },
+        "reasons": [
+          "profit factor is not above 1.2 (1.036)",
+          "worst drawdown is not under 25% (35.59)"
+        ],
+        "median_trade_usd": 13.32,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "session_filtered_1h_entry::{\"session\":\"all_day\"}": {
+      "family": "session_filtered_1h_entry",
+      "family_label": "Session-filtered 1h entry rule (existing passing rule)",
+      "settings": {
+        "session": "all_day"
+      },
+      "setting_key": "session_filtered_1h_entry::{\"session\":\"all_day\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "XRP",
+        "SOL"
+      ],
+      "pooled_trades": 529,
+      "profit_factor": 1.214,
+      "net_return_pct": 13.79,
+      "avg_trade_usd": 10.42,
+      "worst_drawdown_pct": 21.88,
+      "metrics": {
+        "trades": 529,
+        "wins": 93,
+        "losses": 436,
+        "win_rate_pct": 17.58,
+        "profit_factor": 1.214,
+        "net_return_pct": 13.79,
+        "avg_trade_usd": 10.42,
+        "median_trade_usd": -45.55,
+        "avg_win_usd": 336.65,
+        "avg_loss_usd": -59.16,
+        "worst_drawdown_pct": 21.88,
+        "pooled_drawdown_pct": 16.97,
+        "longest_losing_streak": 47,
+        "trades_per_month": 29.83,
+        "orders": 529,
+        "fees": 4537.63,
+        "borrow": 607.2,
+        "total_trade_pnl": 5514.02,
+        "green_weeks_pct": 35.9,
+        "green_months_pct": 50.0,
+        "symbols_with_trades": 4,
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": true,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": true,
+          "net_return_above_0": true,
+          "avg_trade_above_0": true,
+          "worst_drawdown_under_25": true
+        },
+        "reasons": [],
+        "median_trade_usd": -45.55,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "PASS"
+    },
+    "session_filtered_1h_entry::{\"session\":\"asia_00_08\"}": {
+      "family": "session_filtered_1h_entry",
+      "family_label": "Session-filtered 1h entry rule (existing passing rule)",
+      "settings": {
+        "session": "asia_00_08"
+      },
+      "setting_key": "session_filtered_1h_entry::{\"session\":\"asia_00_08\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "XRP",
+        "SOL"
+      ],
+      "pooled_trades": 247,
+      "profit_factor": 1.594,
+      "net_return_pct": 16.45,
+      "avg_trade_usd": 26.64,
+      "worst_drawdown_pct": 14.83,
+      "metrics": {
+        "trades": 247,
+        "wins": 50,
+        "losses": 197,
+        "win_rate_pct": 20.24,
+        "profit_factor": 1.594,
+        "net_return_pct": 16.45,
+        "avg_trade_usd": 26.64,
+        "median_trade_usd": -3.67,
+        "avg_win_usd": 353.27,
+        "avg_loss_usd": -56.26,
+        "worst_drawdown_pct": 14.83,
+        "pooled_drawdown_pct": 8.12,
+        "longest_losing_streak": 47,
+        "trades_per_month": 13.93,
+        "orders": 247,
+        "fees": 2056.07,
+        "borrow": 340.02,
+        "total_trade_pnl": 6580.08,
+        "green_weeks_pct": 33.33,
+        "green_months_pct": 55.56,
+        "symbols_with_trades": 4,
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": true,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": true,
+          "net_return_above_0": true,
+          "avg_trade_above_0": true,
+          "worst_drawdown_under_25": true
+        },
+        "reasons": [],
+        "median_trade_usd": -3.67,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "PASS"
+    },
+    "session_filtered_1h_entry::{\"session\":\"europe_08_16\"}": {
+      "family": "session_filtered_1h_entry",
+      "family_label": "Session-filtered 1h entry rule (existing passing rule)",
+      "settings": {
+        "session": "europe_08_16"
+      },
+      "setting_key": "session_filtered_1h_entry::{\"session\":\"europe_08_16\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "XRP",
+        "SOL"
+      ],
+      "pooled_trades": 300,
+      "profit_factor": 1.605,
+      "net_return_pct": 24.23,
+      "avg_trade_usd": 32.3,
+      "worst_drawdown_pct": 19.34,
+      "metrics": {
+        "trades": 300,
+        "wins": 57,
+        "losses": 243,
+        "win_rate_pct": 19.0,
+        "profit_factor": 1.605,
+        "net_return_pct": 24.23,
+        "avg_trade_usd": 32.3,
+        "median_trade_usd": -65.78,
+        "avg_win_usd": 450.99,
+        "avg_loss_usd": -65.91,
+        "worst_drawdown_pct": 19.34,
+        "pooled_drawdown_pct": 13.06,
+        "longest_losing_streak": 26,
+        "trades_per_month": 16.92,
+        "orders": 300,
+        "fees": 2713.83,
+        "borrow": 360.65,
+        "total_trade_pnl": 9690.45,
+        "green_weeks_pct": 35.9,
+        "green_months_pct": 44.44,
+        "symbols_with_trades": 4,
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": true,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": true,
+          "net_return_above_0": true,
+          "avg_trade_above_0": true,
+          "worst_drawdown_under_25": true
+        },
+        "reasons": [],
+        "median_trade_usd": -65.78,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "PASS"
+    },
+    "session_filtered_1h_entry::{\"session\":\"us_16_24\"}": {
+      "family": "session_filtered_1h_entry",
+      "family_label": "Session-filtered 1h entry rule (existing passing rule)",
+      "settings": {
+        "session": "us_16_24"
+      },
+      "setting_key": "session_filtered_1h_entry::{\"session\":\"us_16_24\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "XRP",
+        "SOL"
+      ],
+      "pooled_trades": 351,
+      "profit_factor": 0.908,
+      "net_return_pct": -3.91,
+      "avg_trade_usd": -4.45,
+      "worst_drawdown_pct": 23.28,
+      "metrics": {
+        "trades": 351,
+        "wins": 58,
+        "losses": 293,
+        "win_rate_pct": 16.52,
+        "profit_factor": 0.908,
+        "net_return_pct": -3.91,
+        "avg_trade_usd": -4.45,
+        "median_trade_usd": -53.94,
+        "avg_win_usd": 266.74,
+        "avg_loss_usd": -58.13,
+        "worst_drawdown_pct": 23.28,
+        "pooled_drawdown_pct": 16.34,
+        "longest_losing_streak": 31,
+        "trades_per_month": 19.79,
+        "orders": 351,
+        "fees": 2515.7,
+        "borrow": 327.63,
+        "total_trade_pnl": -1562.04,
+        "green_weeks_pct": 25.64,
+        "green_months_pct": 33.33,
+        "symbols_with_trades": 4,
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": false,
+          "avg_trade_above_0": false,
+          "worst_drawdown_under_25": true
+        },
+        "reasons": [
+          "profit factor is not above 1.2 (0.908)",
+          "net return is not above 0 (-3.91)",
+          "average trade is not above 0 (-4.45)"
+        ],
+        "median_trade_usd": -53.94,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "session_filtered_1h_entry::{\"session\":\"us_open_13_21\"}": {
+      "family": "session_filtered_1h_entry",
+      "family_label": "Session-filtered 1h entry rule (existing passing rule)",
+      "settings": {
+        "session": "us_open_13_21"
+      },
+      "setting_key": "session_filtered_1h_entry::{\"session\":\"us_open_13_21\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "XRP",
+        "SOL"
+      ],
+      "pooled_trades": 381,
+      "profit_factor": 1.155,
+      "net_return_pct": 7.47,
+      "avg_trade_usd": 7.85,
+      "worst_drawdown_pct": 21.23,
+      "metrics": {
+        "trades": 381,
+        "wins": 65,
+        "losses": 316,
+        "win_rate_pct": 17.06,
+        "profit_factor": 1.155,
+        "net_return_pct": 7.47,
+        "avg_trade_usd": 7.85,
+        "median_trade_usd": -52.4,
+        "avg_win_usd": 342.56,
+        "avg_loss_usd": -61.0,
+        "worst_drawdown_pct": 21.23,
+        "pooled_drawdown_pct": 15.95,
+        "longest_losing_streak": 32,
+        "trades_per_month": 21.48,
+        "orders": 381,
+        "fees": 3022.39,
+        "borrow": 392.36,
+        "total_trade_pnl": 2989.82,
+        "green_weeks_pct": 32.05,
+        "green_months_pct": 50.0,
+        "symbols_with_trades": 4,
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": true,
+          "avg_trade_above_0": true,
+          "worst_drawdown_under_25": true
+        },
+        "reasons": [
+          "profit factor is not above 1.2 (1.155)"
+        ],
+        "median_trade_usd": -52.4,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "relative_strength_rotation::{\"hold\":1,\"lookback\":30}": {
+      "family": "relative_strength_rotation",
+      "family_label": "Relative-strength rotation across 7 coins",
+      "settings": {
+        "lookback": 30,
+        "hold": 1
+      },
+      "setting_key": "relative_strength_rotation::{\"hold\":1,\"lookback\":30}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 12,
+      "profit_factor": 0.913,
+      "net_return_pct": -4.89,
+      "avg_trade_usd": -40.77,
+      "worst_drawdown_pct": 40.04,
+      "metrics": {
+        "trades": 12,
+        "wins": 6,
+        "losses": 6,
+        "win_rate_pct": 50.0,
+        "profit_factor": 0.913,
+        "net_return_pct": -4.89,
+        "avg_trade_usd": -40.77,
+        "median_trade_usd": 20.11,
+        "avg_win_usd": 855.75,
+        "avg_loss_usd": -937.29,
+        "worst_drawdown_pct": 40.04,
+        "pooled_drawdown_pct": 40.04,
+        "longest_losing_streak": 3,
+        "trades_per_month": 0.68,
+        "orders": 38,
+        "fees": 266.8,
+        "borrow": 0.0,
+        "total_trade_pnl": -489.22,
+        "green_weeks_pct": 15.38,
+        "green_months_pct": 27.78,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": false,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": false,
+          "avg_trade_above_0": false,
+          "worst_drawdown_under_25": false
+        },
+        "reasons": [
+          "fewer than 30 pooled trades (12)",
+          "profit factor is not above 1.2 (0.913)",
+          "net return is not above 0 (-4.89)",
+          "average trade is not above 0 (-40.77)",
+          "worst drawdown is not under 25% (40.04)"
+        ],
+        "median_trade_usd": 20.11,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "relative_strength_rotation::{\"hold\":2,\"lookback\":30}": {
+      "family": "relative_strength_rotation",
+      "family_label": "Relative-strength rotation across 7 coins",
+      "settings": {
+        "lookback": 30,
+        "hold": 2
+      },
+      "setting_key": "relative_strength_rotation::{\"hold\":2,\"lookback\":30}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 22,
+      "profit_factor": 0.619,
+      "net_return_pct": -23.69,
+      "avg_trade_usd": -107.69,
+      "worst_drawdown_pct": 44.47,
+      "metrics": {
+        "trades": 22,
+        "wins": 9,
+        "losses": 13,
+        "win_rate_pct": 40.91,
+        "profit_factor": 0.619,
+        "net_return_pct": -23.69,
+        "avg_trade_usd": -107.69,
+        "median_trade_usd": -92.03,
+        "avg_win_usd": 427.85,
+        "avg_loss_usd": -478.45,
+        "worst_drawdown_pct": 44.47,
+        "pooled_drawdown_pct": 44.47,
+        "longest_losing_streak": 5,
+        "trades_per_month": 1.24,
+        "orders": 78,
+        "fees": 238.84,
+        "borrow": 0.0,
+        "total_trade_pnl": -2369.27,
+        "green_weeks_pct": 15.38,
+        "green_months_pct": 16.67,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": false,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": false,
+          "avg_trade_above_0": false,
+          "worst_drawdown_under_25": false
+        },
+        "reasons": [
+          "fewer than 30 pooled trades (22)",
+          "profit factor is not above 1.2 (0.619)",
+          "net return is not above 0 (-23.69)",
+          "average trade is not above 0 (-107.69)",
+          "worst drawdown is not under 25% (44.47)"
+        ],
+        "median_trade_usd": -92.03,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "relative_strength_rotation::{\"hold\":3,\"lookback\":30}": {
+      "family": "relative_strength_rotation",
+      "family_label": "Relative-strength rotation across 7 coins",
+      "settings": {
+        "lookback": 30,
+        "hold": 3
+      },
+      "setting_key": "relative_strength_rotation::{\"hold\":3,\"lookback\":30}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 25,
+      "profit_factor": 0.662,
+      "net_return_pct": -24.29,
+      "avg_trade_usd": -97.15,
+      "worst_drawdown_pct": 43.02,
+      "metrics": {
+        "trades": 25,
+        "wins": 11,
+        "losses": 14,
+        "win_rate_pct": 44.0,
+        "profit_factor": 0.662,
+        "net_return_pct": -24.29,
+        "avg_trade_usd": -97.15,
+        "median_trade_usd": -242.34,
+        "avg_win_usd": 433.31,
+        "avg_loss_usd": -513.94,
+        "worst_drawdown_pct": 43.02,
+        "pooled_drawdown_pct": 43.02,
+        "longest_losing_streak": 5,
+        "trades_per_month": 1.41,
+        "orders": 109,
+        "fees": 176.41,
+        "borrow": 0.0,
+        "total_trade_pnl": -2428.81,
+        "green_weeks_pct": 16.67,
+        "green_months_pct": 22.22,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": false,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": false,
+          "avg_trade_above_0": false,
+          "worst_drawdown_under_25": false
+        },
+        "reasons": [
+          "fewer than 30 pooled trades (25)",
+          "profit factor is not above 1.2 (0.662)",
+          "net return is not above 0 (-24.29)",
+          "average trade is not above 0 (-97.15)",
+          "worst drawdown is not under 25% (43.02)"
+        ],
+        "median_trade_usd": -242.34,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "relative_strength_rotation::{\"hold\":1,\"lookback\":90}": {
+      "family": "relative_strength_rotation",
+      "family_label": "Relative-strength rotation across 7 coins",
+      "settings": {
+        "lookback": 90,
+        "hold": 1
+      },
+      "setting_key": "relative_strength_rotation::{\"hold\":1,\"lookback\":90}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 10,
+      "profit_factor": 0.754,
+      "net_return_pct": -19.03,
+      "avg_trade_usd": -190.26,
+      "worst_drawdown_pct": 50.15,
+      "metrics": {
+        "trades": 10,
+        "wins": 4,
+        "losses": 6,
+        "win_rate_pct": 40.0,
+        "profit_factor": 0.754,
+        "net_return_pct": -19.03,
+        "avg_trade_usd": -190.26,
+        "median_trade_usd": -223.63,
+        "avg_win_usd": 1456.43,
+        "avg_loss_usd": -1288.05,
+        "worst_drawdown_pct": 50.15,
+        "pooled_drawdown_pct": 50.15,
+        "longest_losing_streak": 3,
+        "trades_per_month": 0.56,
+        "orders": 30,
+        "fees": 220.04,
+        "borrow": 0.0,
+        "total_trade_pnl": -1902.59,
+        "green_weeks_pct": 15.38,
+        "green_months_pct": 16.67,
+        "symbols_with_trades": 4,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "ETH",
+          "SOL"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": false,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": false,
+          "avg_trade_above_0": false,
+          "worst_drawdown_under_25": false
+        },
+        "reasons": [
+          "fewer than 30 pooled trades (10)",
+          "profit factor is not above 1.2 (0.754)",
+          "net return is not above 0 (-19.03)",
+          "average trade is not above 0 (-190.26)",
+          "worst drawdown is not under 25% (50.15)"
+        ],
+        "median_trade_usd": -223.63,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "relative_strength_rotation::{\"hold\":2,\"lookback\":90}": {
+      "family": "relative_strength_rotation",
+      "family_label": "Relative-strength rotation across 7 coins",
+      "settings": {
+        "lookback": 90,
+        "hold": 2
+      },
+      "setting_key": "relative_strength_rotation::{\"hold\":2,\"lookback\":90}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 17,
+      "profit_factor": 0.523,
+      "net_return_pct": -28.7,
+      "avg_trade_usd": -168.8,
+      "worst_drawdown_pct": 42.07,
+      "metrics": {
+        "trades": 17,
+        "wins": 6,
+        "losses": 11,
+        "win_rate_pct": 35.29,
+        "profit_factor": 0.523,
+        "net_return_pct": -28.7,
+        "avg_trade_usd": -168.8,
+        "median_trade_usd": -178.47,
+        "avg_win_usd": 525.38,
+        "avg_loss_usd": -547.45,
+        "worst_drawdown_pct": 42.07,
+        "pooled_drawdown_pct": 42.07,
+        "longest_losing_streak": 3,
+        "trades_per_month": 0.96,
+        "orders": 73,
+        "fees": 175.77,
+        "borrow": 0.0,
+        "total_trade_pnl": -2869.6,
+        "green_weeks_pct": 16.67,
+        "green_months_pct": 22.22,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": false,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": false,
+          "avg_trade_above_0": false,
+          "worst_drawdown_under_25": false
+        },
+        "reasons": [
+          "fewer than 30 pooled trades (17)",
+          "profit factor is not above 1.2 (0.523)",
+          "net return is not above 0 (-28.7)",
+          "average trade is not above 0 (-168.8)",
+          "worst drawdown is not under 25% (42.07)"
+        ],
+        "median_trade_usd": -178.47,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "relative_strength_rotation::{\"hold\":3,\"lookback\":90}": {
+      "family": "relative_strength_rotation",
+      "family_label": "Relative-strength rotation across 7 coins",
+      "settings": {
+        "lookback": 90,
+        "hold": 3
+      },
+      "setting_key": "relative_strength_rotation::{\"hold\":3,\"lookback\":90}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 20,
+      "profit_factor": 0.478,
+      "net_return_pct": -20.49,
+      "avg_trade_usd": -102.43,
+      "worst_drawdown_pct": 35.92,
+      "metrics": {
+        "trades": 20,
+        "wins": 6,
+        "losses": 14,
+        "win_rate_pct": 30.0,
+        "profit_factor": 0.478,
+        "net_return_pct": -20.49,
+        "avg_trade_usd": -102.43,
+        "median_trade_usd": -95.87,
+        "avg_win_usd": 312.65,
+        "avg_loss_usd": -280.33,
+        "worst_drawdown_pct": 35.92,
+        "pooled_drawdown_pct": 35.92,
+        "longest_losing_streak": 6,
+        "trades_per_month": 1.13,
+        "orders": 104,
+        "fees": 138.65,
+        "borrow": 0.0,
+        "total_trade_pnl": -2048.66,
+        "green_weeks_pct": 15.38,
+        "green_months_pct": 16.67,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": false,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": false,
+          "avg_trade_above_0": false,
+          "worst_drawdown_under_25": false
+        },
+        "reasons": [
+          "fewer than 30 pooled trades (20)",
+          "profit factor is not above 1.2 (0.478)",
+          "net return is not above 0 (-20.49)",
+          "average trade is not above 0 (-102.43)",
+          "worst drawdown is not under 25% (35.92)"
+        ],
+        "median_trade_usd": -95.87,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "relative_strength_rotation::{\"hold\":1,\"lookback\":180}": {
+      "family": "relative_strength_rotation",
+      "family_label": "Relative-strength rotation across 7 coins",
+      "settings": {
+        "lookback": 180,
+        "hold": 1
+      },
+      "setting_key": "relative_strength_rotation::{\"hold\":1,\"lookback\":180}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 10,
+      "profit_factor": 0.231,
+      "net_return_pct": -37.83,
+      "avg_trade_usd": -378.26,
+      "worst_drawdown_pct": 43.22,
+      "metrics": {
+        "trades": 10,
+        "wins": 4,
+        "losses": 6,
+        "win_rate_pct": 40.0,
+        "profit_factor": 0.231,
+        "net_return_pct": -37.83,
+        "avg_trade_usd": -378.26,
+        "median_trade_usd": -173.4,
+        "avg_win_usd": 283.3,
+        "avg_loss_usd": -819.3,
+        "worst_drawdown_pct": 43.22,
+        "pooled_drawdown_pct": 43.22,
+        "longest_losing_streak": 2,
+        "trades_per_month": 0.56,
+        "orders": 30,
+        "fees": 170.09,
+        "borrow": 0.0,
+        "total_trade_pnl": -3782.61,
+        "green_weeks_pct": 12.82,
+        "green_months_pct": 11.11,
+        "symbols_with_trades": 4,
+        "symbols": [
+          "BNB",
+          "BTC",
+          "ETH",
+          "SOL"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": false,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": false,
+          "avg_trade_above_0": false,
+          "worst_drawdown_under_25": false
+        },
+        "reasons": [
+          "fewer than 30 pooled trades (10)",
+          "profit factor is not above 1.2 (0.231)",
+          "net return is not above 0 (-37.83)",
+          "average trade is not above 0 (-378.26)",
+          "worst drawdown is not under 25% (43.22)"
+        ],
+        "median_trade_usd": -173.4,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "relative_strength_rotation::{\"hold\":2,\"lookback\":180}": {
+      "family": "relative_strength_rotation",
+      "family_label": "Relative-strength rotation across 7 coins",
+      "settings": {
+        "lookback": 180,
+        "hold": 2
+      },
+      "setting_key": "relative_strength_rotation::{\"hold\":2,\"lookback\":180}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 18,
+      "profit_factor": 0.617,
+      "net_return_pct": -18.67,
+      "avg_trade_usd": -103.72,
+      "worst_drawdown_pct": 38.05,
+      "metrics": {
+        "trades": 18,
+        "wins": 7,
+        "losses": 11,
+        "win_rate_pct": 38.89,
+        "profit_factor": 0.617,
+        "net_return_pct": -18.67,
+        "avg_trade_usd": -103.72,
+        "median_trade_usd": -118.5,
+        "avg_win_usd": 429.63,
+        "avg_loss_usd": -443.13,
+        "worst_drawdown_pct": 38.05,
+        "pooled_drawdown_pct": 38.05,
+        "longest_losing_streak": 6,
+        "trades_per_month": 1.02,
+        "orders": 74,
+        "fees": 196.28,
+        "borrow": 0.0,
+        "total_trade_pnl": -1867.03,
+        "green_weeks_pct": 16.67,
+        "green_months_pct": 27.78,
+        "symbols_with_trades": 5,
+        "symbols": [
+          "BNB",
+          "BTC",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": false,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": false,
+          "avg_trade_above_0": false,
+          "worst_drawdown_under_25": false
+        },
+        "reasons": [
+          "fewer than 30 pooled trades (18)",
+          "profit factor is not above 1.2 (0.617)",
+          "net return is not above 0 (-18.67)",
+          "average trade is not above 0 (-103.72)",
+          "worst drawdown is not under 25% (38.05)"
+        ],
+        "median_trade_usd": -118.5,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "relative_strength_rotation::{\"hold\":3,\"lookback\":180}": {
+      "family": "relative_strength_rotation",
+      "family_label": "Relative-strength rotation across 7 coins",
+      "settings": {
+        "lookback": 180,
+        "hold": 3
+      },
+      "setting_key": "relative_strength_rotation::{\"hold\":3,\"lookback\":180}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 14,
+      "profit_factor": 0.769,
+      "net_return_pct": -6.11,
+      "avg_trade_usd": -43.68,
+      "worst_drawdown_pct": 29.89,
+      "metrics": {
+        "trades": 14,
+        "wins": 4,
+        "losses": 10,
+        "win_rate_pct": 28.57,
+        "profit_factor": 0.769,
+        "net_return_pct": -6.11,
+        "avg_trade_usd": -43.68,
+        "median_trade_usd": -131.21,
+        "avg_win_usd": 508.94,
+        "avg_loss_usd": -264.73,
+        "worst_drawdown_pct": 29.89,
+        "pooled_drawdown_pct": 29.89,
+        "longest_losing_streak": 4,
+        "trades_per_month": 0.79,
+        "orders": 98,
+        "fees": 109.99,
+        "borrow": 0.0,
+        "total_trade_pnl": -611.48,
+        "green_weeks_pct": 17.95,
+        "green_months_pct": 22.22,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": false,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": false,
+          "avg_trade_above_0": false,
+          "worst_drawdown_under_25": false
+        },
+        "reasons": [
+          "fewer than 30 pooled trades (14)",
+          "profit factor is not above 1.2 (0.769)",
+          "net return is not above 0 (-6.11)",
+          "average trade is not above 0 (-43.68)",
+          "worst drawdown is not under 25% (29.89)"
+        ],
+        "median_trade_usd": -131.21,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":20,\"sizing\":\"raw\"}": {
+      "family": "volatility_scaled_breakout",
+      "family_label": "Volatility-scaled daily breakout",
+      "settings": {
+        "breakout": 20,
+        "exit_ma": 20,
+        "sizing": "raw"
+      },
+      "setting_key": "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":20,\"sizing\":\"raw\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 63,
+      "profit_factor": 0.833,
+      "net_return_pct": -6.43,
+      "avg_trade_usd": -71.39,
+      "worst_drawdown_pct": 52.93,
+      "metrics": {
+        "trades": 63,
+        "wins": 20,
+        "losses": 43,
+        "win_rate_pct": 31.75,
+        "profit_factor": 0.833,
+        "net_return_pct": -6.43,
+        "avg_trade_usd": -71.39,
+        "median_trade_usd": -388.13,
+        "avg_win_usd": 1119.18,
+        "avg_loss_usd": -625.15,
+        "worst_drawdown_pct": 52.93,
+        "pooled_drawdown_pct": 31.15,
+        "longest_losing_streak": 17,
+        "trades_per_month": 3.56,
+        "orders": 126,
+        "fees": 1239.95,
+        "borrow": 0.0,
+        "total_trade_pnl": -4497.76,
+        "green_weeks_pct": 23.08,
+        "green_months_pct": 11.11,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": false,
+          "avg_trade_above_0": false,
+          "worst_drawdown_under_25": false
+        },
+        "reasons": [
+          "profit factor is not above 1.2 (0.833)",
+          "net return is not above 0 (-6.43)",
+          "average trade is not above 0 (-71.39)",
+          "worst drawdown is not under 25% (52.93)"
+        ],
+        "median_trade_usd": -388.13,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":20,\"sizing\":\"atr1\"}": {
+      "family": "volatility_scaled_breakout",
+      "family_label": "Volatility-scaled daily breakout",
+      "settings": {
+        "breakout": 20,
+        "exit_ma": 20,
+        "sizing": "atr1"
+      },
+      "setting_key": "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":20,\"sizing\":\"atr1\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 63,
+      "profit_factor": 1.127,
+      "net_return_pct": 1.27,
+      "avg_trade_usd": 14.08,
+      "worst_drawdown_pct": 18.1,
+      "metrics": {
+        "trades": 63,
+        "wins": 20,
+        "losses": 43,
+        "win_rate_pct": 31.75,
+        "profit_factor": 1.127,
+        "net_return_pct": 1.27,
+        "avg_trade_usd": 14.08,
+        "median_trade_usd": -121.35,
+        "avg_win_usd": 392.71,
+        "avg_loss_usd": -162.03,
+        "worst_drawdown_pct": 18.1,
+        "pooled_drawdown_pct": 9.77,
+        "longest_losing_streak": 17,
+        "trades_per_month": 3.56,
+        "orders": 126,
+        "fees": 380.39,
+        "borrow": 0.0,
+        "total_trade_pnl": 886.83,
+        "green_weeks_pct": 23.08,
+        "green_months_pct": 11.11,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": true,
+          "avg_trade_above_0": true,
+          "worst_drawdown_under_25": true
+        },
+        "reasons": [
+          "profit factor is not above 1.2 (1.127)"
+        ],
+        "median_trade_usd": -121.35,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":20,\"sizing\":\"atr05\"}": {
+      "family": "volatility_scaled_breakout",
+      "family_label": "Volatility-scaled daily breakout",
+      "settings": {
+        "breakout": 20,
+        "exit_ma": 20,
+        "sizing": "atr05"
+      },
+      "setting_key": "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":20,\"sizing\":\"atr05\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 63,
+      "profit_factor": 1.143,
+      "net_return_pct": 0.7,
+      "avg_trade_usd": 7.82,
+      "worst_drawdown_pct": 9.69,
+      "metrics": {
+        "trades": 63,
+        "wins": 20,
+        "losses": 43,
+        "win_rate_pct": 31.75,
+        "profit_factor": 1.143,
+        "net_return_pct": 0.7,
+        "avg_trade_usd": 7.82,
+        "median_trade_usd": -58.62,
+        "avg_win_usd": 197.55,
+        "avg_loss_usd": -80.42,
+        "worst_drawdown_pct": 9.69,
+        "pooled_drawdown_pct": 5.04,
+        "longest_losing_streak": 17,
+        "trades_per_month": 3.56,
+        "orders": 126,
+        "fees": 189.63,
+        "borrow": 0.0,
+        "total_trade_pnl": 492.84,
+        "green_weeks_pct": 23.08,
+        "green_months_pct": 11.11,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": true,
+          "avg_trade_above_0": true,
+          "worst_drawdown_under_25": true
+        },
+        "reasons": [
+          "profit factor is not above 1.2 (1.143)"
+        ],
+        "median_trade_usd": -58.62,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":50,\"sizing\":\"raw\"}": {
+      "family": "volatility_scaled_breakout",
+      "family_label": "Volatility-scaled daily breakout",
+      "settings": {
+        "breakout": 20,
+        "exit_ma": 50,
+        "sizing": "raw"
+      },
+      "setting_key": "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":50,\"sizing\":\"raw\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 51,
+      "profit_factor": 1.196,
+      "net_return_pct": 6.29,
+      "avg_trade_usd": 86.39,
+      "worst_drawdown_pct": 57.25,
+      "metrics": {
+        "trades": 51,
+        "wins": 13,
+        "losses": 38,
+        "win_rate_pct": 25.49,
+        "profit_factor": 1.196,
+        "net_return_pct": 6.29,
+        "avg_trade_usd": 86.39,
+        "median_trade_usd": -402.96,
+        "avg_win_usd": 2067.2,
+        "avg_loss_usd": -591.26,
+        "worst_drawdown_pct": 57.25,
+        "pooled_drawdown_pct": 30.13,
+        "longest_losing_streak": 21,
+        "trades_per_month": 2.88,
+        "orders": 102,
+        "fees": 1040.01,
+        "borrow": 0.0,
+        "total_trade_pnl": 4405.94,
+        "green_weeks_pct": 28.21,
+        "green_months_pct": 22.22,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": true,
+          "avg_trade_above_0": true,
+          "worst_drawdown_under_25": false
+        },
+        "reasons": [
+          "profit factor is not above 1.2 (1.196)",
+          "worst drawdown is not under 25% (57.25)"
+        ],
+        "median_trade_usd": -402.96,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":50,\"sizing\":\"atr1\"}": {
+      "family": "volatility_scaled_breakout",
+      "family_label": "Volatility-scaled daily breakout",
+      "settings": {
+        "breakout": 20,
+        "exit_ma": 50,
+        "sizing": "atr1"
+      },
+      "setting_key": "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":50,\"sizing\":\"atr1\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 51,
+      "profit_factor": 1.778,
+      "net_return_pct": 6.93,
+      "avg_trade_usd": 95.18,
+      "worst_drawdown_pct": 22.26,
+      "metrics": {
+        "trades": 51,
+        "wins": 13,
+        "losses": 38,
+        "win_rate_pct": 25.49,
+        "profit_factor": 1.778,
+        "net_return_pct": 6.93,
+        "avg_trade_usd": 95.18,
+        "median_trade_usd": -153.85,
+        "avg_win_usd": 853.38,
+        "avg_loss_usd": -164.21,
+        "worst_drawdown_pct": 22.26,
+        "pooled_drawdown_pct": 9.78,
+        "longest_losing_streak": 21,
+        "trades_per_month": 2.88,
+        "orders": 102,
+        "fees": 336.09,
+        "borrow": 0.0,
+        "total_trade_pnl": 4854.11,
+        "green_weeks_pct": 29.49,
+        "green_months_pct": 33.33,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": true,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": true,
+          "net_return_above_0": true,
+          "avg_trade_above_0": true,
+          "worst_drawdown_under_25": true
+        },
+        "reasons": [],
+        "median_trade_usd": -153.85,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "PASS"
+    },
+    "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":50,\"sizing\":\"atr05\"}": {
+      "family": "volatility_scaled_breakout",
+      "family_label": "Volatility-scaled daily breakout",
+      "settings": {
+        "breakout": 20,
+        "exit_ma": 50,
+        "sizing": "atr05"
+      },
+      "setting_key": "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":50,\"sizing\":\"atr05\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 51,
+      "profit_factor": 1.818,
+      "net_return_pct": 3.57,
+      "avg_trade_usd": 48.95,
+      "worst_drawdown_pct": 13.17,
+      "metrics": {
+        "trades": 51,
+        "wins": 13,
+        "losses": 38,
+        "win_rate_pct": 25.49,
+        "profit_factor": 1.818,
+        "net_return_pct": 3.57,
+        "avg_trade_usd": 48.95,
+        "median_trade_usd": -76.43,
+        "avg_win_usd": 426.69,
+        "avg_loss_usd": -80.28,
+        "worst_drawdown_pct": 13.17,
+        "pooled_drawdown_pct": 5.04,
+        "longest_losing_streak": 21,
+        "trades_per_month": 2.88,
+        "orders": 102,
+        "fees": 164.36,
+        "borrow": 0.0,
+        "total_trade_pnl": 2496.38,
+        "green_weeks_pct": 29.49,
+        "green_months_pct": 33.33,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": true,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": true,
+          "net_return_above_0": true,
+          "avg_trade_above_0": true,
+          "worst_drawdown_under_25": true
+        },
+        "reasons": [],
+        "median_trade_usd": -76.43,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "PASS"
+    },
+    "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":20,\"sizing\":\"raw\"}": {
+      "family": "volatility_scaled_breakout",
+      "family_label": "Volatility-scaled daily breakout",
+      "settings": {
+        "breakout": 55,
+        "exit_ma": 20,
+        "sizing": "raw"
+      },
+      "setting_key": "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":20,\"sizing\":\"raw\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 34,
+      "profit_factor": 0.958,
+      "net_return_pct": -0.8,
+      "avg_trade_usd": -16.53,
+      "worst_drawdown_pct": 34.33,
+      "metrics": {
+        "trades": 34,
+        "wins": 15,
+        "losses": 19,
+        "win_rate_pct": 44.12,
+        "profit_factor": 0.958,
+        "net_return_pct": -0.8,
+        "avg_trade_usd": -16.53,
+        "median_trade_usd": -425.25,
+        "avg_win_usd": 860.96,
+        "avg_loss_usd": -709.27,
+        "worst_drawdown_pct": 34.33,
+        "pooled_drawdown_pct": 16.04,
+        "longest_losing_streak": 6,
+        "trades_per_month": 1.92,
+        "orders": 68,
+        "fees": 664.1,
+        "borrow": 0.0,
+        "total_trade_pnl": -561.87,
+        "green_weeks_pct": 17.95,
+        "green_months_pct": 11.11,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": false,
+          "net_return_above_0": false,
+          "avg_trade_above_0": false,
+          "worst_drawdown_under_25": false
+        },
+        "reasons": [
+          "profit factor is not above 1.2 (0.958)",
+          "net return is not above 0 (-0.8)",
+          "average trade is not above 0 (-16.53)",
+          "worst drawdown is not under 25% (34.33)"
+        ],
+        "median_trade_usd": -425.25,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":20,\"sizing\":\"atr1\"}": {
+      "family": "volatility_scaled_breakout",
+      "family_label": "Volatility-scaled daily breakout",
+      "settings": {
+        "breakout": 55,
+        "exit_ma": 20,
+        "sizing": "atr1"
+      },
+      "setting_key": "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":20,\"sizing\":\"atr1\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 34,
+      "profit_factor": 1.273,
+      "net_return_pct": 1.36,
+      "avg_trade_usd": 27.95,
+      "worst_drawdown_pct": 12.86,
+      "metrics": {
+        "trades": 34,
+        "wins": 15,
+        "losses": 19,
+        "win_rate_pct": 44.12,
+        "profit_factor": 1.273,
+        "net_return_pct": 1.36,
+        "avg_trade_usd": 27.95,
+        "median_trade_usd": -112.65,
+        "avg_win_usd": 295.39,
+        "avg_loss_usd": -183.18,
+        "worst_drawdown_pct": 12.86,
+        "pooled_drawdown_pct": 4.68,
+        "longest_losing_streak": 6,
+        "trades_per_month": 1.92,
+        "orders": 68,
+        "fees": 206.4,
+        "borrow": 0.0,
+        "total_trade_pnl": 950.3,
+        "green_weeks_pct": 16.67,
+        "green_months_pct": 16.67,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": true,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": true,
+          "net_return_above_0": true,
+          "avg_trade_above_0": true,
+          "worst_drawdown_under_25": true
+        },
+        "reasons": [],
+        "median_trade_usd": -112.65,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "PASS"
+    },
+    "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":20,\"sizing\":\"atr05\"}": {
+      "family": "volatility_scaled_breakout",
+      "family_label": "Volatility-scaled daily breakout",
+      "settings": {
+        "breakout": 55,
+        "exit_ma": 20,
+        "sizing": "atr05"
+      },
+      "setting_key": "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":20,\"sizing\":\"atr05\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 34,
+      "profit_factor": 1.282,
+      "net_return_pct": 0.7,
+      "avg_trade_usd": 14.42,
+      "worst_drawdown_pct": 6.72,
+      "metrics": {
+        "trades": 34,
+        "wins": 15,
+        "losses": 19,
+        "win_rate_pct": 44.12,
+        "profit_factor": 1.282,
+        "net_return_pct": 0.7,
+        "avg_trade_usd": 14.42,
+        "median_trade_usd": -55.2,
+        "avg_win_usd": 148.55,
+        "avg_loss_usd": -91.46,
+        "worst_drawdown_pct": 6.72,
+        "pooled_drawdown_pct": 2.38,
+        "longest_losing_streak": 6,
+        "trades_per_month": 1.92,
+        "orders": 68,
+        "fees": 103.23,
+        "borrow": 0.0,
+        "total_trade_pnl": 490.4,
+        "green_weeks_pct": 16.67,
+        "green_months_pct": 16.67,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": true,
+        "checks": {
+          "min_pooled_trades": true,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": true,
+          "net_return_above_0": true,
+          "avg_trade_above_0": true,
+          "worst_drawdown_under_25": true
+        },
+        "reasons": [],
+        "median_trade_usd": -55.2,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "PASS"
+    },
+    "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":50,\"sizing\":\"raw\"}": {
+      "family": "volatility_scaled_breakout",
+      "family_label": "Volatility-scaled daily breakout",
+      "settings": {
+        "breakout": 55,
+        "exit_ma": 50,
+        "sizing": "raw"
+      },
+      "setting_key": "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":50,\"sizing\":\"raw\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 25,
+      "profit_factor": 1.472,
+      "net_return_pct": 8.66,
+      "avg_trade_usd": 242.5,
+      "worst_drawdown_pct": 38.41,
+      "metrics": {
+        "trades": 25,
+        "wins": 9,
+        "losses": 16,
+        "win_rate_pct": 36.0,
+        "profit_factor": 1.472,
+        "net_return_pct": 8.66,
+        "avg_trade_usd": 242.5,
+        "median_trade_usd": -506.25,
+        "avg_win_usd": 2101.41,
+        "avg_loss_usd": -803.14,
+        "worst_drawdown_pct": 38.41,
+        "pooled_drawdown_pct": 12.57,
+        "longest_losing_streak": 9,
+        "trades_per_month": 1.41,
+        "orders": 50,
+        "fees": 509.3,
+        "borrow": 0.0,
+        "total_trade_pnl": 6062.44,
+        "green_weeks_pct": 21.79,
+        "green_months_pct": 33.33,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": false,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": true,
+          "net_return_above_0": true,
+          "avg_trade_above_0": true,
+          "worst_drawdown_under_25": false
+        },
+        "reasons": [
+          "fewer than 30 pooled trades (25)",
+          "worst drawdown is not under 25% (38.41)"
+        ],
+        "median_trade_usd": -506.25,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":50,\"sizing\":\"atr1\"}": {
+      "family": "volatility_scaled_breakout",
+      "family_label": "Volatility-scaled daily breakout",
+      "settings": {
+        "breakout": 55,
+        "exit_ma": 50,
+        "sizing": "atr1"
+      },
+      "setting_key": "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":50,\"sizing\":\"atr1\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 25,
+      "profit_factor": 2.407,
+      "net_return_pct": 6.2,
+      "avg_trade_usd": 173.73,
+      "worst_drawdown_pct": 16.11,
+      "metrics": {
+        "trades": 25,
+        "wins": 9,
+        "losses": 16,
+        "win_rate_pct": 36.0,
+        "profit_factor": 2.407,
+        "net_return_pct": 6.2,
+        "avg_trade_usd": 173.73,
+        "median_trade_usd": -193.53,
+        "avg_win_usd": 825.48,
+        "avg_loss_usd": -192.88,
+        "worst_drawdown_pct": 16.11,
+        "pooled_drawdown_pct": 4.52,
+        "longest_losing_streak": 9,
+        "trades_per_month": 1.41,
+        "orders": 50,
+        "fees": 158.39,
+        "borrow": 0.0,
+        "total_trade_pnl": 4343.31,
+        "green_weeks_pct": 21.79,
+        "green_months_pct": 33.33,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": false,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": true,
+          "net_return_above_0": true,
+          "avg_trade_above_0": true,
+          "worst_drawdown_under_25": true
+        },
+        "reasons": [
+          "fewer than 30 pooled trades (25)"
+        ],
+        "median_trade_usd": -193.53,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    },
+    "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":50,\"sizing\":\"atr05\"}": {
+      "family": "volatility_scaled_breakout",
+      "family_label": "Volatility-scaled daily breakout",
+      "settings": {
+        "breakout": 55,
+        "exit_ma": 50,
+        "sizing": "atr05"
+      },
+      "setting_key": "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":50,\"sizing\":\"atr05\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "data_window": {
+        "name": "sealed",
+        "start": 1749441600,
+        "end": 1796082300,
+        "start_utc": "2025-06-09T04:00:00Z",
+        "end_utc": "2026-11-30T23:45:00Z",
+        "note": "Gate V2 unseen block; fees and slippage always included"
+      },
+      "universe": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "BNB",
+        "DOGE",
+        "ADA"
+      ],
+      "pooled_trades": 25,
+      "profit_factor": 2.422,
+      "net_return_pct": 3.1,
+      "avg_trade_usd": 86.66,
+      "worst_drawdown_pct": 9.23,
+      "metrics": {
+        "trades": 25,
+        "wins": 9,
+        "losses": 16,
+        "win_rate_pct": 36.0,
+        "profit_factor": 2.422,
+        "net_return_pct": 3.1,
+        "avg_trade_usd": 86.66,
+        "median_trade_usd": -93.18,
+        "avg_win_usd": 409.99,
+        "avg_loss_usd": -95.21,
+        "worst_drawdown_pct": 9.23,
+        "pooled_drawdown_pct": 2.29,
+        "longest_losing_streak": 9,
+        "trades_per_month": 1.41,
+        "orders": 50,
+        "fees": 78.18,
+        "borrow": 0.0,
+        "total_trade_pnl": 2166.51,
+        "green_weeks_pct": 21.79,
+        "green_months_pct": 33.33,
+        "symbols_with_trades": 7,
+        "symbols": [
+          "ADA",
+          "BNB",
+          "BTC",
+          "DOGE",
+          "ETH",
+          "SOL",
+          "XRP"
+        ]
+      },
+      "gate_v2": {
+        "passed": false,
+        "checks": {
+          "min_pooled_trades": false,
+          "min_symbols_with_trades": true,
+          "profit_factor_above_1_2": true,
+          "net_return_above_0": true,
+          "avg_trade_above_0": true,
+          "worst_drawdown_under_25": true
+        },
+        "reasons": [
+          "fewer than 30 pooled trades (25)"
+        ],
+        "median_trade_usd": -93.18,
+        "median_note": "readout only; does not decide the pass",
+        "thresholds": {
+          "min_pooled_trades": 30,
+          "min_symbols_with_trades": 2,
+          "min_profit_factor": 1.2,
+          "min_net_return_pct": 0.0,
+          "min_avg_trade_usd": 0.0,
+          "max_worst_drawdown_pct": 25.0
+        }
+      },
+      "verdict": "FAIL"
+    }
+  },
+  "runs": [
+    {
+      "date": "2027-01-02T13:48:43Z",
+      "run_date": "2027-01-02",
+      "tested": 34,
+      "passed": 7,
+      "failed": 27,
+      "families": [
+        "aqr_momentum_ensemble",
+        "relative_strength_rotation",
+        "session_filtered_1h_entry",
+        "volatility_scaled_breakout"
+      ],
+      "setting_keys": [
+        "aqr_momentum_ensemble::{\"rebalance\":\"monthly\",\"side\":\"long_only\",\"sizing\":\"raw\"}",
+        "aqr_momentum_ensemble::{\"rebalance\":\"monthly\",\"side\":\"long_only\",\"sizing\":\"rv1\"}",
+        "aqr_momentum_ensemble::{\"rebalance\":\"monthly\",\"side\":\"long_short\",\"sizing\":\"raw\"}",
+        "aqr_momentum_ensemble::{\"rebalance\":\"monthly\",\"side\":\"long_short\",\"sizing\":\"rv1\"}",
+        "aqr_momentum_ensemble::{\"rebalance\":\"weekly\",\"side\":\"long_only\",\"sizing\":\"raw\"}",
+        "aqr_momentum_ensemble::{\"rebalance\":\"weekly\",\"side\":\"long_only\",\"sizing\":\"rv1\"}",
+        "aqr_momentum_ensemble::{\"rebalance\":\"weekly\",\"side\":\"long_short\",\"sizing\":\"raw\"}",
+        "aqr_momentum_ensemble::{\"rebalance\":\"weekly\",\"side\":\"long_short\",\"sizing\":\"rv1\"}",
+        "session_filtered_1h_entry::{\"session\":\"all_day\"}",
+        "session_filtered_1h_entry::{\"session\":\"asia_00_08\"}",
+        "session_filtered_1h_entry::{\"session\":\"europe_08_16\"}",
+        "session_filtered_1h_entry::{\"session\":\"us_16_24\"}",
+        "session_filtered_1h_entry::{\"session\":\"us_open_13_21\"}",
+        "relative_strength_rotation::{\"hold\":1,\"lookback\":30}",
+        "relative_strength_rotation::{\"hold\":2,\"lookback\":30}",
+        "relative_strength_rotation::{\"hold\":3,\"lookback\":30}",
+        "relative_strength_rotation::{\"hold\":1,\"lookback\":90}",
+        "relative_strength_rotation::{\"hold\":2,\"lookback\":90}",
+        "relative_strength_rotation::{\"hold\":3,\"lookback\":90}",
+        "relative_strength_rotation::{\"hold\":1,\"lookback\":180}",
+        "relative_strength_rotation::{\"hold\":2,\"lookback\":180}",
+        "relative_strength_rotation::{\"hold\":3,\"lookback\":180}",
+        "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":20,\"sizing\":\"raw\"}",
+        "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":20,\"sizing\":\"atr1\"}",
+        "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":20,\"sizing\":\"atr05\"}",
+        "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":50,\"sizing\":\"raw\"}",
+        "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":50,\"sizing\":\"atr1\"}",
+        "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":50,\"sizing\":\"atr05\"}",
+        "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":20,\"sizing\":\"raw\"}",
+        "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":20,\"sizing\":\"atr1\"}",
+        "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":20,\"sizing\":\"atr05\"}",
+        "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":50,\"sizing\":\"raw\"}",
+        "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":50,\"sizing\":\"atr1\"}",
+        "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":50,\"sizing\":\"atr05\"}"
+      ],
+      "limit": 34,
+      "elapsed_seconds": 28.7
+    }
+  ]
+}

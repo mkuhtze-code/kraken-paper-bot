@@ -3,6 +3,7 @@
   "use strict";
 
   var DATA_URL = "data/dashboard.json";
+  var HUNT_URL = "data/edge_hunt/latest.json";
   var $ = function (id) { return document.getElementById(id); };
   var ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   var Agg = window.Aggressiveness || null;
@@ -586,6 +587,63 @@
       '<div class="challenge-item"><span class="label">Still needed</span><b class="challenge-val">' + needed + '</b><span class="challenge-sub">' + esc(neededPct) + '</span></div>' +
       '<div class="challenge-item full"><span class="label">Needed per day from here</span><b class="challenge-val">' + esc(perDay) + '</b></div>' +
       '</div></a>';
+  }
+
+  function renderHunt(h) {
+    var box = $("hunt-body");
+    var pill = $("hunt-pill");
+    if (!box) return;
+    if (!h || !h.last_run) {
+      if (pill) pill.textContent = "NO RUN";
+      box.innerHTML = '<div class="hunt-empty">No hunt run yet.</div>';
+      return;
+    }
+    var passes = Array.isArray(h.passes) ? h.passes : [];
+    var famUntested = Number(h.families_untested);
+    if (!isFinite(famUntested)) famUntested = 0;
+    var famTotal = Number(h.families_total);
+    var setLeft = Number(h.settings_untested);
+    if (!isFinite(setLeft)) setLeft = 0;
+    var last = String(h.last_run || h.generated_at || "").replace("T", " ").replace("Z", "").replace(/\.\d+$/, "");
+    if (pill) pill.textContent = passes.length ? (passes.length + " PASS") : "NO PASS";
+    function num(v, digits) {
+      if (v == null || v === "") return "\u2014";
+      var n = Number(v);
+      return isFinite(n) ? n.toFixed(digits == null ? 2 : digits) : String(v);
+    }
+    function settingText(s) {
+      if (!s || typeof s !== "object") return "";
+      return Object.keys(s).sort().map(function (k) { return k + "=" + s[k]; }).join(", ");
+    }
+    var rows = passes.slice(0, 4).map(function (p) {
+      var m = p.metrics || p;
+      return '<div class="hunt-pass">' +
+        '<div class="hunt-pass-top"><b>' + esc(p.family_label || p.family || "family") + '</b>' +
+        '<span class="hunt-pass-set">' + esc(settingText(p.settings)) + '</span></div>' +
+        '<div class="hunt-pass-num">n=' + esc(m.trades != null ? m.trades : m.pooled_trades) +
+        ' \u00b7 PF ' + esc(num(m.profit_factor, 3)) +
+        ' \u00b7 net ' + esc(num(m.net_return_pct, 2)) + '%' +
+        ' \u00b7 avg $' + esc(num(m.avg_trade_usd, 2)) +
+        ' \u00b7 DD ' + esc(num(m.worst_drawdown_pct, 2)) + '%</div></div>';
+    }).join("");
+    if (!rows) rows = '<div class="hunt-empty">No family has cleared Gate V2 yet.</div>';
+    if (passes.length > 4) rows += '<div class="hunt-more">+' + (passes.length - 4) + ' more passes in the ledger</div>';
+    box.innerHTML = '<div class="hunt-grid">' +
+      '<div class="hunt-item"><span class="label">Last run</span><b class="hunt-val">' + esc(last) + ' UTC</b>' +
+      '<span class="hunt-note">' + esc(h.last_run_date || "") + '</span></div>' +
+      '<div class="hunt-item"><span class="label">Families untested</span><b class="hunt-val">' +
+      esc(famUntested) + (isFinite(famTotal) ? ' / ' + esc(famTotal) : '') + '</b>' +
+      '<span class="hunt-note">' + esc(setLeft) + ' settings left</span></div>' +
+      '</div>' +
+      '<div class="hunt-passes"><div class="hunt-passes-head">PASSES <span>' + esc(passes.length) + '</span></div>' +
+      rows + '</div>';
+  }
+
+  function loadHunt() {
+    return fetch(HUNT_URL + "?t=" + Date.now(), { cache: "no-store" })
+      .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
+      .then(renderHunt)
+      .catch(function () { renderHunt(null); });
   }
 
   var lastPoolSummary = "";
@@ -4049,6 +4107,7 @@
     setResult(CHECKING_TEXT + " Fetching the newest data from GitHub...", false);
     fetchFresh().then(function (d) {
       render(d);
+      loadHunt();
       var after = checkTs(d);
       var hh = after ? hhmm(after) : "\u2014";
       var msg;
@@ -4073,6 +4132,7 @@
       .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
       .then(render)
       .catch(function (err) { fail(err && err.message ? err.message : "network error"); });
+    loadHunt();
   }
 
   $("refresh").addEventListener("click", refreshNow);

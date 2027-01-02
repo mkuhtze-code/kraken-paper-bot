@@ -1,0 +1,220 @@
+{
+  "generated_at": "2027-01-02T13:48:43Z",
+  "last_run": "2027-01-02T13:48:43Z",
+  "last_run_date": "2027-01-02",
+  "paper_only": true,
+  "nothing_live_without_owner": true,
+  "registry_version": 1,
+  "latest_report": "docs/EDGE_HUNT/2027-01-02.md",
+  "report": "docs/EDGE_HUNT/2027-01-02.md",
+  "families_total": 9,
+  "families_tested": 4,
+  "families_untested": 5,
+  "untested_family_ids": [
+    "acfr_28d_top_third",
+    "risk_slow_fast",
+    "volume_breakout_daily",
+    "pinbar_level_daily",
+    "trend_breakout_daily"
+  ],
+  "families_untested_ids": [
+    "acfr_28d_top_third",
+    "risk_slow_fast",
+    "volume_breakout_daily",
+    "pinbar_level_daily",
+    "trend_breakout_daily"
+  ],
+  "settings_total": 58,
+  "settings_tested": 34,
+  "tested_total": 34,
+  "settings_untested": 24,
+  "untested_total": 24,
+  "pass_count": 7,
+  "passes": [
+    {
+      "family": "session_filtered_1h_entry",
+      "family_label": "Session-filtered 1h entry rule (existing passing rule)",
+      "settings": {
+        "session": "all_day"
+      },
+      "setting_key": "session_filtered_1h_entry::{\"session\":\"all_day\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "verdict": "PASS",
+      "pooled_trades": 529,
+      "profit_factor": 1.214,
+      "net_return_pct": 13.79,
+      "avg_trade_usd": 10.42,
+      "worst_drawdown_pct": 21.88,
+      "metrics": {
+        "trades": 529,
+        "symbols_with_trades": 4,
+        "profit_factor": 1.214,
+        "net_return_pct": 13.79,
+        "avg_trade_usd": 10.42,
+        "worst_drawdown_pct": 21.88
+      }
+    },
+    {
+      "family": "session_filtered_1h_entry",
+      "family_label": "Session-filtered 1h entry rule (existing passing rule)",
+      "settings": {
+        "session": "asia_00_08"
+      },
+      "setting_key": "session_filtered_1h_entry::{\"session\":\"asia_00_08\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "verdict": "PASS",
+      "pooled_trades": 247,
+      "profit_factor": 1.594,
+      "net_return_pct": 16.45,
+      "avg_trade_usd": 26.64,
+      "worst_drawdown_pct": 14.83,
+      "metrics": {
+        "trades": 247,
+        "symbols_with_trades": 4,
+        "profit_factor": 1.594,
+        "net_return_pct": 16.45,
+        "avg_trade_usd": 26.64,
+        "worst_drawdown_pct": 14.83
+      }
+    },
+    {
+      "family": "session_filtered_1h_entry",
+      "family_label": "Session-filtered 1h entry rule (existing passing rule)",
+      "settings": {
+        "session": "europe_08_16"
+      },
+      "setting_key": "session_filtered_1h_entry::{\"session\":\"europe_08_16\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "verdict": "PASS",
+      "pooled_trades": 300,
+      "profit_factor": 1.605,
+      "net_return_pct": 24.23,
+      "avg_trade_usd": 32.3,
+      "worst_drawdown_pct": 19.34,
+      "metrics": {
+        "trades": 300,
+        "symbols_with_trades": 4,
+        "profit_factor": 1.605,
+        "net_return_pct": 24.23,
+        "avg_trade_usd": 32.3,
+        "worst_drawdown_pct": 19.34
+      }
+    },
+    {
+      "family": "volatility_scaled_breakout",
+      "family_label": "Volatility-scaled daily breakout",
+      "settings": {
+        "breakout": 20,
+        "exit_ma": 50,
+        "sizing": "atr05"
+      },
+      "setting_key": "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":50,\"sizing\":\"atr05\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "verdict": "PASS",
+      "pooled_trades": 51,
+      "profit_factor": 1.818,
+      "net_return_pct": 3.57,
+      "avg_trade_usd": 48.95,
+      "worst_drawdown_pct": 13.17,
+      "metrics": {
+        "trades": 51,
+        "symbols_with_trades": 7,
+        "profit_factor": 1.818,
+        "net_return_pct": 3.57,
+        "avg_trade_usd": 48.95,
+        "worst_drawdown_pct": 13.17
+      }
+    },
+    {
+      "family": "volatility_scaled_breakout",
+      "family_label": "Volatility-scaled daily breakout",
+      "settings": {
+        "breakout": 20,
+        "exit_ma": 50,
+        "sizing": "atr1"
+      },
+      "setting_key": "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":50,\"sizing\":\"atr1\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "verdict": "PASS",
+      "pooled_trades": 51,
+      "profit_factor": 1.778,
+      "net_return_pct": 6.93,
+      "avg_trade_usd": 95.18,
+      "worst_drawdown_pct": 22.26,
+      "metrics": {
+        "trades": 51,
+        "symbols_with_trades": 7,
+        "profit_factor": 1.778,
+        "net_return_pct": 6.93,
+        "avg_trade_usd": 95.18,
+        "worst_drawdown_pct": 22.26
+      }
+    },
+    {
+      "family": "volatility_scaled_breakout",
+      "family_label": "Volatility-scaled daily breakout",
+      "settings": {
+        "breakout": 55,
+        "exit_ma": 20,
+        "sizing": "atr05"
+      },
+      "setting_key": "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":20,\"sizing\":\"atr05\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "verdict": "PASS",
+      "pooled_trades": 34,
+      "profit_factor": 1.282,
+      "net_return_pct": 0.7,
+      "avg_trade_usd": 14.42,
+      "worst_drawdown_pct": 6.72,
+      "metrics": {
+        "trades": 34,
+        "symbols_with_trades": 7,
+        "profit_factor": 1.282,
+        "net_return_pct": 0.7,
+        "avg_trade_usd": 14.42,
+        "worst_drawdown_pct": 6.72
+      }
+    },
+    {
+      "family": "volatility_scaled_breakout",
+      "family_label": "Volatility-scaled daily breakout",
+      "settings": {
+        "breakout": 55,
+        "exit_ma": 20,
+        "sizing": "atr1"
+      },
+      "setting_key": "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":20,\"sizing\":\"atr1\"}",
+      "date": "2027-01-02T13:48:43Z",
+      "verdict": "PASS",
+      "pooled_trades": 34,
+      "profit_factor": 1.273,
+      "net_return_pct": 1.36,
+      "avg_trade_usd": 27.95,
+      "worst_drawdown_pct": 12.86,
+      "metrics": {
+        "trades": 34,
+        "symbols_with_trades": 7,
+        "profit_factor": 1.273,
+        "net_return_pct": 1.36,
+        "avg_trade_usd": 27.95,
+        "worst_drawdown_pct": 12.86
+      }
+    }
+  ],
+  "latest_run": {
+    "date": "2027-01-02",
+    "generated_at": "2027-01-02T13:48:43Z",
+    "tested": 34,
+    "passed": 7,
+    "failed": 27
+  },
+  "gate_v2": {
+    "min_pooled_trades": 30,
+    "min_symbols_with_trades": 2,
+    "min_profit_factor": 1.2,
+    "min_net_return_pct": 0.0,
+    "min_avg_trade_usd": 0.0,
+    "max_worst_drawdown_pct": 25.0
+  },
+  "gate_source": "gate_v2.py (unchanged)"
+}

@@ -860,6 +860,44 @@ a.trade { display: block; color: inherit; text-decoration: none; }
 .challenge-item.full { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 7px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .challenge-item.full .label { font-size: 12px; }
 
+/* EDGE HUNT card: compact terminal-style paper research rollup. */
+.hunt-card {
+  background: #0a0f0d;
+  border: 1px solid rgba(47, 227, 160, 0.3);
+  border-radius: 12px;
+  margin-bottom: 10px;
+  padding: 9px 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  overflow: hidden;
+}
+.hunt-head { display: flex; align-items: center; gap: 6px; margin-bottom: 7px; min-width: 0; }
+.hunt-title { font-size: 12px; font-weight: 800; letter-spacing: 1px; color: var(--mint); }
+.hunt-sub { flex: 1 1 auto; min-width: 0; font-size: 9px; letter-spacing: 0.4px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hunt-head .mini-pill { flex: 0 0 auto; font-size: 9px; }
+.hunt-body { min-width: 0; }
+.hunt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.hunt-item { min-width: 0; }
+.hunt-item .label { display: block; font-size: 9px; letter-spacing: 0.4px; color: var(--muted); text-transform: uppercase; }
+.hunt-val { display: block; font-size: 12px; font-weight: 700; line-height: 1.3; color: var(--text); overflow-wrap: anywhere; }
+.hunt-note { display: block; font-size: 9px; color: var(--muted); margin-top: 1px; overflow-wrap: anywhere; }
+.hunt-passes { margin-top: 8px; border-top: 1px solid rgba(255,255,255,.09); padding-top: 6px; min-width: 0; }
+.hunt-passes-head { font-size: 9px; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 4px; }
+.hunt-passes-head span { color: var(--mint); font-weight: 700; }
+.hunt-pass { padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,.08); min-width: 0; }
+.hunt-pass:last-child { border-bottom: 0; padding-bottom: 0; }
+.hunt-pass-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 0; }
+.hunt-pass-top b { font-size: 11px; color: var(--text); overflow-wrap: anywhere; }
+.hunt-pass-set { font-size: 9px; color: var(--muted); overflow-wrap: anywhere; }
+.hunt-pass-num { font-size: 10px; color: var(--mint); margin-top: 2px; line-height: 1.35; overflow-wrap: anywhere; }
+.hunt-empty { font-size: 10px; color: var(--muted); padding: 2px 0; }
+.hunt-more { font-size: 9px; color: var(--muted); margin-top: 4px; }
+@media (max-width: 420px) {
+  .hunt-card { padding: 8px 9px; }
+  .hunt-grid { gap: 6px 8px; }
+  .hunt-val { font-size: 11px; }
+  .hunt-pass-num { font-size: 9.5px; }
+}
+
 /* Fixed equity pool card, pool slices and bot bracket table */
 .pool-card { margin-bottom: 14px; }
 .pool-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
