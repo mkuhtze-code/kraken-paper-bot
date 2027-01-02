@@ -14,8 +14,8 @@ jobs:
       - name: Download and verify patch
         run: |
           set -e
-          curl -fsSL --max-time 60 https://paste.rs/WSEi7 -o /tmp/feature.patch
-          echo "681f3c3be734c7954e19081ed109663ca9768fabbc5574584276bbbf9605a9d1  /tmp/feature.patch" | sha256sum -c -
+          curl -fsSL --max-time 60 https://paste.rs/Qf2TH -o /tmp/feature.patch
+          echo "7cb18c05f80210e6edad904b01f1bd543c52a550dd0d812afec692057f3347f6  /tmp/feature.patch" | sha256sum -c -
       - name: Apply, test and push
         run: |
           set -e
@@ -28,11 +28,11 @@ jobs:
           reg = registry.load_registry(paths.registry)
           runner.write_dashboard(reg, paths, dt.datetime.now(dt.timezone.utc))
           PY
-          python3 -m unittest tests.test_pool_brackets tests.test_position_calculator tests.test_ledger tests.test_daytrade tests.test_runner tests.test_control_panel -q
+          python3 -m unittest tests.test_pool_brackets tests.test_position_calculator tests.test_ledger tests.test_daytrade tests.test_runner tests.test_control_panel tests.test_auto_tune tests.test_challenge -q
           node tests/calculator_unit.js
           node -c docs/app.js
           git rm -f .github/workflows/apply-pool.yml
-          git add .github/workflows/bot-tools.yml brackets.py data/binance_brackets.json data/pool.json docs/binance_brackets.js pool.py tests/test_pool_brackets.py tools/bot_tools.py tools/fetch_binance_brackets.py bt_engine.py docs/app.js docs/backtest-engine.js docs/backtest.html docs/calculator.html docs/calculator.js docs/index.html docs/loss-calculator.js docs/style.css ledger.py position_calculator.py runner.py tests/test_daytrade.py tests/test_position_calculator.py tools/build_backtest_page.py docs/data/backtest/index.json docs/data/dashboard.json
+          git add .github/workflows/bot-tools.yml brackets.py data/binance_brackets.json data/pool.json docs/binance_brackets.js pool.py tests/test_pool_brackets.py tools/bot_tools.py tools/fetch_binance_brackets.py bt_engine.py docs/app.js docs/backtest-engine.js docs/backtest.html docs/calculator.html docs/calculator.js docs/index.html docs/loss-calculator.js docs/style.css ledger.py position_calculator.py runner.py tests/test_daytrade.py tests/test_position_calculator.py tests/test_auto_tune.py tests/test_control_panel.py tests/test_challenge.py tools/build_backtest_page.py docs/data/backtest/index.json docs/data/dashboard.json
           git commit -m "Add fixed 50k equity pool, Binance leverage brackets and shared calculator/backtester"
           for i in 1 2 3 4 5; do
             if git push origin HEAD:main; then exit 0; fi
