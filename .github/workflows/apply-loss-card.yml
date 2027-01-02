@@ -1,0 +1,51 @@
+name: apply-loss-card
+
+on:
+  workflow_dispatch:
+    inputs:
+      patch_url:
+        description: Temporary patch URL
+        required: true
+        type: string
+      patch_sha256:
+        description: Patch SHA256
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Download and check patch
+        run: |
+          curl -fsSL "${{ inputs.patch_url }}" -o /tmp/loss.patch
+          echo "${{ inputs.patch_sha256 }}  /tmp/loss.patch" | sha256sum -c -
+      - name: Apply patch
+        run: git apply /tmp/loss.patch
+      - name: Run focused tests
+        run: python3 -m unittest tests.test_daytrade tests.test_position_calculator tests.test_control_panel tests.test_challenge tests.test_auto_tune
+      - name: Commit and push
+        run: |
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          git add docs/app.js docs/style.css docs/index.html docs/calculator.html docs/calculator.js README.md docs/PLATFORM.md tests/test_daytrade.py tests/test_control_panel.py tests/test_auto_tune.py tests/test_challenge.py tests/test_position_calculator.py
+          git commit -m "Clarify loss calculator worst case and stop move wording"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main && git push origin HEAD:main && break
+            sleep 5
+          done
+      - name: Delete temporary workflow
+        run: |
+          git rm .github/workflows/apply-loss-card.yml
+          git commit -m "Remove temporary loss-card workflow"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main && git push origin HEAD:main && break
+            sleep 5
+          done
