@@ -1,0 +1,132 @@
+name: strategy-finder
+
+# Runs the Strategy Finder search for the phone page.
+# Triggered by the Backtest page through workflow_dispatch. The page never
+# embeds a GitHub token; the owner's saved dashboard token is used from the
+# browser the same way "Send to a bot" uses it. This job only runs the
+# read-only search and commits its JSON result. It never changes a bot.
+
+on:
+  workflow_dispatch:
+    inputs:
+      series:
+        description: "Series id from docs/data/backtest/index.json"
+        required: true
+        type: string
+      funds:
+        description: "Starting balance in dollars"
+        required: true
+        default: "10000"
+        type: string
+      level:
+        description: "Aggressiveness level"
+        required: true
+        default: "balanced"
+        type: choice
+        options: [conservative, balanced, aggressive]
+      request_id:
+        description: "Request id from the page"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: strategy-finder
+  cancel-in-progress: false
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the repo (with history for rebase)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run Strategy Finder (server side, no browser time limit)
+        env:
+          SERIES: ${{ inputs.series }}
+          FUNDS: ${{ inputs.funds }}
+          LEVEL: ${{ inputs.level }}
+          REQUEST_ID: ${{ inputs.request_id }}
+        run: |
+          set -euo pipefail
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          mkdir -p docs/data/finder/progress docs/data/finder/results
+
+          # Derive the same cache key as docs/strategy-finder.js so the page
+          # finds progress without needing an extra API call.
+          KEY=$(node -e '
+            const F = require("./docs/strategy-finder.js");
+            const series = String(process.env.SERIES || "").replace(/[^a-z0-9-]/gi, "-");
+            const funds = Math.max(10, Number(process.env.FUNDS) || 10000);
+            const level = F.levelId(process.env.LEVEL || "balanced");
+            process.stdout.write(series + "__" + Math.round(funds) + "__" + level);
+          ')
+          echo "FINDER_KEY=$KEY" >> "$GITHUB_ENV"
+          echo "FINDER_PROGRESS=docs/data/finder/progress/${KEY}.json" >> "$GITHUB_ENV"
+          echo "FINDER_OUT=docs/data/finder/results/${KEY}.json" >> "$GITHUB_ENV"
+
+          # While the search runs, commit its progress file so the phone can
+          # show a live line ("Searching settings 120 of 480").
+          (
+            last=""
+            while true; do
+              sleep 8
+              if [ -f "$FINDER_PROGRESS" ]; then
+                cur=$(sha1sum "$FINDER_PROGRESS" | cut -d' ' -f1)
+                if [ "$cur" != "$last" ]; then
+                  last="$cur"
+                  git add "$FINDER_PROGRESS" || true
+                  git commit -m "finder: progress $KEY" >/dev/null 2>&1 || true
+                  for i in 1 2 3; do
+                    if git push origin HEAD:main >/dev/null 2>&1; then break; fi
+                    git pull --rebase --autostash origin main >/dev/null 2>&1 || true
+                    sleep 2
+                  done
+                fi
+              fi
+            done
+          ) &
+          WATCHER=$!
+          trap 'kill "$WATCHER" 2>/dev/null || true' EXIT
+
+          node tools/strategy_finder.js \
+            --series "$SERIES" \
+            --funds "$FUNDS" \
+            --level "$LEVEL" \
+            --request-id "${REQUEST_ID:-page}" \
+            --out "$FINDER_OUT" \
+            --progress "$FINDER_PROGRESS"
+
+          kill "$WATCHER" 2>/dev/null || true
+          wait "$WATCHER" 2>/dev/null || true
+          trap - EXIT
+
+          git add docs/data/finder
+          if git diff --cached --quiet; then
+            echo "No finder changes to commit."
+            exit 0
+          fi
+          git commit -m "finder: result $KEY"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:main; then
+              echo "Pushed finder result."
+              exit 0
+            fi
+            echo "Push rejected, rebasing on the remote and retrying..."
+            git pull --rebase --autostash origin main || true
+            sleep 3
+          done
+          echo "Could not push after 5 tries."
+          exit 1
