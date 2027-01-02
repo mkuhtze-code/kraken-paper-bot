@@ -18,6 +18,28 @@ A bot that stores no strategy key keeps the current default rule
 (`trend-breakout`, the trend rule). No live bot's saved settings were changed
 to create this library.
 
+## Backtest page picker: exact passing list
+
+The backtest page offers only strategies that passed the unseen test (Gate V2)
+and that the page engine can actually run. The pickable list is exactly:
+
+1. `trend-breakout` (Trend breakout)
+2. `crypto-volume-breakout` (Crypto volume breakout, daily crypto)
+3. `crypto-pinbar` (Crypto pin bar at a level, 1d and 4h)
+4. `fifty-ema-breakout` (50 EMA breakout pullback)
+
+Every rejected strategy stays in the library and its research files stay as a
+written record, but it is not in the backtest picker, not in any bot create or
+edit picker, and no bot can be created from it: `trend-volume-gated`,
+`daytrade`, `orb`, `crypto-vwap`, `crypto-funding-extreme`,
+`crypto-oi-extreme`, `crypto-rsi-divergence`, `forex-session-breakout`,
+`forex-support-resistance`, `forex-ema-pullback`. `buy-hold` is only the
+benchmark column on results, never a pickable strategy. A rejected family only
+returns by passing Gate V2 (`docs/GATE_V2.md`); nothing was relabelled passed.
+`fifty-ema-breakout` is pickable on the backtest page, but it remains
+`bot_available: false`: the live paper bot runner does not use this rule yet.
+`crypto-pinbar` is pickable on the page and can be used for live paper bots.
+
 ## 1. Trend breakout (`trend-breakout`)
 
 **What it does.** Long only. Buys when a closed candle closes above its moving
@@ -104,9 +126,32 @@ fill; no taker fee. The FX ask is modelled, not real quote history.
 slippage. The default rule has a median return of −72.57% across EUR/USD,
 GBP/USD and USD/JPY; the sealed slice confirms the loss; no proposal was made.
 
-**Status: rejected.**
+**Status: rejected.** Not pickable on the backtest page and no bot can be created from it.
 
-## 4. Buy and hold (`buy-hold`, benchmark)
+## 4. Crypto pin bar at a level (`crypto-pinbar`)
+
+**What it does.** Long or short pin bar at a confirmed swing or prior day/week
+level on crypto 1d or 4h candles. A bullish pin has a long lower wick (at least
+`wick_ratio` x body and 60% of range), closes in the top third, sits above the
+trend average, and tests a lower level. A bearish pin mirrors this. The hard
+stop is `stop_atr` x ATR(14) beyond the pin; the exit is a close beyond the
+exit average, filled at the next open. Same rule as `rules.py`, now implemented
+in the page engine (`docs/backtest-engine.js`) and Python engine (`bt_engine.py`).
+
+**Settings**: `pivot_n`, `wick_ratio`, `trend_ma`, `exit_ma`, `stop_atr`,
+`atr_period` (1d defaults: pivot 3, wick 2.0, trend 20, exit 20, stop 0.25 ATR,
+ATR 14; 1x, 1% risk, long and short).
+
+**Honest evidence.** Passed Gate V2 on sealed unseen daily candles across BTC,
+ETH, SOL, XRP, BNB, DOGE and ADA (pooled): 91 trades, 7 symbols, profit factor
+2.307, net return +8.37%, average trade +$64.36, worst drawdown 9.60%. A 4h grid
+setting also passed Gate V2. See `docs/GATE_V2.md` and `docs/GATE_V2_RESULTS.md`.
+The live paper bot `pinbar-level-1d` runs the daily setting.
+
+**Status: passed on unseen data.** Pickable on the backtest page on crypto 1d
+and 4h; usable for live paper bots.
+
+## 5. Buy and hold (`buy-hold`, benchmark)
 
 **What it does.** Buys at the start of the period and holds to the end. It is
 the comparison, not a trading rule; the backtest page already shows buy and
@@ -121,13 +166,15 @@ made +$17.95 per trade. The rule has not been tested as a live bot strategy.
 
 **Status: not tested yet.**
 
-## 5. Strategy ideas tested 2027-01-01 (research-only)
+## 6. Strategy ideas tested 2027-01-01 (record and rejected list)
 
 Full rules, settings grids and per-split tables are in
 [`docs/STRATEGY_IDEAS_2027_01.md`](STRATEGY_IDEAS_2027_01.md). None of these is a
-live bot engine strategy; they are in the registry with `engine: research` and
-are hidden from the bot create/edit pickers (`bot_available: false`). All
-appear in the backtest page strategy list with their status and verdict line.
+live bot engine strategy; rejected ideas are hidden from the bot create/edit
+pickers (`bot_available: false`) and from the backtest picker. They stay in the
+registry and their research files stay as a written record. `crypto-volume-breakout`
+passed and is pickable; `fifty-ema-breakout` passed weakly and is pickable on
+the backtest page only (`bot_available: false`).
 
 | Id | Idea | Tested on | Status | Verdict in plain words |
 | --- | --- | --- | --- | --- |
@@ -139,7 +186,7 @@ appear in the backtest page strategy list with their status and verdict line.
 | `forex-session-breakout` | First 15m close outside the prior 4/8-hour range at London (07:00 UTC) or New York (13:30 UTC) open | Forex 15m | rejected | Loses every block; rollover variant also loses. |
 | `forex-support-resistance` | Fade a test of yesterday high/low or a 100-pip round number when the bar closes back on the same side | Forex 15m | rejected | Loses every block for both modes. |
 | `forex-ema-pullback` | 20/50 EMA trend pullback to EMA20/EMA50, exit on EMA50 cross | Forex 15m | rejected | Loses every block; fees and spread dwarf the bar range. |
-| `fifty-ema-breakout` | 50 EMA fresh breakout, N candle pullback, buy close above pullback high, stop pullback low or 1.5 x ATR(14), exits tested separately | Crypto BTC/ETH/XRP 15m-1d, SOL 15m, EUR/USD 1d, US stocks 1d | **passed on unseen data (weak)** | Only NVDA 1d (`max_hold_3`) and AAPL 1d (`max_hold_5`) passed all three slices: sealed +1.05% / +1.19% on 11 / 16 trades, PF 1.26 / 1.28, but both trail buy and hold. All crypto and other series failed or were too thin. Research-only; live engine does not support it yet. See [`docs/FIFTY_EMA_BREAKOUT.md`](FIFTY_EMA_BREAKOUT.md). |
+| `fifty-ema-breakout` | 50 EMA fresh breakout, N candle pullback, buy close above pullback high, stop pullback low or 1.5 x ATR(14), exits tested separately | Crypto BTC/ETH/XRP 15m-1d, SOL 15m, EUR/USD 1d, US stocks 1d | **passed on unseen data (weak)** | Only NVDA 1d (`max_hold_3`) and AAPL 1d (`max_hold_5`) passed all three slices: sealed +1.05% / +1.19% on 11 / 16 trades, PF 1.26 / 1.28, but both trail buy and hold. All crypto and other series failed or were too thin. Pickable on the backtest page now; no live paper bot uses it yet (`bot_available: false`). See [`docs/FIFTY_EMA_BREAKOUT.md`](FIFTY_EMA_BREAKOUT.md). |
 
 Stock relative volume, stock opening-range breakout, stock VWAP reclaim and news
 gaps, and forex economic releases could not be tested: the repo has no stock
@@ -167,9 +214,12 @@ strategies and none are offered as a bot strategy.
 - **Phone dashboard:** Create bot or a bot's Manage tab. Pick the strategy
   first; only that strategy's settings are shown. Saving stores the strategy
   id with the bot. Old bots with no strategy key keep the trend rule unchanged.
-- **Backtest page:** the same strategy list appears near the top. Choose a
-  strategy to see only its settings and a short status line with its tested
-  verdict. Rejected strategies say so before you run them.
+- **Backtest page:** only the four passed, runnable strategies appear near the
+  top: `trend-breakout`, `crypto-volume-breakout`, `crypto-pinbar` (1d and 4h)
+  and `fifty-ema-breakout`. Choose one to see only its settings and status line.
+  Rejected strategies are not in the picker; the page blocks them with a plain
+  message if selected by an old link, and it never runs a different rule under
+  a strategy's name.
 - **Auto-tune and search:** only the chosen strategy's settings are tuned; a
   search never mixes two strategies. Day trading and fixed paper-test bots are
   skipped by the search.

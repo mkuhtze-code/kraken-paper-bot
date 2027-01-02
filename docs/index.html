@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <meta name="robots" content="noindex">
 <title>Paper Bot Terminal</title>
-<link rel="stylesheet" href="style.css?v=28&chart=1">
+<link rel="stylesheet" href="style.css?v=28&chart=1&prof=1">
 </head>
 <body>
 <header class="topbar">
@@ -72,29 +72,37 @@
       </details>
     </section>
 
-    <section class="card" id="saved-profiles-card">
-      <h2>Saved profiles</h2>
-      <p class="small muted">Save any bot&rsquo;s settings (market, timeframe, rule, risk, leverage, stops) as a named profile. Create a new bot from a profile plus a slice of the $50,000 pool. Editing a profile never changes bots already made from it.</p>
-      <div id="saved-profiles"></div>
-      <div class="formgrid">
-        <label>Profile name<input id="profile-name" type="text" maxlength="80" placeholder="My BTC trend"></label>
-        <label>Bot to copy<select id="profile-source-bot"></select></label>
+    <details id="saved-profiles-card" class="profiles-entry">
+      <summary id="profiles-toggle" class="profiles-summary">
+        <span>Profiles <span id="profiles-count" class="small muted"></span></span>
+        <span class="small muted">Saved settings &middot; tap to open</span>
+      </summary>
+      <div id="profiles-panel" class="profiles-panel">
+        <p class="small muted">Tap a saved profile to start a new bot with its settings. Delete removes only the saved profile; bots already made from it keep their copied settings.</p>
+        <div id="saved-profiles" class="profile-list"></div>
+        <div id="saved-profiles-result" class="refresh-result small" role="status" aria-live="polite"></div>
+        <details class="more-details">
+          <summary>Save a bot as a profile</summary>
+          <div class="formgrid">
+            <label>Profile name<input id="profile-name" type="text" maxlength="80" placeholder="My BTC trend"></label>
+            <label>Bot to copy<select id="profile-source-bot"></select></label>
+          </div>
+          <button id="save-profile-btn" class="btn" type="button">Save bot as profile</button>
+        </details>
+        <details class="more-details">
+          <summary>Edit a saved profile</summary>
+          <div class="formgrid">
+            <label>Profile<select id="profile-edit-id"></select></label>
+            <label>Name<input id="profile-edit-name" type="text" maxlength="80"></label>
+            <label>Risk per trade (%)<input id="profile-edit-risk" type="number" inputmode="decimal" min="0.01" step="any"></label>
+            <label>Leverage (x)<input id="profile-edit-leverage" type="number" inputmode="decimal" min="1" step="1"></label>
+            <label>Stop size<input id="profile-edit-stop" type="number" inputmode="decimal" min="0" step="any"></label>
+          </div>
+          <button id="update-profile-btn" class="btn" type="button">Update profile</button>
+          <button id="delete-profile-btn" class="btn" type="button">Delete profile</button>
+        </details>
       </div>
-      <button id="save-profile-btn" class="btn" type="button">Save bot as profile</button>
-      <div id="saved-profiles-result" class="refresh-result small" role="status" aria-live="polite"></div>
-      <details class="more-details">
-        <summary>Edit a saved profile</summary>
-        <div class="formgrid">
-          <label>Profile<select id="profile-edit-id"></select></label>
-          <label>Name<input id="profile-edit-name" type="text" maxlength="80"></label>
-          <label>Risk per trade (%)<input id="profile-edit-risk" type="number" inputmode="decimal" min="0.01" step="any"></label>
-          <label>Leverage (x)<input id="profile-edit-leverage" type="number" inputmode="decimal" min="1" step="1"></label>
-          <label>Stop size<input id="profile-edit-stop" type="number" inputmode="decimal" min="0" step="any"></label>
-        </div>
-        <button id="update-profile-btn" class="btn" type="button">Update profile</button>
-        <button id="delete-profile-btn" class="btn" type="button">Delete profile</button>
-      </details>
-    </section>
+    </details>
 
     <section class="hero-card">
       <div class="hero-label">Total equity</div>
@@ -653,6 +661,6 @@
 <script src="auto-tune.js?v=4"></script>
 <script src="aggressiveness.js?v=1"></script>
 <script src="chart-marks.js?v=1"></script>
-<script src="app.js?v=36&chart=1"></script>
+<script src="app.js?v=36&chart=1&prof=1"></script>
 </body>
 </html>

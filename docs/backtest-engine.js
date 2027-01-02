@@ -119,6 +119,28 @@
       if (raw.atr_period === undefined) { raw.atr_period = 14; }
       if (raw.allow_shorts === undefined) { raw.allow_shorts = false; }
     }
+    if (strategy === 'crypto-pinbar' || strategy === 'pinbar') {
+      strategy = 'pinbar';
+      if (raw.pivot_n === undefined) { raw.pivot_n = 3; }
+      if (raw.wick_ratio === undefined) { raw.wick_ratio = 2.0; }
+      if (raw.trend_ma === undefined) { raw.trend_ma = 20; }
+      if (raw.exit_ma === undefined) { raw.exit_ma = 20; }
+      if (raw.stop_atr === undefined) { raw.stop_atr = 0.25; }
+      if (raw.atr_period === undefined) { raw.atr_period = 14; }
+      if (raw.allow_shorts === undefined) { raw.allow_shorts = true; }
+      raw.stop_mode = 'atr';
+      raw.stop_value = raw.stop_atr;
+    }
+    if (strategy === 'fifty-ema-breakout' || strategy === 'fifty_ema_breakout' || strategy === 'fifty') {
+      strategy = 'fifty-ema-breakout';
+      if (raw.fresh_breakout === undefined) { raw.fresh_breakout = true; }
+      if (raw.pullback_n === undefined) { raw.pullback_n = 2; }
+      if (raw.pullback_test === undefined) { raw.pullback_test = 'either'; }
+      if (raw.stop_mode === undefined) { raw.stop_mode = 'pullback_low'; }
+      if (raw.exit_mode === undefined) { raw.exit_mode = 'ema_break'; }
+      if (raw.atr_period === undefined) { raw.atr_period = 14; }
+      raw.allow_shorts = false;
+    }
     if (raw.stop_atr !== undefined && raw.stop_atr !== null && (raw.stop_value === undefined || raw.stop_value === null)) {
       raw.stop_value = raw.stop_atr;
       if (raw.stop_mode === undefined) { raw.stop_mode = 'atr'; }
@@ -140,7 +162,42 @@
     out.volume_direction = asBool(p.volume_direction);
     out.allow_shorts = asBool(p.allow_shorts);
     out.stop_mode = String(p.stop_mode || 'pct');
-    if (out.stop_mode !== 'pct' && out.stop_mode !== 'atr') { throw new Error('stop_mode must be pct or atr'); }
+    if (strategy === 'fifty-ema-breakout') {
+      if (out.stop_mode !== 'pullback_low' && out.stop_mode !== 'atr') {
+        throw new Error('fifty-ema-breakout stop_mode must be pullback_low or atr');
+      }
+      out.fresh_breakout = asBool(p.fresh_breakout === undefined ? true : p.fresh_breakout);
+      var pbn = Number(p.pullback_n === undefined ? 2 : p.pullback_n);
+      if (!isFinite(pbn)) { throw new Error('pullback_n must be a number'); }
+      out.pullback_n = Math.min(Math.max(Math.round(pbn), 1), 3);
+      out.pullback_test = String(p.pullback_test || 'either').trim().toLowerCase();
+      if (['either', 'lower_close', 'dip_ema'].indexOf(out.pullback_test) < 0) {
+        throw new Error('pullback_test must be either, lower_close or dip_ema');
+      }
+      out.exit_mode = String(p.exit_mode || 'ema_break').trim().toLowerCase();
+      if (['ema_break', 'max_hold_1', 'max_hold_3', 'max_hold_5',
+           'take_profit_1.5', 'take_profit_2', 'take_profit_3'].indexOf(out.exit_mode) < 0) {
+        throw new Error('unknown fifty-ema-breakout exit_mode');
+      }
+      out.allow_shorts = false;
+    } else if (strategy === 'pinbar') {
+      out.stop_mode = 'atr';
+      var piv = Number(p.pivot_n === undefined ? 3 : p.pivot_n);
+      var wick = Number(p.wick_ratio === undefined ? 2.0 : p.wick_ratio);
+      var tma = Number(p.trend_ma === undefined ? 20 : p.trend_ma);
+      var satr = Number(p.stop_atr === undefined ? 0.25 : p.stop_atr);
+      if (!isFinite(piv) || !isFinite(wick) || !isFinite(tma) || !isFinite(satr)) {
+        throw new Error('pinbar settings must be numbers');
+      }
+      out.pivot_n = Math.min(Math.max(Math.round(piv), 2), 10);
+      out.wick_ratio = Math.min(Math.max(wick, 0.5), 10.0);
+      out.trend_ma = Math.min(Math.max(Math.round(tma), 2), 400);
+      out.stop_atr = Math.min(Math.max(satr, 0.0), 10.0);
+      out.exit_mode = String(p.exit_mode || 'pinbar_exit').trim().toLowerCase();
+      out.allow_shorts = asBool(p.allow_shorts === undefined ? true : p.allow_shorts);
+    } else if (out.stop_mode !== 'pct' && out.stop_mode !== 'atr') {
+      throw new Error('stop_mode must be pct or atr');
+    }
     out.entry_type = String(p.entry_type || 'breakout').trim().toLowerCase();
     if (out.entry_type !== 'breakout' && out.entry_type !== 'cross') { throw new Error('entry_type must be breakout or cross'); }
     if (out.stop_mode === 'pct' && out.stop_value >= 1.0) { out.stop_value = 0.5; }
@@ -431,9 +488,639 @@
     return out;
   }
 
+  // =========================================================================
+  // 50 EMA breakout pullback and pin bar at a level (page + Python parity)
+  // =========================================================================
+  function prepRuleSeries(series) {
+    var prep = {}, keys = [], i, k;
+    for (i = 0; i < series.length; i++) {
+      var s = series[i];
+      var bars = s.bars.slice().sort(function (a, b) { return a.t - b.t; });
+      var closes = new Array(bars.length), index = {};
+      for (k = 0; k < bars.length; k++) { closes[k] = bars[k].c; index[bars[k].t] = k; }
+      prep[s.key] = { label: s.label || s.key, pair: s.pair || s.label || s.key,
+                      bars: bars, closes: closes, index: index };
+      keys.push(s.key);
+    }
+    return { prep: prep, keys: keys };
+  }
+
+  function ruleOpen(p, pr, side, price, stop, reason, t, idx, eq, cash, fee, slip,
+                    risk, leverage, leverageMax, fundingRate) {
+    if (!(price > 0) || stop === null || stop === undefined) { return { cash: cash, pos: null }; }
+    if (side === 'long' && !(stop > 0 && stop < price)) { return { cash: cash, pos: null }; }
+    if (side === 'short' && !(stop > price)) { return { cash: cash, pos: null }; }
+    var c = PC.calcTrade({
+      equity: eq, cash: cash, entry: price, stop: stop, feeRate: fee, side: side,
+      leverage: leverage, leverageMax: leverageMax, riskMode: 'pct', riskValue: risk,
+      exitSlippage: slip, exitFeeRate: fee, fundingRate: fundingRate, pair: pr.pair
+    });
+    if (c.skip || !(c.qty > 0)) { return { cash: cash, pos: null }; }
+    var margin = c.margin, entryFee = c.entry_fee;
+    cash -= margin + entryFee;
+    return { cash: cash, pos: {
+      side: side, qty: c.qty, entry_price: price, entry_fee: entryFee, stop: stop,
+      entry_time: t, entry_i: idx, bars: 0, entry_reason: reason, target: null,
+      margin: margin, notional: c.notional, leverage: c.leverage_used, leverage_set: c.leverage_set,
+      effective_leverage_cap: c.effective_leverage_cap, liquidation_price: c.liquidation_price,
+      maintenance_margin_rate: c.maintenance_margin_rate, bracket: c.bracket,
+      bracket_capped: !!c.bracket_capped, funding_ts: t, funding_paid: 0.0,
+      borrow_ts: t, borrow_paid: 0.0, calculator: c, exit_pending: false, tp_pending: false
+    } };
+  }
+
+  function ruleClose(cash, pos, pr, key, exitPrice, kind, reason, t, idx, fee, trades) {
+    var feeOut = pos.qty * exitPrice * fee;
+    var gross = pos.side === 'short' ? pos.qty * (pos.entry_price - exitPrice) : pos.qty * (exitPrice - pos.entry_price);
+    var returned = pos.margin + gross - feeOut;
+    cash += returned;
+    var cost = pos.qty * pos.entry_price;
+    var pnl = (returned - pos.margin) - pos.entry_fee - (pos.funding_paid || 0.0) - (pos.borrow_paid || 0.0);
+    trades.push({
+      symbol: key, label: pr.label, side: pos.side, entry_t: pos.entry_time, exit_t: t,
+      entry_i: pos.entry_i, exit_i: idx, entry_price: pos.entry_price, exit_price: exitPrice,
+      qty: pos.qty, pnl: pnl, pnl_pct: cost > 0 ? pnl / cost * 100.0 : 0.0,
+      fees: pos.entry_fee + feeOut, borrow: pos.borrow_paid || 0.0, funding: pos.funding_paid || 0.0,
+      margin: pos.margin, notional: pos.notional, leverage: pos.leverage,
+      effective_leverage_cap: pos.effective_leverage_cap, liquidation_price: pos.liquidation_price,
+      maintenance_margin_rate: pos.maintenance_margin_rate, bracket_capped: pos.bracket_capped,
+      calculator: pos.calculator, exit_kind: kind, bars: pos.bars + 1, stop: pos.stop,
+      entry_reason: pos.entry_reason, exit_reason: reason
+    });
+    return cash;
+  }
+
+  function finishRuleSim(p, keys, prep, startTs, endTs, tsList, trades, curve, cash,
+                         startBalance, maxDd, heldSlots, totalSlots, ma) {
+    var fee = p.fee, slip = p.slippage, i;
+    var wins = [], grossProfit = 0, grossLoss = 0;
+    for (i = 0; i < trades.length; i++) {
+      if (trades[i].pnl > 0) { wins.push(trades[i]); grossProfit += trades[i].pnl; }
+      else { grossLoss += -trades[i].pnl; }
+    }
+    var years = Math.max((endTs - startTs) / (365.25 * 86400), 1e-9);
+    var equityEnd = cash;
+    var ranked = trades.slice().sort(function (a, b) { return a.pnl - b.pnl; });
+    function brief(x) {
+      return { symbol: x.symbol, label: x.label, entry_t: x.entry_t, exit_t: x.exit_t,
+               entry_price: x.entry_price, exit_price: x.exit_price, pnl: x.pnl,
+               pnl_pct: x.pnl_pct, exit_kind: x.exit_kind };
+    }
+    var bh = {}, bhVals = [];
+    for (i = 0; i < keys.length; i++) {
+      var k = keys[i], bars = prep[k].bars, inRange = [];
+      for (var b = 0; b < bars.length; b++) { if (bars[b].t >= startTs && bars[b].t <= endTs) { inRange.push(bars[b]); } }
+      if (inRange.length) {
+        var buy = inRange[0].o * (1.0 + slip) * (1.0 + fee);
+        var sell = inRange[inRange.length - 1].c * (1.0 - slip) * (1.0 - fee);
+        bh[k] = (sell / buy - 1.0) * 100.0;
+        bhVals.push(bh[k]);
+      }
+    }
+    var bhAvg = bhVals.length ? bhVals.reduce(function (a, b2) { return a + b2; }, 0.0) / bhVals.length : null;
+    var exitKinds = {};
+    for (i = 0; i < trades.length; i++) {
+      var ek = trades[i].exit_kind;
+      exitKinds[ek] = (exitKinds[ek] || 0) + 1;
+    }
+    var biggestWins = [], biggestLosses = [];
+    for (i = ranked.length - 1; i >= 0 && biggestWins.length < 3; i--) {
+      if (ranked[i].pnl > 0) { biggestWins.push(brief(ranked[i])); }
+    }
+    for (i = 0; i < ranked.length && biggestLosses.length < 3; i++) {
+      if (ranked[i].pnl <= 0) { biggestLosses.push(brief(ranked[i])); }
+    }
+    var feesPaid = 0, borrowPaid = 0, fundingPaid = 0;
+    for (i = 0; i < trades.length; i++) {
+      feesPaid += trades[i].fees; borrowPaid += trades[i].borrow || 0.0; fundingPaid += trades[i].funding || 0.0;
+    }
+    var bhBySymbol = {};
+    for (i = 0; i < keys.length; i++) { if (bh[keys[i]] !== undefined) { bhBySymbol[keys[i]] = bh[keys[i]]; } }
+    var stats = {
+      trades: trades.length, wins: wins.length, losses: trades.length - wins.length,
+      win_rate_pct: trades.length ? wins.length / trades.length * 100.0 : null,
+      total_return_pct: (equityEnd / startBalance - 1.0) * 100.0,
+      final_equity: equityEnd,
+      cagr_pct: (Math.pow(equityEnd / startBalance, 1.0 / years) - 1.0) * 100.0,
+      max_drawdown_pct: maxDd, fees_paid: feesPaid, borrow_paid: borrowPaid, funding_paid: fundingPaid,
+      profit_factor: grossLoss > 0 ? grossProfit / grossLoss : null,
+      exposure_pct: totalSlots ? heldSlots / totalSlots * 100.0 : 0.0,
+      exit_kinds: exitKinds, biggest_wins: biggestWins, biggest_losses: biggestLosses,
+      start_ts: startTs, end_ts: endTs, bars_in_range: tsList.length,
+      first_bar_t: tsList.length ? tsList[0] : null, last_bar_t: tsList.length ? tsList[tsList.length - 1] : null,
+      buy_hold_pct: bhAvg, buy_hold_by_symbol: bhBySymbol
+    };
+    return { engine_version: ENGINE_VERSION, params: p, trades: trades, stats: stats, curve: curve, ma: ma };
+  }
+
+  function fiftySeriesLists(prep, keys) {
+    var out = {}, ki, i;
+    for (ki = 0; ki < keys.length; ki++) {
+      var key = keys[ki], bars = prep[key].bars, closes = prep[key].closes, n = bars.length;
+      var ema = new Array(n); for (i = 0; i < n; i++) { ema[i] = null; }
+      if (n >= 50) {
+        var seed = 0; for (i = 0; i < 50; i++) { seed += closes[i]; }
+        seed /= 50.0; ema[49] = seed;
+        var kk = 2.0 / 51.0;
+        for (i = 50; i < n; i++) { ema[i] = closes[i] * kk + ema[i - 1] * (1.0 - kk); }
+      }
+      var tr = new Array(n); tr[0] = 0.0;
+      for (i = 1; i < n; i++) {
+        var h = bars[i].h, l = bars[i].l, pc = closes[i - 1];
+        tr[i] = Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
+      }
+      var atr = new Array(n); for (i = 0; i < n; i++) { atr[i] = null; }
+      if (n > 14) {
+        var window = 0; for (i = 1; i <= 14; i++) { window += tr[i]; }
+        atr[14] = window / 14.0;
+        for (i = 15; i < n; i++) { window += tr[i] - tr[i - 14]; atr[i] = window / 14.0; }
+      }
+      out[key] = { ema: ema, atr: atr };
+    }
+    return out;
+  }
+
+  function simulateFifty(series, p, startTs, endTs) {
+    var ps = prepRuleSeries(series), prep = ps.prep, keys = ps.keys;
+    var lists = fiftySeriesLists(prep, keys);
+    var tsSet = {}, tsList = [], ki, bi;
+    for (ki = 0; ki < keys.length; ki++) {
+      var pb = prep[keys[ki]].bars;
+      for (bi = 0; bi < pb.length; bi++) {
+        var tt = pb[bi].t;
+        if (tt >= startTs && tt <= endTs && !tsSet[tt]) { tsSet[tt] = 1; tsList.push(tt); }
+      }
+    }
+    tsList.sort(function (a, b) { return a - b; });
+    var fee = p.fee, slip = p.slippage, risk = p.risk_pct;
+    var startBalance = p.starting_balance, leverage = p.leverage, leverageMax = p.leverage_max;
+    var fundingRate = PC ? PC.FUNDING_RATE_ANNUAL : 0.08, borrowRate = SHORT_BORROW_RATE_DAILY;
+    var fresh = !!p.fresh_breakout, pullbackN = p.pullback_n, pullbackTest = p.pullback_test;
+    var stopMode = p.stop_mode, exitMode = p.exit_mode;
+    var exitKind, exitValue;
+    if (exitMode === 'ema_break') { exitKind = 'ema_break'; exitValue = 0; }
+    else if (exitMode.indexOf('max_hold_') === 0) { exitKind = 'max_hold'; exitValue = parseInt(exitMode.split('_').pop(), 10); }
+    else { exitKind = 'take_profit'; exitValue = parseFloat(exitMode.split('_').pop()); }
+    var cash = startBalance, positions = {}, pending = {}, states = {}, lastClose = {};
+    for (ki = 0; ki < keys.length; ki++) { states[keys[ki]] = { setup: null }; }
+    var trades = [], curve = [], peak = startBalance, maxDd = 0.0, heldSlots = 0, totalSlots = 0;
+
+    function equityValue() {
+      var eq = cash;
+      for (var key in positions) {
+        if (Object.prototype.hasOwnProperty.call(positions, key)) {
+          var pv = positions[key];
+          if (pv.side === 'short') { eq += pv.margin + pv.qty * (pv.entry_price - lastClose[key]); }
+          else { eq += pv.margin + pv.qty * (lastClose[key] - pv.entry_price); }
+        }
+      }
+      return eq;
+    }
+
+    for (var ti = 0; ti < tsList.length; ti++) {
+      var t = tsList[ti];
+      for (var fk in positions) {
+        if (!Object.prototype.hasOwnProperty.call(positions, fk)) { continue; }
+        var fp = positions[fk];
+        var fsec = t - (fp.funding_ts === undefined ? t : fp.funding_ts);
+        if (fsec > 0) {
+          var borrowed = Math.max(0.0, fp.notional - fp.margin);
+          var fcost = borrowed * fundingRate * fsec / (365.0 * 86400.0);
+          if (fcost) { cash -= fcost; fp.funding_paid = (fp.funding_paid || 0.0) + fcost; fp.funding_ts = t; }
+        }
+        if (fp.side === 'short') {
+          var bsec = t - fp.borrow_ts;
+          if (bsec > 0) {
+            var bcost = fp.notional * borrowRate * bsec / 86400.0;
+            cash -= bcost; fp.borrow_paid += bcost; fp.borrow_ts = t;
+          }
+        }
+      }
+      for (ki = 0; ki < keys.length; ki++) {
+        var key = keys[ki], pr = prep[key];
+        var idx = pr.index[t];
+        if (idx === undefined) { continue; }
+        var bars = pr.bars, bar = bars[idx], closes = pr.closes;
+        var e = lists[key].ema[idx];
+        var prevE = idx > 0 ? lists[key].ema[idx - 1] : null;
+        var a = lists[key].atr[idx];
+        lastClose[key] = bar.c;
+        totalSlots++;
+        var st = states[key];
+
+        var sig = pending[key];
+        if (sig && !positions[key]) {
+          delete pending[key];
+          var entryP = bar.o * (1.0 + slip);
+          var stopRaw;
+          if (stopMode === 'pullback_low') { stopRaw = sig.pullback_low; }
+          else {
+            var trigAtr = lists[key].atr[sig.trigger_i];
+            stopRaw = trigAtr === null || trigAtr === undefined ? null : entryP - 1.5 * trigAtr;
+          }
+          if (stopRaw !== null && stopRaw !== undefined) {
+            var reason = '50 EMA breakout pullback: trigger close ' + fmtPrice(closes[idx - 1]) + ' above line ' +
+              fmtPrice(sig.line) + '; buy at next open ' + fmtPrice(entryP) + '.';
+            var opened = ruleOpen(p, pr, 'long', entryP, stopRaw, reason, t, idx, equityValue(), cash,
+                                  fee, slip, risk, leverage, leverageMax, fundingRate);
+            cash = opened.cash;
+            if (opened.pos) {
+              if (exitKind === 'take_profit') { opened.pos.target = entryP + exitValue * (entryP - stopRaw); }
+              positions[key] = opened.pos;
+            }
+          }
+        }
+
+        var pos = positions[key];
+        if (pos) {
+          heldSlots++;
+          var stop = pos.stop, target = pos.target;
+          var exitPrice = null, kind = null, reason2 = null;
+          if (pos.tp_pending) {
+            exitPrice = bar.o * (1.0 - slip); kind = 'take_profit';
+            reason2 = 'Take profit reached: the prior candle touched the target ' + fmtPrice(target) +
+              '; sold at next open ' + fmtPrice(bar.o) + ' minus slippage.';
+          } else if (bar.o <= stop) {
+            exitPrice = bar.o * (1.0 - slip); kind = 'stop_gap';
+            reason2 = 'Hard stop gapped at the open ' + fmtPrice(bar.o) + '; sold at ' + fmtPrice(exitPrice) + ' minus slippage.';
+          } else if (bar.l <= stop) {
+            exitPrice = stop * (1.0 - slip); kind = 'stop';
+            reason2 = 'Hard stop hit at ' + fmtPrice(stop) + '; sold at ' + fmtPrice(exitPrice) + ' minus slippage.';
+          } else if (exitKind === 'take_profit' && target !== null && target !== undefined && bar.h >= target) {
+            pos.tp_pending = true;
+          } else {
+            if (exitKind === 'ema_break' && e !== null && e !== undefined && closes[idx] < e) {
+              exitPrice = closes[idx] * (1.0 - slip); kind = 'trend_break';
+              reason2 = 'Close ' + fmtPrice(closes[idx]) + ' fell below the 50 EMA ' + fmtPrice(e) + '; sold at close minus slippage.';
+            } else if (exitKind === 'max_hold' && pos.bars + 1 >= exitValue) {
+              exitPrice = closes[idx] * (1.0 - slip); kind = 'max_hold';
+              reason2 = 'Max hold ' + exitValue + ' candles reached; sold at close minus slippage.';
+            } else if (exitKind === 'take_profit' && e !== null && e !== undefined && closes[idx] < e) {
+              exitPrice = closes[idx] * (1.0 - slip); kind = 'trend_break';
+              reason2 = 'Close ' + fmtPrice(closes[idx]) + ' fell below the 50 EMA ' + fmtPrice(e) + '; sold at close minus slippage.';
+            }
+          }
+          if (exitPrice !== null) {
+            cash = ruleClose(cash, pos, pr, key, exitPrice, kind, reason2, t, idx, fee, trades);
+            delete positions[key];
+            pos = null;
+          } else {
+            pos.bars++;
+          }
+        }
+
+        if (!pos && !pending[key]) {
+          var setup = st.setup;
+          if (setup) {
+            if (setup.phase === 'pullback') {
+              if (e === null || e === undefined || closes[idx] <= e) { st.setup = null; setup = null; }
+              else {
+                var h = bar.h, l = bar.l;
+                if (h > setup.pullback_high) { setup.pullback_high = h; }
+                if (l < setup.pullback_low) { setup.pullback_low = l; }
+                if (closes[idx] < setup.breakout_close) { setup.cond_lower_close = true; }
+                if (a !== null && a !== undefined && l <= e + 0.5 * a) { setup.cond_dip_ema = true; }
+                setup.seen++;
+                if (setup.seen >= pullbackN) {
+                  var cond = pullbackTest === 'lower_close' ? setup.cond_lower_close :
+                    (pullbackTest === 'dip_ema' ? setup.cond_dip_ema : (setup.cond_lower_close || setup.cond_dip_ema));
+                  if (!cond) { st.setup = null; setup = null; }
+                  else { setup.phase = 'wait'; setup.line = setup.pullback_high; }
+                }
+              }
+            } else if (setup.phase === 'wait') {
+              if (e === null || e === undefined || closes[idx] <= e) { st.setup = null; setup = null; }
+              else if (closes[idx] > setup.line) {
+                pending[key] = { trigger_i: idx, line: setup.line, pullback_low: setup.pullback_low,
+                                 setup_i: setup.breakout_i, breakout_i: setup.breakout_i };
+                st.setup = null; setup = null;
+              }
+            }
+          }
+          if (!st.setup && !pending[key] && !positions[key]) {
+            if (e !== null && e !== undefined && closes[idx] > e) {
+              var isFresh = prevE !== null && prevE !== undefined && idx > 0 && closes[idx - 1] <= prevE;
+              if (!fresh || isFresh) {
+                st.setup = { phase: 'pullback', breakout_i: idx, breakout_close: closes[idx],
+                             pullback_high: -Infinity, pullback_low: Infinity, seen: 0,
+                             cond_lower_close: false, cond_dip_ema: false };
+              }
+            }
+          }
+        }
+      }
+      var eq = equityValue();
+      if (eq > peak) { peak = eq; }
+      maxDd = Math.max(maxDd, (peak - eq) / peak * 100.0);
+      curve.push([t, eq]);
+    }
+
+    var openKeys = Object.keys(positions);
+    for (ki = 0; ki < openKeys.length; ki++) {
+      var ok = openKeys[ki], pos2 = positions[ok];
+      delete positions[ok];
+      var lastI = prep[ok].bars.length - 1;
+      var exitP = lastClose[ok] * (1.0 - slip);
+      cash = ruleClose(cash, pos2, prep[ok], ok, exitP, 'end_of_data',
+                       'Still open at the end of the test; sold at last close ' + fmtPrice(exitP) + ' minus slippage.',
+                       tsList.length ? tsList[tsList.length - 1] : pos2.entry_time, lastI, fee, trades);
+    }
+    if (curve.length) { curve[curve.length - 1][1] = cash; }
+    var ma = {};
+    for (ki = 0; ki < keys.length; ki++) { ma[keys[ki]] = { fast: lists[keys[ki]].ema, slow: null }; }
+    return finishRuleSim(p, keys, prep, startTs, endTs, tsList, trades, curve, cash,
+                         startBalance, maxDd, heldSlots, totalSlots, ma);
+  }
+
+  function pinbarMinCandles(p) {
+    return Math.max(Number(p.atr_period || 14) + 1, Number(p.trend_ma || 20) + 1,
+                    Number(p.exit_ma || 20) + 1, 3 + 200 + 3);
+  }
+  function pinbarPivotLevels(candles, lookback, pivotN) {
+    var n = candles.length, i = n - 1, highs = [], lows = [], loP = Math.max(pivotN, i - lookback - pivotN);
+    for (var p = loP; p <= i - pivotN; p++) {
+      if (p - pivotN < 0 || p + pivotN >= n) { continue; }
+      var hv = candles[p].h, lv = candles[p].l, maxBefore = -Infinity, maxAfter = -Infinity;
+      var minBefore = Infinity, minAfter = Infinity;
+      for (var k = p - pivotN; k < p; k++) {
+        if (candles[k].h > maxBefore) { maxBefore = candles[k].h; }
+        if (candles[k].l < minBefore) { minBefore = candles[k].l; }
+      }
+      for (var k2 = p + 1; k2 <= p + pivotN; k2++) {
+        if (candles[k2].h > maxAfter) { maxAfter = candles[k2].h; }
+        if (candles[k2].l < minAfter) { minAfter = candles[k2].l; }
+      }
+      if (hv > maxBefore && hv > maxAfter) { highs.push(hv); }
+      if (lv < minBefore && lv < minAfter) { lows.push(lv); }
+    }
+    return { highs: highs, lows: lows };
+  }
+  function priorDayWeekLevels(candles) {
+    var n = candles.length;
+    if (n < 2) { return { pdh: null, pdl: null, pwh: null, pwl: null }; }
+    var lastT = candles[n - 1].t, dayKey = Math.floor(lastT / 86400);
+    var weekKey = Math.floor((lastT + 3 * 86400) / (7 * 86400));
+    var prevDay = null, prevWeek = null, seenDay = false, seenWeek = false;
+    for (var j = n - 2; j >= 0; j--) {
+      var t = candles[j].t, dk = Math.floor(t / 86400), wk = Math.floor((t + 3 * 86400) / (7 * 86400));
+      if (!seenDay && dk !== dayKey) {
+        var dayH = candles[j].h, dayL = candles[j].l, startDay = dk; seenDay = true;
+        for (var k = j - 1; k >= 0; k--) {
+          if (Math.floor(candles[k].t / 86400) !== startDay) { break; }
+          dayH = Math.max(dayH, candles[k].h); dayL = Math.min(dayL, candles[k].l);
+        }
+        prevDay = { h: dayH, l: dayL };
+      }
+      if (!seenWeek && wk !== weekKey) {
+        var weekH = candles[j].h, weekL = candles[j].l, startWeek = wk; seenWeek = true;
+        for (var k3 = j - 1; k3 >= 0; k3--) {
+          var kk = Math.floor((candles[k3].t + 3 * 86400) / (7 * 86400));
+          if (kk !== startWeek) { break; }
+          weekH = Math.max(weekH, candles[k3].h); weekL = Math.min(weekL, candles[k3].l);
+        }
+        prevWeek = { h: weekH, l: weekL };
+      }
+      if (seenDay && seenWeek) { break; }
+    }
+    return { pdh: prevDay ? prevDay.h : null, pdl: prevDay ? prevDay.l : null,
+             pwh: prevWeek ? prevWeek.h : null, pwl: prevWeek ? prevWeek.l : null };
+  }
+  function evaluatePinbarEntry(candles, p, allowShorts) {
+    var trendMa = Number(p.trend_ma || 20), exitMa = Number(p.exit_ma || 20);
+    var wickRatio = Number(p.wick_ratio === undefined ? 2.0 : p.wick_ratio);
+    var stopAtr = Number(p.stop_atr === undefined ? 0.25 : p.stop_atr);
+    var pivotN = Number(p.pivot_n || 3), atrP = Number(p.atr_period || 14);
+    var need = pinbarMinCandles(p), n = candles.length;
+    if (n < need) {
+      return { ok: false, side: null, reason: 'Not enough history: need ' + need + ' closed candles, have ' + n + '.',
+               close: n ? candles[n - 1].c : null, high: null, low: null, atr: null, trend_ma: null, level: null, stop: null };
+    }
+    var last = candles[n - 1], closes = new Array(n);
+    for (var i = 0; i < n; i++) { closes[i] = candles[i].c; }
+    var a = atrAt(candles, n - 1, atrP), smaT = smaAt(closes, n - 1, trendMa);
+    var o = last.o, h = last.h, l = last.l, c = last.c, rng = h - l, body = Math.abs(c - o);
+    var piv = pinbarPivotLevels(candles, 200, pivotN);
+    var hiLevels = piv.highs.slice(), loLevels = piv.lows.slice();
+    var dw = priorDayWeekLevels(candles);
+    if (dw.pdl !== null) { loLevels.push(dw.pdl); }
+    if (dw.pwl !== null) { loLevels.push(dw.pwl); }
+    if (dw.pdh !== null) { hiLevels.push(dw.pdh); }
+    if (dw.pwh !== null) { hiLevels.push(dw.pwh); }
+    var base = { close: c, high: h, low: l, atr: a, trend_ma: smaT, wick_ratio: wickRatio,
+                 stop_atr: stopAtr, exit_ma: exitMa, pivot_n: pivotN, trend_filter: trendMa, level: null, stop: null };
+    if (a === null || a <= 0 || smaT === null || rng <= 0) {
+      base.ok = false; base.side = null; base.reason = 'No entry: ATR or trend average is not ready.';
+      return base;
+    }
+    var lowWick = Math.min(o, c) - l, upWick = h - Math.max(o, c);
+    var bull = lowWick >= wickRatio * body && lowWick >= 0.6 * rng && c >= l + (2.0 / 3.0) * rng;
+    var bear = upWick >= wickRatio * body && upWick >= 0.6 * rng && c <= l + (1.0 / 3.0) * rng;
+    if (bull && c > smaT) {
+      for (var j = 0; j < loLevels.length; j++) {
+        var lvl = loLevels[j];
+        if (lvl <= l && l <= lvl + 0.5 * a && c > lvl) {
+          base.ok = true; base.side = 'long'; base.level = lvl; base.stop = l - stopAtr * a;
+          base.reason = 'Pin bar long at level ' + fmtPrice(lvl) + ': close ' + fmtPrice(c) + ' is above the ' +
+            trendMa + '-bar average ' + fmtPrice(smaT) + '; lower wick ' + lowWick + ' is at least ' +
+            wickRatio + ' x body and 60% of range; low ' + fmtPrice(l) + ' tested the level. BUY signal.';
+          return base;
+        }
+      }
+    }
+    if (bear && c < smaT && allowShorts) {
+      for (var j2 = 0; j2 < hiLevels.length; j2++) {
+        var lvl2 = hiLevels[j2];
+        if (lvl2 - 0.5 * a <= h && h <= lvl2 && c < lvl2) {
+          base.ok = true; base.side = 'short'; base.level = lvl2; base.stop = h + stopAtr * a;
+          base.reason = 'Pin bar short at level ' + fmtPrice(lvl2) + ': close ' + fmtPrice(c) + ' is below the ' +
+            trendMa + '-bar average ' + fmtPrice(smaT) + '; upper wick ' + upWick + ' is at least ' +
+            wickRatio + ' x body and 60% of range; high ' + fmtPrice(h) + ' tested the level. SHORT signal.';
+          return base;
+        }
+      }
+    }
+    var why;
+    if (!bull && !bear) { why = 'no pin bar shape on this closed candle'; }
+    else if (bull) { why = 'bullish pin shape, but trend filter or level location is missing'; }
+    else if (bear) { why = !allowShorts ? 'bearish pin shape, but shorting is off' : 'bearish pin shape, but trend filter or level location is missing'; }
+    else { why = 'no qualifying pin bar'; }
+    base.ok = false; base.side = null; base.reason = 'No entry: ' + why + '.';
+    return base;
+  }
+  function evaluatePinbarExit(candles, p) {
+    var exitMa = Number(p.exit_ma || 20), closes = new Array(candles.length);
+    for (var i = 0; i < candles.length; i++) { closes[i] = candles[i].c; }
+    var ma = smaAt(closes, closes.length - 1, exitMa);
+    var close = candles.length ? candles[candles.length - 1].c : null;
+    var longBroken = !!(ma !== null && close !== null && close < ma);
+    var shortBroken = !!(ma !== null && close !== null && close > ma);
+    return { broken: longBroken || shortBroken, broken_long: longBroken, broken_short: shortBroken, ma: ma, close: close };
+  }
+
+  function simulatePinbar(series, p, startTs, endTs) {
+    var ps = prepRuleSeries(series), prep = ps.prep, keys = ps.keys;
+    var tsSet = {}, tsList = [], ki, bi;
+    for (ki = 0; ki < keys.length; ki++) {
+      var pb = prep[keys[ki]].bars;
+      for (bi = 0; bi < pb.length; bi++) {
+        var tt = pb[bi].t;
+        if (tt >= startTs && tt <= endTs && !tsSet[tt]) { tsSet[tt] = 1; tsList.push(tt); }
+      }
+    }
+    tsList.sort(function (a, b) { return a - b; });
+    var fee = p.fee, slip = p.slippage, risk = p.risk_pct;
+    var startBalance = p.starting_balance, leverage = p.leverage, leverageMax = p.leverage_max;
+    var fundingRate = PC ? PC.FUNDING_RATE_ANNUAL : 0.08, borrowRate = SHORT_BORROW_RATE_DAILY;
+    var allowShorts = p.allow_shorts, W = pinbarMinCandles(p), exitMa = Number(p.exit_ma || 20);
+    var cash = startBalance, positions = {}, pending = {}, lastClose = {};
+    var trades = [], curve = [], peak = startBalance, maxDd = 0.0, heldSlots = 0, totalSlots = 0;
+
+    function equityValue() {
+      var eq = cash;
+      for (var key in positions) {
+        if (Object.prototype.hasOwnProperty.call(positions, key)) {
+          var pv = positions[key];
+          if (pv.side === 'short') { eq += pv.margin + pv.qty * (pv.entry_price - lastClose[key]); }
+          else { eq += pv.margin + pv.qty * (lastClose[key] - pv.entry_price); }
+        }
+      }
+      return eq;
+    }
+
+    for (var ti = 0; ti < tsList.length; ti++) {
+      var t = tsList[ti];
+      for (var fk in positions) {
+        if (!Object.prototype.hasOwnProperty.call(positions, fk)) { continue; }
+        var fp = positions[fk];
+        var fsec = t - (fp.funding_ts === undefined ? t : fp.funding_ts);
+        if (fsec > 0) {
+          var borrowed = Math.max(0.0, fp.notional - fp.margin);
+          var fcost = borrowed * fundingRate * fsec / (365.0 * 86400.0);
+          if (fcost) { cash -= fcost; fp.funding_paid = (fp.funding_paid || 0.0) + fcost; fp.funding_ts = t; }
+        }
+        if (fp.side === 'short') {
+          var bsec = t - fp.borrow_ts;
+          if (bsec > 0) {
+            var bcost = fp.notional * borrowRate * bsec / 86400.0;
+            cash -= bcost; fp.borrow_paid += bcost; fp.borrow_ts = t;
+          }
+        }
+      }
+      for (ki = 0; ki < keys.length; ki++) {
+        var key = keys[ki], pr = prep[key];
+        var idx = pr.index[t];
+        if (idx === undefined) { continue; }
+        var bars = pr.bars, bar = bars[idx];
+        lastClose[key] = bar.c;
+        totalSlots++;
+
+        var pos = positions[key];
+        if (pos && pos.exit_pending) {
+          var exitPend = bar.o * (pos.side === 'short' ? (1.0 + slip) : (1.0 - slip));
+          cash = ruleClose(cash, pos, pr, key, exitPend, 'trend_break',
+                           'Pin bar exit: prior close broke the ' + exitMa + '-bar exit average; closed at next open ' +
+                           fmtPrice(bar.o) + ' with slippage.', t, idx, fee, trades);
+          delete positions[key];
+          pos = null;
+        }
+
+        var sig = pending[key];
+        if (sig && !positions[key]) {
+          delete pending[key];
+          var side = sig.side;
+          var price = bar.o * (side === 'short' ? (1.0 - slip) : (1.0 + slip));
+          var opened = ruleOpen(p, pr, side, price, sig.stop, sig.reason, t, idx, equityValue(), cash,
+                                fee, slip, risk, leverage, leverageMax, fundingRate);
+          cash = opened.cash;
+          if (opened.pos) { positions[key] = opened.pos; pos = opened.pos; }
+        }
+
+        if (pos) {
+          heldSlots++;
+          var side2 = pos.side, stop = pos.stop;
+          var exitPrice = null, kind = null, reason = null;
+          if (side2 === 'short') {
+            if (bar.o >= stop) {
+              exitPrice = bar.o * (1.0 + slip); kind = 'stop_gap';
+              reason = 'Hard stop gapped at open ' + fmtPrice(bar.o) + '; bought back at ' + fmtPrice(exitPrice) + ' plus slippage.';
+            } else if (bar.h >= stop) {
+              exitPrice = stop * (1.0 + slip); kind = 'stop';
+              reason = 'Hard stop hit at ' + fmtPrice(stop) + '; bought back at ' + fmtPrice(exitPrice) + ' plus slippage.';
+            } else {
+              var winExitS = bars.slice(Math.max(0, idx - exitMa + 1), idx + 1);
+              var exS = evaluatePinbarExit(winExitS, p);
+              if (exS.broken_short) { pos.exit_pending = true; }
+            }
+          } else {
+            if (bar.o <= stop) {
+              exitPrice = bar.o * (1.0 - slip); kind = 'stop_gap';
+              reason = 'Hard stop gapped at open ' + fmtPrice(bar.o) + '; sold at ' + fmtPrice(exitPrice) + ' minus slippage.';
+            } else if (bar.l <= stop) {
+              exitPrice = stop * (1.0 - slip); kind = 'stop';
+              reason = 'Hard stop hit at ' + fmtPrice(stop) + '; sold at ' + fmtPrice(exitPrice) + ' minus slippage.';
+            } else {
+              var winExitL = bars.slice(Math.max(0, idx - exitMa + 1), idx + 1);
+              var exL = evaluatePinbarExit(winExitL, p);
+              if (exL.broken_long) { pos.exit_pending = true; }
+            }
+          }
+          if (exitPrice !== null) {
+            cash = ruleClose(cash, pos, pr, key, exitPrice, kind, reason, t, idx, fee, trades);
+            delete positions[key];
+            pos = null;
+          } else {
+            pos.bars++;
+          }
+        }
+
+        if (!positions[key] && !pending[key] && idx + 1 < bars.length) {
+          var win = bars.slice(Math.max(0, idx - W + 1), idx + 1);
+          var ev = evaluatePinbarEntry(win, p, allowShorts);
+          if (ev.ok) { pending[key] = { side: ev.side, stop: ev.stop, reason: ev.reason }; }
+        }
+      }
+      var eq = equityValue();
+      if (eq > peak) { peak = eq; }
+      maxDd = Math.max(maxDd, (peak - eq) / peak * 100.0);
+      curve.push([t, eq]);
+    }
+
+    var openKeys = Object.keys(positions);
+    for (ki = 0; ki < openKeys.length; ki++) {
+      var ok = openKeys[ki], pos2 = positions[ok], pr2 = prep[ok];
+      delete positions[ok];
+      var lastI = pr2.bars.length - 1;
+      var exitP = lastClose[ok] * (pos2.side === 'short' ? (1.0 + slip) : (1.0 - slip));
+      cash = ruleClose(cash, pos2, pr2, ok, exitP, 'end_of_data',
+                       'Still open at the end of the test; closed at last price ' + fmtPrice(exitP) +
+                       (pos2.side === 'short' ? ' (plus slippage).' : ' (minus slippage).'),
+                       tsList.length ? tsList[tsList.length - 1] : pos2.entry_time, lastI, fee, trades);
+    }
+    if (curve.length) { curve[curve.length - 1][1] = cash; }
+    var ma = {};
+    for (ki = 0; ki < keys.length; ki++) {
+      var closes = prep[keys[ki]].closes;
+      ma[keys[ki]] = { fast: smaList(closes, Number(p.trend_ma || 20)), slow: smaList(closes, exitMa) };
+    }
+    return finishRuleSim(p, keys, prep, startTs, endTs, tsList, trades, curve, cash,
+                         startBalance, maxDd, heldSlots, totalSlots, ma);
+  }
+
+  function smaList(closes, period) {
+    var out = new Array(closes.length), i;
+    for (i = 0; i < closes.length; i++) { out[i] = null; }
+    for (i = period - 1; i < closes.length; i++) {
+      var s = 0; for (var k = i - period + 1; k <= i; k++) { s += closes[k]; }
+      out[i] = s / period;
+    }
+    return out;
+  }
+
   // Same as bt_engine.simulate. series: [{key, label, bars}] oldest first.
   function simulate(series, params, startTs, endTs) {
     var p = normaliseParams(params);
+    if (p.strategy === 'pinbar') { return simulatePinbar(series, p, startTs, endTs); }
+    if (p.strategy === 'fifty-ema-breakout') { return simulateFifty(series, p, startTs, endTs); }
     var rp = ruleProfile(p);
     var isVolume = p.strategy === 'volume-breakout';
     var exitMa = p.exit_ma;

@@ -268,6 +268,123 @@
         </div>
         </div>
 
+        <div id="pinbar-settings" class="hidden">
+        <h2>Pin bar at a level settings</h2>
+        <p class="small muted">Crypto only, 1d or 4h candles. A pin bar tests a confirmed swing or prior day/week level. Long and short. Hard stop sits ATR x stop_atr beyond the pin; exit is a close beyond the exit average next open. Same rule as rules.py.</p>
+        <div class="row2">
+          <label class="field">
+            <span class="field-label">Pivot lookback (bars)</span>
+            <input id="pb-pivot" class="input" type="number" inputmode="numeric" min="2" max="10" step="1">
+          </label>
+          <label class="field">
+            <span class="field-label">Wick / body ratio</span>
+            <input id="pb-wick" class="input" type="number" inputmode="decimal" min="0.5" max="10" step="0.1">
+          </label>
+        </div>
+        <div class="row2">
+          <label class="field">
+            <span class="field-label">Trend average (bars)</span>
+            <input id="pb-trend-ma" class="input" type="number" inputmode="numeric" min="2" max="400" step="1">
+          </label>
+          <label class="field">
+            <span class="field-label">Exit average (bars)</span>
+            <input id="pb-exit-ma" class="input" type="number" inputmode="numeric" min="2" max="400" step="1">
+          </label>
+        </div>
+        <div class="row2">
+          <label class="field">
+            <span class="field-label">Stop beyond pin (ATR)</span>
+            <input id="pb-stop-atr" class="input" type="number" inputmode="decimal" min="0" max="10" step="0.05">
+          </label>
+          <label class="field">
+            <span class="field-label">ATR period (bars)</span>
+            <input id="pb-atr-period" class="input" type="number" inputmode="numeric" min="2" max="100" step="1">
+          </label>
+        </div>
+        <label class="field">
+          <span class="field-label">Allow shorts</span>
+          <select id="pb-shorts" class="input">
+            <option value="on">On (long and short)</option>
+            <option value="off">Off (long only)</option>
+          </select>
+        </label>
+        <div class="row2">
+          <label class="field">
+            <span class="field-label">Risk per trade (%)</span>
+            <input id="pb-risk" class="input" type="number" inputmode="decimal" min="0.01" max="1" step="0.05">
+          </label>
+          <label class="field">
+            <span class="field-label">Fee per fill (%)</span>
+            <input id="pb-fee" class="input" type="number" inputmode="decimal" min="0" max="5" step="0.01">
+          </label>
+        </div>
+        <label class="field">
+          <span class="field-label">Slippage per fill (%)</span>
+          <input id="pb-slip" class="input" type="number" inputmode="decimal" min="0" max="5" step="0.01">
+        </label>
+        </div>
+
+        <div id="fifty-settings" class="hidden">
+        <h2>50 EMA breakout pullback settings</h2>
+        <p class="small muted">Long only. A close above EMA(50) starts a setup; the next N candles pull back while closing above the EMA; a later close above the pullback high buys at the next open. Hard stop below the pullback low or 1.5 x ATR(14). Exit on a close below EMA(50), a fixed hold, or a 1.5/2/3 R target. Same rule as the Python research rule.</p>
+        <div class="row2">
+          <label class="field">
+            <span class="field-label">Fresh breakout only</span>
+            <select id="fe-fresh" class="input">
+              <option value="on">On (prior close at or below EMA)</option>
+              <option value="off">Off (any close above EMA)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">Pullback candles (N)</span>
+            <input id="fe-pullback-n" class="input" type="number" inputmode="numeric" min="1" max="3" step="1">
+          </label>
+        </div>
+        <div class="row2">
+          <label class="field">
+            <span class="field-label">Pullback test</span>
+            <select id="fe-pullback-test" class="input">
+              <option value="either">Either lower close or dip to EMA</option>
+              <option value="lower_close">Lower close only</option>
+              <option value="dip_ema">Dip to EMA + 0.5 ATR only</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">Stop mode</span>
+            <select id="fe-stop-mode" class="input">
+              <option value="pullback_low">Below pullback low</option>
+              <option value="atr">1.5 x ATR(14) below entry</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span class="field-label">Exit mode</span>
+          <select id="fe-exit-mode" class="input">
+            <option value="ema_break">Close below EMA(50)</option>
+            <option value="max_hold_1">Max hold 1 candle</option>
+            <option value="max_hold_3">Max hold 3 candles</option>
+            <option value="max_hold_5">Max hold 5 candles</option>
+            <option value="take_profit_1.5">Take profit 1.5 R</option>
+            <option value="take_profit_2">Take profit 2 R</option>
+            <option value="take_profit_3">Take profit 3 R</option>
+          </select>
+        </label>
+        <div class="row2">
+          <label class="field">
+            <span class="field-label">Risk per trade (%)</span>
+            <input id="fe-risk" class="input" type="number" inputmode="decimal" min="0.01" max="1" step="0.05">
+          </label>
+          <label class="field">
+            <span class="field-label">Fee per fill (%)</span>
+            <input id="fe-fee" class="input" type="number" inputmode="decimal" min="0" max="5" step="0.01">
+          </label>
+        </div>
+        <label class="field">
+          <span class="field-label">Slippage per fill (%)</span>
+          <input id="fe-slip" class="input" type="number" inputmode="decimal" min="0" max="5" step="0.01">
+        </label>
+        </div>
+
         <div class="btnrow">
           <button id="reset" class="btn" type="button">Reset to live bot settings</button>
           <button id="add-compare" class="btn" type="button">Add to compare</button>
@@ -427,6 +544,7 @@
       <p><b>About backtests:</b> This page tests rules on past prices. It never trades and never touches a bot&rsquo;s wallet or state. A good backtest is not a promise of future profit. FX ORB uses HistData 15m bid quotes; the FX ask is modelled from a fixed spread estimate, not real quote history.</p>
       <p><b>Chart:</b> Green &#9650; buy, orange &#9660; sell, red dashed line = hard stop while the trade was open. Only the candles in view are drawn; drag to pan, pinch or + / &minus; to zoom, tap a candle for its price. Below: the account equity over the same dates.</p>
       <p><b>Find best settings:</b> Searches every trade-changing rule field across wide value lists on the first 70% of these dates, across a compute budget shown on the results card (480 settings). A setting counts only if it makes money after fees. The page then checks the top settings across 3 walk-forward unseen slices and the last 30% holdout, and offers one for use only if it passes every unseen test and beats the current settings on both, without a lower median trade. Fees, spread and slippage are modelled in every run and held fixed with risk and starting balance. If the browser time limit stops the search early it says so plainly and shows partial progress only. It never changes a live bot. &ldquo;Use these settings&rdquo; only fills the form.</p>
+      <p><b>Strategies offered:</b> only strategies that passed the unseen test (Gate V2) and that this page can run: <b>Trend breakout</b>, <b>Crypto volume breakout</b>, <b>Crypto pin bar at a level</b> (1d and 4h), and <b>50 EMA breakout pullback</b>. Rejected strategies stay in the library as a written record but cannot be picked, and no bot can be created from them. Buy and hold is only the benchmark column on results.</p>
       <p><b>Strategy status:</b> <span id="strategy-status-full"></span></p>
       <p><b>Dates:</b> <span id="splits-note"></span></p>
       <p><b>Day trading rules:</b> Precomputed with <code>tools/daytrade_report.py</code> on the same 12 months of 15m candles with a 4h trend filter (BTC, ETH, XRP), $10,000 start each. Every trade is sized with the same loss calculator as the live bot ($250 risk per trade, up to 2x leverage with a 50x ceiling, stop = 1.5 x ATR(14) or the swing beyond the entry, 1.6x liquidation gap). 8 exits x 3 entry rules x taker/maker = all 48 rows per coin. These day-trade rules go long and short in day trading mode only. The interactive trend backtest above is long only unless <b>Allow trend shorts</b> is turned on (off by default); then short trades mirror the long rule and pay a paper borrow assumption of 0.03% of the short notional per day. Not tuned.</p>
@@ -443,12 +561,12 @@
 </main>
 <script src="binance_brackets.js?v=1"></script>
 <script src="loss-calculator.js?v=1"></script>
-<script src="backtest-engine.js?v=6"></script>
+<script src="backtest-engine.js?v=6&st=2"></script>
 <script src="backtest-search.js?v=4"></script>
 <script src="auto-tune.js?v=4"></script>
 <script src="backtest-send.js?v=2"></script>
 <script src="aggressiveness.js?v=1"></script>
 <script src="strategy-finder.js?v=1"></script>
-<script src="backtest.js?v=21"></script>
+<script src="backtest.js?v=21&st=2"></script>
 </body>
 </html>

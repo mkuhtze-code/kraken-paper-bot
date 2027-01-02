@@ -827,22 +827,40 @@
     if ($("profile-edit-leverage")) $("profile-edit-leverage").value = s.leverage || 1;
     if ($("profile-edit-stop")) $("profile-edit-stop").value = s.stop_value == null ? "" : s.stop_value;
   }
+  function profileListMeta(p) {
+    var s = p.settings || {};
+    return marketName(s.market || "crypto") + " \u00b7 " + (s.symbol || (s.market === "crypto" ? "BTC/USD" : "\u2014")) + " \u00b7 " +
+      tfShort(s.timeframe || "4h") + " \u00b7 " + (s.strategy_id || s.strategy || "trend");
+  }
+  function profileSavedDate(p) {
+    var raw = p.created_at || p.updated_at || "";
+    return String(raw).slice(0, 10) || "\u2014";
+  }
   function renderSavedProfiles(d) {
     var list = (d && d.saved_profiles) || [];
     savedProfilesCache = list;
+    var count = $("profiles-count");
+    if (count) count.textContent = "(" + list.length + ")";
     var box = $("saved-profiles");
     if (box) {
       box.innerHTML = list.length ? list.map(function (p) {
-        return '<article class="pos saved-profile" data-profile-id="' + esc(p.id) + '">' +
-          '<div class="pos-head"><span class="pos-pair">' + esc(p.name || p.id) + '</span>' +
-          '<span class="mini-pill">' + esc(Number((p.settings || {}).leverage || p.leverage || 1)) + 'x</span></div>' +
-          '<p class="small muted">' + esc(profileMetaLine(p)) + '</p>' +
-          (profileRuleSummary(p) ? '<p class="small">Rule: ' + esc(profileRuleSummary(p)) + '</p>' : '') +
-          '<div class="pool-tool-row">' +
-          '<button class="btn profile-use-btn" type="button" data-profile-use="' + esc(p.id) + '">Create bot from profile</button>' +
-          '<button class="btn profile-edit-btn" type="button" data-profile-edit="' + esc(p.id) + '">Edit</button>' +
-          '</div></article>';
-      }).join("") : '<div class="empty">No saved profiles yet. Pick a bot below and save its settings as a named profile.</div>';
+        var name = esc(p.name || p.id);
+        return '<div class="profile-row" data-profile-id="' + esc(p.id) + '">' +
+          '<button class="profile-row-main" type="button" data-profile-use="' + esc(p.id) + '" ' +
+          'aria-label="Create a bot from ' + name + '">' +
+          '<span class="profile-row-name">' + name + '</span>' +
+          '<span class="profile-row-meta">' + esc(profileListMeta(p)) + '</span>' +
+          '<span class="profile-row-date">Saved ' + esc(profileSavedDate(p)) + '</span>' +
+          '</button>' +
+          '<button class="btn profile-delete-btn" type="button" data-profile-delete="' + esc(p.id) + '" ' +
+          'aria-label="Delete saved profile ' + name + '">Delete</button>' +
+          '<div class="profile-confirm hidden" data-confirm-for="' + esc(p.id) + '">' +
+          '<span class="small">Delete saved profile &ldquo;' + name + '&rdquo;? Bots already made from it keep their settings.</span>' +
+          '<button class="btn profile-confirm-delete" type="button" data-profile-delete-confirm="' + esc(p.id) + '">Delete profile</button>' +
+          '<button class="btn" type="button" data-profile-delete-cancel="' + esc(p.id) + '">Cancel</button>' +
+          '</div>' +
+          '</div>';
+      }).join("") : '<div class="empty">No saved profiles yet. Pick a bot and save its settings as a named profile.</div>';
     }
     var src = $("profile-source-bot");
     if (src) {
@@ -979,7 +997,9 @@
     });
   }
   function deleteProfileFromForm() {
-    var id = readRaw("profile-edit-id");
+    deleteProfileById(readRaw("profile-edit-id"));
+  }
+  function deleteProfileById(id) {
     if (!id) { setText("saved-profiles-result", "Pick a saved profile first.", true); return; }
     ghGetFile("data/saved_profiles.json").then(function (file) {
       if (!file) throw new Error("data/saved_profiles.json was not found on GitHub.");
@@ -2603,7 +2623,8 @@
   }
   function strategyChoices(market) {
     return strategyList().filter(function (s) {
-      return s.engine !== "buy-hold" && s.bot_available !== false && (!market || (s.markets || []).indexOf(market) >= 0);
+      return s.engine !== "buy-hold" && s.bot_available !== false && s.status === "passed on unseen data" &&
+        (!market || (s.markets || []).indexOf(market) >= 0);
     });
   }
   function strategyOptionLabel(st) { return st.name + " \u00b7 " + st.status; }
@@ -3537,8 +3558,8 @@
       if (p) applyProfileToCreate(p);
     });
     document.addEventListener("click", function (ev) {
-      var t = ev.target;
-      if (!t || !t.getAttribute) return;
+      var t = ev.target && ev.target.closest ? ev.target.closest("[data-profile-use],[data-profile-edit],[data-profile-delete],[data-profile-delete-confirm],[data-profile-delete-cancel]") : null;
+      if (!t) return;
       var useId = t.getAttribute("data-profile-use");
       if (useId) {
         var pu = savedProfileById(useId);
@@ -3549,12 +3570,31 @@
         }
         return;
       }
+      var delId = t.getAttribute("data-profile-delete");
+      if (delId) {
+        var row = t.closest ? t.closest(".profile-row") : null;
+        var confirmBox = row ? row.querySelector("[data-confirm-for]") : null;
+        if (confirmBox) confirmBox.classList.toggle("hidden");
+        return;
+      }
+      var confirmId = t.getAttribute("data-profile-delete-confirm");
+      if (confirmId) {
+        deleteProfileById(confirmId);
+        return;
+      }
+      var cancelId = t.getAttribute("data-profile-delete-cancel");
+      if (cancelId) {
+        var row2 = t.closest ? t.closest(".profile-row") : null;
+        var box2 = row2 ? row2.querySelector("[data-confirm-for]") : null;
+        if (box2) box2.classList.add("hidden");
+        return;
+      }
       var editId = t.getAttribute("data-profile-edit");
       if (editId) {
         if ($("profile-edit-id")) $("profile-edit-id").value = editId;
         fillProfileEditFields();
-        var d = t.closest ? t.closest("details") : null;
         var sec = $("saved-profiles-card");
+        if (sec) sec.open = true;
         var det = sec ? sec.querySelector("details") : null;
         if (det) det.open = true;
         if (sec && sec.scrollIntoView) sec.scrollIntoView({ block: "start" });

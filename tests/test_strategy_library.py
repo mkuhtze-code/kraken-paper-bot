@@ -143,17 +143,17 @@ class StrategyLibraryTests(unittest.TestCase):
         p = profiles.get_profile("crypto", "crypto", "4h", overrides={"ma_period": 50})
         self.assertEqual(p["ma_period"], 50)
 
-    def test_daytrade_settings_apply_to_profile(self):
+    def test_rejected_daytrade_cannot_be_used_for_a_new_bot(self):
+        # Day trading was rejected; its built-in profile still exists as a
+        # record, but no new bot can be created from the rejected strategy.
         raw = {"id": "dt", "market": "crypto", "symbol": "BTC/USD", "data_source": "kraken",
                "timeframe": "15m", "strategy_id": "daytrade", "profile": "crypto-daytrade",
                "entry_mode": "confirm2", "exit_mode": "filter_flip",
                "settings": {"filter_ma": 70, "pullback": 3}}
-        bot = registry.normalise_bot(raw)
-        self.assertEqual(bot["strategy_id"], "daytrade")
-        self.assertEqual(bot["day_entry"], "confirm2")
-        self.assertEqual(bot["rule_settings"]["filter_ma"], 70)
-        p = profiles.get_profile("crypto-daytrade", "crypto", "15m", overrides=bot["rule_settings"])
-        self.assertEqual(p["filter_ma"], 70)
+        with self.assertRaises(registry.RegistryError):
+            registry.normalise_bot(raw)
+        p = profiles.get_profile("crypto-daytrade", "crypto", "15m")
+        self.assertIn("filter_ma", p)
 
 
 if __name__ == "__main__":

@@ -230,6 +230,8 @@
     });
   }
 
+  var PICKABLE_IDS = ['trend-breakout', 'crypto-volume-breakout', 'crypto-pinbar', 'fifty-ema-breakout'];
+  var PAGE_ENGINES = ['trend', 'volume-breakout', 'pinbar', 'fifty-ema-breakout'];
   function strategyList() {
     return (state.strategies && state.strategies.strategies) || [];
   }
@@ -238,14 +240,18 @@
     for (var i = 0; i < list.length; i++) { if (list[i].id === id) { return list[i]; } }
     return null;
   }
+  function isPickableStrategy(st) {
+    return !!(st && PICKABLE_IDS.indexOf(st.id) >= 0 && st.status === 'passed on unseen data' &&
+              PAGE_ENGINES.indexOf(st.engine) >= 0);
+  }
   function currentStrategy() {
     var sid = state.strategyId || (state.strategies && state.strategies.default_strategy) || 'trend-breakout';
     return strategyById(sid);
   }
   function defaultStrategyFor(inst) {
-    if (inst && (inst.strategy === 'orb' || inst.profile === 'forex-orb')) { return 'orb'; }
-    if (inst && inst.strategy_id && strategyById(inst.strategy_id)) { return inst.strategy_id; }
-    if (strategyById('trend-breakout')) { return (state.strategies && state.strategies.default_strategy) || 'trend-breakout'; }
+    if (inst && inst.strategy_id && isPickableStrategy(strategyById(inst.strategy_id))) { return inst.strategy_id; }
+    if (isPickableStrategy(strategyById('trend-breakout'))) { return 'trend-breakout'; }
+    for (var i = 0; i < PICKABLE_IDS.length; i++) { if (isPickableStrategy(strategyById(PICKABLE_IDS[i]))) { return PICKABLE_IDS[i]; } }
     return 'trend-breakout';
   }
   function strategyEngine() {
@@ -262,9 +268,13 @@
   function strategyBlocker() {
     var st = currentStrategy();
     if (!st) { return 'Could not load the strategy list. Refresh the page.'; }
-    if (st.engine === 'buy-hold') { return 'Buy and hold is the benchmark column, not a runnable strategy. Pick another strategy.'; }
-    if (st.engine === 'daytrade') { return 'Day trading uses the precomputed table below. The interactive backtest runs the long-only trend rules.'; }
-    if (st.engine === 'research') { return 'Research only: tested in tools/strategy_ideas_research.py. The page does not run this rule and no bot can use it yet.'; }
+    if (st.engine === 'buy-hold') { return 'Buy and hold is the benchmark column, not a runnable strategy. Pick a passed strategy.'; }
+    if (!isPickableStrategy(st)) {
+      return 'This strategy is not available here: it did not pass the unseen test (Gate V2), so the page does not run it and no bot can be created from it. Pick a passed strategy.';
+    }
+    if (PAGE_ENGINES.indexOf(st.engine) < 0) {
+      return 'The page does not run the ' + st.engine + ' rule yet. Pick a passed strategy that the page can run.';
+    }
     if (!state.inst) { return 'Pick an asset first.'; }
     if ((st.markets || []).indexOf(state.inst.market) < 0) {
       return st.name + ' works on ' + (st.markets || []).join(', ') + ', not ' + state.inst.market + '. Pick an asset from a matching market.';
@@ -294,32 +304,73 @@
     var sel = $('strategy-pick');
     if (!sel) { return; }
     sel.textContent = '';
-    strategyList().forEach(function (st) {
+    PICKABLE_IDS.forEach(function (id) {
+      var st = strategyById(id);
+      if (!isPickableStrategy(st)) { return; }
       var o = el('option', null, st.name + ' \u00b7 ' + st.status);
       o.value = st.id;
       sel.appendChild(o);
     });
     var want = keepId || state.strategyId || (state.strategies && state.strategies.default_strategy) || '';
-    if (want && strategyById(want)) { sel.value = want; state.strategyId = want; }
+    if (want && isPickableStrategy(strategyById(want))) { sel.value = want; state.strategyId = want; }
     else if (sel.options.length) { sel.value = sel.options[0].value; state.strategyId = sel.value; }
+  }
+  function searchSupported() {
+    var engine = strategyEngine();
+    return engine === 'trend' || engine === 'volume-breakout' || engine === 'orb';
   }
   function updateStrategyUi() {
     var engine = strategyEngine();
-    var trendBox = $('trend-settings'), orbBox = $('orb-settings'), volBox = $('volume-settings'), vbBox = $('volume-breakout-settings');
+    var trendBox = $('trend-settings'), orbBox = $('orb-settings'), volBox = $('volume-settings'),
+        vbBox = $('volume-breakout-settings'), pbBox = $('pinbar-settings'), feBox = $('fifty-settings');
     var isTrend = engine === 'trend';
     var isVolume = engine === 'volume-breakout';
     if (trendBox) { trendBox.classList.toggle('hidden', !isTrend); }
     if (orbBox) { orbBox.classList.toggle('hidden', engine !== 'orb'); }
     if (volBox) { volBox.classList.toggle('hidden', !isTrend); }
     if (vbBox) { vbBox.classList.toggle('hidden', !isVolume); }
+    if (pbBox) { pbBox.classList.toggle('hidden', engine !== 'pinbar'); }
+    if (feBox) { feBox.classList.toggle('hidden', engine !== 'fifty-ema-breakout'); }
     var block = strategyBlocker();
     var runBtn = $('run'), bestBtn = $('find-best'), resetBtn = $('reset');
     if (runBtn) { runBtn.disabled = !!block; }
-    if (bestBtn) { bestBtn.disabled = !!block; }
-    if (resetBtn) { resetBtn.disabled = state.strategies ? strategyBlocker() !== '' && strategyEngine() !== 'trend' && strategyEngine() !== 'orb' : false; }
+    if (bestBtn) { bestBtn.disabled = !!block || !searchSupported(); }
+    if (resetBtn) { resetBtn.disabled = !state.strategies; }
     showStrategyStatus();
   }
   function settingsFromForm() {
+    if (strategyEngine() === 'pinbar') {
+      var pds = state.inst.default_settings || {};
+      return {
+        strategy: 'pinbar',
+        pivot_n: Number($('pb-pivot').value),
+        wick_ratio: Number($('pb-wick').value),
+        trend_ma: Number($('pb-trend-ma').value),
+        exit_ma: Number($('pb-exit-ma').value),
+        stop_atr: Number($('pb-stop-atr').value),
+        atr_period: Number($('pb-atr-period').value),
+        allow_shorts: $('pb-shorts').value === 'on',
+        risk_pct: Number($('pb-risk').value) / 100.0,
+        fee: Number($('pb-fee').value) / 100.0,
+        slippage: Number($('pb-slip').value) / 100.0,
+        starting_balance: pds.starting_balance, leverage: 1.0, leverage_max: 1.0
+      };
+    }
+    if (strategyEngine() === 'fifty-ema-breakout') {
+      var fds = state.inst.default_settings || {};
+      return {
+        strategy: 'fifty-ema-breakout',
+        fresh_breakout: $('fe-fresh').value === 'on',
+        pullback_n: Number($('fe-pullback-n').value),
+        pullback_test: $('fe-pullback-test').value,
+        stop_mode: $('fe-stop-mode').value,
+        exit_mode: $('fe-exit-mode').value,
+        risk_pct: Number($('fe-risk').value) / 100.0,
+        fee: Number($('fe-fee').value) / 100.0,
+        slippage: Number($('fe-slip').value) / 100.0,
+        starting_balance: fds.starting_balance, leverage: 1.0, leverage_max: 1.0
+      };
+    }
     if (isVolumeBreakout()) {
       var vds = state.inst.default_settings || {};
       return {
@@ -381,6 +432,36 @@
     if (engine === 'buy-hold' || engine === 'daytrade') {
       if ($('trend-settings')) { $('trend-settings').classList.add('hidden'); }
       if ($('orb-settings')) { $('orb-settings').classList.add('hidden'); }
+      updateStrategyUi();
+      return;
+    }
+    if (engine === 'pinbar') {
+      var pd = strategyDefaults();
+      var pv = function (k, fallback) { return settings[k] != null ? settings[k] : (pd[k] != null ? pd[k] : fallback); };
+      $('pb-pivot').value = pv('pivot_n', 3);
+      $('pb-wick').value = pv('wick_ratio', 2.0);
+      $('pb-trend-ma').value = pv('trend_ma', 20);
+      $('pb-exit-ma').value = pv('exit_ma', 20);
+      $('pb-stop-atr').value = pv('stop_atr', 0.25);
+      $('pb-atr-period').value = pv('atr_period', 14);
+      $('pb-shorts').value = (settings.allow_shorts != null ? settings.allow_shorts : true) ? 'on' : 'off';
+      $('pb-risk').value = +((pv('risk_pct', 0.01)) * 100).toFixed(4);
+      $('pb-fee').value = +((pv('fee', 0.001)) * 100).toFixed(4);
+      $('pb-slip').value = +((pv('slippage', 0.000155)) * 100).toFixed(4);
+      updateStrategyUi();
+      return;
+    }
+    if (engine === 'fifty-ema-breakout') {
+      var fd = strategyDefaults();
+      var fv = function (k, fallback) { return settings[k] != null ? settings[k] : (fd[k] != null ? fd[k] : fallback); };
+      $('fe-fresh').value = fv('fresh_breakout', true) ? 'on' : 'off';
+      $('fe-pullback-n').value = fv('pullback_n', 2);
+      $('fe-pullback-test').value = fv('pullback_test', 'either');
+      $('fe-stop-mode').value = fd.stop_mode || 'pullback_low';
+      $('fe-exit-mode').value = fd.exit_mode || 'ema_break';
+      $('fe-risk').value = +((fv('risk_pct', 0.01)) * 100).toFixed(4);
+      $('fe-fee').value = +((fv('fee', 0.001)) * 100).toFixed(4);
+      $('fe-slip').value = +((fv('slippage', 0.000155)) * 100).toFixed(4);
       updateStrategyUi();
       return;
     }
@@ -1099,8 +1180,10 @@
   function exitTag(kind) {
     if (kind === 'stop') { return ['buy', 'STOP HIT']; }
     if (kind === 'stop_gap') { return ['err', 'STOP GAP']; }
-    if (kind === 'trend_break') { return ['sell', 'TREND BREAK']; }
-    if (kind === 'target') { return ['info', 'TARGET']; }
+    if (kind === 'trend_break' || kind === 'ema_break') { return ['sell', 'TREND BREAK']; }
+    if (kind === 'target' || kind === 'take_profit') { return ['info', 'TARGET']; }
+    if (kind === 'max_hold') { return ['info', 'MAX HOLD']; }
+    if (kind === 'pinbar_exit') { return ['sell', 'PINBAR EXIT']; }
     if (kind === 'day_close') { return ['info', 'DAY CLOSE']; }
     return ['info', 'END OF DATA'];
   }
@@ -2005,6 +2088,10 @@
     if (!state.inst || !Search) { return; }
     var blocker = strategyBlocker();
     if (blocker) { setStatus(blocker); return; }
+    if (!searchSupported()) {
+      setStatus('Find best settings is not available for this rule yet. Press Run backtest to test the settings above.');
+      return;
+    }
     var s = Math.floor(Date.parse($('start').value + 'T00:00:00Z') / 1000);
     var e = Math.floor(Date.parse($('end').value + 'T23:59:59Z') / 1000);
     if (!isFinite(s) || !isFinite(e) || e <= s) { setStatus('Pick a start date before the end date.'); return; }

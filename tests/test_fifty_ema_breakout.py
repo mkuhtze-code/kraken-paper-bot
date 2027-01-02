@@ -310,8 +310,9 @@ class ReportAndRegistryTests(unittest.TestCase):
             self.assertTrue(strategies.has_strategy(sid))
             st = strategies.get_strategy(sid)
             self.assertEqual(st["status"], "passed on unseen data")
-            self.assertEqual(st["engine"], "research")
+            self.assertEqual(st["engine"], "fifty-ema-breakout")
             self.assertFalse(strategies.is_bot_available(sid))
+            self.assertTrue(strategies.is_backtest_pickable(sid))
             names = [s["name"] for s in st["settings"]]
             for field in ("fresh_breakout", "pullback_n", "pullback_test",
                           "stop_mode", "exit_mode"):

@@ -174,6 +174,26 @@ def normalise_params(params=None):
         raw.setdefault("stop_value", 1.5)
         raw.setdefault("atr_period", 14)
         raw.setdefault("allow_shorts", False)
+    if strategy in ("crypto-pinbar", "pinbar"):
+        strategy = "pinbar"
+        raw.setdefault("pivot_n", 3)
+        raw.setdefault("wick_ratio", 2.0)
+        raw.setdefault("trend_ma", 20)
+        raw.setdefault("exit_ma", 20)
+        raw.setdefault("stop_atr", 0.25)
+        raw.setdefault("atr_period", 14)
+        raw.setdefault("allow_shorts", True)
+        raw["stop_mode"] = "atr"
+        raw["stop_value"] = raw.get("stop_atr", 0.25)
+    if strategy in ("fifty-ema-breakout", "fifty_ema_breakout", "fifty"):
+        strategy = "fifty-ema-breakout"
+        raw.setdefault("fresh_breakout", True)
+        raw.setdefault("pullback_n", 2)
+        raw.setdefault("pullback_test", "either")
+        raw.setdefault("stop_mode", "pullback_low")
+        raw.setdefault("exit_mode", "ema_break")
+        raw.setdefault("atr_period", 14)
+        raw["allow_shorts"] = False
     if raw.get("stop_atr") is not None and raw.get("stop_value") is None:
         raw["stop_value"] = raw["stop_atr"]
         raw.setdefault("stop_mode", "atr")
@@ -198,7 +218,34 @@ def normalise_params(params=None):
     out["volume_direction"] = _as_bool(p.get("volume_direction"))
     out["allow_shorts"] = _as_bool(p.get("allow_shorts"))
     out["stop_mode"] = str(p.get("stop_mode") or "pct")
-    if out["stop_mode"] not in ("pct", "atr"):
+    if strategy == "fifty-ema-breakout":
+        if out["stop_mode"] not in ("pullback_low", "atr"):
+            raise ParamError("fifty-ema-breakout stop_mode must be 'pullback_low' or 'atr'")
+        out["fresh_breakout"] = _as_bool(p.get("fresh_breakout", True))
+        try:
+            out["pullback_n"] = int(min(max(round(float(p.get("pullback_n", 2))), 1), 3))
+        except (TypeError, ValueError) as exc:
+            raise ParamError("pullback_n must be a number") from exc
+        out["pullback_test"] = str(p.get("pullback_test") or "either").strip().lower()
+        if out["pullback_test"] not in ("either", "lower_close", "dip_ema"):
+            raise ParamError("pullback_test must be 'either', 'lower_close' or 'dip_ema'")
+        out["exit_mode"] = str(p.get("exit_mode") or "ema_break").strip().lower()
+        if out["exit_mode"] not in ("ema_break", "max_hold_1", "max_hold_3", "max_hold_5",
+                                    "take_profit_1.5", "take_profit_2", "take_profit_3"):
+            raise ParamError("unknown fifty-ema-breakout exit_mode")
+        out["allow_shorts"] = False
+    elif strategy == "pinbar":
+        out["stop_mode"] = "atr"
+        try:
+            out["pivot_n"] = int(min(max(round(float(p.get("pivot_n", 3))), 2), 10))
+            out["wick_ratio"] = min(max(float(p.get("wick_ratio", 2.0)), 0.5), 10.0)
+            out["trend_ma"] = int(min(max(round(float(p.get("trend_ma", 20))), 2), 400))
+            out["stop_atr"] = min(max(float(p.get("stop_atr", 0.25)), 0.0), 10.0)
+        except (TypeError, ValueError) as exc:
+            raise ParamError("pinbar settings must be numbers") from exc
+        out["exit_mode"] = str(p.get("exit_mode") or "pinbar_exit").strip().lower()
+        out["allow_shorts"] = _as_bool(p.get("allow_shorts", True))
+    elif out["stop_mode"] not in ("pct", "atr"):
         raise ParamError("stop_mode must be 'pct' or 'atr'")
     out["entry_type"] = str(p.get("entry_type") or "breakout").strip().lower()
     if out["entry_type"] not in ("breakout", "cross"):
@@ -253,6 +300,10 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
     returns: {"params", "engine_version", "trades", "stats", "curve", "ma"}
     """
     p = normalise_params(params)
+    if p["strategy"] == "pinbar":
+        return _simulate_pinbar(series, p, start_ts, end_ts)
+    if p["strategy"] == "fifty-ema-breakout":
+        return _simulate_fifty(series, p, start_ts, end_ts)
     rp = rule_profile(p)
     is_volume = p["strategy"] == "volume-breakout"
     exit_ma = p["exit_ma"]
@@ -594,6 +645,492 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
 
     return {"engine_version": ENGINE_VERSION, "params": p, "trades": trades, "stats": stats,
             "curve": curve, "ma": ma}
+
+
+# ===========================================================================
+# 50 EMA breakout pullback and pin bar at a level (page + Python parity)
+# ===========================================================================
+def _prep_rule_series(series):
+    prep = {}
+    keys = []
+    for s in series:
+        bars = sorted(s["bars"], key=lambda b: b["t"])
+        prep[s["key"]] = {
+            "label": s.get("label", s["key"]),
+            "pair": s.get("pair") or s.get("label", s["key"]),
+            "bars": bars,
+            "closes": [b["c"] for b in bars],
+            "index": {b["t"]: i for i, b in enumerate(bars)},
+        }
+        keys.append(s["key"])
+    return prep, keys
+
+
+def _rule_open(p, pr, side, price, stop, reason, t, i, equity_value, cash, fee, slip,
+               risk, leverage, leverage_max, funding_rate):
+    if price <= 0 or stop is None:
+        return cash, None
+    if side == "long" and not (0 < stop < price):
+        return cash, None
+    if side == "short" and not (stop > price):
+        return cash, None
+    c = ledger.calc_trade(equity_value, cash, price, stop, fee_rate=fee, side=side,
+                          leverage=leverage, leverage_max=leverage_max,
+                          risk_mode="pct", risk_value=risk, exit_slippage=slip,
+                          exit_fee_rate=fee, funding_rate=funding_rate, pair=pr.get("pair"))
+    if c.get("skip") or c.get("qty", 0) <= 0:
+        return cash, None
+    cash -= c["margin"] + c["entry_fee"]
+    pos = {
+        "side": side, "qty": c["qty"], "entry_price": price, "entry_fee": c["entry_fee"],
+        "stop": stop, "entry_time": t, "entry_i": i, "bars": 0, "bars_done": 0,
+        "entry_reason": reason, "target": None,
+        "margin": c["margin"], "notional": c["notional"], "leverage": c["leverage_used"],
+        "leverage_set": c["leverage_set"],
+        "effective_leverage_cap": c.get("effective_leverage_cap"),
+        "liquidation_price": c.get("liquidation_price"),
+        "maintenance_margin_rate": c.get("maintenance_margin_rate"),
+        "bracket": c.get("bracket"), "bracket_capped": bool(c.get("bracket_capped")),
+        "funding_ts": t, "funding_paid": 0.0, "borrow_ts": t, "borrow_paid": 0.0,
+        "calculator": c, "exit_pending": False, "tp_pending": False,
+    }
+    return cash, pos
+
+
+def _rule_close(cash, pos, pr, key, exit_price, kind, reason, t, i, fee, trades):
+    fee_out = pos["qty"] * exit_price * fee
+    gross = (pos["qty"] * (pos["entry_price"] - exit_price) if pos["side"] == "short"
+             else pos["qty"] * (exit_price - pos["entry_price"]))
+    returned = pos["margin"] + gross - fee_out
+    cash += returned
+    cost = pos["qty"] * pos["entry_price"]
+    pnl = (returned - pos["margin"]) - pos["entry_fee"] - pos.get("funding_paid", 0.0) - pos.get("borrow_paid", 0.0)
+    trades.append({
+        "symbol": key, "label": pr["label"], "side": pos["side"],
+        "entry_t": pos["entry_time"], "exit_t": t, "entry_i": pos["entry_i"], "exit_i": i,
+        "entry_price": pos["entry_price"], "exit_price": exit_price, "qty": pos["qty"],
+        "pnl": pnl, "pnl_pct": (pnl / cost * 100.0) if cost > 0 else 0.0,
+        "fees": pos["entry_fee"] + fee_out, "borrow": pos.get("borrow_paid", 0.0),
+        "funding": pos.get("funding_paid", 0.0), "margin": pos["margin"], "notional": pos["notional"],
+        "leverage": pos.get("leverage"), "effective_leverage_cap": pos.get("effective_leverage_cap"),
+        "liquidation_price": pos.get("liquidation_price"),
+        "maintenance_margin_rate": pos.get("maintenance_margin_rate"),
+        "bracket_capped": pos.get("bracket_capped"), "calculator": pos.get("calculator"),
+        "exit_kind": kind, "bars": pos["bars"] + 1, "stop": pos["stop"],
+        "entry_reason": pos["entry_reason"], "exit_reason": reason,
+    })
+    return cash
+
+
+def _finish_rule_sim(p, keys, prep, start_ts, end_ts, timestamps, trades, curve, cash,
+                     start_balance, max_dd, held_slots, total_slots, ma):
+    fee, slip = p["fee"], p["slippage"]
+    wins = [x for x in trades if x["pnl"] > 0]
+    gross_profit = sum(x["pnl"] for x in wins)
+    gross_loss = -sum(x["pnl"] for x in trades if x["pnl"] <= 0)
+    years = max((end_ts - start_ts) / (365.25 * 86400), 1e-9)
+    equity_end = cash
+    ranked = sorted(trades, key=lambda x: x["pnl"])
+
+    def brief(x):
+        return {"symbol": x["symbol"], "label": x["label"], "entry_t": x["entry_t"], "exit_t": x["exit_t"],
+                "entry_price": x["entry_price"], "exit_price": x["exit_price"], "pnl": x["pnl"],
+                "pnl_pct": x["pnl_pct"], "exit_kind": x["exit_kind"]}
+
+    bh = {}
+    for key in keys:
+        bars = [b for b in prep[key]["bars"] if start_ts <= b["t"] <= end_ts]
+        if bars:
+            buy = bars[0]["o"] * (1.0 + slip) * (1.0 + fee)
+            sell = bars[-1]["c"] * (1.0 - slip) * (1.0 - fee)
+            bh[key] = (sell / buy - 1.0) * 100.0
+    bh["avg"] = (sum(bh[k] for k in keys if k in bh) / len(bh)) if bh else None
+    stats = {
+        "trades": len(trades), "wins": len(wins), "losses": len(trades) - len(wins),
+        "win_rate_pct": (len(wins) / len(trades) * 100.0) if trades else None,
+        "total_return_pct": (equity_end / start_balance - 1.0) * 100.0,
+        "final_equity": equity_end,
+        "cagr_pct": ((equity_end / start_balance) ** (1.0 / years) - 1.0) * 100.0,
+        "max_drawdown_pct": max_dd,
+        "fees_paid": sum(x["fees"] for x in trades),
+        "borrow_paid": sum(x.get("borrow", 0.0) for x in trades),
+        "funding_paid": sum(x.get("funding", 0.0) for x in trades),
+        "profit_factor": (gross_profit / gross_loss) if gross_loss > 0 else None,
+        "exposure_pct": (held_slots / total_slots * 100.0) if total_slots else 0.0,
+        "exit_kinds": {k: sum(1 for x in trades if x["exit_kind"] == k)
+                       for k in sorted({x["exit_kind"] for x in trades})},
+        "biggest_wins": [brief(x) for x in ranked[::-1][:3] if x["pnl"] > 0],
+        "biggest_losses": [brief(x) for x in ranked[:3] if x["pnl"] <= 0],
+        "start_ts": start_ts, "end_ts": end_ts,
+        "bars_in_range": len(timestamps),
+        "first_bar_t": timestamps[0] if timestamps else None,
+        "last_bar_t": timestamps[-1] if timestamps else None,
+        "buy_hold_pct": bh["avg"], "buy_hold_by_symbol": {k: bh[k] for k in keys if k in bh},
+    }
+    return {"engine_version": ENGINE_VERSION, "params": p, "trades": trades, "stats": stats,
+            "curve": curve, "ma": ma}
+
+
+def _fifty_series_lists(prep):
+    out = {}
+    for key, pr in prep.items():
+        bars = pr["bars"]
+        n = len(bars)
+        closes = pr["closes"]
+        ema = [None] * n
+        if n >= 50:
+            seed = sum(closes[:50]) / 50.0
+            ema[49] = seed
+            k = 2.0 / 51.0
+            for i in range(50, n):
+                ema[i] = closes[i] * k + ema[i - 1] * (1.0 - k)
+        tr = [0.0] * n
+        for i in range(1, n):
+            h = bars[i]["h"]; l = bars[i]["l"]; pc = closes[i - 1]
+            tr[i] = max(h - l, abs(h - pc), abs(l - pc))
+        atr = [None] * n
+        if n > 14:
+            window = sum(tr[1:15])
+            atr[14] = window / 14.0
+            for i in range(15, n):
+                window += tr[i] - tr[i - 14]
+                atr[i] = window / 14.0
+        out[key] = {"ema": ema, "atr": atr}
+    return out
+
+
+def _simulate_fifty(series, p, start_ts, end_ts):
+    prep, keys = _prep_rule_series(series)
+    lists = _fifty_series_lists(prep)
+    timestamps = sorted({b["t"] for k in keys for b in prep[k]["bars"] if start_ts <= b["t"] <= end_ts})
+    fee, slip, risk = p["fee"], p["slippage"], p["risk_pct"]
+    start_balance = p["starting_balance"]
+    leverage, leverage_max = p["leverage"], p["leverage_max"]
+    funding_rate = FUNDING_RATE_ANNUAL
+    borrow_rate = SHORT_BORROW_RATE_DAILY
+    fresh = bool(p["fresh_breakout"])
+    pullback_n = int(p["pullback_n"])
+    pullback_test = p["pullback_test"]
+    stop_mode = p["stop_mode"]
+    exit_mode = p["exit_mode"]
+    exit_kind, exit_value = (("ema_break", 0) if exit_mode == "ema_break" else
+                             (("max_hold", int(exit_mode.split("_")[-1])) if exit_mode.startswith("max_hold_") else
+                              ("take_profit", float(exit_mode.split("_")[-1]))))
+
+    cash = start_balance
+    positions = {}
+    pending = {}
+    states = {k: {"setup": None} for k in keys}
+    last_close = {}
+    trades = []
+    curve = []
+    peak = start_balance
+    max_dd = 0.0
+    held_slots = 0
+    total_slots = 0
+
+    def equity():
+        total = cash
+        for k, pos in positions.items():
+            if pos["side"] == "short":
+                total += pos["margin"] + pos["qty"] * (pos["entry_price"] - last_close[k])
+            else:
+                total += pos["margin"] + pos["qty"] * (last_close[k] - pos["entry_price"])
+        return total
+
+    for t in timestamps:
+        for k, pos in list(positions.items()):
+            sec = t - pos.get("funding_ts", t)
+            if sec > 0:
+                borrowed = max(0.0, pos["notional"] - pos["margin"])
+                cost_f = borrowed * funding_rate * sec / (365.0 * 86400.0)
+                if cost_f:
+                    cash -= cost_f
+                    pos["funding_paid"] = pos.get("funding_paid", 0.0) + cost_f
+                pos["funding_ts"] = t
+            if pos["side"] == "short":
+                bsec = t - pos["borrow_ts"]
+                if bsec > 0:
+                    cost_b = pos["notional"] * borrow_rate * bsec / 86400.0
+                    cash -= cost_b
+                    pos["borrow_paid"] += cost_b
+                    pos["borrow_ts"] = t
+        for key in keys:
+            pr = prep[key]
+            i = pr["index"].get(t)
+            if i is None:
+                continue
+            bars = pr["bars"]
+            bar = bars[i]
+            closes = pr["closes"]
+            e = lists[key]["ema"][i]
+            prev_e = lists[key]["ema"][i - 1] if i > 0 else None
+            a = lists[key]["atr"][i]
+            last_close[key] = bar["c"]
+            total_slots += 1
+            st = states[key]
+
+            sig = pending.pop(key, None)
+            if sig is not None and key not in positions:
+                entry_p = float(bar["o"]) * (1.0 + slip)
+                if stop_mode == "pullback_low":
+                    stop_raw = float(sig["pullback_low"])
+                else:
+                    trig_atr = lists[key]["atr"][sig["trigger_i"]]
+                    stop_raw = None if trig_atr is None else entry_p - 1.5 * float(trig_atr)
+                if stop_raw is not None:
+                    eq = equity()
+                    reason = (f"50 EMA breakout pullback: trigger close {rules.fmt_price(closes[i - 1])} above line "
+                              f"{rules.fmt_price(sig['line'])}; buy at next open {rules.fmt_price(entry_p)}.")
+                    cash, pos = _rule_open(p, pr, "long", entry_p, stop_raw, reason, t, i, eq, cash,
+                                           fee, slip, risk, leverage, leverage_max, funding_rate)
+                    if pos is not None:
+                        if exit_kind == "take_profit":
+                            pos["target"] = entry_p + exit_value * (entry_p - stop_raw)
+                        positions[key] = pos
+
+            pos = positions.get(key)
+            if pos is not None:
+                held_slots += 1
+                stop = pos["stop"]
+                target = pos.get("target")
+                exit_price = None; kind = None; reason = None
+                if pos.get("tp_pending"):
+                    exit_price = float(bar["o"]) * (1.0 - slip); kind = "take_profit"
+                    reason = (f"Take profit reached: the prior candle touched the target {rules.fmt_price(target)}; "
+                              f"sold at next open {rules.fmt_price(bar['o'])} minus slippage.")
+                elif float(bar["o"]) <= stop:
+                    exit_price = float(bar["o"]) * (1.0 - slip); kind = "stop_gap"
+                    reason = (f"Hard stop gapped at the open {rules.fmt_price(bar['o'])}; sold at "
+                              f"{rules.fmt_price(exit_price)} minus slippage.")
+                elif float(bar["l"]) <= stop:
+                    exit_price = stop * (1.0 - slip); kind = "stop"
+                    reason = (f"Hard stop hit at {rules.fmt_price(stop)}; sold at {rules.fmt_price(exit_price)} "
+                              f"minus slippage.")
+                elif exit_kind == "take_profit" and target is not None and float(bar["h"]) >= target:
+                    pos["tp_pending"] = True
+                else:
+                    if exit_kind == "ema_break" and e is not None and closes[i] < e:
+                        exit_price = closes[i] * (1.0 - slip); kind = "trend_break"
+                        reason = f"Close {rules.fmt_price(closes[i])} fell below the 50 EMA {rules.fmt_price(e)}; sold at close minus slippage."
+                    elif exit_kind == "max_hold" and pos["bars"] + 1 >= exit_value:
+                        exit_price = closes[i] * (1.0 - slip); kind = "max_hold"
+                        reason = f"Max hold {exit_value} candles reached; sold at close minus slippage."
+                    elif exit_kind == "take_profit" and e is not None and closes[i] < e:
+                        exit_price = closes[i] * (1.0 - slip); kind = "trend_break"
+                        reason = f"Close {rules.fmt_price(closes[i])} fell below the 50 EMA {rules.fmt_price(e)}; sold at close minus slippage."
+                if exit_price is not None:
+                    cash = _rule_close(cash, pos, pr, key, exit_price, kind, reason, t, i, fee, trades)
+                    del positions[key]
+                    pos = None
+                else:
+                    pos["bars"] += 1
+
+            if pos is None and key not in pending:
+                setup = st["setup"]
+                if setup is not None:
+                    if setup["phase"] == "pullback":
+                        if e is None or closes[i] <= e:
+                            st["setup"] = None
+                            setup = None
+                        else:
+                            h = float(bar["h"]); l = float(bar["l"])
+                            if h > setup["pullback_high"]: setup["pullback_high"] = h
+                            if l < setup["pullback_low"]: setup["pullback_low"] = l
+                            if closes[i] < setup["breakout_close"]: setup["cond_lower_close"] = True
+                            if a is not None and l <= e + 0.5 * float(a): setup["cond_dip_ema"] = True
+                            setup["seen"] += 1
+                            if setup["seen"] >= pullback_n:
+                                cond = (setup["cond_lower_close"] if pullback_test == "lower_close" else
+                                        setup["cond_dip_ema"] if pullback_test == "dip_ema" else
+                                        (setup["cond_lower_close"] or setup["cond_dip_ema"]))
+                                if not cond:
+                                    st["setup"] = None
+                                    setup = None
+                                else:
+                                    setup["phase"] = "wait"
+                                    setup["line"] = setup["pullback_high"]
+                    elif setup["phase"] == "wait":
+                        if e is None or closes[i] <= e:
+                            st["setup"] = None
+                            setup = None
+                        elif closes[i] > setup["line"]:
+                            pending[key] = {"trigger_i": i, "line": setup["line"],
+                                            "pullback_low": setup["pullback_low"],
+                                            "setup_i": setup["breakout_i"],
+                                            "breakout_i": setup["breakout_i"]}
+                            st["setup"] = None
+                            setup = None
+                if st["setup"] is None and key not in pending and key not in positions:
+                    if e is not None and closes[i] > e:
+                        is_fresh = (prev_e is not None and i > 0 and closes[i - 1] <= prev_e)
+                        if (not fresh) or is_fresh:
+                            st["setup"] = {"phase": "pullback", "breakout_i": i,
+                                           "breakout_close": closes[i], "pullback_high": -math.inf,
+                                           "pullback_low": math.inf, "seen": 0,
+                                           "cond_lower_close": False, "cond_dip_ema": False}
+        eq = equity()
+        peak = max(peak, eq)
+        max_dd = max(max_dd, (peak - eq) / peak * 100.0)
+        curve.append((t, eq))
+
+    for key, pos in list(positions.items()):
+        last_i = len(prep[key]["bars"]) - 1
+        exit_price = last_close[key] * (1.0 - slip)
+        cash = _rule_close(cash, pos, prep[key], key, exit_price, "end_of_data",
+                           f"Still open at the end of the test; sold at last close {rules.fmt_price(exit_price)} minus slippage.",
+                           timestamps[-1] if timestamps else pos["entry_time"], last_i, fee, trades)
+        del positions[key]
+    if curve:
+        curve[-1] = (curve[-1][0], cash)
+    ma = {k: {"fast": lists[k]["ema"], "slow": None} for k in keys}
+    return _finish_rule_sim(p, keys, prep, start_ts, end_ts, timestamps, trades, curve, cash,
+                            start_balance, max_dd, held_slots, total_slots, ma)
+
+
+def _simulate_pinbar(series, p, start_ts, end_ts):
+    prep, keys = _prep_rule_series(series)
+    timestamps = sorted({b["t"] for k in keys for b in prep[k]["bars"] if start_ts <= b["t"] <= end_ts})
+    fee, slip, risk = p["fee"], p["slippage"], p["risk_pct"]
+    start_balance = p["starting_balance"]
+    leverage, leverage_max = p["leverage"], p["leverage_max"]
+    funding_rate = FUNDING_RATE_ANNUAL
+    borrow_rate = SHORT_BORROW_RATE_DAILY
+    allow_shorts = p["allow_shorts"]
+    rp = dict(p)
+    W = rules.pinbar_min_candles(rp)
+    exit_ma = int(p["exit_ma"])
+
+    cash = start_balance
+    positions = {}
+    pending = {}
+    last_close = {}
+    trades = []
+    curve = []
+    peak = start_balance
+    max_dd = 0.0
+    held_slots = 0
+    total_slots = 0
+
+    def equity():
+        total = cash
+        for k, pos in positions.items():
+            if pos["side"] == "short":
+                total += pos["margin"] + pos["qty"] * (pos["entry_price"] - last_close[k])
+            else:
+                total += pos["margin"] + pos["qty"] * (last_close[k] - pos["entry_price"])
+        return total
+
+    for t in timestamps:
+        for k, pos in list(positions.items()):
+            sec = t - pos.get("funding_ts", t)
+            if sec > 0:
+                borrowed = max(0.0, pos["notional"] - pos["margin"])
+                cost_f = borrowed * funding_rate * sec / (365.0 * 86400.0)
+                if cost_f:
+                    cash -= cost_f
+                    pos["funding_paid"] = pos.get("funding_paid", 0.0) + cost_f
+                pos["funding_ts"] = t
+            if pos["side"] == "short":
+                bsec = t - pos["borrow_ts"]
+                if bsec > 0:
+                    cost_b = pos["notional"] * borrow_rate * bsec / 86400.0
+                    cash -= cost_b
+                    pos["borrow_paid"] += cost_b
+                    pos["borrow_ts"] = t
+        for key in keys:
+            pr = prep[key]
+            i = pr["index"].get(t)
+            if i is None:
+                continue
+            bars = pr["bars"]
+            bar = bars[i]
+            last_close[key] = bar["c"]
+            total_slots += 1
+
+            pos = positions.get(key)
+            if pos is not None and pos.get("exit_pending"):
+                exit_price = float(bar["o"]) * (1.0 + slip if pos["side"] == "short" else 1.0 - slip)
+                cash = _rule_close(cash, pos, pr, key, exit_price, "trend_break",
+                                   f"Pin bar exit: prior close broke the {exit_ma}-bar exit average; "
+                                   f"closed at next open {rules.fmt_price(bar['o'])} with slippage.",
+                                   t, i, fee, trades)
+                del positions[key]
+                pos = None
+
+            sig = pending.pop(key, None)
+            if sig is not None and key not in positions:
+                side = sig["side"]
+                price = float(bar["o"]) * (1.0 - slip if side == "short" else 1.0 + slip)
+                cash, new_pos = _rule_open(p, pr, side, price, sig["stop"], sig["reason"], t, i,
+                                           equity(), cash, fee, slip, risk, leverage, leverage_max, funding_rate)
+                if new_pos is not None:
+                    positions[key] = new_pos
+                    pos = new_pos
+
+            if pos is not None:
+                held_slots += 1
+                side = pos["side"]
+                stop = pos["stop"]
+                exit_price = None; kind = None; reason = None
+                if side == "short":
+                    if float(bar["o"]) >= stop:
+                        exit_price = float(bar["o"]) * (1.0 + slip); kind = "stop_gap"
+                        reason = f"Hard stop gapped at open {rules.fmt_price(bar['o'])}; bought back at {rules.fmt_price(exit_price)} plus slippage."
+                    elif float(bar["h"]) >= stop:
+                        exit_price = stop * (1.0 + slip); kind = "stop"
+                        reason = f"Hard stop hit at {rules.fmt_price(stop)}; bought back at {rules.fmt_price(exit_price)} plus slippage."
+                    else:
+                        win_exit = bars[max(0, i - exit_ma + 1):i + 1]
+                        ex = rules.evaluate_pinbar_exit(win_exit, rp)
+                        if ex.get("broken_short"):
+                            pos["exit_pending"] = True
+                else:
+                    if float(bar["o"]) <= stop:
+                        exit_price = float(bar["o"]) * (1.0 - slip); kind = "stop_gap"
+                        reason = f"Hard stop gapped at open {rules.fmt_price(bar['o'])}; sold at {rules.fmt_price(exit_price)} minus slippage."
+                    elif float(bar["l"]) <= stop:
+                        exit_price = stop * (1.0 - slip); kind = "stop"
+                        reason = f"Hard stop hit at {rules.fmt_price(stop)}; sold at {rules.fmt_price(exit_price)} minus slippage."
+                    else:
+                        win_exit = bars[max(0, i - exit_ma + 1):i + 1]
+                        ex = rules.evaluate_pinbar_exit(win_exit, rp)
+                        if ex.get("broken_long"):
+                            pos["exit_pending"] = True
+                if exit_price is not None:
+                    cash = _rule_close(cash, pos, pr, key, exit_price, kind, reason, t, i, fee, trades)
+                    del positions[key]
+                    pos = None
+                else:
+                    pos["bars"] += 1
+
+            if key not in positions and key not in pending and i + 1 < len(bars):
+                win = bars[max(0, i - W + 1):i + 1]
+                ev = rules.evaluate_pinbar_entry(win, rp, allow_shorts=allow_shorts)
+                if ev.get("ok"):
+                    pending[key] = {"side": ev["side"], "stop": ev["stop"], "reason": ev["reason"]}
+        eq = equity()
+        peak = max(peak, eq)
+        max_dd = max(max_dd, (peak - eq) / peak * 100.0)
+        curve.append((t, eq))
+
+    for key, pos in list(positions.items()):
+        last_i = len(prep[key]["bars"]) - 1
+        side = pos["side"]
+        exit_price = last_close[key] * (1.0 + slip if side == "short" else 1.0 - slip)
+        cash = _rule_close(cash, pos, prep[key], key, exit_price, "end_of_data",
+                           (f"Still open at the end of the test; closed at last price {rules.fmt_price(exit_price)} "
+                            f"({'plus' if side == 'short' else 'minus'} slippage)."),
+                           timestamps[-1] if timestamps else pos["entry_time"], last_i, fee, trades)
+        del positions[key]
+    if curve:
+        curve[-1] = (curve[-1][0], cash)
+    ma = {}
+    for k in keys:
+        closes = prep[k]["closes"]
+        ma[k] = {"fast": _sma_list(closes, int(p["trend_ma"])), "slow": _sma_list(closes, exit_ma)}
+    return _finish_rule_sim(p, keys, prep, start_ts, end_ts, timestamps, trades, curve, cash,
+                            start_balance, max_dd, held_slots, total_slots, ma)
 
 
 # ===========================================================================

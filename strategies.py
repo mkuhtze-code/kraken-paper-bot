@@ -44,9 +44,18 @@ ID_ENGINE = {
     "forex-session-breakout": "research",
     "forex-support-resistance": "research",
     "forex-ema-pullback": "research",
-    "fifty-ema-breakout": "research",
+    "fifty-ema-breakout": "fifty-ema-breakout",
 }
 BENCHMARK_IDS = ("buy-hold",)
+# The only strategies the public backtest page may offer: passed on unseen
+# data and runnable by the page engine. Rejected strategies stay in the
+# library as a written record but are not pickable.
+BACKTEST_PICKABLE_IDS = (
+    "trend-breakout",
+    "crypto-volume-breakout",
+    "crypto-pinbar",
+    "fifty-ema-breakout",
+)
 
 
 class StrategyError(Exception):
@@ -179,6 +188,14 @@ def is_benchmark(strategy_id):
 def is_bot_available(strategy_id):
     """False for research-only strategies that a bot cannot run yet."""
     return bool(get_strategy(strategy_id).get("bot_available", True))
+
+
+def is_backtest_pickable(strategy_id):
+    """True only for the passed strategies the backtest page can run."""
+    if strategy_id not in BACKTEST_PICKABLE_IDS:
+        return False
+    st = get_strategy(strategy_id)
+    return st["status"] == STATUS_PASSED and not is_benchmark(strategy_id)
 
 
 def settings_schema(strategy_id):

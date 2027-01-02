@@ -607,8 +607,9 @@ def build(out_dir=OUT_DIR, src_dir=SRC_DIR, write=True):
         })
 
     strategies_doc = strategies.doc()
-    page_engines = {"trend-breakout": "trend", "orb": "orb", "buy-hold": "benchmark",
-                    "daytrade": "none", "trend-volume-gated": "trend"}
+    page_engines = {"trend-breakout": "trend", "crypto-volume-breakout": "volume-breakout",
+                    "crypto-pinbar": "pinbar", "fifty-ema-breakout": "fifty-ema-breakout",
+                    "orb": "orb", "buy-hold": "benchmark"}
     page_notes = {"daytrade": "Precomputed on the page; not run by the in-browser engine.",
                   "trend-volume-gated": "Runs on the page when the candle file carries volume (crypto files do; stock/FX and some zero-volume fast bars do not).",
                   "buy-hold": "Benchmark only: shown beside each rule result, not a trading rule."}
