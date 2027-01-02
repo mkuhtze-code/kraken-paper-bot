@@ -71,14 +71,21 @@ jobs:
           python-version: "3.12"
 
       - name: Run the search loop (headless, cached candles, worker threads)
+        env:
+          RULE: ${{ inputs.rule }}
+          MARKET: ${{ inputs.market }}
+          TIMEFRAME: ${{ inputs.timeframe }}
+          POPULATION: ${{ inputs.population }}
+          GENERATIONS: ${{ inputs.generations }}
+          SEED: ${{ inputs.seed }}
         run: |
           node research/run.js search \
-            --rule "${{ inputs.rule }}" \
-            --market "${{ inputs.market }}" \
-            --timeframe "${{ inputs.timeframe }}" \
-            --population "${{ inputs.population }}" \
-            --generations "${{ inputs.generations }}" \
-            --seed "${{ inputs.seed }}"
+            --rule "$RULE" \
+            --market "$MARKET" \
+            --timeframe "$TIMEFRAME" \
+            --population "$POPULATION" \
+            --generations "$GENERATIONS" \
+            --seed "$SEED"
 
       - name: Build backtest page data (read only)
         run: python3 tools/build_backtest_page.py
@@ -87,6 +94,12 @@ jobs:
         run: python3 -m unittest discover -s tests
 
       - name: Commit the run report, proposal and page data
+        env:
+          RULE: ${{ inputs.rule }}
+          MARKET: ${{ inputs.market }}
+          TIMEFRAME: ${{ inputs.timeframe }}
+          POPULATION: ${{ inputs.population }}
+          GENERATIONS: ${{ inputs.generations }}
         run: |
           git config user.name "paper-bot"
           git config user.email "paper-bot@users.noreply.github.com"
@@ -94,6 +107,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "research: ${{ inputs.rule }} ${{ inputs.market }} ${{ inputs.timeframe }} run (population ${{ inputs.population }}, generations ${{ inputs.generations }})"
+            git commit -m "research: $RULE $MARKET $TIMEFRAME run (population $POPULATION, generations $GENERATIONS)"
             git push
           fi
