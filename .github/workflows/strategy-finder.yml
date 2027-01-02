@@ -73,9 +73,10 @@ jobs:
             const level = F.levelId(process.env.LEVEL || "balanced");
             process.stdout.write(series + "__" + Math.round(funds) + "__" + level);
           ')
-          echo "FINDER_KEY=$KEY" >> "$GITHUB_ENV"
-          echo "FINDER_PROGRESS=docs/data/finder/progress/${KEY}.json" >> "$GITHUB_ENV"
-          echo "FINDER_OUT=docs/data/finder/results/${KEY}.json" >> "$GITHUB_ENV"
+          FINDER_KEY="$KEY"
+          FINDER_PROGRESS="docs/data/finder/progress/${KEY}.json"
+          FINDER_OUT="docs/data/finder/results/${KEY}.json"
+          export FINDER_KEY FINDER_PROGRESS FINDER_OUT
 
           # While the search runs, commit its progress file so the phone can
           # show a live line ("Searching settings 120 of 480").
