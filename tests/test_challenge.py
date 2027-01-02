@@ -57,7 +57,7 @@ class FakeBinance:
 
 
 class ChallengeConfigTests(unittest.TestCase):
-    def test_challenge_bot_loads_with_50_wallet_4pct_risk_and_binance_fees(self):
+    def test_challenge_bot_loads_with_50_wallet_2pct_risk_and_binance_fees(self):
         bot = challenge_bot()
         self.assertEqual(bot["name"], "Challenge 50 to 1000")
         self.assertEqual(bot["market"], "crypto")
@@ -68,9 +68,9 @@ class ChallengeConfigTests(unittest.TestCase):
         self.assertEqual(bot["profile"], "crypto")
         self.assertEqual(bot["wallet"], 50.0)
         self.assertEqual(bot["risk_mode"], "pct")
-        self.assertEqual(bot["risk_value"], 0.04)
-        self.assertEqual(bot["leverage"], 1)
-        self.assertEqual(bot["leverage_max"], 1)
+        self.assertEqual(bot["risk_value"], 0.02)
+        self.assertEqual(bot["leverage"], 5)
+        self.assertEqual(bot["leverage_max"], 5)
         self.assertFalse(bot["maker_entry"])
         self.assertEqual(bot["slippage_mode"], "measured")
         self.assertTrue(bot["enabled"])
@@ -78,10 +78,11 @@ class ChallengeConfigTests(unittest.TestCase):
         self.assertIsNone(bot["loss_cap_usd"])
         self.assertIsNone(bot["duration_days"])
         # The loose 15m trend rule the demo bot runs.
-        self.assertEqual(bot["rule_settings"], {
+        for key, value in {
             "ma_period": 10, "exit_ma": 10, "breakout": 3, "slope_lb": 2,
             "stop_mode": "atr", "stop_value": 2, "atr_period": 14,
-        })
+        }.items():
+            self.assertEqual(bot["rule_settings"][key], value)
         self.assertEqual(bot["challenge"], {
             "start_date": "2027-01-02", "end_date": "2027-02-01",
             "timezone": "Pacific/Auckland", "start_balance": 50.0,
@@ -93,17 +94,17 @@ class ChallengeConfigTests(unittest.TestCase):
         self.assertAlmostEqual(fm["taker_fee"], 0.001)
         self.assertAlmostEqual(runner._slip_rate(bot, "BTC/USD"), 0.00003)
         amount, note = ledger.risk_amount_for(50.0, bot["risk_mode"], bot["risk_value"])
-        self.assertAlmostEqual(amount, 2.0)
-        self.assertIn("$2.00", note)
+        self.assertAlmostEqual(amount, 1.0)
+        self.assertIn("$1.00", note)
 
-    def test_existing_protected_median_test_is_untouched(self):
-        doc = registry.load_registry(os.path.join(ROOT, "data", "bots.json"))
-        by_id = {b["id"]: b for b in doc["bots"]}
-        med = by_id["crypto-day-median"]
-        self.assertTrue(med["scorecard_exempt"])
-        self.assertEqual(med["duration_days"], 28.0)
-        self.assertIsNone(med["loss_cap_usd"])
-        self.assertEqual(med["wallet"], 10000.0)
+    def test_existing_protected_median_test_is_saved_as_profile(self):
+        import saved_profiles
+        prof = saved_profiles.get_profile(
+            "crypto-day-median", os.path.join(ROOT, "data", "saved_profiles.json"))
+        self.assertIsNotNone(prof)
+        med = prof["settings"]
+        self.assertEqual(med["risk_mode"], "usd")
+        self.assertEqual(med["risk_value"], 250.0)
         self.assertEqual(med["data_source"], "binance")
         self.assertEqual(med["profile"], "crypto-daytrade-median")
 
@@ -204,16 +205,16 @@ class ChallengeRunTests(unittest.TestCase):
             recs = runner.tick_bot(bot, paths, NOW_UTC, TS, {"binance": FakeBinance()})
             start = next(r for r in recs if r["action"] == "START")
             self.assertIn("Binance spot Regular User: 0.10% maker / 0.10% taker", start["reason"])
-            self.assertIn("4% of equity $50.00 = $2.00", start["reason"])
+            self.assertIn("2% of equity $50.00 = $1.00", start["reason"])
             self.assertIn("no time limit, no loss cap", start["reason"])
             buy = next(r for r in recs if r["action"] == "BUY")
-            self.assertIn("setting: 4% per trade", buy["reason"])
+            self.assertIn("setting: 2% per trade", buy["reason"])
             self.assertIn("Binance spot Regular User", buy["reason"])
             self.assertFalse(any(r["action"] in ("STOP", "AUTO_PAUSE") for r in recs))
             with open(paths.bot_state(BOT_ID), encoding="utf-8") as fh:
                 state = json.load(fh)
             self.assertIn("BTC/USD", state["positions"])
-            self.assertAlmostEqual(state["positions"]["BTC/USD"]["risk_planned"], 2.0, places=2)
+            self.assertAlmostEqual(state["positions"]["BTC/USD"]["risk_planned"], 1.0, places=2)
             self.assertFalse(state.get("stopped"))
 
     def test_challenge_is_not_silently_stopped_by_drawdown_or_auto_pause(self):
@@ -245,7 +246,7 @@ class ChallengeRunTests(unittest.TestCase):
         html = open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8").read()
         js = open(os.path.join(ROOT, "docs", "app.js"), encoding="utf-8").read()
         css = open(os.path.join(ROOT, "docs", "style.css"), encoding="utf-8").read()
-        for token in ('id="challenge-card"', "app.js?v=34", "style.css?v=26"):
+        for token in ('id="challenge-card"', "app.js?v=36", "style.css?v=28"):
             self.assertIn(token, html)
         for token in ("function renderChallengeCard(", "renderChallengeCard(d);", "Needed per day from here",
                       "Still needed", "Days left", "Target", "Equity", "Down "):

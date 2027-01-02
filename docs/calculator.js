@@ -50,7 +50,12 @@
       stopAtr: mode === 'atr' ? $('calc-stop-atr').value : null,
       atr: mode === 'atr' ? $('calc-atr').value : null,
       takeProfit: $('calc-tp').value,
-      leverage: $('calc-leverage').value
+      leverage: $('calc-leverage').value,
+      exitLevel: $('calc-exit-level') ? $('calc-exit-level').value : null,
+      timeframe: '15m',
+      exitMa: 10,
+      trailAtr: ($('calc-exit-rule') && $('calc-exit-rule').value === 'trail') ? 1 : null,
+      breakEven: !!($('calc-exit-rule') && $('calc-exit-rule').value === 'trail')
     };
     return o;
   }
@@ -92,9 +97,9 @@
 
     if (!res.ok) {
       ['out-qty', 'out-notional', 'out-margin', 'out-liq', 'out-risk', 'out-tp', 'out-entry-fee', 'out-exit-fee',
-       'out-slippage', 'out-total-cost'].forEach(function (id) { setText(id, '\u2014'); });
+       'out-slippage', 'out-total-cost', 'out-exit-plan'].forEach(function (id) { setText(id, '\u2014'); });
       ['out-qty-sub', 'out-notional-sub', 'out-margin-sub', 'out-liq-sub', 'out-risk-sub', 'out-tp-sub', 'out-entry-fee-sub',
-       'out-exit-fee-sub', 'out-slippage-sub', 'out-total-cost-sub'].forEach(function (id) { setText(id, ''); });
+       'out-exit-fee-sub', 'out-slippage-sub', 'out-total-cost-sub', 'out-exit-plan-sub'].forEach(function (id) { setText(id, ''); });
       return;
     }
 
@@ -134,12 +139,20 @@
       ' out · ' + Number(res.slippage_bps).toFixed(2) + ' bps each side');
     setText('out-total-cost', money(res.total_cost));
     setText('out-total-cost-sub', 'fees ' + money(res.fees_total) + ' + slippage ' + money(res.slippage_usd));
+    if (res.exit_plan_lines && res.exit_plan_lines.length) {
+      setText('out-exit-plan', res.exit_plan_lines[0]);
+      setText('out-exit-plan-sub', res.exit_plan_lines.slice(1).join(' \u00b7 ') +
+        (res.exit_level != null ? ' \u00b7 watching level ' + priceText(res.exit_level) : ''));
+    } else {
+      setText('out-exit-plan', '\u2014');
+      setText('out-exit-plan-sub', '');
+    }
   }
 
   function init() {
     if (!$('calc-balance')) return;
     ['calc-balance', 'calc-risk', 'calc-market', 'calc-entry', 'calc-stop', 'calc-stop-atr', 'calc-atr',
-     'calc-tp', 'calc-leverage', 'calc-stop-mode'].forEach(function (id) {
+     'calc-tp', 'calc-leverage', 'calc-stop-mode', 'calc-exit-level', 'calc-exit-rule'].forEach(function (id) {
       var el = $(id);
       if (!el) return;
       el.addEventListener('input', render);

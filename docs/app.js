@@ -737,6 +737,9 @@
       (c.bracket ? '<div class="kv"><span>Bracket / maintenance margin</span><b>#' + esc(c.bracket.seq) + ' · ' + Number(c.maintenance_margin_rate || 0).toFixed(2) + '% MMR</b></div>' : '') +
       (c.liquidation_price ? '<div class="kv stop"><span>Liquidation price (paper est.)</span><b>' + price(c.liquidation_price, b.market) + '</b></div>' : '') +
       '<div class="kv"><span>Fees round trip / funding per day</span><b>' + usd(c.round_trip_fee) + ' / ' + usd(c.funding_est_per_day) + '</b></div>' +
+      (c.exit_plan_lines && c.exit_plan_lines.length
+        ? '<div class="kv exit-plan"><span>Exit plan</span><b>' + c.exit_plan_lines.map(function (line) { return esc(line); }).join('<br>') + '</b></div>'
+        : '') +
       (c.bracket_capped ? '<p class="calc-cap-note">Bracket cap applied: leverage was cut to fit this notional bracket.</p>' : '') +
       '</article>';
   }
@@ -767,12 +770,241 @@
       '</div><p class="small muted">' + esc(r.note || "") + '</p></div>';
   }
 
+  // ---------------------------------------------------------------------
+  // Saved profiles: independent copies of bot settings. Editing a profile
+  // never changes bots already created from it.
+  // ---------------------------------------------------------------------
+  var PROFILE_KEYS = ["market","symbol","timeframe","strategy","strategy_id","profile","data_source",
+    "source_symbol","leverage","leverage_max","risk_mode","risk_value","maker_entry","slippage_mode",
+    "allow_shorts","aggressiveness","drawdown_pause_pct","day_entry","day_exit","note","ma_period",
+    "breakout","slope_lb","exit_ma","entry_type","stop_mode","stop_value","atr_period",
+    "band_candle_minutes","band_candles","stop_atr","exit_mode","max_band_atr","pullback",
+    "filter_ma","filter_slope_lb","confirm_candles","volume_gate","volume_lookback",
+    "volume_factor","volume_direction","take_profit_r","break_even","trail_atr","trailing_atr"];
+  var savedProfilesCache = [];
+  function settingsFromBotForProfile(b) {
+    var out = {};
+    function copyFrom(src) {
+      if (!src || typeof src !== "object") return;
+      PROFILE_KEYS.forEach(function (k) {
+        if (src[k] !== undefined && src[k] !== null) out[k] = src[k];
+      });
+    }
+    if (b && b.settings) copyFrom(b.settings);
+    copyFrom(b);
+    if (b && b.rule_settings) copyFrom(b.rule_settings);
+    return out;
+  }
+  function savedProfileById(id) {
+    for (var i = 0; i < savedProfilesCache.length; i++) if (savedProfilesCache[i].id === id) return savedProfilesCache[i];
+    return null;
+  }
+  function profileRuleSummary(p) {
+    if (p.rule) return p.rule;
+    var s = p.settings || {}, bits = [];
+    if (s.ma_period != null) bits.push(s.ma_period + "-bar avg");
+    if (s.exit_ma != null) bits.push("exit " + s.exit_ma + "-bar avg");
+    if (s.stop_mode && s.stop_value != null) bits.push(s.stop_mode + " stop " + s.stop_value);
+    if (s.take_profit_r) bits.push("TP " + s.take_profit_r + "R");
+    if (s.break_even) bits.push("break-even after fees");
+    if (s.trail_atr || s.trailing_atr) bits.push("trail " + (s.trail_atr || s.trailing_atr) + " ATR");
+    return bits.join(", ");
+  }
+  function profileMetaLine(p) {
+    var s = p.settings || {};
+    var risk = s.risk_mode === "usd" ? "$" + Number(s.risk_value || 0) : Number((s.risk_value || 0) * 100).toFixed(2).replace(/\.00$/, "") + "%";
+    return marketName(s.market || "crypto") + " \u00b7 " + (s.symbol || (s.market === "crypto" ? "BTC/USD" : "")) + " \u00b7 " +
+      tfShort(s.timeframe || "4h") + " \u00b7 " + (s.strategy || "trend") + " \u00b7 risk " + risk +
+      " \u00b7 " + Number(s.leverage || 1) + "x";
+  }
+  function fillProfileEditFields() {
+    var id = readRaw("profile-edit-id");
+    var p = savedProfileById(id);
+    if (!p) return;
+    var s = p.settings || {};
+    if ($("profile-edit-name")) $("profile-edit-name").value = p.name || "";
+    if ($("profile-edit-risk")) $("profile-edit-risk").value = s.risk_mode === "usd" ? s.risk_value : Number((s.risk_value || 0) * 100);
+    if ($("profile-edit-leverage")) $("profile-edit-leverage").value = s.leverage || 1;
+    if ($("profile-edit-stop")) $("profile-edit-stop").value = s.stop_value == null ? "" : s.stop_value;
+  }
+  function renderSavedProfiles(d) {
+    var list = (d && d.saved_profiles) || [];
+    savedProfilesCache = list;
+    var box = $("saved-profiles");
+    if (box) {
+      box.innerHTML = list.length ? list.map(function (p) {
+        return '<article class="pos saved-profile" data-profile-id="' + esc(p.id) + '">' +
+          '<div class="pos-head"><span class="pos-pair">' + esc(p.name || p.id) + '</span>' +
+          '<span class="mini-pill">' + esc(Number((p.settings || {}).leverage || p.leverage || 1)) + 'x</span></div>' +
+          '<p class="small muted">' + esc(profileMetaLine(p)) + '</p>' +
+          (profileRuleSummary(p) ? '<p class="small">Rule: ' + esc(profileRuleSummary(p)) + '</p>' : '') +
+          '<div class="pool-tool-row">' +
+          '<button class="btn profile-use-btn" type="button" data-profile-use="' + esc(p.id) + '">Create bot from profile</button>' +
+          '<button class="btn profile-edit-btn" type="button" data-profile-edit="' + esc(p.id) + '">Edit</button>' +
+          '</div></article>';
+      }).join("") : '<div class="empty">No saved profiles yet. Pick a bot below and save its settings as a named profile.</div>';
+    }
+    var src = $("profile-source-bot");
+    if (src) {
+      var prev = src.value;
+      src.innerHTML = ((d && d.bots) || []).filter(function (b) { return !b.challenge; }).map(function (b) {
+        return '<option value="' + esc(b.id) + '">' + esc(b.name || b.id) + '</option>';
+      }).join("");
+      if (prev && Array.prototype.some.call(src.options, function (o) { return o.value === prev; })) src.value = prev;
+    }
+    var editSel = $("profile-edit-id");
+    if (editSel) {
+      var prevE = editSel.value;
+      editSel.innerHTML = list.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name || p.id) + '</option>'; }).join("");
+      if (prevE && list.some(function (p) { return p.id === prevE; })) editSel.value = prevE;
+      fillProfileEditFields();
+    }
+    var newSel = $("new-profile-select");
+    if (newSel) {
+      var prevN = newSel.value;
+      newSel.innerHTML = '<option value="">Start from scratch</option>' + list.map(function (p) {
+        return '<option value="' + esc(p.id) + '">' + esc(p.name || p.id) + '</option>';
+      }).join("");
+      if (prevN && list.some(function (p) { return p.id === prevN; })) newSel.value = prevN;
+    }
+  }
+  function applyProfileToCreate(p) {
+    if (!p) return;
+    var s = p.settings || {};
+    if (s.market && $("new-market")) {
+      $("new-market").value = s.market;
+      fillCreateOptions(false);
+    }
+    if (s.symbol && $("new-symbol")) {
+      $("new-symbol").value = s.symbol;
+      if ($("new-symbol").value !== s.symbol) {
+        var o = document.createElement("option"); o.value = s.symbol; o.textContent = s.symbol; $("new-symbol").appendChild(o);
+        $("new-symbol").value = s.symbol;
+      }
+    }
+    if (s.timeframe && $("new-timeframe")) {
+      $("new-timeframe").value = s.timeframe;
+      if ($("new-timeframe").value !== s.timeframe) {
+        var ot = document.createElement("option"); ot.value = s.timeframe; ot.textContent = s.timeframe; $("new-timeframe").appendChild(ot);
+        $("new-timeframe").value = s.timeframe;
+      }
+    }
+    populateCreateStrategies(false);
+    if (s.strategy_id && $("new-strategy")) {
+      var has = Array.prototype.some.call($("new-strategy").options, function (o) { return o.value === s.strategy_id; });
+      if (has) $("new-strategy").value = s.strategy_id;
+    }
+    var stDef = strategyById($("new-strategy") ? $("new-strategy").value : "trend-breakout");
+    if ($("new-strategy-status")) $("new-strategy-status").textContent = strategyStatusText(stDef);
+    if ($("new-strategy-settings")) renderStrategyFields($("new-strategy-settings"), stDef, s, "new-rule-");
+    if ($("new-risk-mode")) $("new-risk-mode").value = s.risk_mode || "pct";
+    if ($("new-risk-value")) $("new-risk-value").value = s.risk_mode === "usd" ? (s.risk_value || 0) : Number((s.risk_value == null ? 0.01 : s.risk_value) * 100);
+    if ($("new-leverage")) $("new-leverage").value = s.leverage || 1;
+    if ($("new-fee-mode")) $("new-fee-mode").value = s.maker_entry ? "maker" : "taker";
+    if ($("new-slippage-mode")) $("new-slippage-mode").value = s.slippage_mode || "measured";
+    if (s.aggressiveness && $("new-aggressiveness")) $("new-aggressiveness").value = s.aggressiveness;
+    applyCreateAggressiveness();
+    var slice = readNum("new-pool-slice");
+    if (!isFinite(slice) || slice <= 0) {
+      var free = lastData && lastData.pool ? Number(lastData.pool.free_cash || 0) : 0;
+      if (free > 0 && $("new-pool-slice")) $("new-pool-slice").value = Math.min(1000, free);
+    }
+    if ($("new-name") && !$("new-name").value) $("new-name").value = p.name || "";
+  }
+  function saveProfileFromForm() {
+    var name = readRaw("profile-name");
+    var bid = readRaw("profile-source-bot");
+    if (!name) { setText("saved-profiles-result", "Give the saved profile a name.", true); return; }
+    setText("saved-profiles-result", "Saving profile...", false);
+    var rawBot = null;
+    readRegistry().then(function (r) {
+      (r.doc.bots || []).forEach(function (b) { if (b.id === bid) rawBot = b; });
+    }).catch(function () {}).then(function () {
+      if (!rawBot && lastData) (lastData.bots || []).forEach(function (b) { if (b.id === bid) rawBot = b; });
+      if (!rawBot) throw new Error("Pick a bot to copy first.");
+      return ghGetFile("data/saved_profiles.json");
+    }).then(function (file) {
+      var doc;
+      try { doc = file ? JSON.parse(file.text) : { version: 1, profiles: [] }; } catch (e) { throw new Error("data/saved_profiles.json is not valid JSON: " + e.message); }
+      doc.version = doc.version || 1;
+      doc.profiles = doc.profiles || [];
+      var ids = doc.profiles.map(function (p) { return p.id; });
+      var base = slugId(name), pid = base, n = 2;
+      while (ids.indexOf(pid) >= 0) { pid = base.slice(0, 22) + "-" + n; n++; }
+      var nowIso = new Date().toISOString().slice(0, 19) + "Z";
+      doc.profiles.push({ id: pid, name: name, source_bot: bid, created_at: nowIso, updated_at: nowIso,
+        settings: settingsFromBotForProfile(rawBot) });
+      return ghPutFileWithSha("data/saved_profiles.json", JSON.stringify(doc, null, 2) + "\n",
+        "profiles: save " + pid + " from " + bid, file ? file.sha : null);
+    }).then(function () {
+      setText("saved-profiles-result", "Saved profile " + name + ". Editing it later does not change existing bots.", false);
+      if ($("profile-name")) $("profile-name").value = "";
+      return ghGetFile("data/saved_profiles.json");
+    }).then(function (file) {
+      if (file && lastData) {
+        try { var doc = JSON.parse(file.text); lastData.saved_profiles = (doc.profiles || []).map(function (p) { return Object.assign({}, p, { rule: profileRuleSummary(p) }); }); renderSavedProfiles(lastData); } catch (e) {}
+      }
+    }).catch(function (e) {
+      setText("saved-profiles-result", "Could not save profile: " + (e && e.message ? e.message : "unknown error"), true);
+    });
+  }
+  function updateProfileFromForm() {
+    var id = readRaw("profile-edit-id");
+    if (!id) { setText("saved-profiles-result", "Pick a saved profile first.", true); return; }
+    var name = readRaw("profile-edit-name");
+    if (!name) { setText("saved-profiles-result", "Give the saved profile a name.", true); return; }
+    var risk = readNum("profile-edit-risk"), lev = readNum("profile-edit-leverage"), stop = readNum("profile-edit-stop");
+    setText("saved-profiles-result", "Updating profile...", false);
+    ghGetFile("data/saved_profiles.json").then(function (file) {
+      if (!file) throw new Error("data/saved_profiles.json was not found on GitHub.");
+      var doc; try { doc = JSON.parse(file.text); } catch (e) { throw new Error("data/saved_profiles.json is not valid JSON: " + e.message); }
+      var p = (doc.profiles || []).filter(function (x) { return x.id === id; })[0];
+      if (!p) throw new Error("Saved profile not found.");
+      p.name = name;
+      p.settings = p.settings || {};
+      if (isFinite(risk) && risk > 0) p.settings.risk_value = p.settings.risk_mode === "usd" ? risk : risk / 100;
+      if (isFinite(lev) && lev >= 1) p.settings.leverage = lev;
+      if (isFinite(stop) && stop >= 0) p.settings.stop_value = stop;
+      p.updated_at = new Date().toISOString().slice(0, 19) + "Z";
+      return ghPutFileWithSha("data/saved_profiles.json", JSON.stringify(doc, null, 2) + "\n", "profiles: update " + id, file.sha);
+    }).then(function () {
+      setText("saved-profiles-result", "Updated saved profile only. Bots already made from it keep their copied settings.", false);
+      return ghGetFile("data/saved_profiles.json");
+    }).then(function (file) {
+      if (file && lastData) {
+        try { var doc = JSON.parse(file.text); lastData.saved_profiles = (doc.profiles || []).map(function (p) { return Object.assign({}, p, { rule: profileRuleSummary(p) }); }); renderSavedProfiles(lastData); } catch (e) {}
+      }
+    }).catch(function (e) {
+      setText("saved-profiles-result", "Could not update profile: " + (e && e.message ? e.message : "unknown error"), true);
+    });
+  }
+  function deleteProfileFromForm() {
+    var id = readRaw("profile-edit-id");
+    if (!id) { setText("saved-profiles-result", "Pick a saved profile first.", true); return; }
+    ghGetFile("data/saved_profiles.json").then(function (file) {
+      if (!file) throw new Error("data/saved_profiles.json was not found on GitHub.");
+      var doc; try { doc = JSON.parse(file.text); } catch (e) { throw new Error("data/saved_profiles.json is not valid JSON: " + e.message); }
+      doc.profiles = (doc.profiles || []).filter(function (x) { return x.id !== id; });
+      return ghPutFileWithSha("data/saved_profiles.json", JSON.stringify(doc, null, 2) + "\n", "profiles: delete " + id, file.sha);
+    }).then(function () {
+      setText("saved-profiles-result", "Deleted saved profile. Bots already made from it are not touched.", false);
+      return ghGetFile("data/saved_profiles.json");
+    }).then(function (file) {
+      if (file && lastData) {
+        try { var doc = JSON.parse(file.text); lastData.saved_profiles = (doc.profiles || []).map(function (p) { return Object.assign({}, p, { rule: profileRuleSummary(p) }); }); renderSavedProfiles(lastData); } catch (e) {}
+      }
+    }).catch(function (e) {
+      setText("saved-profiles-result", "Could not delete profile: " + (e && e.message ? e.message : "unknown error"), true);
+    });
+  }
+
   function renderHome(d) {
     var t = d.total || {};
     document.title = "Paper Bots \u00b7 " + signedUsd(t.pnl);
     statusBlock("", d, null);
     renderChallengeCard(d);
     renderPool(d);
+    renderSavedProfiles(d);
     bigMoney($("total-equity"), t.equity);
     setPill($("total-pnl"), t.pnl, t.pnl_pct);
     setPill($("total-today"), t.today_pnl, t.today_pnl_pct);
@@ -923,6 +1155,7 @@
           '<span class="mkt-icon ' + esc(item.market || b.market || "") + '">' + esc(mktGlyph(item.market || b.market)) + "</span>" +
           '<span class="feed-who"><span class="feed-bot">' + esc(item.bot_name || b.name || item.bot_id) + '</span>' +
           '<span class="feed-time">' + esc(when) + "</span></span>" +
+          (item.manual ? '<span class="tag manual">Manual</span>' : "") +
           '<span class="feed-status ' + (item.status === "active" ? "active" : "closed") + '">' + status + "</span>" +
         "</div>" +
         '<div class="feed-asset-row"><span class="feed-ticker">' + esc(pair) + "</span>" +
@@ -966,6 +1199,362 @@
     if (!isFinite(planned) || !isFinite(actual) || actual >= planned - 0.005) return "";
     return "At " + trimLev(c.leverage_used) + "x leverage the largest position is " + usd(c.notional) +
       ", so this trade risks " + Number(c.risk_pct || 0).toFixed(2) + "% of equity. Your setting is " + riskSettingSentence(c) + ".";
+  }
+
+  // ---------------------------------------------------------------------
+  // Manual paper trade panel (one per bot, under the position card)
+  // ---------------------------------------------------------------------
+  var manualForms = {}, manualStatus = {};
+
+  function manualBot(bid) {
+    bid = bid || currentBotId;
+    if (!lastData || !bid) return null;
+    return (lastData.bots || []).filter(function (x) { return x.id === bid; })[0] || null;
+  }
+  function getManualForm(b) {
+    if (!manualForms[b.id]) {
+      manualForms[b.id] = { pair: (b.symbols || [])[0] || "", mode: "risk", risk: "1", notional: "",
+                             stop: "", target: "", pendingSide: null };
+    }
+    return manualForms[b.id];
+  }
+  function manualPrice(b, pair) {
+    var checks = b.market_checks || [];
+    for (var i = 0; i < checks.length; i++) {
+      if (checks[i].pair === pair && Number(checks[i].price) > 0) return Number(checks[i].price);
+    }
+    var positions = b.open_positions || [];
+    for (var j = 0; j < positions.length; j++) {
+      if (positions[j].pair === pair && Number(positions[j].last_price) > 0) return Number(positions[j].last_price);
+    }
+    var hist = (b.price_history || {})[pair] || [];
+    if (hist.length) return Number(hist[hist.length - 1].p) || 0;
+    return 0;
+  }
+  function manualSlippageBps(b, pair) {
+    var st = b.settings || {};
+    if (st.slippage_mode !== "measured") return 0;
+    var by = st.slippage_by_symbol_bps || {};
+    if (by[pair] != null) return Number(by[pair]);
+    return Number(st.slippage_bps == null ? 1.55 : st.slippage_bps);
+  }
+  function manualCalc(b, side) {
+    var f = getManualForm(b);
+    var st = b.settings || {};
+    var pair = f.pair || (b.symbols || [])[0] || "";
+    if ((b.symbols || []).indexOf(pair) < 0) {
+      return { ok: false, reason: pair + " is not one of this bot's pairs." };
+    }
+    var open = (b.open_positions || []).filter(function (p) { return p.manual; });
+    if (open.length) return { ok: false, reason: "A manual trade is already open for this bot. Close it before opening another one." };
+    var px = manualPrice(b, pair);
+    if (!px || px <= 0) return { ok: false, reason: "No current price for " + pair + ". Run a market check first." };
+    var eq = Number(b.pool_member ? b.slice_equity : b.equity) || 0;
+    var cash = Number(b.pool_member ? b.slice_cash : b.cash) || 0;
+    if (b.pool_member && (eq <= 0 || cash <= 0)) {
+      return { ok: false, reason: "Blocked by the bot's pool slice (" + usd(b.pool_slice, 0) + "): slice equity " + usd(eq) + ", slice cash " + usd(cash) + ". Add more slice or free a slice first." };
+    }
+    if (eq <= 0 || cash <= 0) {
+      return { ok: false, reason: "Blocked by the bot's wallet: equity " + usd(eq) + ", cash " + usd(cash) + ". There is no money to trade." };
+    }
+    var riskPct = f.mode === "risk" ? Number(f.risk) : null;
+    var notionalReq = f.mode === "notional" ? Number(f.notional) : null;
+    var stop = f.stop === "" || f.stop == null ? null : Number(f.stop);
+    var target = f.target === "" || f.target == null ? null : Number(f.target);
+    if (f.mode === "risk") {
+      if (!isFinite(riskPct) || riskPct <= 0) return { ok: false, reason: "Enter a risk percent greater than zero." };
+      if (stop == null || !isFinite(stop)) return { ok: false, reason: "A stop price is required when you size by risk percent." };
+    } else {
+      if (!isFinite(notionalReq) || notionalReq <= 0) return { ok: false, reason: "Enter a notional amount greater than zero." };
+    }
+    if (stop != null) {
+      if (!isFinite(stop) || stop <= 0) return { ok: false, reason: "Stop price must be a positive number." };
+      if (side === "long" && stop >= px) return { ok: false, reason: "Stop price must be below the current price for a long (Buy)." };
+      if (side === "short" && stop <= px) return { ok: false, reason: "Stop price must be above the current price for a short (Sell)." };
+    }
+    if (target != null) {
+      if (!isFinite(target) || target <= 0) return { ok: false, reason: "Target price must be a positive number." };
+      if (side === "long" && target <= px) return { ok: false, reason: "Target price must be above the current price for a long (Buy)." };
+      if (side === "short" && target >= px) return { ok: false, reason: "Target price must be below the current price for a short (Sell)." };
+    }
+    var taker = Number(st.taker_fee_pct == null ? 0.10 : st.taker_fee_pct) / 100.0;
+    var slipBps = manualSlippageBps(b, pair);
+    var slip = slipBps / 10000.0;
+    var fill = side === "long" ? px * (1.0 + slip) : px * (1.0 - slip);
+    var notionalMode = f.mode === "notional";
+    var actualStop = stop, calcStop = stop, riskMode, riskValue, desiredQty = null;
+    if (notionalMode) {
+      desiredQty = PositionCalculator.floorQty(notionalReq / fill);
+      if (desiredQty <= 0) return { ok: false, reason: "Notional amount is too small for one whole unit at this price." };
+      if (calcStop == null) calcStop = side === "long" ? fill * 0.90 : fill * 1.10;
+      var sign = side === "long" ? 1.0 : -1.0;
+      var stopFill = calcStop * (1.0 - slip * sign);
+      var lossPerUnit = Math.abs(fill - stopFill) + fill * taker + stopFill * taker;
+      riskMode = "pct"; riskValue = (desiredQty * lossPerUnit / eq) || 0;
+    } else {
+      riskMode = "pct"; riskValue = riskPct / 100.0;
+    }
+    var calc = PositionCalculator.calcTrade({
+      equity: eq, cash: cash, entry: fill, stop: calcStop, feeRate: taker, side: side,
+      leverage: Number(b.leverage || 1), leverageMax: Number(b.leverage_max || b.leverage || 1),
+      riskMode: riskMode, riskValue: riskValue, exitSlippage: slip, exitFeeRate: taker, pair: pair
+    });
+    if (calc.bracket_capped) {
+      return { ok: false, reason: "Blocked by the Binance bracket cap: at this notional the bracket max leverage is " + Number(calc.bracket_max_leverage || 1).toFixed(0) + "x (the bot allows " + Number(b.leverage || 1) + "x), so this manual size cannot be placed.", calc: calc };
+    }
+    if (calc.skip) {
+      var reason = calc.reason || "The calculator skipped this trade.";
+      if (calc.skip_code === "margin_short") reason = (b.pool_member ? "Blocked by the bot's pool slice (" + usd(b.pool_slice, 0) + "): " : "Blocked by the bot's wallet: ") + reason;
+      return { ok: false, reason: reason, calc: calc };
+    }
+    return {
+      ok: true, calc: calc, pair: pair, side: side, price: px, entry_fill: fill, stop: actualStop,
+      target: target, mode: f.mode, risk_pct: riskPct, notional_request: notionalReq,
+      synthetic_stop: notionalMode && actualStop == null,
+      expected_loss: actualStop != null ? Number(calc.risk_after) : null,
+      fee_rate: taker, slippage_bps: slipBps,
+      equity: eq, cash: cash, pool_slice: b.pool_slice, pool_member: !!b.pool_member
+    };
+  }
+  function manualPreviewHtml(b, res, side) {
+    if (!res.ok) {
+      return '<div class="manual-preview manual-skip"><p class="reason"><b>Must be skipped:</b> ' + esc(res.reason) + '</p>' +
+        '<p class="small muted">No order is sent. Adjust the pair, size or stop, or free a slice.</p></div>';
+    }
+    var c = res.calc;
+    var worst = res.expected_loss != null
+      ? usd(res.expected_loss) + " (" + Number(c.risk_pct || 0).toFixed(2) + "% of " + usd(res.equity, 0) + ")"
+      : "No stop set: worst case is the liquidation price";
+    var liq = c.liquidation_price ? price(c.liquidation_price, b.market) : "None at 1x";
+    return '<div class="manual-preview">' +
+      '<div class="kv"><span>Exact size</span><b>' + qty(c.qty) + " " + esc((res.pair || "").split("/")[0]) + " (" + usd(c.notional) + ")</b></div>" +
+      '<div class="kv"><span>Margin</span><b>' + usd(c.margin) + " at " + trimLev(c.leverage_used) + "x</b></div>" +
+      '<div class="kv"><span>Expected loss at stop</span><b>' + esc(worst) + "</b></div>" +
+      '<div class="kv"><span>Fee (entry / round trip)</span><b>' + usd(c.entry_fee) + " / " + usd(c.round_trip_fee) + " + slippage " + Number(res.slippage_bps).toFixed(2) + " bps</b></div>" +
+      '<div class="kv"><span>Liquidation price (paper est.)</span><b>' + esc(liq) + "</b></div>" +
+      (res.stop != null ? '<div class="kv"><span>Stop</span><b>' + price(res.stop, b.market) + "</b></div>" : '<div class="kv"><span>Stop</span><b>Optional: none set</b></div>') +
+      (res.target != null ? '<div class="kv"><span>Target</span><b>' + price(res.target, b.market) + "</b></div>" : "") +
+      (c.bracket_capped ? '<p class="calc-cap-note">Bracket cap cuts leverage.</p>' : "") +
+      '</div>';
+  }
+  function manualConfirmHtml(b, res, side) {
+    var word = side === "long" ? "Buy (long)" : "Sell (short)";
+    var worst = res.expected_loss != null ? usd(res.expected_loss) : "liquidation at " + (res.calc.liquidation_price ? price(res.calc.liquidation_price, b.market) : "1x (none)");
+    return '<p><b>Confirm manual ' + esc(word) + '</b> on ' + esc(res.pair) + '</p>' +
+      '<p class="manual-confirm-line">Size ' + usd(res.calc.notional) + " (" + qty(res.calc.qty) + ") · Margin " + usd(res.calc.margin) + " · Worst case " + esc(worst) + "</p>" +
+      '<p class="small muted">Paper only. Tap confirm to place it now at about ' + price(res.price, b.market) + ' (live paper price on the server).</p>' +
+      '<div class="manual-buttons"><button id="manual-confirm-btn" class="btn primary" type="button">Confirm ' + esc(word) + ' (tap 2)</button>' +
+      '<button id="manual-cancel-btn" class="btn" type="button">Cancel</button></div>';
+  }
+  function manualPositionCard(p, b) {
+    var isShort = p.side === "short";
+    var liqRows = "";
+    if (p.liquidation_price) {
+      liqRows = '<div class="kv stop"><span>Liquidation price (paper est.)</span><b>' + price(p.liquidation_price, b.market) + "</b></div>" +
+        '<div class="kv dist"><span>Distance to liquidation</span><b>' + Number(p.distance_to_liquidation_pct).toFixed(2) + "%</b></div>";
+    }
+    return '<article class="pos manual-pos">' +
+      '<div class="pos-head"><span class="pos-pair">' + esc(p.pair) + ' <span class="tag manual">Manual</span> <span class="tag ' + (isShort ? "sell" : "buy") + '">' + (isShort ? "SHORT" : "LONG") + '</span></span>' +
+      '<span class="pos-pnl ' + tone(p.unrealized_pnl) + '">' + signedUsd(p.unrealized_pnl) + " (" + pct(p.unrealized_pnl_pct) + ")</span></div>" +
+      '<div class="kv"><span>Leverage</span><b>' + Number(p.leverage || 1) + "x</b></div>" +
+      '<div class="kv"><span>Position size</span><b>' + usd(p.notional) + "</b></div>" +
+      '<div class="kv"><span>Margin used</span><b>' + usd(p.margin_used) + "</b></div>" +
+      liqRows +
+      '<div class="kv"><span>' + (isShort ? "Sold short at" : "Bought at") + '</span><b>' + price(p.entry_price, b.market) + "</b></div>" +
+      '<div class="kv"><span>Last price</span><b>' + price(p.last_price, b.market) + "</b></div>" +
+      '<div class="kv"><span>Amount</span><b>' + qty(p.qty) + " (" + usd(p.notional) + ")</b></div>" +
+      '<div class="kv"><span>Opened</span><b>' + shortTime(p.entry_time) + "</b></div>" +
+      (p.manual_has_stop && p.stop_price != null
+        ? '<div class="kv stop"><span>Manual stop</span><b>' + price(p.stop_price, b.market) + "</b></div>"
+        : '<div class="kv"><span>Manual stop</span><b>No stop set</b></div>') +
+      (p.take_profit != null ? '<div class="kv"><span>Manual target</span><b>' + price(p.take_profit, b.market) + "</b></div>" : "") +
+      (p.expected_loss != null ? '<div class="kv"><span>Expected loss at stop</span><b>' + usd(p.expected_loss) + "</b></div>" : "") +
+      '<div class="kv"><span>Entry fee</span><b>' + usd(p.entry_fee) + "</b></div>" +
+      '<p class="reason"><b>Why:</b> manual paper trade on top of this bot\'s own rule. It is separate from the bot\'s strategy stats and scorecard. Close it in the Manual trade panel below.</p></article>';
+  }
+  function syncManualInputs(b) {
+    var f = getManualForm(b);
+    if ($("manual-pair") && (b.symbols || []).indexOf($("manual-pair").value) >= 0) f.pair = $("manual-pair").value;
+    if ($("manual-mode")) f.mode = $("manual-mode").value === "notional" ? "notional" : "risk";
+    if ($("manual-risk")) f.risk = $("manual-risk").value;
+    if ($("manual-notional")) f.notional = $("manual-notional").value;
+    if ($("manual-stop")) f.stop = $("manual-stop").value;
+    if ($("manual-target")) f.target = $("manual-target").value;
+    return f;
+  }
+  function renderManual(b) {
+    if (!b || !$("bot-manual-card")) return;
+    var f = getManualForm(b);
+    var stEl = $("manual-stats");
+    if (stEl) {
+      var ms = b.manual_stats || {};
+      var wr = ms.win_rate_pct == null ? "\u2014" : Number(ms.win_rate_pct).toFixed(1) + "%";
+      stEl.innerHTML = '<span><span class="label">Manual trades</span> <b>' + esc(ms.trades == null ? 0 : ms.trades) + '</b></span>' +
+        '<span><span class="label">Win rate</span> <b>' + esc(wr) + '</b></span>' +
+        '<span><span class="label">Net P/L</span> <b class="' + tone(ms.net_pnl || 0) + '">' + signedUsd(ms.net_pnl || 0) + '</b></span>' +
+        ((ms.open_positions || 0) ? '<span><span class="label">Open</span> <b>' + esc(ms.open_positions) + '</b></span>' : "");
+    }
+    var pairSel = $("manual-pair");
+    if (pairSel) {
+      if (pairSel.getAttribute("data-bot") !== b.id) {
+        var syms = b.symbols || [];
+        pairSel.innerHTML = syms.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join("");
+        pairSel.setAttribute("data-bot", b.id);
+      }
+      if (document.activeElement !== pairSel) pairSel.value = f.pair;
+    }
+    var modeSel = $("manual-mode");
+    if (modeSel && document.activeElement !== modeSel) modeSel.value = f.mode;
+    if ($("manual-risk") && document.activeElement !== $("manual-risk")) $("manual-risk").value = f.risk;
+    if ($("manual-notional") && document.activeElement !== $("manual-notional")) $("manual-notional").value = f.notional;
+    if ($("manual-stop") && document.activeElement !== $("manual-stop")) $("manual-stop").value = f.stop;
+    if ($("manual-target") && document.activeElement !== $("manual-target")) $("manual-target").value = f.target;
+    if ($("manual-risk-label")) $("manual-risk-label").className = f.mode === "risk" ? "" : "hidden";
+    if ($("manual-notional-label")) $("manual-notional-label").className = f.mode === "notional" ? "" : "hidden";
+    var previewEl = $("manual-preview");
+    var confirmEl = $("manual-confirm");
+    var formEl = $("manual-form");
+    var openEl = $("bot-manual-open");
+    var open = (b.open_positions || []).filter(function (p) { return p.manual; });
+    if (open.length) {
+      var p = open[0];
+      if (formEl) formEl.className = "hidden";
+      if (openEl) {
+        openEl.className = "manual-open";
+        openEl.innerHTML = '<p><b>A manual ' + (p.side === "short" ? "short" : "long") + ' is already open on ' + esc(p.pair) + '.</b> Only one manual trade per bot. Close it before opening another.</p>' +
+          '<div class="kv"><span>Size</span><b>' + qty(p.qty) + " (" + usd(p.notional) + ")</b></div>" +
+          '<div class="kv"><span>Margin</span><b>' + usd(p.margin_used) + "</b></div>" +
+          '<div class="kv"><span>Unrealized P/L</span><b class="' + tone(p.unrealized_pnl) + '">' + signedUsd(p.unrealized_pnl) + "</b></div>" +
+          (p.stop_price != null ? '<div class="kv"><span>Manual stop</span><b>' + price(p.stop_price, b.market) + "</b></div>" : '<div class="kv"><span>Manual stop</span><b>No stop set</b></div>') +
+          (p.take_profit != null ? '<div class="kv"><span>Manual target</span><b>' + price(p.take_profit, b.market) + "</b></div>" : "") +
+          '<div class="manual-buttons"><button id="manual-close" class="btn danger" type="button">Close manual trade</button></div>';
+      }
+      if (previewEl) previewEl.innerHTML = "";
+      if (confirmEl) { confirmEl.className = "manual-confirm hidden"; confirmEl.innerHTML = ""; }
+      f.pendingSide = null;
+    } else {
+      if (formEl) formEl.className = "";
+      if (openEl) { openEl.className = "hidden"; openEl.innerHTML = ""; }
+      var side = f.pendingSide || "long";
+      var res = manualCalc(b, side);
+      if (previewEl) previewEl.innerHTML = manualPreviewHtml(b, res, f.pendingSide || "long");
+      if (confirmEl) {
+        if (f.pendingSide && res.ok) {
+          confirmEl.className = "manual-confirm";
+          confirmEl.innerHTML = manualConfirmHtml(b, res, f.pendingSide);
+          var cbtn = $("manual-confirm-btn");
+          if (cbtn) cbtn.addEventListener("click", function () { confirmManualTrade(b.id); });
+          var xbtn = $("manual-cancel-btn");
+          if (xbtn) xbtn.addEventListener("click", function () { f.pendingSide = null; manualStatus[b.id] = { text: "", bad: false }; renderManual(b); });
+        } else {
+          confirmEl.className = "manual-confirm hidden";
+          confirmEl.innerHTML = "";
+        }
+      }
+    }
+    var status = manualStatus[b.id];
+    var resEl = $("manual-result");
+    if (resEl) {
+      resEl.textContent = status && status.text ? status.text : "";
+      resEl.className = "refresh-result small" + (status && status.bad ? " bad" : "");
+    }
+  }
+  function setManualStatus(bid, text, bad) {
+    manualStatus[bid] = { text: text || "", bad: !!bad };
+    var b = manualBot(bid);
+    if (b) renderManual(b);
+  }
+  function pollManualResult(bid, beforeCreated, attempt) {
+    attempt = attempt || 0;
+    setTimeout(function () {
+      fetchFresh().then(function (d) {
+        var nb = (d.bots || []).filter(function (x) { return x.id === bid; })[0];
+        var mr = nb && nb.manual_result;
+        if (mr && mr.created_at && mr.created_at !== beforeCreated) {
+          manualStatus[bid] = { text: mr.message || (mr.ok ? "Manual trade done." : (mr.reason || "Manual trade skipped.")), bad: !mr.ok };
+          var f = manualForms[bid];
+          if (f && mr.ok) f.pendingSide = null;
+          render(d);
+          return;
+        }
+        if (attempt >= 28) {
+          manualStatus[bid] = { text: "The trade did not finish in time. Check the bot log or Refresh now and try again.", bad: true };
+          var b = manualBot(bid);
+          if (b) renderManual(b);
+          return;
+        }
+        pollManualResult(bid, beforeCreated, attempt + 1);
+      }).catch(function () {
+        if (attempt >= 28) {
+          manualStatus[bid] = { text: "Could not fetch the trade result. Tap Refresh now.", bad: true };
+          var b = manualBot(bid);
+          if (b) renderManual(b);
+          return;
+        }
+        pollManualResult(bid, beforeCreated, attempt + 1);
+      });
+    }, 2500);
+  }
+  function dispatchManualTrade(b, inputs, pendingText) {
+    var before = b.manual_result && b.manual_result.created_at ? b.manual_result.created_at : "";
+    setManualStatus(b.id, pendingText, false);
+    ghDispatchWorkflow("manual-trade.yml", inputs).then(function () {
+      pollManualResult(b.id, before, 0);
+    }).catch(function (e) {
+      setManualStatus(b.id, "Could not start the manual trade: " + (e && e.message ? e.message : "unknown error"), true);
+    });
+  }
+  function firstManualTap(side) {
+    var b = manualBot();
+    if (!b) return;
+    var f = syncManualInputs(b);
+    var res = manualCalc(b, side);
+    if (!res.ok) {
+      f.pendingSide = null;
+      setManualStatus(b.id, res.reason, true);
+      return;
+    }
+    f.pendingSide = side;
+    manualStatus[b.id] = { text: "", bad: false };
+    renderManual(b);
+  }
+  function confirmManualTrade(bid) {
+    var b = manualBot(bid);
+    if (!b) return;
+    var f = syncManualInputs(b);
+    var side = f.pendingSide;
+    if (!side) return;
+    var res = manualCalc(b, side);
+    if (!res.ok) { f.pendingSide = null; setManualStatus(b.id, res.reason, true); return; }
+    var inputs = { bot_id: b.id, action: side === "long" ? "buy" : "sell", pair: res.pair };
+    if (res.mode === "notional") inputs.notional = String(f.notional); else inputs.risk_pct = String(f.risk);
+    if (f.stop !== "" && f.stop != null) inputs.stop = String(f.stop);
+    if (f.target !== "" && f.target != null) inputs.target = String(f.target);
+    f.pendingSide = null;
+    dispatchManualTrade(b, inputs, "Sending manual " + (side === "long" ? "Buy" : "Sell") + " for " + res.pair + " to the server...");
+  }
+  function closeManualTradeTap() {
+    var b = manualBot();
+    if (!b) return;
+    dispatchManualTrade(b, { bot_id: b.id, action: "close", trigger: "close_button" }, "Sending manual Close for " + b.name + " to the server...");
+  }
+  function initManual() {
+    ["manual-pair", "manual-mode", "manual-risk", "manual-notional", "manual-stop", "manual-target"].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      var handler = function () {
+        var b = manualBot();
+        if (!b) return;
+        var f = syncManualInputs(b);
+        if (id === "manual-pair" || id === "manual-mode" || id === "manual-risk" || id === "manual-notional" || id === "manual-stop" || id === "manual-target") f.pendingSide = null;
+        manualStatus[b.id] = { text: "", bad: false };
+        renderManual(b);
+      };
+      el.addEventListener("input", handler);
+      el.addEventListener("change", handler);
+    });
+    if ($("manual-buy")) $("manual-buy").addEventListener("click", function () { firstManualTap("long"); });
+    if ($("manual-sell")) $("manual-sell").addEventListener("click", function () { firstManualTap("short"); });
   }
 
   function renderCalculator(b) {
@@ -1018,6 +1607,10 @@
       '<div class="kv"><span>Round-trip fee</span><b>' + usd(c.round_trip_fee) + ' (' + feeMode + ')</b></div>' +
       '<div class="kv"><span>Funding (paper est.)</span><b>' + usd(c.funding_est_per_day) + ' per day at ' + Number(c.funding_rate_annual_pct || 8).toFixed(0) + '% a year on the borrowed part</b></div>' +
       (isShort && c.borrow_rate_daily_pct ? '<div class="kv"><span>Borrow cost (paper assumption)</span><b>' + usd(c.borrow_est_per_day) + ' per day at ' + Number(c.borrow_rate_daily_pct).toFixed(2) + '% of the short notional per day (about ' + (Number(c.borrow_rate_daily_pct) * 365).toFixed(2) + '% a year). Not a real borrow rate.</b></div>' : '') +
+      (c.exit_plan_lines && c.exit_plan_lines.length
+        ? '<div class="kv exit-plan"><span>Exit plan</span><b>' + c.exit_plan_lines.map(function (line) { return esc(line); }).join('<br>') + '</b></div>' +
+          (c.exit_level != null ? '<div class="kv"><span>Level the bot is watching now</span><b>' + price(c.exit_level, b.market) + ' (' + (c.exit_plan ? c.exit_plan.exit_ma : '') + '-bar average on closed ' + esc(c.exit_plan ? c.exit_plan.timeframe : b.timeframe) + ' candles)</b></div>' : '')
+        : '') +
       '</article>';
   }
 
@@ -1458,6 +2051,7 @@
     renderScorecard(b);
     renderCalculator(b);
     renderPoolSlice(b);
+    renderManual(b);
     renderBrackets(b);
     renderCalcCheck(b);
     renderBotBacktest(b);
@@ -1472,6 +2066,7 @@
         " candles (maker fee " + Number(st.maker_fee_pct == null ? 0.10 : st.maker_fee_pct).toFixed(2) + "%, no entry slippage); otherwise it is cancelled. Placed " + esc(shortTime(o.placed_at)) + ".</p></article>";
     }).join("");
     $("bot-positions").innerHTML = pending + ((b.open_positions || []).length ? b.open_positions.map(function (p) {
+      if (p.manual) return manualPositionCard(p, b);
       var isShort = p.side === "short";
       var liqRows = "";
       if (p.liquidation_price) {
@@ -1502,6 +2097,10 @@
         '<div class="kv"><span>Entry mode</span><b>' + (p.fee_mode === "maker"
           ? "maker entry (" + Number(st.maker_fee_pct == null ? 0.10 : st.maker_fee_pct).toFixed(2) + "%)"
           : "taker entry (" + Number(st.taker_fee_pct == null ? 0.10 : st.taker_fee_pct).toFixed(2) + "%)") + "</b></div>" +
+        (p.exit_plan_lines && p.exit_plan_lines.length
+          ? '<div class="kv exit-plan"><span>Exit plan</span><b>' + p.exit_plan_lines.map(function (line) { return esc(line); }).join("<br>") + "</b></div>" +
+            (p.exit_level != null ? '<div class="kv"><span>Watching exit level</span><b>' + price(p.exit_level, b.market) + " on closed " + esc(b.timeframe) + " candles</b></div>" : "")
+          : (p.exit_rule ? '<div class="kv exit-plan"><span>Exit plan</span><b>' + esc(p.exit_rule) + "<br>" + esc(p.stop_line) + (p.trailing_line ? "<br>" + esc(p.trailing_line) : "") + "</b></div>" : "")) +
         '<div class="kv stop"><span>Hard stop</span><b>' + price(p.stop_price, b.market) + "</b></div>" +
         '<div class="kv dist"><span>Distance from last price to stop</span><b>' + Number(p.distance_to_stop_pct).toFixed(2) + "%</b></div>" +
         '<div class="kv"><span>Last price</span><b>' + price(p.last_price, b.market) + "</b></div>" +
@@ -1543,9 +2142,9 @@
     }).join("") : '<div class="muted">No market check yet.</div>';
 
     var tagText = { stop: "Stop loss", stop_gap: "Stop gap", trend_break: "Trend break", volume_exit: "Volume exit", end_of_data: "End of data",
-                    liquidation: "Liquidation", filter_flip: "4h flip", config_change: "Setting change" };
+                    liquidation: "Liquidation", filter_flip: "4h flip", config_change: "Setting change", manual: "Manual" };
     var tagClass = { stop: "stop", stop_gap: "stop", trend_break: "trend", volume_exit: "trend", end_of_data: "end",
-                     liquidation: "stop", filter_flip: "trend", config_change: "trend" };
+                     liquidation: "stop", filter_flip: "trend", config_change: "trend", manual: "manual" };
     $("bot-trades").innerHTML = (b.recent_trades || []).length ? b.recent_trades.map(function (t) {
       var cls = t.pnl > 0 ? "win" : t.pnl < 0 ? "loss" : "";
       return '<article class="trade ' + cls + '">' +
@@ -1961,10 +2560,18 @@
     var tf = readRaw("new-timeframe");
     if ((stDef.timeframes || []).indexOf(tf) < 0) return stDef.name + " works on " + stDef.timeframes.join(", ") + " candles, not " + (tf || "that timeframe") + ".";
     if ((stDef.markets || []).indexOf(readRaw("new-market")) < 0) return stDef.name + " works on " + stDef.markets.join(", ") + " only.";
+    var sliceRaw = readRaw("new-pool-slice");
+    var slice = sliceRaw === "" ? 0 : Number(sliceRaw);
+    if (!isFinite(slice) || slice < 0) return "Pool slice must be $0 or more.";
+    var pid = readRaw("new-profile-select");
+    if (pid && !(slice > 0)) return "Enter a pool slice from the $50,000 pool to create a bot from a saved profile.";
+    if (slice > 0 && lastData && lastData.pool && slice > Number(lastData.pool.free_cash || 0) + 1e-9) {
+      return "Slice " + usd(slice) + " is more than the " + usd(lastData.pool.free_cash || 0) + " pool free cash.";
+    }
     return validateCommonFields({
       name: readRaw("new-name"), market: readRaw("new-market"), symbol: readRaw("new-symbol"),
       timeframe: readRaw("new-timeframe"), checkSymbol: true, strategy: strategyEngine(stDef),
-      wallet: readNum("new-wallet"), durationRaw: readRaw("new-duration"), capRaw: readRaw("new-cap"),
+      wallet: slice > 0 ? slice : readNum("new-wallet"), durationRaw: readRaw("new-duration"), capRaw: readRaw("new-cap"),
       riskMode: readRaw("new-risk-mode"), riskValue: readNum("new-risk-value"),
       leverage: readNum("new-leverage"), leverageMax: aggApply(readRaw("new-aggressiveness"), 5).leverage_max, maxAllowed: 5,
       ceilingNote: " for a new bot", feeMode: readRaw("new-fee-mode"), slippageMode: readRaw("new-slippage-mode")
@@ -2054,6 +2661,11 @@
     var symbol = readRaw("new-symbol");
     var timeframe = readRaw("new-timeframe");
     var wallet = readNum("new-wallet");
+    var sliceRaw = readRaw("new-pool-slice");
+    var slice = sliceRaw === "" ? 0 : Number(sliceRaw);
+    var savedProfileId = readRaw("new-profile-select");
+    var savedProfile = savedProfileId ? savedProfileById(savedProfileId) : null;
+    if (slice > 0) wallet = slice;
     var durRaw = readRaw("new-duration");
     var capRaw = readRaw("new-cap");
     var aggressiveness = aggLevel(readRaw("new-aggressiveness"));
@@ -2071,6 +2683,10 @@
     if (chosenEngine === "trend" && chosenSid === "trend-volume-gated") chosenSettings.volume_gate = true;
     var source = market === "crypto" ? "kraken" : (market === "stock" ? "yahoo" : (tf === "1d" ? "yahoo" : "histdata"));
     var profile = chosenEngine === "daytrade" ? "crypto-daytrade" : (chosenEngine === "orb" ? "forex-orb" : market);
+    if (savedProfile && savedProfile.settings) {
+      if (savedProfile.settings.data_source) source = savedProfile.settings.data_source;
+      if (savedProfile.settings.profile) profile = savedProfile.settings.profile;
+    }
     var newRiskValue = riskMode === "pct" ? riskInput / 100 : riskInput;
     var tuneInputs = {
       market: market, profile: profile, strategy: chosenEngine, strategyId: chosenSid,
@@ -2100,13 +2716,44 @@
         aggressiveness: aggressiveness, drawdown_pause_pct: agg.drawdown_pause_pct,
         maker_entry: feeMode === "maker", slippage_mode: slippageMode,
         auto_tune: tuneRecordCreate(outcome, nowIso) };
+      if (savedProfile && savedProfile.settings) {
+        var ps = savedProfile.settings;
+        PROFILE_KEYS.forEach(function (k) {
+          if (ps[k] !== undefined && ps[k] !== null) entry[k] = ps[k];
+        });
+        entry.saved_profile_id = savedProfile.id;
+        // Form choices win over the saved copy for the main settings.
+        entry.market = market; entry.symbol = symbol; entry.data_source = source; entry.timeframe = tf;
+        entry.profile = profile; entry.strategy = chosenEngine; entry.strategy_id = chosenSid;
+        entry.leverage = leverage; entry.leverage_max = agg.leverage_max;
+        entry.risk_mode = riskMode; entry.risk_value = newRiskValue;
+        entry.maker_entry = feeMode === "maker"; entry.slippage_mode = slippageMode;
+        entry.id = id; entry.name = name; entry.wallet = wallet; entry.enabled = true;
+      }
       Object.keys(chosenSettings).forEach(function (k) { entry[k] = chosenSettings[k]; });
       if (durRaw !== "" && durRaw != null) entry.duration_days = Number(durRaw);
       if (capRaw !== "" && capRaw != null) entry.loss_cap_usd = Number(capRaw);
       r.doc.bots = (r.doc.bots || []).concat([entry]);
-      return writeRegistry(r.doc, r.sha, "bot: add " + id + " from dashboard");
+      return writeRegistry(r.doc, r.sha, "bot: add " + id + " from dashboard").then(function () {
+        if (!(slice > 0)) return null;
+        return ghGetFile("data/pool.json").then(function (file) {
+          if (!file) throw new Error("data/pool.json was not found on GitHub.");
+          var pdoc;
+          try { pdoc = JSON.parse(file.text); } catch (e) { throw new Error("data/pool.json is not valid JSON: " + e.message); }
+          pdoc.version = pdoc.version || 1;
+          pdoc.allocations = pdoc.allocations || {};
+          var total = Number(pdoc.total || 50000), used = 0;
+          Object.keys(pdoc.allocations).forEach(function (k) { used += Number(pdoc.allocations[k] || 0); });
+          var free = total - used;
+          if (slice > free + 1e-9) throw new Error("Slice " + usd(slice) + " is more than the " + usd(free) + " pool free cash. The bot was added; lower its slice in Fixed equity pool.");
+          pdoc.allocations[id] = slice;
+          pdoc.updated_at = new Date().toISOString();
+          return ghPutFileWithSha("data/pool.json", JSON.stringify(pdoc, null, 2) + "\n",
+            "pool: allocate slice to " + id, file.sha);
+        });
+      });
     }).then(function () {
-      setText("create-result", "Created " + name + ". " + outcome.summary + " It starts on the next check (within 5 minutes).", false);
+      setText("create-result", "Created " + name + (slice > 0 ? " with a " + usd(slice) + " pool slice" : "") + ". " + outcome.summary + " It starts on the next check (within 5 minutes).", false);
     }).catch(function (e) {
       setText("create-result", "Could not create the bot: " + (e && e.message ? e.message : "unknown error"), true);
     }).then(function () {
@@ -2689,6 +3336,38 @@
       if (el) el.addEventListener("input", function () { el.dataset.dirty = "1"; });
       if (el) el.addEventListener("change", function () { el.dataset.dirty = "1"; });
     });
+    if ($("save-profile-btn")) $("save-profile-btn").addEventListener("click", saveProfileFromForm);
+    if ($("update-profile-btn")) $("update-profile-btn").addEventListener("click", updateProfileFromForm);
+    if ($("delete-profile-btn")) $("delete-profile-btn").addEventListener("click", deleteProfileFromForm);
+    if ($("profile-edit-id")) $("profile-edit-id").addEventListener("change", fillProfileEditFields);
+    if ($("new-profile-select")) $("new-profile-select").addEventListener("change", function () {
+      var p = savedProfileById($("new-profile-select").value);
+      if (p) applyProfileToCreate(p);
+    });
+    document.addEventListener("click", function (ev) {
+      var t = ev.target;
+      if (!t || !t.getAttribute) return;
+      var useId = t.getAttribute("data-profile-use");
+      if (useId) {
+        var pu = savedProfileById(useId);
+        if (pu) {
+          if ($("new-profile-select")) $("new-profile-select").value = useId;
+          applyProfileToCreate(pu);
+          location.hash = "#/create";
+        }
+        return;
+      }
+      var editId = t.getAttribute("data-profile-edit");
+      if (editId) {
+        if ($("profile-edit-id")) $("profile-edit-id").value = editId;
+        fillProfileEditFields();
+        var d = t.closest ? t.closest("details") : null;
+        var sec = $("saved-profiles-card");
+        var det = sec ? sec.querySelector("details") : null;
+        if (det) det.open = true;
+        if (sec && sec.scrollIntoView) sec.scrollIntoView({ block: "start" });
+      }
+    });
     fillCreateOptions(false);
     applyCreateAggressiveness();
   }
@@ -2971,6 +3650,7 @@
 
   $("refresh").addEventListener("click", refreshNow);
   $("bot-refresh").addEventListener("click", refreshNow);
+  initManual();
   window.addEventListener("hashchange", function () { closeSheet(); route(); });
   initControl();
   initShell();

@@ -449,7 +449,7 @@ def normalise_bot(raw, index=0):
                  "exit_mode", "max_band_atr", "pullback", "filter_ma",
                  "filter_slope_lb", "confirm_candles", "entry_mode",
                  "volume_gate", "volume_lookback", "volume_factor",
-                 "volume_direction", "take_profit_r")
+                 "volume_direction", "take_profit_r", "break_even", "trail_atr", "trailing_atr")
     rule_settings = {}
     src_maps = []
     if isinstance(raw.get("settings"), dict):

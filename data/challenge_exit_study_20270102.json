@@ -1,0 +1,3306 @@
+{
+ "generated_at": "2027-01-02T06:38:16Z",
+ "settings": {
+  "entry": "close below 10-bar average, fresh 3-bar low, 10-bar average falling",
+  "exit": "close above 10-bar average",
+  "stop_atr": 2.0,
+  "atr_period": 14,
+  "starting_balance": 10000.0,
+  "risk_pct": 0.02,
+  "leverage": 5.0,
+  "leverage_max": 5.0,
+  "fee": 0.001,
+  "borrow_rate_daily": 0.0003,
+  "funding_rate_annual": 0.08,
+  "fill": "next candle open, measured slippage"
+ },
+ "variants": [
+  {
+   "id": "baseline",
+   "label": "Baseline: trend exit only (no take profit)",
+   "settings": {}
+  },
+  {
+   "id": "tp_1r",
+   "label": "Take profit at 1R",
+   "settings": {
+    "tp_r": 1.0
+   }
+  },
+  {
+   "id": "tp_1.5r",
+   "label": "Take profit at 1.5R",
+   "settings": {
+    "tp_r": 1.5
+   }
+  },
+  {
+   "id": "tp_2r",
+   "label": "Take profit at 2R",
+   "settings": {
+    "tp_r": 2.0
+   }
+  },
+  {
+   "id": "tp_3r",
+   "label": "Take profit at 3R",
+   "settings": {
+    "tp_r": 3.0
+   }
+  },
+  {
+   "id": "break_even",
+   "label": "Break-even after fees, then normal exit",
+   "settings": {
+    "break_even": true
+   }
+  },
+  {
+   "id": "be_trail_1atr",
+   "label": "Break-even + 1 ATR trailing stop",
+   "settings": {
+    "break_even": true,
+    "trail_atr": 1.0
+   }
+  },
+  {
+   "id": "be_trail_2atr",
+   "label": "Break-even + 2 ATR trailing stop",
+   "settings": {
+    "break_even": true,
+    "trail_atr": 2.0
+   }
+  },
+  {
+   "id": "tp_1r_be",
+   "label": "Take profit at 1R + break-even after fees",
+   "settings": {
+    "tp_r": 1.0,
+    "break_even": true
+   }
+  },
+  {
+   "id": "tp_1.5r_be",
+   "label": "Take profit at 1.5R + break-even after fees",
+   "settings": {
+    "tp_r": 1.5,
+    "break_even": true
+   }
+  }
+ ],
+ "pairs": [
+  {
+   "key": "BTC",
+   "pair": "BTC/USD",
+   "file": "BTCUSDT_15m.csv",
+   "bars": 207290,
+   "range_start": "2021-01-01T00:00:00Z",
+   "range_end": "2026-11-30T23:45:00Z",
+   "slippage_bps": 0.3,
+   "blocks": {
+    "tune": {
+     "start_i": 0,
+     "end_i": 103645,
+     "start": "2021-01-01T00:00:00Z",
+     "end": "2023-12-17T08:30:00Z"
+    },
+    "prove": {
+     "start_i": 103645,
+     "end_i": 155467,
+     "start": "2023-12-17T08:45:00Z",
+     "end": "2025-06-09T04:00:00Z"
+    },
+    "sealed": {
+     "start_i": 155467,
+     "end_i": 207290,
+     "start": "2025-06-09T04:15:00Z",
+     "end": "2026-11-30T23:45:00Z"
+    }
+   },
+   "rows": [
+    {
+     "id": "baseline",
+     "label": "Baseline: trend exit only (no take profit)",
+     "settings": {},
+     "splits": {
+      "tune": {
+       "trades": 3801,
+       "wins": 758,
+       "losses": 3043,
+       "win_rate_pct": 19.942120494606684,
+       "median_pnl": -0.003949006334473373,
+       "median_r": -0.4416493163982605,
+       "median_pct": -0.883298632796521,
+       "net_pnl": -9999.999948727553,
+       "return_pct": -99.99999948727549,
+       "final_equity": 5.127245033320715e-05,
+       "profit_factor": 0.5203995976194414,
+       "max_drawdown_pct": 99.99999950874961,
+       "best_trade": 587.6184098942839,
+       "net_ex_best": -10587.618358621836,
+       "exit_kinds": {
+        "trend_break": 3425,
+        "stop": 376
+       },
+       "skipped_entries": 1433
+      },
+      "prove": {
+       "trades": 2317,
+       "wins": 434,
+       "losses": 1883,
+       "win_rate_pct": 18.731117824773413,
+       "median_pnl": -0.015394109708683885,
+       "median_r": -0.5024367998623563,
+       "median_pct": -1.004873599724713,
+       "net_pnl": -9999.993994124134,
+       "return_pct": -99.9999399412415,
+       "final_equity": 0.006005875850611877,
+       "profit_factor": 0.36287796225294244,
+       "max_drawdown_pct": 99.99994259236912,
+       "best_trade": 670.4834230165917,
+       "net_ex_best": -10670.477417140726,
+       "exit_kinds": {
+        "trend_break": 2082,
+        "stop": 235
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2341,
+       "wins": 408,
+       "losses": 1933,
+       "win_rate_pct": 17.42844938060658,
+       "median_pnl": -0.009272063048429943,
+       "median_r": -0.5303403118876587,
+       "median_pct": -1.0606806237753177,
+       "net_pnl": -9999.997892032836,
+       "return_pct": -99.99997892032826,
+       "final_equity": 0.002107967174079088,
+       "profit_factor": 0.2082809765129864,
+       "max_drawdown_pct": 99.99997923997695,
+       "best_trade": 411.8267707021579,
+       "net_ex_best": -10411.824662734994,
+       "exit_kinds": {
+        "trend_break": 2055,
+        "stop": 286
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "tp_1r",
+     "label": "Take profit at 1R",
+     "settings": {
+      "tp_r": 1.0
+     },
+     "splits": {
+      "tune": {
+       "trades": 4231,
+       "wins": 1192,
+       "losses": 3039,
+       "win_rate_pct": 28.173008744977544,
+       "median_pnl": -0.0007546692002751724,
+       "median_r": -0.4027410184768211,
+       "median_pct": -0.8054820369536423,
+       "net_pnl": -9999.999948655826,
+       "return_pct": -99.99999948655835,
+       "final_equity": 5.1344164325285294e-05,
+       "profit_factor": 0.6430013480351334,
+       "max_drawdown_pct": 99.99999950633014,
+       "best_trade": 377.9326339229678,
+       "net_ex_best": -10377.932582578795,
+       "exit_kinds": {
+        "trend_break": 2561,
+        "take_profit": 1282,
+        "stop": 388
+       },
+       "skipped_entries": 1533
+      },
+      "prove": {
+       "trades": 2637,
+       "wins": 737,
+       "losses": 1900,
+       "win_rate_pct": 27.948426241941597,
+       "median_pnl": -0.0027678242183023904,
+       "median_r": -0.4660372249811045,
+       "median_pct": -0.9320744499622091,
+       "net_pnl": -9999.997622945637,
+       "return_pct": -99.99997622945635,
+       "final_equity": 0.002377054364880438,
+       "profit_factor": 0.2911274302912672,
+       "max_drawdown_pct": 99.99997670086589,
+       "best_trade": 321.856788766168,
+       "net_ex_best": -10321.854411711805,
+       "exit_kinds": {
+        "trend_break": 1567,
+        "take_profit": 813,
+        "stop": 257
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2718,
+       "wins": 743,
+       "losses": 1975,
+       "win_rate_pct": 27.33627667402502,
+       "median_pnl": -0.0006994748860761471,
+       "median_r": -0.47834787777238846,
+       "median_pct": -0.9566957555447769,
+       "net_pnl": -9999.999592273896,
+       "return_pct": -99.99999592273898,
+       "final_equity": 0.0004077261019450316,
+       "profit_factor": 0.17514629229797563,
+       "max_drawdown_pct": 99.99999598590098,
+       "best_trade": 193.03993580925564,
+       "net_ex_best": -10193.039528083153,
+       "exit_kinds": {
+        "trend_break": 1563,
+        "stop": 302,
+        "take_profit": 853
+       },
+       "skipped_entries": 28
+      }
+     }
+    },
+    {
+     "id": "tp_1.5r",
+     "label": "Take profit at 1.5R",
+     "settings": {
+      "tp_r": 1.5
+     },
+     "splits": {
+      "tune": {
+       "trades": 4050,
+       "wins": 937,
+       "losses": 3113,
+       "win_rate_pct": 23.135802469135804,
+       "median_pnl": -0.001650756351435022,
+       "median_r": -0.4270930278248714,
+       "median_pct": -0.8541860556497429,
+       "net_pnl": -9999.999948674855,
+       "return_pct": -99.99999948674864,
+       "final_equity": 5.1325136414899966e-05,
+       "profit_factor": 0.604454470555736,
+       "max_drawdown_pct": 99.99999949496289,
+       "best_trade": 453.84354160360147,
+       "net_ex_best": -10453.843490278456,
+       "exit_kinds": {
+        "trend_break": 2889,
+        "take_profit": 757,
+        "stop": 404
+       },
+       "skipped_entries": 1529
+      },
+      "prove": {
+       "trades": 2518,
+       "wins": 580,
+       "losses": 1938,
+       "win_rate_pct": 23.034154090548054,
+       "median_pnl": -0.005652048920598678,
+       "median_r": -0.49145336172282694,
+       "median_pct": -0.9829067234456539,
+       "net_pnl": -9999.997430847385,
+       "return_pct": -99.99997430847381,
+       "final_equity": 0.0025691526185855247,
+       "profit_factor": 0.3136993272689647,
+       "max_drawdown_pct": 99.9999749242248,
+       "best_trade": 259.0704124719395,
+       "net_ex_best": -10259.067843319324,
+       "exit_kinds": {
+        "trend_break": 1766,
+        "take_profit": 499,
+        "stop": 253
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2585,
+       "wins": 568,
+       "losses": 2017,
+       "win_rate_pct": 21.97292069632495,
+       "median_pnl": -0.0016084414220465433,
+       "median_r": -0.5080110075856382,
+       "median_pct": -1.0160220151712764,
+       "net_pnl": -9999.99950205176,
+       "return_pct": -99.99999502051759,
+       "final_equity": 0.0004979482410920526,
+       "profit_factor": 0.20921546464107457,
+       "max_drawdown_pct": 99.99999505108931,
+       "best_trade": 193.4742576112571,
+       "net_ex_best": -10193.473759663017,
+       "exit_kinds": {
+        "trend_break": 1766,
+        "stop": 306,
+        "take_profit": 513
+       },
+       "skipped_entries": 8
+      }
+     }
+    },
+    {
+     "id": "tp_2r",
+     "label": "Take profit at 2R",
+     "settings": {
+      "tp_r": 2.0
+     },
+     "splits": {
+      "tune": {
+       "trades": 3964,
+       "wins": 847,
+       "losses": 3117,
+       "win_rate_pct": 21.367305751765894,
+       "median_pnl": -0.0028276707348286437,
+       "median_r": -0.4354942779583314,
+       "median_pct": -0.8709885559166629,
+       "net_pnl": -9999.999948660707,
+       "return_pct": -99.99999948660712,
+       "final_equity": 5.1339286758777474e-05,
+       "profit_factor": 0.6154215294841507,
+       "max_drawdown_pct": 99.99999952509827,
+       "best_trade": 482.1578637135414,
+       "net_ex_best": -10482.157812374247,
+       "exit_kinds": {
+        "trend_break": 3075,
+        "take_profit": 497,
+        "stop": 392
+       },
+       "skipped_entries": 1484
+      },
+      "prove": {
+       "trades": 2448,
+       "wins": 492,
+       "losses": 1956,
+       "win_rate_pct": 20.098039215686274,
+       "median_pnl": -0.010378295432082622,
+       "median_r": -0.49672245215561917,
+       "median_pct": -0.9934449043112383,
+       "net_pnl": -9999.996529275873,
+       "return_pct": -99.99996529275876,
+       "final_equity": 0.003470724124220981,
+       "profit_factor": 0.356981889198276,
+       "max_drawdown_pct": 99.99996642629429,
+       "best_trade": 279.84943014011435,
+       "net_ex_best": -10279.845959415989,
+       "exit_kinds": {
+        "trend_break": 1880,
+        "take_profit": 317,
+        "stop": 251
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2501,
+       "wins": 485,
+       "losses": 2016,
+       "win_rate_pct": 19.392243102758897,
+       "median_pnl": -0.0028410126743640142,
+       "median_r": -0.5166269502358415,
+       "median_pct": -1.033253900471683,
+       "net_pnl": -9999.999430214428,
+       "return_pct": -99.99999430214427,
+       "final_equity": 0.0005697855731148866,
+       "profit_factor": 0.20745992308031969,
+       "max_drawdown_pct": 99.99999447661745,
+       "best_trade": 201.19932700517495,
+       "net_ex_best": -10201.198757219603,
+       "exit_kinds": {
+        "trend_break": 1877,
+        "stop": 300,
+        "take_profit": 324
+       },
+       "skipped_entries": 3
+      }
+     }
+    },
+    {
+     "id": "tp_3r",
+     "label": "Take profit at 3R",
+     "settings": {
+      "tp_r": 3.0
+     },
+     "splits": {
+      "tune": {
+       "trades": 3855,
+       "wins": 790,
+       "losses": 3065,
+       "win_rate_pct": 20.492866407263293,
+       "median_pnl": -0.00250153556600949,
+       "median_r": -0.43471677531089986,
+       "median_pct": -0.8694335506217997,
+       "net_pnl": -9999.99994867145,
+       "return_pct": -99.9999994867144,
+       "final_equity": 5.132856082655442e-05,
+       "profit_factor": 0.5482383286092385,
+       "max_drawdown_pct": 99.99999948783055,
+       "best_trade": 527.1740268010802,
+       "net_ex_best": -10527.17397547253,
+       "exit_kinds": {
+        "trend_break": 3259,
+        "stop": 375,
+        "take_profit": 221
+       },
+       "skipped_entries": 1521
+      },
+      "prove": {
+       "trades": 2393,
+       "wins": 450,
+       "losses": 1943,
+       "win_rate_pct": 18.80484747179273,
+       "median_pnl": -0.009593225822166342,
+       "median_r": -0.49970884923759173,
+       "median_pct": -0.9994176984751835,
+       "net_pnl": -9999.996781937123,
+       "return_pct": -99.99996781937122,
+       "final_equity": 0.0032180628771381068,
+       "profit_factor": 0.3287773813607319,
+       "max_drawdown_pct": 99.99996906185218,
+       "best_trade": 491.9648647559494,
+       "net_ex_best": -10491.961646693073,
+       "exit_kinds": {
+        "trend_break": 1994,
+        "take_profit": 155,
+        "stop": 244
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2427,
+       "wins": 442,
+       "losses": 1985,
+       "win_rate_pct": 18.211784095591266,
+       "median_pnl": -0.006118003843765144,
+       "median_r": -0.5216650017849473,
+       "median_pct": -1.0433300035698947,
+       "net_pnl": -9999.9986101081,
+       "return_pct": -99.99998610108103,
+       "final_equity": 0.0013898918975461833,
+       "profit_factor": 0.19436808159327945,
+       "max_drawdown_pct": 99.99998618954861,
+       "best_trade": 282.37628904577053,
+       "net_ex_best": -10282.37489915387,
+       "exit_kinds": {
+        "trend_break": 1971,
+        "stop": 290,
+        "take_profit": 166
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "break_even",
+     "label": "Break-even after fees, then normal exit",
+     "settings": {
+      "break_even": true
+     },
+     "splits": {
+      "tune": {
+       "trades": 4550,
+       "wins": 487,
+       "losses": 4063,
+       "win_rate_pct": 10.703296703296704,
+       "median_pnl": -0.01610797302866719,
+       "median_r": -0.20320007016611924,
+       "median_pct": -0.4064001403322385,
+       "net_pnl": -9999.999948678957,
+       "return_pct": -99.99999948678926,
+       "final_equity": 5.132107297290451e-05,
+       "profit_factor": 0.39001645272814506,
+       "max_drawdown_pct": 99.99999949955816,
+       "best_trade": 577.3728169181286,
+       "net_ex_best": -10577.372765597085,
+       "exit_kinds": {
+        "stop": 1929,
+        "trend_break": 1758,
+        "breakeven": 860,
+        "stop_gap": 3
+       },
+       "skipped_entries": 1506
+      },
+      "prove": {
+       "trades": 2621,
+       "wins": 337,
+       "losses": 2284,
+       "win_rate_pct": 12.857687905379626,
+       "median_pnl": -0.025682959121274485,
+       "median_r": -0.3044024699059886,
+       "median_pct": -0.6088049398119774,
+       "net_pnl": -9999.994015576385,
+       "return_pct": -99.99994015576394,
+       "final_equity": 0.005984423606515999,
+       "profit_factor": 0.3206729262520333,
+       "max_drawdown_pct": 99.99994265996,
+       "best_trade": 670.6243454754886,
+       "net_ex_best": -10670.618361051875,
+       "exit_kinds": {
+        "stop": 988,
+        "trend_break": 1341,
+        "breakeven": 292
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2611,
+       "wins": 322,
+       "losses": 2289,
+       "win_rate_pct": 12.332439678284182,
+       "median_pnl": -0.00987769723092256,
+       "median_r": -0.36627482955305357,
+       "median_pct": -0.7325496591061071,
+       "net_pnl": -9999.998977002691,
+       "return_pct": -99.99998977002691,
+       "final_equity": 0.0010229973077348416,
+       "profit_factor": 0.16603185620251557,
+       "max_drawdown_pct": 99.99998997137655,
+       "best_trade": 302.0521252019645,
+       "net_ex_best": -10302.051102204656,
+       "exit_kinds": {
+        "trend_break": 1428,
+        "stop": 970,
+        "breakeven": 213
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "be_trail_1atr",
+     "label": "Break-even + 1 ATR trailing stop",
+     "settings": {
+      "break_even": true,
+      "trail_atr": 1.0
+     },
+     "splits": {
+      "tune": {
+       "trades": 5288,
+       "wins": 1054,
+       "losses": 4234,
+       "win_rate_pct": 19.93192133131619,
+       "median_pnl": -0.0025593829042117613,
+       "median_r": -0.15620163965946857,
+       "median_pct": -0.3124032793189371,
+       "net_pnl": -9999.999948817609,
+       "return_pct": -99.99999948817619,
+       "final_equity": 5.118238162185042e-05,
+       "profit_factor": 0.4811843442877692,
+       "max_drawdown_pct": 99.99999948859822,
+       "best_trade": 264.09712617163945,
+       "net_ex_best": -10264.097074989248,
+       "exit_kinds": {
+        "stop": 2494,
+        "trend_break": 1281,
+        "trail": 1507,
+        "stop_gap": 6
+       },
+       "skipped_entries": 1501
+      },
+      "prove": {
+       "trades": 3105,
+       "wins": 689,
+       "losses": 2416,
+       "win_rate_pct": 22.19001610305958,
+       "median_pnl": -0.0037217178807666673,
+       "median_r": -0.2198365496217829,
+       "median_pct": -0.4396730992435658,
+       "net_pnl": -9999.997770515303,
+       "return_pct": -99.99997770515316,
+       "final_equity": 0.0022294846847707287,
+       "profit_factor": 0.2805869259897041,
+       "max_drawdown_pct": 99.99997830179323,
+       "best_trade": 437.2219407113843,
+       "net_ex_best": -10437.219711226688,
+       "exit_kinds": {
+        "trail": 660,
+        "stop": 1453,
+        "trend_break": 992
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 3073,
+       "wins": 657,
+       "losses": 2416,
+       "win_rate_pct": 21.379759192971036,
+       "median_pnl": -0.0017929381602919067,
+       "median_r": -0.2544813858167035,
+       "median_pct": -0.5089627716334071,
+       "net_pnl": -9999.99951036848,
+       "return_pct": -99.99999510368475,
+       "final_equity": 0.0004896315251407113,
+       "profit_factor": 0.15248345556606344,
+       "max_drawdown_pct": 99.99999515317488,
+       "best_trade": 165.45823877932492,
+       "net_ex_best": -10165.457749147805,
+       "exit_kinds": {
+        "stop": 1439,
+        "trend_break": 1082,
+        "trail": 552
+       },
+       "skipped_entries": 12
+      }
+     }
+    },
+    {
+     "id": "be_trail_2atr",
+     "label": "Break-even + 2 ATR trailing stop",
+     "settings": {
+      "break_even": true,
+      "trail_atr": 2.0
+     },
+     "splits": {
+      "tune": {
+       "trades": 4726,
+       "wins": 626,
+       "losses": 4100,
+       "win_rate_pct": 13.245873889123994,
+       "median_pnl": -0.009923345617850646,
+       "median_r": -0.193699082596417,
+       "median_pct": -0.387398165192834,
+       "net_pnl": -9999.999948838216,
+       "return_pct": -99.99999948838227,
+       "final_equity": 5.1161772918730714e-05,
+       "profit_factor": 0.4239376884480281,
+       "max_drawdown_pct": 99.99999948880415,
+       "best_trade": 318.8411435927183,
+       "net_ex_best": -10318.841092430936,
+       "exit_kinds": {
+        "stop": 2348,
+        "trend_break": 1410,
+        "trail": 964,
+        "stop_gap": 4
+       },
+       "skipped_entries": 1474
+      },
+      "prove": {
+       "trades": 2738,
+       "wins": 430,
+       "losses": 2308,
+       "win_rate_pct": 15.70489408327246,
+       "median_pnl": -0.015299815319906112,
+       "median_r": -0.2827819967957794,
+       "median_pct": -0.565563993591559,
+       "net_pnl": -9999.995426584628,
+       "return_pct": -99.99995426584621,
+       "final_equity": 0.004573415378718814,
+       "profit_factor": 0.3311255160965865,
+       "max_drawdown_pct": 99.99995608449795,
+       "best_trade": 871.5821576074936,
+       "net_ex_best": -10871.577584192122,
+       "exit_kinds": {
+        "stop": 1338,
+        "trail": 364,
+        "trend_break": 1036
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2731,
+       "wins": 394,
+       "losses": 2337,
+       "win_rate_pct": 14.426949835225193,
+       "median_pnl": -0.007125769341991712,
+       "median_r": -0.3320741120531632,
+       "median_pct": -0.6641482241063265,
+       "net_pnl": -9999.999276491028,
+       "return_pct": -99.99999276491036,
+       "final_equity": 0.0007235089641133597,
+       "profit_factor": 0.15352026157015242,
+       "max_drawdown_pct": 99.99999280252888,
+       "best_trade": 287.88954348413694,
+       "net_ex_best": -10287.888819975164,
+       "exit_kinds": {
+        "trend_break": 1176,
+        "stop": 1286,
+        "trail": 269
+       },
+       "skipped_entries": 1
+      }
+     }
+    },
+    {
+     "id": "tp_1r_be",
+     "label": "Take profit at 1R + break-even after fees",
+     "settings": {
+      "tp_r": 1.0,
+      "break_even": true
+     },
+     "splits": {
+      "tune": {
+       "trades": 4948,
+       "wins": 833,
+       "losses": 4115,
+       "win_rate_pct": 16.835084882780922,
+       "median_pnl": -0.005981835317940077,
+       "median_r": -0.1824271162950221,
+       "median_pct": -0.36485423259004424,
+       "net_pnl": -9999.999949011866,
+       "return_pct": -99.99999949011853,
+       "final_equity": 5.09881466444376e-05,
+       "profit_factor": 0.5210001461219783,
+       "max_drawdown_pct": 99.99999949053898,
+       "best_trade": 366.65265490534773,
+       "net_ex_best": -10366.652603917213,
+       "exit_kinds": {
+        "stop": 1780,
+        "trend_break": 1276,
+        "breakeven": 968,
+        "take_profit": 921,
+        "stop_gap": 3
+       },
+       "skipped_entries": 1513
+      },
+      "prove": {
+       "trades": 2915,
+       "wins": 593,
+       "losses": 2322,
+       "win_rate_pct": 20.343053173241852,
+       "median_pnl": -0.0049496582416470114,
+       "median_r": -0.26594776230250483,
+       "median_pct": -0.5318955246050097,
+       "net_pnl": -9999.997869640794,
+       "return_pct": -99.9999786964079,
+       "final_equity": 0.0021303592106289826,
+       "profit_factor": 0.26481951269521936,
+       "max_drawdown_pct": 99.99997910828607,
+       "best_trade": 329.7598151427031,
+       "net_ex_best": -10329.757684783497,
+       "exit_kinds": {
+        "stop": 917,
+        "take_profit": 663,
+        "trend_break": 991,
+        "breakeven": 344
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2869,
+       "wins": 600,
+       "losses": 2269,
+       "win_rate_pct": 20.913210177762288,
+       "median_pnl": -0.001487389088379784,
+       "median_r": -0.3171023817302776,
+       "median_pct": -0.6342047634605551,
+       "net_pnl": -9999.999742754531,
+       "return_pct": -99.9999974275453,
+       "final_equity": 0.0002572454700780659,
+       "profit_factor": 0.15697785151017168,
+       "max_drawdown_pct": 99.99999743839354,
+       "best_trade": 193.65158353109197,
+       "net_ex_best": -10193.651326285622,
+       "exit_kinds": {
+        "trend_break": 1090,
+        "stop": 854,
+        "take_profit": 706,
+        "breakeven": 219
+       },
+       "skipped_entries": 146
+      }
+     }
+    },
+    {
+     "id": "tp_1.5r_be",
+     "label": "Take profit at 1.5R + break-even after fees",
+     "settings": {
+      "tp_r": 1.5,
+      "break_even": true
+     },
+     "splits": {
+      "tune": {
+       "trades": 4826,
+       "wins": 629,
+       "losses": 4197,
+       "win_rate_pct": 13.033568172399503,
+       "median_pnl": -0.011403380013674315,
+       "median_r": -0.19400770436159837,
+       "median_pct": -0.38801540872319673,
+       "net_pnl": -9999.999948495193,
+       "return_pct": -99.99999948495191,
+       "final_equity": 5.150480854795869e-05,
+       "profit_factor": 0.5047774316916814,
+       "max_drawdown_pct": 99.99999948537662,
+       "best_trade": 366.65265490534773,
+       "net_ex_best": -10366.65260340054,
+       "exit_kinds": {
+        "stop": 1943,
+        "trend_break": 1390,
+        "breakeven": 941,
+        "take_profit": 549,
+        "stop_gap": 3
+       },
+       "skipped_entries": 1480
+      },
+      "prove": {
+       "trades": 2819,
+       "wins": 447,
+       "losses": 2372,
+       "win_rate_pct": 15.856686768357573,
+       "median_pnl": -0.011374031487160725,
+       "median_r": -0.2867390285302364,
+       "median_pct": -0.5734780570604728,
+       "net_pnl": -9999.997200568194,
+       "return_pct": -99.99997200568207,
+       "final_equity": 0.0027994317931333145,
+       "profit_factor": 0.29435232316212273,
+       "max_drawdown_pct": 99.99997261096414,
+       "best_trade": 275.76504415879697,
+       "net_ex_best": -10275.762244726991,
+       "exit_kinds": {
+        "stop": 1009,
+        "take_profit": 414,
+        "trend_break": 1061,
+        "breakeven": 335
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2787,
+       "wins": 445,
+       "losses": 2342,
+       "win_rate_pct": 15.966989594546108,
+       "median_pnl": -0.0026455491926381486,
+       "median_r": -0.33765024859877363,
+       "median_pct": -0.6753004971975474,
+       "net_pnl": -9999.999716114246,
+       "return_pct": -99.99999716114259,
+       "final_equity": 0.00028388574112683465,
+       "profit_factor": 0.1675992534416175,
+       "max_drawdown_pct": 99.99999717001153,
+       "best_trade": 193.42200024269349,
+       "net_ex_best": -10193.42171635694,
+       "exit_kinds": {
+        "trend_break": 1171,
+        "stop": 978,
+        "take_profit": 409,
+        "breakeven": 229
+       },
+       "skipped_entries": 97
+      }
+     }
+    }
+   ]
+  },
+  {
+   "key": "ETH",
+   "pair": "ETH/USD",
+   "file": "ETHUSDT_15m.csv",
+   "bars": 207290,
+   "range_start": "2021-01-01T00:00:00Z",
+   "range_end": "2026-11-30T23:45:00Z",
+   "slippage_bps": 0.7499999999999999,
+   "blocks": {
+    "tune": {
+     "start_i": 0,
+     "end_i": 103645,
+     "start": "2021-01-01T00:00:00Z",
+     "end": "2023-12-17T08:30:00Z"
+    },
+    "prove": {
+     "start_i": 103645,
+     "end_i": 155467,
+     "start": "2023-12-17T08:45:00Z",
+     "end": "2025-06-09T04:00:00Z"
+    },
+    "sealed": {
+     "start_i": 155467,
+     "end_i": 207290,
+     "start": "2025-06-09T04:15:00Z",
+     "end": "2026-11-30T23:45:00Z"
+    }
+   },
+   "rows": [
+    {
+     "id": "baseline",
+     "label": "Baseline: trend exit only (no take profit)",
+     "settings": {},
+     "splits": {
+      "tune": {
+       "trades": 4458,
+       "wins": 972,
+       "losses": 3486,
+       "win_rate_pct": 21.80349932705249,
+       "median_pnl": -0.003837658672027201,
+       "median_r": -0.44733773387560927,
+       "median_pct": -0.8946754677512185,
+       "net_pnl": -9999.99999044615,
+       "return_pct": -99.99999990446152,
+       "final_equity": 9.553848722648312e-06,
+       "profit_factor": 0.6028405962147605,
+       "max_drawdown_pct": 99.99999991188638,
+       "best_trade": 544.0126419649029,
+       "net_ex_best": -10544.012632411052,
+       "exit_kinds": {
+        "trend_break": 4035,
+        "stop": 423
+       },
+       "skipped_entries": 54
+      },
+      "prove": {
+       "trades": 2213,
+       "wins": 500,
+       "losses": 1713,
+       "win_rate_pct": 22.593764121102573,
+       "median_pnl": -0.11399724401675423,
+       "median_r": -0.4552396161708042,
+       "median_pct": -0.9104792323416084,
+       "net_pnl": -9999.340285396733,
+       "return_pct": -99.99340285396731,
+       "final_equity": 0.6597146032690778,
+       "profit_factor": 0.4441051652174556,
+       "max_drawdown_pct": 99.9938601897335,
+       "best_trade": 712.7504934511373,
+       "net_ex_best": -10712.09077884787,
+       "exit_kinds": {
+        "trend_break": 2029,
+        "stop": 184
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2206,
+       "wins": 466,
+       "losses": 1740,
+       "win_rate_pct": 21.12420670897552,
+       "median_pnl": -0.20324609859262088,
+       "median_r": -0.45985617090017505,
+       "median_pct": -0.9197123418003501,
+       "net_pnl": -9999.698219294381,
+       "return_pct": -99.99698219294382,
+       "final_equity": 0.3017807056184053,
+       "profit_factor": 0.36211168726571225,
+       "max_drawdown_pct": 99.99705125360684,
+       "best_trade": 731.4970970462036,
+       "net_ex_best": -10731.195316340585,
+       "exit_kinds": {
+        "trend_break": 1960,
+        "stop": 246
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "tp_1r",
+     "label": "Take profit at 1R",
+     "settings": {
+      "tp_r": 1.0
+     },
+     "splits": {
+      "tune": {
+       "trades": 4913,
+       "wins": 1443,
+       "losses": 3470,
+       "win_rate_pct": 29.37105638102992,
+       "median_pnl": -0.000424526412708607,
+       "median_r": -0.4164685486296676,
+       "median_pct": -0.8329370972593352,
+       "net_pnl": -9999.999994071044,
+       "return_pct": -99.99999994071047,
+       "final_equity": 5.928953637356229e-06,
+       "profit_factor": 0.6557055855919736,
+       "max_drawdown_pct": 99.99999994402586,
+       "best_trade": 321.1728978452744,
+       "net_ex_best": -10321.172891916318,
+       "exit_kinds": {
+        "take_profit": 1519,
+        "stop": 450,
+        "trend_break": 2944
+       },
+       "skipped_entries": 371
+      },
+      "prove": {
+       "trades": 2541,
+       "wins": 800,
+       "losses": 1741,
+       "win_rate_pct": 31.483667847304208,
+       "median_pnl": -0.033665651555623406,
+       "median_r": -0.41431918137740736,
+       "median_pct": -0.8286383627548146,
+       "net_pnl": -9999.750544486738,
+       "return_pct": -99.99750544486736,
+       "final_equity": 0.24945551326354004,
+       "profit_factor": 0.3869373996104025,
+       "max_drawdown_pct": 99.99753729954408,
+       "best_trade": 155.1731238740986,
+       "net_ex_best": -10154.923668360838,
+       "exit_kinds": {
+        "trend_break": 1519,
+        "take_profit": 821,
+        "stop": 201
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2561,
+       "wins": 745,
+       "losses": 1816,
+       "win_rate_pct": 29.09019914096056,
+       "median_pnl": -0.03469554123262673,
+       "median_r": -0.4245077198135449,
+       "median_pct": -0.8490154396270898,
+       "net_pnl": -9999.935329536616,
+       "return_pct": -99.9993532953661,
+       "final_equity": 0.0646704633899397,
+       "profit_factor": 0.36871791909740087,
+       "max_drawdown_pct": 99.99937117441348,
+       "best_trade": 337.3039191602202,
+       "net_ex_best": -10337.239248696837,
+       "exit_kinds": {
+        "trend_break": 1482,
+        "take_profit": 803,
+        "stop": 276
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "tp_1.5r",
+     "label": "Take profit at 1.5R",
+     "settings": {
+      "tp_r": 1.5
+     },
+     "splits": {
+      "tune": {
+       "trades": 4750,
+       "wins": 1182,
+       "losses": 3568,
+       "win_rate_pct": 24.88421052631579,
+       "median_pnl": -0.001214321494150943,
+       "median_r": -0.43693982270624043,
+       "median_pct": -0.8738796454124808,
+       "net_pnl": -9999.999993310124,
+       "return_pct": -99.99999993310126,
+       "final_equity": 6.689874119390267e-06,
+       "profit_factor": 0.6409581064581475,
+       "max_drawdown_pct": 99.99999993655425,
+       "best_trade": 373.9553784289038,
+       "net_ex_best": -10373.955371739028,
+       "exit_kinds": {
+        "take_profit": 956,
+        "stop": 445,
+        "trend_break": 3349
+       },
+       "skipped_entries": 232
+      },
+      "prove": {
+       "trades": 2434,
+       "wins": 620,
+       "losses": 1814,
+       "win_rate_pct": 25.472473294987672,
+       "median_pnl": -0.04637888736439223,
+       "median_r": -0.4435603622058082,
+       "median_pct": -0.8871207244116164,
+       "net_pnl": -9999.704587546998,
+       "return_pct": -99.99704587546995,
+       "final_equity": 0.2954124530048228,
+       "profit_factor": 0.3980946117976048,
+       "max_drawdown_pct": 99.99709121155537,
+       "best_trade": 315.4800044086147,
+       "net_ex_best": -10315.184591955613,
+       "exit_kinds": {
+        "trend_break": 1722,
+        "take_profit": 510,
+        "stop": 202
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2424,
+       "wins": 585,
+       "losses": 1839,
+       "win_rate_pct": 24.133663366336634,
+       "median_pnl": -0.07847675553398921,
+       "median_r": -0.4486948908683689,
+       "median_pct": -0.8973897817367378,
+       "net_pnl": -9999.881506340236,
+       "return_pct": -99.99881506340243,
+       "final_equity": 0.1184936597567349,
+       "profit_factor": 0.3849414041132926,
+       "max_drawdown_pct": 99.99884634807647,
+       "best_trade": 299.83511416217993,
+       "net_ex_best": -10299.716620502417,
+       "exit_kinds": {
+        "trend_break": 1668,
+        "take_profit": 492,
+        "stop": 264
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "tp_2r",
+     "label": "Take profit at 2R",
+     "settings": {
+      "tp_r": 2.0
+     },
+     "splits": {
+      "tune": {
+       "trades": 4618,
+       "wins": 1077,
+       "losses": 3541,
+       "win_rate_pct": 23.32178432221741,
+       "median_pnl": -0.0020515557814117426,
+       "median_r": -0.4419847219243419,
+       "median_pct": -0.8839694438486838,
+       "net_pnl": -9999.999993447573,
+       "return_pct": -99.99999993447565,
+       "final_equity": 6.5524343612692554e-06,
+       "profit_factor": 0.645032099963918,
+       "max_drawdown_pct": 99.99999993785768,
+       "best_trade": 385.72093752396904,
+       "net_ex_best": -10385.720930971542,
+       "exit_kinds": {
+        "take_profit": 638,
+        "stop": 439,
+        "trend_break": 3541
+       },
+       "skipped_entries": 263
+      },
+      "prove": {
+       "trades": 2361,
+       "wins": 559,
+       "losses": 1802,
+       "win_rate_pct": 23.676408301567132,
+       "median_pnl": -0.06637713114911269,
+       "median_r": -0.44989664784190836,
+       "median_pct": -0.8997932956838168,
+       "net_pnl": -9999.58301523562,
+       "return_pct": -99.99583015235622,
+       "final_equity": 0.4169847643781929,
+       "profit_factor": 0.4068592362326803,
+       "max_drawdown_pct": 99.99597034421893,
+       "best_trade": 320.3413097896714,
+       "net_ex_best": -10319.924325025291,
+       "exit_kinds": {
+        "trend_break": 1827,
+        "take_profit": 339,
+        "stop": 195
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2361,
+       "wins": 534,
+       "losses": 1827,
+       "win_rate_pct": 22.61753494282084,
+       "median_pnl": -0.11100370325153576,
+       "median_r": -0.4535301269744287,
+       "median_pct": -0.9070602539488573,
+       "net_pnl": -9999.856086937423,
+       "return_pct": -99.9985608693742,
+       "final_equity": 0.14391306257988903,
+       "profit_factor": 0.3943356843387159,
+       "max_drawdown_pct": 99.99861686762843,
+       "best_trade": 310.107122184927,
+       "net_ex_best": -10309.96320912235,
+       "exit_kinds": {
+        "trend_break": 1764,
+        "take_profit": 339,
+        "stop": 258
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "tp_3r",
+     "label": "Take profit at 3R",
+     "settings": {
+      "tp_r": 3.0
+     },
+     "splits": {
+      "tune": {
+       "trades": 4570,
+       "wins": 1006,
+       "losses": 3564,
+       "win_rate_pct": 22.01312910284464,
+       "median_pnl": -0.00293455788031999,
+       "median_r": -0.4431306623590425,
+       "median_pct": -0.886261324718085,
+       "net_pnl": -9999.999989797336,
+       "return_pct": -99.99999989797342,
+       "final_equity": 1.020265744936719e-05,
+       "profit_factor": 0.6802310572193402,
+       "max_drawdown_pct": 99.99999991388472,
+       "best_trade": 552.6528293725661,
+       "net_ex_best": -10552.652819169902,
+       "exit_kinds": {
+        "trend_break": 3825,
+        "take_profit": 312,
+        "stop": 433
+       },
+       "skipped_entries": 83
+      },
+      "prove": {
+       "trades": 2288,
+       "wins": 528,
+       "losses": 1760,
+       "win_rate_pct": 23.076923076923077,
+       "median_pnl": -0.09682505777978825,
+       "median_r": -0.452596119690171,
+       "median_pct": -0.905192239380342,
+       "net_pnl": -9999.359169628764,
+       "return_pct": -99.99359169628774,
+       "final_equity": 0.6408303712266634,
+       "profit_factor": 0.461187737301307,
+       "max_drawdown_pct": 99.99390225659856,
+       "best_trade": 862.7456320143013,
+       "net_ex_best": -10862.104801643065,
+       "exit_kinds": {
+        "trend_break": 1938,
+        "take_profit": 163,
+        "stop": 187
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2291,
+       "wins": 492,
+       "losses": 1799,
+       "win_rate_pct": 21.475338280226975,
+       "median_pnl": -0.15395817489488853,
+       "median_r": -0.45528045800559264,
+       "median_pct": -0.9105609160111853,
+       "net_pnl": -9999.818110409911,
+       "return_pct": -99.99818110409912,
+       "final_equity": 0.18188959008896105,
+       "profit_factor": 0.35275187886393394,
+       "max_drawdown_pct": 99.99819699293104,
+       "best_trade": 358.036912628837,
+       "net_ex_best": -10357.855023038748,
+       "exit_kinds": {
+        "trend_break": 1879,
+        "stop": 251,
+        "take_profit": 161
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "break_even",
+     "label": "Break-even after fees, then normal exit",
+     "settings": {
+      "break_even": true
+     },
+     "splits": {
+      "tune": {
+       "trades": 5373,
+       "wins": 646,
+       "losses": 4727,
+       "win_rate_pct": 12.023078354736647,
+       "median_pnl": -0.04140381355954572,
+       "median_r": -0.18386393613551932,
+       "median_pct": -0.36772787227103865,
+       "net_pnl": -9999.999987226027,
+       "return_pct": -99.99999987226043,
+       "final_equity": 1.2773955789710565e-05,
+       "profit_factor": 0.5673083050766248,
+       "max_drawdown_pct": 99.9999998747003,
+       "best_trade": 487.3730906797765,
+       "net_ex_best": -10487.373077905804,
+       "exit_kinds": {
+        "breakeven": 1037,
+        "stop": 2151,
+        "trend_break": 2184,
+        "stop_gap": 1
+       },
+       "skipped_entries": 11
+      },
+      "prove": {
+       "trades": 2649,
+       "wins": 370,
+       "losses": 2279,
+       "win_rate_pct": 13.967534918837297,
+       "median_pnl": -0.11075940359242933,
+       "median_r": -0.21581513863268412,
+       "median_pct": -0.43163027726536823,
+       "net_pnl": -9999.609939155587,
+       "return_pct": -99.99609939155604,
+       "final_equity": 0.39006084439514754,
+       "profit_factor": 0.4023746567294578,
+       "max_drawdown_pct": 99.99636979344726,
+       "best_trade": 751.160462474784,
+       "net_ex_best": -10750.77040163037,
+       "exit_kinds": {
+        "trend_break": 1120,
+        "stop": 1071,
+        "breakeven": 458
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2604,
+       "wins": 322,
+       "losses": 2282,
+       "win_rate_pct": 12.365591397849462,
+       "median_pnl": -0.24638810022672525,
+       "median_r": -0.23827023858883598,
+       "median_pct": -0.4765404771776719,
+       "net_pnl": -9999.820464679493,
+       "return_pct": -99.99820464679499,
+       "final_equity": 0.1795353205011171,
+       "profit_factor": 0.28017695329168246,
+       "max_drawdown_pct": 99.99823224268263,
+       "best_trade": 487.2126635684575,
+       "net_ex_best": -10487.033128247951,
+       "exit_kinds": {
+        "stop": 1128,
+        "breakeven": 371,
+        "trend_break": 1105
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "be_trail_1atr",
+     "label": "Break-even + 1 ATR trailing stop",
+     "settings": {
+      "break_even": true,
+      "trail_atr": 1.0
+     },
+     "splits": {
+      "tune": {
+       "trades": 6309,
+       "wins": 1485,
+       "losses": 4824,
+       "win_rate_pct": 23.537803138373754,
+       "median_pnl": -0.012432424811026936,
+       "median_r": -0.14224765387421417,
+       "median_pct": -0.28449530774842835,
+       "net_pnl": -9999.99998326554,
+       "return_pct": -99.99999983265549,
+       "final_equity": 1.6734451422777315e-05,
+       "profit_factor": 0.6477927983408394,
+       "max_drawdown_pct": 99.99999983409474,
+       "best_trade": 565.9068672882249,
+       "net_ex_best": -10565.906850553765,
+       "exit_kinds": {
+        "trail": 1871,
+        "stop": 2886,
+        "trend_break": 1547,
+        "stop_gap": 5
+       },
+       "skipped_entries": 4
+      },
+      "prove": {
+       "trades": 3180,
+       "wins": 773,
+       "losses": 2407,
+       "win_rate_pct": 24.30817610062893,
+       "median_pnl": -0.032237319710696516,
+       "median_r": -0.16586351534323968,
+       "median_pct": -0.33172703068647935,
+       "net_pnl": -9999.66315364295,
+       "return_pct": -99.99663153642977,
+       "final_equity": 0.33684635702306437,
+       "profit_factor": 0.391490913900768,
+       "max_drawdown_pct": 99.99663153642977,
+       "best_trade": 788.5550176979004,
+       "net_ex_best": -10788.21817134085,
+       "exit_kinds": {
+        "trend_break": 791,
+        "stop": 1500,
+        "trail": 889
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 3086,
+       "wins": 714,
+       "losses": 2372,
+       "win_rate_pct": 23.136746597537265,
+       "median_pnl": -0.10817714386881233,
+       "median_r": -0.18151822246969196,
+       "median_pct": -0.3630364449393839,
+       "net_pnl": -9999.792123739076,
+       "return_pct": -99.99792123739088,
+       "final_equity": 0.20787626091098965,
+       "profit_factor": 0.324451830623508,
+       "max_drawdown_pct": 99.99794534326396,
+       "best_trade": 228.08551956376076,
+       "net_ex_best": -10227.877643302838,
+       "exit_kinds": {
+        "stop": 1507,
+        "trail": 785,
+        "trend_break": 794
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "be_trail_2atr",
+     "label": "Break-even + 2 ATR trailing stop",
+     "settings": {
+      "break_even": true,
+      "trail_atr": 2.0
+     },
+     "splits": {
+      "tune": {
+       "trades": 5596,
+       "wins": 818,
+       "losses": 4778,
+       "win_rate_pct": 14.61758398856326,
+       "median_pnl": -0.03962188412092976,
+       "median_r": -0.17342220040865108,
+       "median_pct": -0.34684440081730217,
+       "net_pnl": -9999.999984574832,
+       "return_pct": -99.99999984574835,
+       "final_equity": 1.542516419360492e-05,
+       "profit_factor": 0.6001290073211203,
+       "max_drawdown_pct": 99.99999984889347,
+       "best_trade": 500.87856018456586,
+       "net_ex_best": -10500.878544759398,
+       "exit_kinds": {
+        "trail": 1194,
+        "stop": 2718,
+        "trend_break": 1683,
+        "stop_gap": 1
+       },
+       "skipped_entries": 4
+      },
+      "prove": {
+       "trades": 2791,
+       "wins": 449,
+       "losses": 2342,
+       "win_rate_pct": 16.087423862414905,
+       "median_pnl": -0.07953092975790702,
+       "median_r": -0.20094378273323898,
+       "median_pct": -0.40188756546647797,
+       "net_pnl": -9999.635294480675,
+       "return_pct": -99.99635294480682,
+       "final_equity": 0.3647055193179396,
+       "profit_factor": 0.41869906783653865,
+       "max_drawdown_pct": 99.99650617222422,
+       "best_trade": 1159.8479055186833,
+       "net_ex_best": -11159.483199999358,
+       "exit_kinds": {
+        "trend_break": 841,
+        "stop": 1415,
+        "trail": 535
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2735,
+       "wins": 428,
+       "losses": 2307,
+       "win_rate_pct": 15.648994515539306,
+       "median_pnl": -0.20552146402252564,
+       "median_r": -0.2244427540128487,
+       "median_pct": -0.4488855080256974,
+       "net_pnl": -9999.82790720415,
+       "return_pct": -99.99827907204141,
+       "final_equity": 0.17209279585855003,
+       "profit_factor": 0.2931891293012977,
+       "max_drawdown_pct": 99.99830957959645,
+       "best_trade": 588.2379144979648,
+       "net_ex_best": -10588.065821702114,
+       "exit_kinds": {
+        "stop": 1429,
+        "trail": 438,
+        "trend_break": 868
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "tp_1r_be",
+     "label": "Take profit at 1R + break-even after fees",
+     "settings": {
+      "tp_r": 1.0,
+      "break_even": true
+     },
+     "splits": {
+      "tune": {
+       "trades": 5873,
+       "wins": 1066,
+       "losses": 4807,
+       "win_rate_pct": 18.15085986718883,
+       "median_pnl": -0.0199424595099766,
+       "median_r": -0.1623074494254477,
+       "median_pct": -0.3246148988508954,
+       "net_pnl": -9999.999989722404,
+       "return_pct": -99.99999989722433,
+       "final_equity": 1.0277568163745035e-05,
+       "profit_factor": 0.6051464777975087,
+       "max_drawdown_pct": 99.99999990222986,
+       "best_trade": 338.1376808856847,
+       "net_ex_best": -10338.137670608088,
+       "exit_kinds": {
+        "breakeven": 1173,
+        "stop": 1998,
+        "take_profit": 1177,
+        "trend_break": 1524,
+        "stop_gap": 1
+       },
+       "skipped_entries": 37
+      },
+      "prove": {
+       "trades": 2944,
+       "wins": 608,
+       "losses": 2336,
+       "win_rate_pct": 20.652173913043477,
+       "median_pnl": -0.026589519951554313,
+       "median_r": -0.1951068232144584,
+       "median_pct": -0.3902136464289168,
+       "net_pnl": -9999.826551952461,
+       "return_pct": -99.99826551952455,
+       "final_equity": 0.17344804754421483,
+       "profit_factor": 0.309242412223809,
+       "max_drawdown_pct": 99.99826551952455,
+       "best_trade": 243.589087534292,
+       "net_ex_best": -10243.415639486753,
+       "exit_kinds": {
+        "trend_break": 786,
+        "take_profit": 637,
+        "breakeven": 515,
+        "stop": 1006
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2906,
+       "wins": 562,
+       "losses": 2344,
+       "win_rate_pct": 19.339298004129386,
+       "median_pnl": -0.10505754580572743,
+       "median_r": -0.2153414935722045,
+       "median_pct": -0.430682987144409,
+       "net_pnl": -9999.932229495194,
+       "return_pct": -99.99932229495192,
+       "final_equity": 0.06777050480846813,
+       "profit_factor": 0.2777832991445904,
+       "max_drawdown_pct": 99.99933422473269,
+       "best_trade": 168.76150068598267,
+       "net_ex_best": -10168.693730181178,
+       "exit_kinds": {
+        "stop": 1059,
+        "take_profit": 616,
+        "breakeven": 431,
+        "trend_break": 800
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "tp_1.5r_be",
+     "label": "Take profit at 1.5R + break-even after fees",
+     "settings": {
+      "tp_r": 1.5,
+      "break_even": true
+     },
+     "splits": {
+      "tune": {
+       "trades": 5703,
+       "wins": 806,
+       "losses": 4897,
+       "win_rate_pct": 14.13291250219183,
+       "median_pnl": -0.03272846327338472,
+       "median_r": -0.17277792991137936,
+       "median_pct": -0.3455558598227587,
+       "net_pnl": -9999.999987914422,
+       "return_pct": -99.99999987914417,
+       "final_equity": 1.2085582983385207e-05,
+       "profit_factor": 0.6537072521120153,
+       "max_drawdown_pct": 99.9999998826141,
+       "best_trade": 421.9044795665251,
+       "net_ex_best": -10421.904467480947,
+       "exit_kinds": {
+        "breakeven": 1142,
+        "stop": 2168,
+        "take_profit": 718,
+        "trend_break": 1674,
+        "stop_gap": 1
+       },
+       "skipped_entries": 13
+      },
+      "prove": {
+       "trades": 2850,
+       "wins": 454,
+       "losses": 2396,
+       "win_rate_pct": 15.929824561403509,
+       "median_pnl": -0.05351206060724191,
+       "median_r": -0.20436662750349527,
+       "median_pct": -0.4087332550069906,
+       "net_pnl": -9999.780044999576,
+       "return_pct": -99.99780044999575,
+       "final_equity": 0.2199550004243435,
+       "profit_factor": 0.3519545620790692,
+       "max_drawdown_pct": 99.99780567041508,
+       "best_trade": 244.56131910591284,
+       "net_ex_best": -10244.341364105489,
+       "exit_kinds": {
+        "trend_break": 846,
+        "take_profit": 383,
+        "stop": 1110,
+        "breakeven": 511
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2813,
+       "wins": 435,
+       "losses": 2378,
+       "win_rate_pct": 15.463917525773196,
+       "median_pnl": -0.1471552219239012,
+       "median_r": -0.22715423265812565,
+       "median_pct": -0.4543084653162513,
+       "net_pnl": -9999.913427215308,
+       "return_pct": -99.99913427215307,
+       "final_equity": 0.08657278469257831,
+       "profit_factor": 0.2840828372344767,
+       "max_drawdown_pct": 99.99914486787664,
+       "best_trade": 258.7236517848231,
+       "net_ex_best": -10258.637079000131,
+       "exit_kinds": {
+        "stop": 1145,
+        "breakeven": 416,
+        "trend_break": 872,
+        "take_profit": 380
+       },
+       "skipped_entries": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "key": "XRP",
+   "pair": "XRP/USD",
+   "file": "XRPUSDT_15m.csv",
+   "bars": 207290,
+   "range_start": "2021-01-01T00:00:00Z",
+   "range_end": "2026-11-30T23:45:00Z",
+   "slippage_bps": 1.55,
+   "blocks": {
+    "tune": {
+     "start_i": 0,
+     "end_i": 103645,
+     "start": "2021-01-01T00:00:00Z",
+     "end": "2023-12-17T08:30:00Z"
+    },
+    "prove": {
+     "start_i": 103645,
+     "end_i": 155467,
+     "start": "2023-12-17T08:45:00Z",
+     "end": "2025-06-09T04:00:00Z"
+    },
+    "sealed": {
+     "start_i": 155467,
+     "end_i": 207290,
+     "start": "2025-06-09T04:15:00Z",
+     "end": "2026-11-30T23:45:00Z"
+    }
+   },
+   "rows": [
+    {
+     "id": "baseline",
+     "label": "Baseline: trend exit only (no take profit)",
+     "settings": {},
+     "splits": {
+      "tune": {
+       "trades": 4386,
+       "wins": 968,
+       "losses": 3418,
+       "win_rate_pct": 22.070223438212494,
+       "median_pnl": -0.0016119181880149976,
+       "median_r": -0.42060074116122464,
+       "median_pct": -0.8412014823224494,
+       "net_pnl": -9999.999977693435,
+       "return_pct": -99.99999977693433,
+       "final_equity": 2.23065669423582e-05,
+       "profit_factor": 0.4791453005052918,
+       "max_drawdown_pct": 99.9999997839548,
+       "best_trade": 381.6223331450227,
+       "net_ex_best": -10381.622310838457,
+       "exit_kinds": {
+        "trend_break": 4023,
+        "stop": 362,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "prove": {
+       "trades": 2208,
+       "wins": 532,
+       "losses": 1676,
+       "win_rate_pct": 24.094202898550723,
+       "median_pnl": -0.07753575096506193,
+       "median_r": -0.4231697434284692,
+       "median_pct": -0.8463394868569384,
+       "net_pnl": -9999.423235702301,
+       "return_pct": -99.99423235702295,
+       "final_equity": 0.5767642977048933,
+       "profit_factor": 0.434081130510157,
+       "max_drawdown_pct": 99.99442625981445,
+       "best_trade": 1152.2531016290577,
+       "net_ex_best": -11151.676337331359,
+       "exit_kinds": {
+        "trend_break": 2033,
+        "stop": 174,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2296,
+       "wins": 516,
+       "losses": 1780,
+       "win_rate_pct": 22.473867595818817,
+       "median_pnl": -0.06427017045171876,
+       "median_r": -0.4641122136886018,
+       "median_pct": -0.9282244273772037,
+       "net_pnl": -9999.915234204891,
+       "return_pct": -99.99915234204904,
+       "final_equity": 0.08476579509567575,
+       "profit_factor": 0.42117530993957886,
+       "max_drawdown_pct": 99.99916574565943,
+       "best_trade": 894.634388235822,
+       "net_ex_best": -10894.549622440712,
+       "exit_kinds": {
+        "trend_break": 2085,
+        "stop": 211
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "tp_1r",
+     "label": "Take profit at 1R",
+     "settings": {
+      "tp_r": 1.0
+     },
+     "splits": {
+      "tune": {
+       "trades": 4953,
+       "wins": 1500,
+       "losses": 3453,
+       "win_rate_pct": 30.284675953967295,
+       "median_pnl": -0.0006111490060632061,
+       "median_r": -0.3968384564552616,
+       "median_pct": -0.7936769129105233,
+       "net_pnl": -9999.999949308654,
+       "return_pct": -99.9999994930865,
+       "final_equity": 5.0691349294617054e-05,
+       "profit_factor": 0.6924941794229759,
+       "max_drawdown_pct": 99.99999949387043,
+       "best_trade": 397.77330771710524,
+       "net_ex_best": -10397.77325702576,
+       "exit_kinds": {
+        "trend_break": 3060,
+        "take_profit": 1490,
+        "stop": 402,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "prove": {
+       "trades": 2542,
+       "wins": 810,
+       "losses": 1732,
+       "win_rate_pct": 31.864673485444534,
+       "median_pnl": -0.033890197580191385,
+       "median_r": -0.407629193176846,
+       "median_pct": -0.8152583863536919,
+       "net_pnl": -9999.53081528364,
+       "return_pct": -99.9953081528364,
+       "final_equity": 0.4691847163598868,
+       "profit_factor": 0.41114590626890735,
+       "max_drawdown_pct": 99.99539460366469,
+       "best_trade": 233.78376860792088,
+       "net_ex_best": -10233.31458389156,
+       "exit_kinds": {
+        "trend_break": 1525,
+        "take_profit": 804,
+        "stop": 212,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2671,
+       "wins": 794,
+       "losses": 1877,
+       "win_rate_pct": 29.72669412205167,
+       "median_pnl": -0.010523650213682623,
+       "median_r": -0.43997173780076837,
+       "median_pct": -0.8799434756015366,
+       "net_pnl": -9999.983943356532,
+       "return_pct": -99.99983943356524,
+       "final_equity": 0.01605664347569459,
+       "profit_factor": 0.37820382944511943,
+       "max_drawdown_pct": 99.99984051124167,
+       "best_trade": 258.0238944324957,
+       "net_ex_best": -10258.007837789028,
+       "exit_kinds": {
+        "trend_break": 1646,
+        "take_profit": 779,
+        "stop": 246
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "tp_1.5r",
+     "label": "Take profit at 1.5R",
+     "settings": {
+      "tp_r": 1.5
+     },
+     "splits": {
+      "tune": {
+       "trades": 4711,
+       "wins": 1167,
+       "losses": 3544,
+       "win_rate_pct": 24.771810655911697,
+       "median_pnl": -0.0012696600709756355,
+       "median_r": -0.4158733971664042,
+       "median_pct": -0.8317467943328083,
+       "net_pnl": -9999.999952355389,
+       "return_pct": -99.99999952355391,
+       "final_equity": 4.764460977872764e-05,
+       "profit_factor": 0.6578277700155143,
+       "max_drawdown_pct": 99.99999952429074,
+       "best_trade": 389.6229649579284,
+       "net_ex_best": -10389.622917313318,
+       "exit_kinds": {
+        "trend_break": 3446,
+        "take_profit": 870,
+        "stop": 394,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "prove": {
+       "trades": 2402,
+       "wins": 643,
+       "losses": 1759,
+       "win_rate_pct": 26.769358867610325,
+       "median_pnl": -0.09192019161485826,
+       "median_r": -0.4161947512008133,
+       "median_pct": -0.8323895024016263,
+       "net_pnl": -9999.100365305647,
+       "return_pct": -99.99100365305648,
+       "final_equity": 0.8996346943518083,
+       "profit_factor": 0.42324629018129806,
+       "max_drawdown_pct": 99.99114275382459,
+       "best_trade": 299.65467143959864,
+       "net_ex_best": -10298.755036745246,
+       "exit_kinds": {
+        "trend_break": 1710,
+        "take_profit": 498,
+        "stop": 193,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2518,
+       "wins": 632,
+       "losses": 1886,
+       "win_rate_pct": 25.09928514694202,
+       "median_pnl": -0.026218815117260673,
+       "median_r": -0.45187893087417247,
+       "median_pct": -0.903757861748345,
+       "net_pnl": -9999.96384352211,
+       "return_pct": -99.9996384352211,
+       "final_equity": 0.03615647789055676,
+       "profit_factor": 0.4121617510272903,
+       "max_drawdown_pct": 99.99964750309687,
+       "best_trade": 294.3342664911507,
+       "net_ex_best": -10294.29811001326,
+       "exit_kinds": {
+        "trend_break": 1809,
+        "take_profit": 472,
+        "stop": 237
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "tp_2r",
+     "label": "Take profit at 2R",
+     "settings": {
+      "tp_r": 2.0
+     },
+     "splits": {
+      "tune": {
+       "trades": 4595,
+       "wins": 1044,
+       "losses": 3551,
+       "win_rate_pct": 22.720348204570186,
+       "median_pnl": -0.0024002335579731537,
+       "median_r": -0.42093541252548017,
+       "median_pct": -0.8418708250509603,
+       "net_pnl": -9999.999964256363,
+       "return_pct": -99.99999964256357,
+       "final_equity": 3.574364319277679e-05,
+       "profit_factor": 0.640422735834091,
+       "max_drawdown_pct": 99.99999964701875,
+       "best_trade": 409.59332316147487,
+       "net_ex_best": -10409.593287417838,
+       "exit_kinds": {
+        "trend_break": 3659,
+        "take_profit": 552,
+        "stop": 383,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "prove": {
+       "trades": 2336,
+       "wins": 574,
+       "losses": 1762,
+       "win_rate_pct": 24.57191780821918,
+       "median_pnl": -0.09169031841073824,
+       "median_r": -0.4231697434298074,
+       "median_pct": -0.8463394868596149,
+       "net_pnl": -9999.391977239824,
+       "return_pct": -99.99391977239814,
+       "final_equity": 0.6080227601857948,
+       "profit_factor": 0.43166891556845616,
+       "max_drawdown_pct": 99.99401378437194,
+       "best_trade": 297.8523225625723,
+       "net_ex_best": -10297.244299802396,
+       "exit_kinds": {
+        "trend_break": 1843,
+        "take_profit": 303,
+        "stop": 189,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2436,
+       "wins": 584,
+       "losses": 1852,
+       "win_rate_pct": 23.973727422003286,
+       "median_pnl": -0.045966463628651484,
+       "median_r": -0.4565298663326449,
+       "median_pct": -0.9130597326652897,
+       "net_pnl": -9999.92448913275,
+       "return_pct": -99.99924489132755,
+       "final_equity": 0.07551086724479301,
+       "profit_factor": 0.43192327479923753,
+       "max_drawdown_pct": 99.99926221622141,
+       "best_trade": 329.8780658222388,
+       "net_ex_best": -10329.80255495499,
+       "exit_kinds": {
+        "trend_break": 1909,
+        "stop": 220,
+        "take_profit": 307
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "tp_3r",
+     "label": "Take profit at 3R",
+     "settings": {
+      "tp_r": 3.0
+     },
+     "splits": {
+      "tune": {
+       "trades": 4499,
+       "wins": 994,
+       "losses": 3505,
+       "win_rate_pct": 22.09379862191598,
+       "median_pnl": -0.0022001710573144036,
+       "median_r": -0.41945408732913686,
+       "median_pct": -0.8389081746582736,
+       "net_pnl": -9999.999968296837,
+       "return_pct": -99.99999968296845,
+       "final_equity": 3.170315573541405e-05,
+       "profit_factor": 0.5726164902421669,
+       "max_drawdown_pct": 99.99999971831612,
+       "best_trade": 662.6208375898209,
+       "net_ex_best": -10662.620805886658,
+       "exit_kinds": {
+        "trend_break": 3853,
+        "take_profit": 275,
+        "stop": 370,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "prove": {
+       "trades": 2280,
+       "wins": 545,
+       "losses": 1735,
+       "win_rate_pct": 23.903508771929825,
+       "median_pnl": -0.10823625066446477,
+       "median_r": -0.426182505312945,
+       "median_pct": -0.85236501062589,
+       "net_pnl": -9999.277468744885,
+       "return_pct": -99.99277468744886,
+       "final_equity": 0.7225312551137525,
+       "profit_factor": 0.490735427287162,
+       "max_drawdown_pct": 99.99308618166135,
+       "best_trade": 1911.9254819341838,
+       "net_ex_best": -11911.20295067907,
+       "exit_kinds": {
+        "trend_break": 1931,
+        "take_profit": 159,
+        "stop": 189,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2370,
+       "wins": 542,
+       "losses": 1828,
+       "win_rate_pct": 22.869198312236286,
+       "median_pnl": -0.04739892532461795,
+       "median_r": -0.46072494266383834,
+       "median_pct": -0.9214498853276767,
+       "net_pnl": -9999.93363136983,
+       "return_pct": -99.99933631369822,
+       "final_equity": 0.06636863017717819,
+       "profit_factor": 0.41384280605193074,
+       "max_drawdown_pct": 99.99934680825254,
+       "best_trade": 492.62265141784906,
+       "net_ex_best": -10492.556282787678,
+       "exit_kinds": {
+        "trend_break": 2015,
+        "stop": 213,
+        "take_profit": 142
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "break_even",
+     "label": "Break-even after fees, then normal exit",
+     "settings": {
+      "break_even": true
+     },
+     "splits": {
+      "tune": {
+       "trades": 5401,
+       "wins": 612,
+       "losses": 4789,
+       "win_rate_pct": 11.331234956489538,
+       "median_pnl": -0.02133396996224631,
+       "median_r": -0.17105325264147087,
+       "median_pct": -0.34210650528294173,
+       "net_pnl": -9999.999943084547,
+       "return_pct": -99.99999943084532,
+       "final_equity": 5.691546768284645e-05,
+       "profit_factor": 0.5077298296384529,
+       "max_drawdown_pct": 99.99999946553835,
+       "best_trade": 465.68716191186655,
+       "net_ex_best": -10465.687104996414,
+       "exit_kinds": {
+        "breakeven": 1113,
+        "trend_break": 1941,
+        "stop": 2331,
+        "stop_gap": 15,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "prove": {
+       "trades": 2680,
+       "wins": 349,
+       "losses": 2331,
+       "win_rate_pct": 13.022388059701493,
+       "median_pnl": -0.07143633111718845,
+       "median_r": -0.19627431530888625,
+       "median_pct": -0.39254863061777245,
+       "net_pnl": -9999.603398624276,
+       "return_pct": -99.99603398624275,
+       "final_equity": 0.39660137572559473,
+       "profit_factor": 0.327899904277521,
+       "max_drawdown_pct": 99.9960766859664,
+       "best_trade": 716.5239249700204,
+       "net_ex_best": -10716.127323594297,
+       "exit_kinds": {
+        "trend_break": 1072,
+        "stop": 1133,
+        "breakeven": 467,
+        "stop_gap": 7,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2765,
+       "wins": 362,
+       "losses": 2403,
+       "win_rate_pct": 13.092224231464739,
+       "median_pnl": -0.14606279019575338,
+       "median_r": -0.22170758865772017,
+       "median_pct": -0.44341517731544033,
+       "net_pnl": -9999.950398602794,
+       "return_pct": -99.99950398602788,
+       "final_equity": 0.049601397212853705,
+       "profit_factor": 0.33853917257976873,
+       "max_drawdown_pct": 99.99951004644177,
+       "best_trade": 466.76453666348027,
+       "net_ex_best": -10466.714935266275,
+       "exit_kinds": {
+        "stop": 1169,
+        "trend_break": 1193,
+        "breakeven": 399,
+        "stop_gap": 4
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "be_trail_1atr",
+     "label": "Break-even + 1 ATR trailing stop",
+     "settings": {
+      "break_even": true,
+      "trail_atr": 1.0
+     },
+     "splits": {
+      "tune": {
+       "trades": 6285,
+       "wins": 1482,
+       "losses": 4803,
+       "win_rate_pct": 23.579952267303103,
+       "median_pnl": -0.017913286475384062,
+       "median_r": -0.1305016022036702,
+       "median_pct": -0.26100320440734043,
+       "net_pnl": -9999.998614663931,
+       "return_pct": -99.99998614663954,
+       "final_equity": 0.0013853360459699458,
+       "profit_factor": 0.7704429594709911,
+       "max_drawdown_pct": 99.9999890779891,
+       "best_trade": 758.9141306552755,
+       "net_ex_best": -10758.912745319207,
+       "exit_kinds": {
+        "trail": 1981,
+        "stop": 2939,
+        "trend_break": 1343,
+        "stop_gap": 21,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "prove": {
+       "trades": 3193,
+       "wins": 780,
+       "losses": 2413,
+       "win_rate_pct": 24.428437206388974,
+       "median_pnl": -0.027304171986129305,
+       "median_r": -0.15014826899395234,
+       "median_pct": -0.3002965379879047,
+       "net_pnl": -9999.438057416537,
+       "return_pct": -99.9943805741652,
+       "final_equity": 0.5619425834791844,
+       "profit_factor": 0.4281947080339262,
+       "max_drawdown_pct": 99.99438961788948,
+       "best_trade": 1500.115234900614,
+       "net_ex_best": -11499.55329231715,
+       "exit_kinds": {
+        "trend_break": 732,
+        "stop": 1568,
+        "trail": 885,
+        "stop_gap": 7,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 3259,
+       "wins": 735,
+       "losses": 2524,
+       "win_rate_pct": 22.552930346732126,
+       "median_pnl": -0.02323940831114365,
+       "median_r": -0.1784005238666838,
+       "median_pct": -0.3568010477333676,
+       "net_pnl": -9999.975882925655,
+       "return_pct": -99.99975882925662,
+       "final_equity": 0.02411707433743308,
+       "profit_factor": 0.33734981451458135,
+       "max_drawdown_pct": 99.99976422205967,
+       "best_trade": 188.67266396833278,
+       "net_ex_best": -10188.648546893988,
+       "exit_kinds": {
+        "stop": 1697,
+        "trend_break": 819,
+        "trail": 734,
+        "stop_gap": 9
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "be_trail_2atr",
+     "label": "Break-even + 2 ATR trailing stop",
+     "settings": {
+      "break_even": true,
+      "trail_atr": 2.0
+     },
+     "splits": {
+      "tune": {
+       "trades": 5635,
+       "wins": 815,
+       "losses": 4820,
+       "win_rate_pct": 14.463176574977817,
+       "median_pnl": -0.0330013606806123,
+       "median_r": -0.16243076139235726,
+       "median_pct": -0.32486152278471453,
+       "net_pnl": -9999.999822381194,
+       "return_pct": -99.9999982238119,
+       "final_equity": 0.00017761880957748233,
+       "profit_factor": 0.6454907743907744,
+       "max_drawdown_pct": 99.9999982813603,
+       "best_trade": 624.2104285319543,
+       "net_ex_best": -10624.21025091315,
+       "exit_kinds": {
+        "trail": 1280,
+        "stop": 2856,
+        "trend_break": 1482,
+        "stop_gap": 16,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "prove": {
+       "trades": 2813,
+       "wins": 451,
+       "losses": 2362,
+       "win_rate_pct": 16.032705296836117,
+       "median_pnl": -0.06545836051683733,
+       "median_r": -0.18350020044184395,
+       "median_pct": -0.3670004008836879,
+       "net_pnl": -9999.479478272837,
+       "return_pct": -99.99479478272845,
+       "final_equity": 0.5205217271558297,
+       "profit_factor": 0.36953603158482096,
+       "max_drawdown_pct": 99.99481658735334,
+       "best_trade": 1293.9839439736286,
+       "net_ex_best": -11293.463422246465,
+       "exit_kinds": {
+        "trend_break": 776,
+        "stop": 1480,
+        "trail": 549,
+        "stop_gap": 7,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2875,
+       "wins": 443,
+       "losses": 2432,
+       "win_rate_pct": 15.408695652173913,
+       "median_pnl": -0.14930731708286582,
+       "median_r": -0.21441450660988867,
+       "median_pct": -0.4288290132197774,
+       "net_pnl": -9999.933002314207,
+       "return_pct": -99.999330023142,
+       "final_equity": 0.06699768580018631,
+       "profit_factor": 0.3791796470142185,
+       "max_drawdown_pct": 99.99933766814196,
+       "best_trade": 428.7069892786518,
+       "net_ex_best": -10428.639991592858,
+       "exit_kinds": {
+        "stop": 1468,
+        "trend_break": 939,
+        "trail": 462,
+        "stop_gap": 6
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "tp_1r_be",
+     "label": "Take profit at 1R + break-even after fees",
+     "settings": {
+      "tp_r": 1.0,
+      "break_even": true
+     },
+     "splits": {
+      "tune": {
+       "trades": 5840,
+       "wins": 1060,
+       "losses": 4780,
+       "win_rate_pct": 18.15068493150685,
+       "median_pnl": -0.039349488471454155,
+       "median_r": -0.15663599263003047,
+       "median_pct": -0.31327198526006095,
+       "net_pnl": -9999.999568252777,
+       "return_pct": -99.99999568252787,
+       "final_equity": 0.00043174721346692937,
+       "profit_factor": 0.7532567264997891,
+       "max_drawdown_pct": 99.99999631582394,
+       "best_trade": 701.8238397924126,
+       "net_ex_best": -10701.82340804519,
+       "exit_kinds": {
+        "breakeven": 1229,
+        "take_profit": 1086,
+        "stop": 2155,
+        "trend_break": 1354,
+        "stop_gap": 15,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "prove": {
+       "trades": 2961,
+       "wins": 577,
+       "losses": 2384,
+       "win_rate_pct": 19.48665991219183,
+       "median_pnl": -0.039366652937262915,
+       "median_r": -0.1781593783679945,
+       "median_pct": -0.356318756735989,
+       "net_pnl": -9999.458913409191,
+       "return_pct": -99.99458913409174,
+       "final_equity": 0.5410865908264828,
+       "profit_factor": 0.39091874922602726,
+       "max_drawdown_pct": 99.99461180017754,
+       "best_trade": 1247.4950117121498,
+       "net_ex_best": -11246.953925121341,
+       "exit_kinds": {
+        "trend_break": 727,
+        "stop": 1101,
+        "breakeven": 527,
+        "take_profit": 596,
+        "stop_gap": 9,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 3087,
+       "wins": 596,
+       "losses": 2491,
+       "win_rate_pct": 19.30677032717849,
+       "median_pnl": -0.04078054827810858,
+       "median_r": -0.2062009600335012,
+       "median_pct": -0.4124019200670024,
+       "net_pnl": -9999.982754868639,
+       "return_pct": -99.99982754868635,
+       "final_equity": 0.0172451313643358,
+       "profit_factor": 0.33352190539257287,
+       "max_drawdown_pct": 99.9998320556397,
+       "best_trade": 167.87008233513583,
+       "net_ex_best": -10167.852837203774,
+       "exit_kinds": {
+        "stop": 1176,
+        "trend_break": 851,
+        "take_profit": 597,
+        "breakeven": 458,
+        "stop_gap": 5
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "tp_1.5r_be",
+     "label": "Take profit at 1.5R + break-even after fees",
+     "settings": {
+      "tp_r": 1.5,
+      "break_even": true
+     },
+     "splits": {
+      "tune": {
+       "trades": 5682,
+       "wins": 785,
+       "losses": 4897,
+       "win_rate_pct": 13.815557902147132,
+       "median_pnl": -0.04232903985377046,
+       "median_r": -0.16524376833275,
+       "median_pct": -0.3304875366655,
+       "net_pnl": -9999.99975429941,
+       "return_pct": -99.99999754299435,
+       "final_equity": 0.00024570056470144474,
+       "profit_factor": 0.7255415813850709,
+       "max_drawdown_pct": 99.99999773659493,
+       "best_trade": 650.1039756277139,
+       "net_ex_best": -10650.103729927123,
+       "exit_kinds": {
+        "breakeven": 1194,
+        "take_profit": 643,
+        "stop": 2326,
+        "trend_break": 1503,
+        "stop_gap": 15,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "prove": {
+       "trades": 2864,
+       "wins": 441,
+       "losses": 2423,
+       "win_rate_pct": 15.39804469273743,
+       "median_pnl": -0.08549515038833586,
+       "median_r": -0.18889724015222614,
+       "median_pct": -0.3777944803044523,
+       "net_pnl": -9999.300143480014,
+       "return_pct": -99.99300143480008,
+       "final_equity": 0.699856519992704,
+       "profit_factor": 0.39007849726217647,
+       "max_drawdown_pct": 99.99303075174902,
+       "best_trade": 1216.384726830882,
+       "net_ex_best": -11215.684870310895,
+       "exit_kinds": {
+        "trend_break": 802,
+        "stop": 1165,
+        "breakeven": 508,
+        "take_profit": 380,
+        "stop_gap": 8,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2973,
+       "wins": 446,
+       "losses": 2527,
+       "win_rate_pct": 15.0016818028927,
+       "median_pnl": -0.07669315527209891,
+       "median_r": -0.21662208877392353,
+       "median_pct": -0.43324417754784705,
+       "net_pnl": -9999.977136000176,
+       "return_pct": -99.99977136000182,
+       "final_equity": 0.02286399981868306,
+       "profit_factor": 0.3653813404843528,
+       "max_drawdown_pct": 99.99977246840174,
+       "best_trade": 229.8575533240847,
+       "net_ex_best": -10229.834689324261,
+       "exit_kinds": {
+        "stop": 1233,
+        "trend_break": 943,
+        "take_profit": 350,
+        "breakeven": 442,
+        "stop_gap": 5
+       },
+       "skipped_entries": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "key": "SOL",
+   "pair": "SOL/USD",
+   "file": "SOLUSDT_15m.csv",
+   "bars": 207290,
+   "range_start": "2021-01-01T00:00:00Z",
+   "range_end": "2026-11-30T23:45:00Z",
+   "slippage_bps": 1.32,
+   "blocks": {
+    "tune": {
+     "start_i": 0,
+     "end_i": 103645,
+     "start": "2021-01-01T00:00:00Z",
+     "end": "2023-12-17T08:30:00Z"
+    },
+    "prove": {
+     "start_i": 103645,
+     "end_i": 155467,
+     "start": "2023-12-17T08:45:00Z",
+     "end": "2025-06-09T04:00:00Z"
+    },
+    "sealed": {
+     "start_i": 155467,
+     "end_i": 207290,
+     "start": "2025-06-09T04:15:00Z",
+     "end": "2026-11-30T23:45:00Z"
+    }
+   },
+   "rows": [
+    {
+     "id": "baseline",
+     "label": "Baseline: trend exit only (no take profit)",
+     "settings": {},
+     "splits": {
+      "tune": {
+       "trades": 4391,
+       "wins": 1159,
+       "losses": 3232,
+       "win_rate_pct": 26.39489865634252,
+       "median_pnl": -0.03903019144887103,
+       "median_r": -0.3649024186904145,
+       "median_pct": -0.729804837380829,
+       "net_pnl": -9999.988995130316,
+       "return_pct": -99.99988995130322,
+       "final_equity": 0.011004869677967002,
+       "profit_factor": 0.7538848291369326,
+       "max_drawdown_pct": 99.9998977939893,
+       "best_trade": 654.1780350821399,
+       "net_ex_best": -10654.167030212455,
+       "exit_kinds": {
+        "trend_break": 4066,
+        "stop": 324,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "prove": {
+       "trades": 2249,
+       "wins": 571,
+       "losses": 1678,
+       "win_rate_pct": 25.389061805246776,
+       "median_pnl": -0.18792536146091118,
+       "median_r": -0.3984561536708359,
+       "median_pct": -0.7969123073416718,
+       "net_pnl": -9998.218757479222,
+       "return_pct": -99.98218757479212,
+       "final_equity": 1.7812425207871914,
+       "profit_factor": 0.5365530702975829,
+       "max_drawdown_pct": 99.98248847397785,
+       "best_trade": 687.9145923905646,
+       "net_ex_best": -10686.133349869788,
+       "exit_kinds": {
+        "trend_break": 2070,
+        "stop": 178,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2248,
+       "wins": 504,
+       "losses": 1744,
+       "win_rate_pct": 22.419928825622776,
+       "median_pnl": -0.14574040867627758,
+       "median_r": -0.45139385312192903,
+       "median_pct": -0.9027877062438581,
+       "net_pnl": -9999.731936199825,
+       "return_pct": -99.99731936199824,
+       "final_equity": 0.26806380017585035,
+       "profit_factor": 0.42111821265881755,
+       "max_drawdown_pct": 99.99735203823555,
+       "best_trade": 921.0630900512544,
+       "net_ex_best": -10920.79502625108,
+       "exit_kinds": {
+        "trend_break": 2032,
+        "stop": 216
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "tp_1r",
+     "label": "Take profit at 1R",
+     "settings": {
+      "tp_r": 1.0
+     },
+     "splits": {
+      "tune": {
+       "trades": 5034,
+       "wins": 1661,
+       "losses": 3373,
+       "win_rate_pct": 32.995629717918156,
+       "median_pnl": -0.022847370565783218,
+       "median_r": -0.34504939986224514,
+       "median_pct": -0.6900987997244904,
+       "net_pnl": -9999.984134922875,
+       "return_pct": -99.999841349229,
+       "final_equity": 0.01586507709933162,
+       "profit_factor": 0.8418206643968839,
+       "max_drawdown_pct": 99.99986696252859,
+       "best_trade": 525.4881073663215,
+       "net_ex_best": -10525.472242289197,
+       "exit_kinds": {
+        "trend_break": 3128,
+        "take_profit": 1516,
+        "stop": 390
+       },
+       "skipped_entries": 0
+      },
+      "prove": {
+       "trades": 2589,
+       "wins": 850,
+       "losses": 1739,
+       "win_rate_pct": 32.8312089609888,
+       "median_pnl": -0.1541308104612351,
+       "median_r": -0.3696682962768922,
+       "median_pct": -0.7393365925537844,
+       "net_pnl": -9997.934955159131,
+       "return_pct": -99.97934955159138,
+       "final_equity": 2.065044840862358,
+       "profit_factor": 0.6200177568524246,
+       "max_drawdown_pct": 99.9796999983418,
+       "best_trade": 588.0079229742771,
+       "net_ex_best": -10585.942878133408,
+       "exit_kinds": {
+        "trend_break": 1585,
+        "take_profit": 805,
+        "stop": 198,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2588,
+       "wins": 799,
+       "losses": 1789,
+       "win_rate_pct": 30.87326120556414,
+       "median_pnl": -0.03628412545845204,
+       "median_r": -0.42594393114786366,
+       "median_pct": -0.8518878622957274,
+       "net_pnl": -9999.886412876565,
+       "return_pct": -99.99886412876567,
+       "final_equity": 0.11358712343252655,
+       "profit_factor": 0.46736379229118624,
+       "max_drawdown_pct": 99.99888614547073,
+       "best_trade": 285.0854841555468,
+       "net_ex_best": -10284.971897032112,
+       "exit_kinds": {
+        "take_profit": 785,
+        "trend_break": 1563,
+        "stop": 240
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "tp_1.5r",
+     "label": "Take profit at 1.5R",
+     "settings": {
+      "tp_r": 1.5
+     },
+     "splits": {
+      "tune": {
+       "trades": 4782,
+       "wins": 1359,
+       "losses": 3423,
+       "win_rate_pct": 28.419071518193224,
+       "median_pnl": -0.03933517772078015,
+       "median_r": -0.35841970512713806,
+       "median_pct": -0.7168394102542761,
+       "net_pnl": -9999.983206581468,
+       "return_pct": -99.99983206581503,
+       "final_equity": 0.016793418497472287,
+       "profit_factor": 0.833286340197507,
+       "max_drawdown_pct": 99.99987427228905,
+       "best_trade": 588.8124621753032,
+       "net_ex_best": -10588.795668756771,
+       "exit_kinds": {
+        "trend_break": 3529,
+        "take_profit": 889,
+        "stop": 363,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "prove": {
+       "trades": 2443,
+       "wins": 657,
+       "losses": 1786,
+       "win_rate_pct": 26.893164142447812,
+       "median_pnl": -0.1961519702269496,
+       "median_r": -0.3949062314470353,
+       "median_pct": -0.7898124628940706,
+       "net_pnl": -9998.340270430584,
+       "return_pct": -99.9834027043058,
+       "final_equity": 1.6597295694198366,
+       "profit_factor": 0.6006944663209335,
+       "max_drawdown_pct": 99.98393511759556,
+       "best_trade": 549.3385393726038,
+       "net_ex_best": -10547.678809803188,
+       "exit_kinds": {
+        "trend_break": 1806,
+        "take_profit": 439,
+        "stop": 197,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2448,
+       "wins": 616,
+       "losses": 1832,
+       "win_rate_pct": 25.163398692810457,
+       "median_pnl": -0.07344330767930071,
+       "median_r": -0.4433921936123906,
+       "median_pct": -0.8867843872247811,
+       "net_pnl": -9999.870295372062,
+       "return_pct": -99.99870295372052,
+       "final_equity": 0.12970462794776036,
+       "profit_factor": 0.4832012981525424,
+       "max_drawdown_pct": 99.99871876435665,
+       "best_trade": 458.68065098028404,
+       "net_ex_best": -10458.550946352347,
+       "exit_kinds": {
+        "trend_break": 1757,
+        "stop": 231,
+        "take_profit": 460
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "tp_2r",
+     "label": "Take profit at 2R",
+     "settings": {
+      "tp_r": 2.0
+     },
+     "splits": {
+      "tune": {
+       "trades": 4635,
+       "wins": 1243,
+       "losses": 3392,
+       "win_rate_pct": 26.817691477885653,
+       "median_pnl": -0.05333596104203068,
+       "median_r": -0.36574605347805994,
+       "median_pct": -0.7314921069561198,
+       "net_pnl": -9999.982414730988,
+       "return_pct": -99.99982414731001,
+       "final_equity": 0.017585268998391437,
+       "profit_factor": 0.8237287502646093,
+       "max_drawdown_pct": 99.99987974852483,
+       "best_trade": 606.827699290012,
+       "net_ex_best": -10606.810114021,
+       "exit_kinds": {
+        "trend_break": 3725,
+        "stop": 352,
+        "take_profit": 557,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "prove": {
+       "trades": 2374,
+       "wins": 616,
+       "losses": 1758,
+       "win_rate_pct": 25.947767481044647,
+       "median_pnl": -0.19998636539985132,
+       "median_r": -0.39848597197130764,
+       "median_pct": -0.7969719439426153,
+       "net_pnl": -9998.359459195659,
+       "return_pct": -99.9835945919566,
+       "final_equity": 1.6405408043396363,
+       "profit_factor": 0.5756984932798799,
+       "max_drawdown_pct": 99.98424009469679,
+       "best_trade": 381.60712984549986,
+       "net_ex_best": -10379.966589041158,
+       "exit_kinds": {
+        "trend_break": 1901,
+        "take_profit": 279,
+        "stop": 193,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2383,
+       "wins": 557,
+       "losses": 1826,
+       "win_rate_pct": 23.373898447335293,
+       "median_pnl": -0.07113457978840908,
+       "median_r": -0.4471104622928908,
+       "median_pct": -0.8942209245857816,
+       "net_pnl": -9999.87785732302,
+       "return_pct": -99.99877857323015,
+       "final_equity": 0.1221426769844029,
+       "profit_factor": 0.4567072262110058,
+       "max_drawdown_pct": 99.99879346208533,
+       "best_trade": 525.3705788203303,
+       "net_ex_best": -10525.248436143349,
+       "exit_kinds": {
+        "trend_break": 1873,
+        "stop": 228,
+        "take_profit": 282
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "tp_3r",
+     "label": "Take profit at 3R",
+     "settings": {
+      "tp_r": 3.0
+     },
+     "splits": {
+      "tune": {
+       "trades": 4500,
+       "wins": 1193,
+       "losses": 3307,
+       "win_rate_pct": 26.511111111111113,
+       "median_pnl": -0.05123743234113988,
+       "median_r": -0.3660913048095712,
+       "median_pct": -0.7321826096191424,
+       "net_pnl": -9999.975071181754,
+       "return_pct": -99.99975071181744,
+       "final_equity": 0.02492881825653452,
+       "profit_factor": 0.8068154421269231,
+       "max_drawdown_pct": 99.99981865133145,
+       "best_trade": 769.051051954388,
+       "net_ex_best": -10769.026123136142,
+       "exit_kinds": {
+        "trend_break": 3905,
+        "stop": 337,
+        "take_profit": 257,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "prove": {
+       "trades": 2307,
+       "wins": 584,
+       "losses": 1723,
+       "win_rate_pct": 25.31426094495015,
+       "median_pnl": -0.25744425047878877,
+       "median_r": -0.39872135884987375,
+       "median_pct": -0.7974427176997475,
+       "net_pnl": -9997.221274764843,
+       "return_pct": -99.9722127476484,
+       "final_equity": 2.778725235160323,
+       "profit_factor": 0.5703104538307465,
+       "max_drawdown_pct": 99.97298145266208,
+       "best_trade": 1006.3553814256417,
+       "net_ex_best": -11003.576656190484,
+       "exit_kinds": {
+        "trend_break": 1990,
+        "take_profit": 135,
+        "stop": 181,
+        "end_of_data": 1
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2316,
+       "wins": 527,
+       "losses": 1789,
+       "win_rate_pct": 22.754749568221072,
+       "median_pnl": -0.1205085015974354,
+       "median_r": -0.44719778352299466,
+       "median_pct": -0.8943955670459893,
+       "net_pnl": -9999.797746285396,
+       "return_pct": -99.99797746285391,
+       "final_equity": 0.20225371460901792,
+       "profit_factor": 0.45220650871621165,
+       "max_drawdown_pct": 99.99800211702343,
+       "best_trade": 482.6158319217514,
+       "net_ex_best": -10482.413578207148,
+       "exit_kinds": {
+        "trend_break": 1955,
+        "stop": 221,
+        "take_profit": 140
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "break_even",
+     "label": "Break-even after fees, then normal exit",
+     "settings": {
+      "break_even": true
+     },
+     "splits": {
+      "tune": {
+       "trades": 5763,
+       "wins": 666,
+       "losses": 5097,
+       "win_rate_pct": 11.556480999479438,
+       "median_pnl": -0.20699643513769464,
+       "median_r": -0.11940919999207615,
+       "median_pct": -0.23881839998415233,
+       "net_pnl": -9999.96662560446,
+       "return_pct": -99.99966625604455,
+       "final_equity": 0.03337439554541902,
+       "profit_factor": 0.6736243130026219,
+       "max_drawdown_pct": 99.99968557462769,
+       "best_trade": 625.1902231777526,
+       "net_ex_best": -10625.156848782213,
+       "exit_kinds": {
+        "stop": 2515,
+        "breakeven": 1570,
+        "trend_break": 1654,
+        "stop_gap": 24
+       },
+       "skipped_entries": 0
+      },
+      "prove": {
+       "trades": 2868,
+       "wins": 375,
+       "losses": 2493,
+       "win_rate_pct": 13.07531380753138,
+       "median_pnl": -0.32324128823812615,
+       "median_r": -0.15408015035185957,
+       "median_pct": -0.30816030070371914,
+       "net_pnl": -9998.230827825768,
+       "return_pct": -99.98230827825755,
+       "final_equity": 1.7691721742451887,
+       "profit_factor": 0.44758109728718815,
+       "max_drawdown_pct": 99.982503393264,
+       "best_trade": 614.4850067472858,
+       "net_ex_best": -10612.715834573053,
+       "exit_kinds": {
+        "trend_break": 972,
+        "stop": 1267,
+        "breakeven": 628,
+        "stop_gap": 1
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2690,
+       "wins": 359,
+       "losses": 2331,
+       "win_rate_pct": 13.345724907063197,
+       "median_pnl": -0.43834706888719743,
+       "median_r": -0.20243612944502948,
+       "median_pct": -0.40487225889005896,
+       "net_pnl": -9999.468109439082,
+       "return_pct": -99.9946810943906,
+       "final_equity": 0.5318905609398517,
+       "profit_factor": 0.398710509649851,
+       "max_drawdown_pct": 99.9947459303818,
+       "best_trade": 991.9097439538953,
+       "net_ex_best": -10991.377853392976,
+       "exit_kinds": {
+        "stop": 1166,
+        "trend_break": 1072,
+        "breakeven": 449,
+        "stop_gap": 3
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "be_trail_1atr",
+     "label": "Break-even + 1 ATR trailing stop",
+     "settings": {
+      "break_even": true,
+      "trail_atr": 1.0
+     },
+     "splits": {
+      "tune": {
+       "trades": 6595,
+       "wins": 1531,
+       "losses": 5064,
+       "win_rate_pct": 23.214556482183472,
+       "median_pnl": -0.18967489928148656,
+       "median_r": -0.09868980359651262,
+       "median_pct": -0.19737960719302525,
+       "net_pnl": -9999.74323372256,
+       "return_pct": -99.99743233722575,
+       "final_equity": 0.25676627742552427,
+       "profit_factor": 0.7961052109852867,
+       "max_drawdown_pct": 99.99796734238302,
+       "best_trade": 718.4572745821664,
+       "net_ex_best": -10718.200508304726,
+       "exit_kinds": {
+        "stop": 3234,
+        "trail": 2294,
+        "trend_break": 1023,
+        "stop_gap": 44
+       },
+       "skipped_entries": 0
+      },
+      "prove": {
+       "trades": 3325,
+       "wins": 807,
+       "losses": 2518,
+       "win_rate_pct": 24.270676691729324,
+       "median_pnl": -0.16469015048834915,
+       "median_r": -0.12809928963974646,
+       "median_pct": -0.2561985792794929,
+       "net_pnl": -9997.490792775561,
+       "return_pct": -99.9749079277557,
+       "final_equity": 2.5092072244306936,
+       "profit_factor": 0.5483756324643885,
+       "max_drawdown_pct": 99.97543251092661,
+       "best_trade": 1012.666772686421,
+       "net_ex_best": -11010.157565461983,
+       "exit_kinds": {
+        "trend_break": 625,
+        "stop": 1736,
+        "trail": 962,
+        "stop_gap": 2
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 3176,
+       "wins": 736,
+       "losses": 2440,
+       "win_rate_pct": 23.173803526448363,
+       "median_pnl": -0.1417613229088212,
+       "median_r": -0.1667812297784738,
+       "median_pct": -0.33356245955694763,
+       "net_pnl": -9999.678442343706,
+       "return_pct": -99.996784423437,
+       "final_equity": 0.32155765629928246,
+       "profit_factor": 0.4251205079488601,
+       "max_drawdown_pct": 99.99680821102255,
+       "best_trade": 298.529066284485,
+       "net_ex_best": -10298.207508628191,
+       "exit_kinds": {
+        "stop": 1620,
+        "trend_break": 735,
+        "trail": 811,
+        "stop_gap": 10
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "be_trail_2atr",
+     "label": "Break-even + 2 ATR trailing stop",
+     "settings": {
+      "break_even": true,
+      "trail_atr": 2.0
+     },
+     "splits": {
+      "tune": {
+       "trades": 5950,
+       "wins": 828,
+       "losses": 5122,
+       "win_rate_pct": 13.91596638655462,
+       "median_pnl": -0.20762096617352954,
+       "median_r": -0.11459951927557847,
+       "median_pct": -0.22919903855115695,
+       "net_pnl": -9999.930607855102,
+       "return_pct": -99.99930607855084,
+       "final_equity": 0.06939214491616558,
+       "profit_factor": 0.7165760560567236,
+       "max_drawdown_pct": 99.99941758044962,
+       "best_trade": 1235.499633465374,
+       "net_ex_best": -11235.430241320475,
+       "exit_kinds": {
+        "stop": 2997,
+        "trail": 1701,
+        "trend_break": 1225,
+        "stop_gap": 27
+       },
+       "skipped_entries": 0
+      },
+      "prove": {
+       "trades": 2962,
+       "wins": 431,
+       "losses": 2531,
+       "win_rate_pct": 14.550979068197165,
+       "median_pnl": -0.3005642110091009,
+       "median_r": -0.1493181364369386,
+       "median_pct": -0.2986362728738772,
+       "net_pnl": -9997.958238856856,
+       "return_pct": -99.97958238856852,
+       "final_equity": 2.041761143147659,
+       "profit_factor": 0.4877117169459102,
+       "max_drawdown_pct": 99.979709417899,
+       "best_trade": 813.894438261121,
+       "net_ex_best": -10811.852677117977,
+       "exit_kinds": {
+        "trend_break": 726,
+        "stop": 1553,
+        "trail": 682,
+        "stop_gap": 1
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2801,
+       "wins": 439,
+       "losses": 2362,
+       "win_rate_pct": 15.672973937879329,
+       "median_pnl": -0.43499712924287737,
+       "median_r": -0.19350279199827858,
+       "median_pct": -0.38700558399655716,
+       "net_pnl": -9999.545766041056,
+       "return_pct": -99.99545766041051,
+       "final_equity": 0.4542339589489748,
+       "profit_factor": 0.43073312224056254,
+       "max_drawdown_pct": 99.99552806920804,
+       "best_trade": 1081.4105032693717,
+       "net_ex_best": -11080.956269310427,
+       "exit_kinds": {
+        "stop": 1478,
+        "trend_break": 812,
+        "trail": 508,
+        "stop_gap": 3
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "tp_1r_be",
+     "label": "Take profit at 1R + break-even after fees",
+     "settings": {
+      "tp_r": 1.0,
+      "break_even": true
+     },
+     "splits": {
+      "tune": {
+       "trades": 6255,
+       "wins": 1020,
+       "losses": 5235,
+       "win_rate_pct": 16.30695443645084,
+       "median_pnl": -0.4348504707362335,
+       "median_r": -0.11139502511498413,
+       "median_pct": -0.22279005022996828,
+       "net_pnl": -9999.89151700878,
+       "return_pct": -99.99891517008767,
+       "final_equity": 0.10848299123274407,
+       "profit_factor": 0.795009046665548,
+       "max_drawdown_pct": 99.99907047119362,
+       "best_trade": 398.3443745774644,
+       "net_ex_best": -10398.235891586244,
+       "exit_kinds": {
+        "stop": 2448,
+        "breakeven": 1734,
+        "trend_break": 1067,
+        "take_profit": 980,
+        "stop_gap": 26
+       },
+       "skipped_entries": 0
+      },
+      "prove": {
+       "trades": 3170,
+       "wins": 580,
+       "losses": 2590,
+       "win_rate_pct": 18.29652996845426,
+       "median_pnl": -0.20996851167149527,
+       "median_r": -0.14618217864484878,
+       "median_pct": -0.29236435728969756,
+       "net_pnl": -9998.445569052923,
+       "return_pct": -99.9844556905291,
+       "final_equity": 1.554430947089433,
+       "profit_factor": 0.4895189378161795,
+       "max_drawdown_pct": 99.98478428813299,
+       "best_trade": 590.7772788293702,
+       "net_ex_best": -10589.222847882293,
+       "exit_kinds": {
+        "trend_break": 646,
+        "stop": 1263,
+        "take_profit": 559,
+        "breakeven": 701,
+        "stop_gap": 1
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2993,
+       "wins": 605,
+       "losses": 2388,
+       "win_rate_pct": 20.213832275309056,
+       "median_pnl": -0.19933260557732813,
+       "median_r": -0.1889262384227774,
+       "median_pct": -0.3778524768455548,
+       "net_pnl": -9999.737382363348,
+       "return_pct": -99.99737382363344,
+       "final_equity": 0.2626176366563102,
+       "profit_factor": 0.4205251823637049,
+       "max_drawdown_pct": 99.99742472707105,
+       "best_trade": 292.32682912293586,
+       "net_ex_best": -10292.064211486284,
+       "exit_kinds": {
+        "take_profit": 604,
+        "trend_break": 749,
+        "stop": 1124,
+        "breakeven": 512,
+        "stop_gap": 4
+       },
+       "skipped_entries": 0
+      }
+     }
+    },
+    {
+     "id": "tp_1.5r_be",
+     "label": "Take profit at 1.5R + break-even after fees",
+     "settings": {
+      "tp_r": 1.5,
+      "break_even": true
+     },
+     "splits": {
+      "tune": {
+       "trades": 6083,
+       "wins": 807,
+       "losses": 5276,
+       "win_rate_pct": 13.26648035508795,
+       "median_pnl": -0.35173407732986856,
+       "median_r": -0.11557507798555769,
+       "median_pct": -0.23115015597111543,
+       "net_pnl": -9999.911272656505,
+       "return_pct": -99.99911272656482,
+       "final_equity": 0.08872734351826735,
+       "profit_factor": 0.7655895666781769,
+       "max_drawdown_pct": 99.99930777568856,
+       "best_trade": 432.04704111677586,
+       "net_ex_best": -10431.95831377328,
+       "exit_kinds": {
+        "stop": 2551,
+        "breakeven": 1685,
+        "trend_break": 1229,
+        "take_profit": 593,
+        "stop_gap": 25
+       },
+       "skipped_entries": 0
+      },
+      "prove": {
+       "trades": 3050,
+       "wins": 426,
+       "losses": 2624,
+       "win_rate_pct": 13.967213114754099,
+       "median_pnl": -0.2948711803969467,
+       "median_r": -0.15082381619372429,
+       "median_pct": -0.3016476323874486,
+       "net_pnl": -9998.423072048156,
+       "return_pct": -99.98423072048148,
+       "final_equity": 1.576927951851318,
+       "profit_factor": 0.500287673346892,
+       "max_drawdown_pct": 99.98448659676039,
+       "best_trade": 564.8147389408588,
+       "net_ex_best": -10563.237810989014,
+       "exit_kinds": {
+        "trend_break": 733,
+        "stop": 1324,
+        "take_profit": 315,
+        "breakeven": 677,
+        "stop_gap": 1
+       },
+       "skipped_entries": 0
+      },
+      "sealed": {
+       "trades": 2885,
+       "wins": 453,
+       "losses": 2432,
+       "win_rate_pct": 15.701906412478337,
+       "median_pnl": -0.26338034398708143,
+       "median_r": -0.19553622018369923,
+       "median_pct": -0.39107244036739847,
+       "net_pnl": -9999.731403387028,
+       "return_pct": -99.9973140338703,
+       "final_equity": 0.268596612969584,
+       "profit_factor": 0.4166830021701988,
+       "max_drawdown_pct": 99.997346775056,
+       "best_trade": 478.593811511684,
+       "net_ex_best": -10478.325214898712,
+       "exit_kinds": {
+        "stop": 1204,
+        "trend_break": 838,
+        "breakeven": 490,
+        "take_profit": 349,
+        "stop_gap": 4
+       },
+       "skipped_entries": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

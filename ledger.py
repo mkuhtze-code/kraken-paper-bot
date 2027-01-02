@@ -42,6 +42,8 @@ def new_state(now_iso, starting_balance=STARTING_BALANCE):
         "cash": float(starting_balance),
         "positions": {},
         "trades": [],
+        "manual_positions": {},
+        "manual_trades": [],
         "entry_keys": [],
         "equity_curve": [],
         "fees_paid": 0.0,
@@ -133,23 +135,48 @@ def _accrue_short_borrow(state, pos, ts):
     return cost
 
 
+def _open_containers(state):
+    return (state.get("positions") or {}, state.get("manual_positions") or {})
+
+
 def position_value(state, prices=None):
     """Margin plus unrealised profit of all open positions at the given prices."""
     prices = prices or {}
     total = 0.0
-    for pair, pos in state["positions"].items():
-        price = prices.get(pair, pos.get("last_price", pos["entry_price"]))
-        margin = pos.get("margin", pos["qty"] * pos["entry_price"])
-        if pos.get("side", "long") == "short":
-            total += margin + pos["qty"] * (pos["entry_price"] - price)
-        else:
-            total += margin + pos["qty"] * (price - pos["entry_price"])
+    for container in _open_containers(state):
+        for pair, pos in container.items():
+            price = prices.get(pair, pos.get("last_price", pos["entry_price"]))
+            margin = pos.get("margin", pos["qty"] * pos["entry_price"])
+            if pos.get("side", "long") == "short":
+                total += margin + pos["qty"] * (pos["entry_price"] - price)
+            else:
+                total += margin + pos["qty"] * (price - pos["entry_price"])
     return total
 
 
 def current_equity(state, prices=None):
     """Cash plus margin and unrealised profit of open positions."""
     return state["cash"] + position_value(state, prices)
+
+
+def manual_contribution(state, prices=None):
+    """Profit or loss from manual trades only, open and closed."""
+    prices = prices or {}
+    total = 0.0
+    for pair, pos in (state.get("manual_positions") or {}).items():
+        price = prices.get(pair, pos.get("last_price", pos["entry_price"]))
+        qty = pos.get("qty", 0.0)
+        entry = pos.get("entry_price", 0.0)
+        unreal = qty * (price - entry) if pos.get("side", "long") == "long" else qty * (entry - price)
+        total += unreal - float(pos.get("entry_fee", 0.0) or 0.0) - float(pos.get("funding_paid", 0.0) or 0.0) - float(pos.get("borrow_paid", 0.0) or 0.0)
+    for t in state.get("manual_trades") or []:
+        total += float(t.get("pnl", 0.0) or 0.0)
+    return total
+
+
+def auto_equity(state, prices=None):
+    """Equity from the bot's own automatic trading only (manual P/L removed)."""
+    return current_equity(state, prices) - manual_contribution(state, prices)
 
 
 def risk_amount_for(equity, risk_mode="pct", risk_value=None):
@@ -422,7 +449,8 @@ def size_position(equity, entry_price, stop, fee_rate=TAKER_FEE, risk_pct=RISK_P
 def open_position(state, pair, price, time_iso, candle_ts, reason, fee_rate=TAKER_FEE, risk_pct=RISK_PCT,
                   exit_slippage=0.0, stop=None, side="long", leverage=1.0, fee_mode="taker", ts=None,
                   risk_mode="pct", risk_value=None, leverage_max=None, exit_fee_rate=None,
-                  short_borrow=False, capital_equity=None, capital_cash=None, pool_slice=None):
+                  short_borrow=False, capital_equity=None, capital_cash=None, pool_slice=None,
+                  manual=False, take_profit=None):
     """Open a paper position (long or short). Returns (position_or_None, message).
 
     stop is the hard stop price from the bot's rules (fixed percent, ATR or
@@ -433,8 +461,20 @@ def open_position(state, pair, price, time_iso, candle_ts, reason, fee_rate=TAKE
     """
     if price is None or price <= 0:
         return None, "Refused: invalid price."
-    if pair in state["positions"]:
-        return None, f"Refused: already have an open position in {pair}."
+    state.setdefault("positions", {})
+    state.setdefault("manual_positions", {})
+    state.setdefault("trades", [])
+    state.setdefault("manual_trades", [])
+    if manual:
+        if state["manual_positions"]:
+            return None, "Refused: a manual trade is already open for this bot. Close it first."
+        container = state["manual_positions"]
+        key = f"manual|{pair}|{candle_ts}"
+    else:
+        if pair in state["positions"]:
+            return None, f"Refused: already have an open position in {pair}."
+        container = state["positions"]
+        key = f"{pair}|{candle_ts}"
     if side not in ("long", "short"):
         return None, "Refused: side must be 'long' or 'short'."
     try:
@@ -443,8 +483,7 @@ def open_position(state, pair, price, time_iso, candle_ts, reason, fee_rate=TAKE
         return None, "Refused: leverage must be a number."
     if lev < 1.0:
         return None, "Refused: leverage must be at least 1."
-    key = f"{pair}|{candle_ts}"
-    if key in state["entry_keys"]:
+    if key in state.setdefault("entry_keys", []):
         return None, f"Refused: this signal candle ({candle_ts}) was already traded. Rerun ignored."
 
     stop = stop if stop is not None else stop_price(price)
@@ -524,8 +563,11 @@ def open_position(state, pair, price, time_iso, candle_ts, reason, fee_rate=TAKE
         "bracket": calc.get("bracket"),
         "pool_slice": pool_slice,
         "calculator": dict(calc),
+        "manual": bool(manual),
+        "take_profit": take_profit,
+        "exit_trigger": None,
     }
-    state["positions"][pair] = pos
+    container[pair] = pos
     state["entry_keys"].append(key)
     if len(state["entry_keys"]) > MAX_ENTRY_KEYS:
         state["entry_keys"] = state["entry_keys"][-MAX_ENTRY_KEYS:]
@@ -537,13 +579,18 @@ def open_position(state, pair, price, time_iso, candle_ts, reason, fee_rate=TAKE
 
 
 def close_position(state, pair, price, time_iso, kind, reason, fee_rate=TAKER_FEE,
-                   slippage_usd=0.0, slippage_bps=None):
+                   slippage_usd=0.0, slippage_bps=None, manual=False, exit_trigger=None):
     """Close an open position at `price` (taker fee). Returns (trade_or_None, message).
 
     slippage_usd is the measured slippage cost of the exit fill (0 for bots
     without measured slippage); entry slippage, if any, is stored on the position.
     """
-    pos = state["positions"].get(pair)
+    state.setdefault("positions", {})
+    state.setdefault("manual_positions", {})
+    state.setdefault("trades", [])
+    state.setdefault("manual_trades", [])
+    container = state["manual_positions"] if manual else state["positions"]
+    pos = container.get(pair)
     if not pos:
         return None, f"No open position in {pair}, nothing to close."
     if price is None or price <= 0:
@@ -611,41 +658,45 @@ def close_position(state, pair, price, time_iso, kind, reason, fee_rate=TAKER_FE
         "pnl": pnl,
         "pnl_pct": (pnl / margin * 100.0) if margin else 0.0,
         "marks": [dict(m) for m in (pos.get("marks") or [])],
+        "manual": bool(manual),
+        "take_profit": pos.get("take_profit"),
+        "exit_trigger": exit_trigger,
     }
-    state["trades"].append(trade)
-    del state["positions"][pair]
+    (state["manual_trades"] if manual else state["trades"]).append(trade)
+    del container[pair]
     return trade, f"Closed {pair} at {price:.2f}, PnL ${pnl:,.2f}"
 
 
 def mark(state, time_iso, ts, prices=None):
     """Record equity, accrue paper funding, update peak and max drawdown."""
     prices = prices or {}
-    for pair, pos in state["positions"].items():
-        if pair in prices and prices[pair] > 0:
-            pos["last_price"] = prices[pair]
-        last = pos.get("last_price", pos.get("entry_price"))
-        if last is not None and pos.get("qty") is not None and pos.get("entry_price") is not None:
-            side = pos.get("side", "long")
-            qty = pos["qty"]
-            entry = pos["entry_price"]
-            unreal = qty * (last - entry) if side == "long" else qty * (entry - last)
-            pos.setdefault("marks", []).append({
-                "t": time_iso, "ts": int(ts), "price": float(last),
-                "unrealized_pnl": round(unreal, 2),
-            })
-        _accrue_short_borrow(state, pos, int(ts))
-        borrowed = pos.get("borrowed", 0.0)
-        if borrowed and borrowed > 0:
-            last = pos.get("funding_ts")
-            if last is None:
-                pos["funding_ts"] = int(ts)
-            else:
-                cost = funding_cost(borrowed, int(ts) - int(last))
-                if cost > 0:
-                    pos["funding_paid"] = pos.get("funding_paid", 0.0) + cost
+    for container in _open_containers(state):
+        for pair, pos in container.items():
+            if pair in prices and prices[pair] > 0:
+                pos["last_price"] = prices[pair]
+            last = pos.get("last_price", pos.get("entry_price"))
+            if last is not None and pos.get("qty") is not None and pos.get("entry_price") is not None:
+                side = pos.get("side", "long")
+                qty = pos["qty"]
+                entry = pos["entry_price"]
+                unreal = qty * (last - entry) if side == "long" else qty * (entry - last)
+                pos.setdefault("marks", []).append({
+                    "t": time_iso, "ts": int(ts), "price": float(last),
+                    "unrealized_pnl": round(unreal, 2),
+                })
+            _accrue_short_borrow(state, pos, int(ts))
+            borrowed = pos.get("borrowed", 0.0)
+            if borrowed and borrowed > 0:
+                last = pos.get("funding_ts")
+                if last is None:
                     pos["funding_ts"] = int(ts)
-                    state["cash"] -= cost
-                    state["funding_paid"] = state.get("funding_paid", 0.0) + cost
+                else:
+                    cost = funding_cost(borrowed, int(ts) - int(last))
+                    if cost > 0:
+                        pos["funding_paid"] = pos.get("funding_paid", 0.0) + cost
+                        pos["funding_ts"] = int(ts)
+                        state["cash"] -= cost
+                        state["funding_paid"] = state.get("funding_paid", 0.0) + cost
 
     for pair, value in prices.items():
         if value is None or value <= 0:
@@ -662,10 +713,22 @@ def mark(state, time_iso, ts, prices=None):
     state["max_drawdown_pct"] = max(state.get("max_drawdown_pct", 0.0), dd)
 
     curve = state.setdefault("equity_curve", [])
+    limit = state.get("curve_limit", 2000)
+    has_manual = bool(state.get("manual_positions") or state.get("manual_trades") or "auto_equity_curve" in state)
+    if has_manual:
+        if "auto_equity_curve" not in state:
+            state["auto_equity_curve"] = [dict(p) for p in curve]
+        auto_eq = auto_equity(state, prices)
+        state["auto_equity_curve"].append({"t": time_iso, "ts": int(ts), "e": round(auto_eq, 2), "c": round(state["cash"], 2)})
+        auto_curve = state["auto_equity_curve"]
+        if len(auto_curve) > limit:
+            thinned_auto = auto_curve[::2]
+            if thinned_auto[-1] is not auto_curve[-1]:
+                thinned_auto.append(auto_curve[-1])
+            state["auto_equity_curve"] = thinned_auto
     curve.append({"t": time_iso, "ts": int(ts), "e": round(equity, 2), "c": round(state["cash"], 2)})
 
     # Keep the state file small: halve old points when the curve gets long.
-    limit = state.get("curve_limit", 2000)
     if len(curve) > limit:
         thinned = curve[::2]
         if thinned[-1] is not curve[-1]:

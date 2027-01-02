@@ -273,3 +273,66 @@ def evaluate_exit(candles, p, side="long"):
                 "reason": f"Trend broken: candle closed at {fmt_price(close)}, below the {period}-bar average {fmt_price(ma)}."}
     return {"broken": False, "close": close, "ma": ma,
             "reason": f"Trend intact: close {fmt_price(close)} is above the {period}-bar average {fmt_price(ma)}."}
+
+
+def exit_plan(p, side="long", timeframe="15m", level=None, stop=None, entry=None,
+              fee_rate=0.0010, take_profit_r=None, break_even=None, trail_atr=None):
+    """Plain-words exit plan for a bot position or next trade.
+
+    `level` is the live exit average the bot watches (e.g. the 10-bar average
+    on 15m candles). `stop` is the hard stop price. When break-even/trailing is
+    configured, say where the stop moves once the open gain covers both fees.
+    Returns a dict with `lines`, `text` and the individual parts.
+    """
+    short = str(side or "long").lower() == "short"
+    tf = str(timeframe or "15m")
+    period = int(p.get("exit_ma") or p.get("ma_period") or 0) if p else 0
+    fee_rt = float(fee_rate or 0.0) * 2.0
+    if take_profit_r is None:
+        take_profit_r = p.get("take_profit_r") if p else None
+    if break_even is None:
+        break_even = bool(p.get("break_even") or p.get("breakeven_after_fees")) if p else False
+    if trail_atr is None:
+        trail_atr = (p.get("trail_atr") if p else None) or (p.get("trailing_atr") if p else None)
+    direction_word = "above" if short else "below"
+    def plain_price(value):
+        if value is None:
+            return "n/a"
+        v = float(value)
+        if abs(v) >= 1000:
+            return f"{v:,.0f}"
+        if abs(v) >= 1:
+            return f"{v:,.2f}"
+        return f"{v:.6f}"
+    level_fmt = plain_price(level) if level is not None else None
+    if level_fmt is not None:
+        exit_rule = f"exits if a {tf} candle closes {direction_word} {level_fmt}"
+    else:
+        exit_rule = f"exits if a {tf} candle closes {direction_word} the {period}-bar average"
+    stop_line = f"stop at {plain_price(stop)}" if stop is not None else "stop not set yet"
+    trailing_line = ""
+    be_price = None
+    if entry is not None and float(entry) > 0 and (break_even or trail_atr):
+        # Stop level that covers the round trip fees (both fills) at break-even.
+        be_price = float(entry) * (1.0 - fee_rt) if short else float(entry) * (1.0 + fee_rt)
+        if trail_atr:
+            trailing_line = (f"trailing stop moves to {plain_price(be_price)} once the gain covers fees, "
+                             f"then follows the best price by {float(trail_atr):g} ATR")
+        else:
+            trailing_line = f"stop moves to {plain_price(be_price)} once the gain covers fees"
+    tp_line = ""
+    if take_profit_r and float(take_profit_r) > 0 and entry is not None and stop is not None:
+        r = abs(float(entry) - float(stop))
+        tp = float(entry) - r * float(take_profit_r) if short else float(entry) + r * float(take_profit_r)
+        tp_line = f"take profit at {float(take_profit_r):g}R ({plain_price(tp)})"
+    lines = [x for x in (exit_rule, stop_line, trailing_line, tp_line) if x]
+    text = "; ".join(lines) + "."
+    return {
+        "side": "short" if short else "long", "timeframe": tf, "level": level,
+        "stop": stop, "entry": entry, "exit_ma": period, "fee_rate": fee_rate,
+        "take_profit_r": float(take_profit_r) if take_profit_r else 0.0,
+        "break_even": bool(break_even), "trail_atr": float(trail_atr) if trail_atr else 0.0,
+        "break_even_price": be_price, "exit_rule": exit_rule, "stop_line": stop_line,
+        "trailing_line": trailing_line, "take_profit_line": tp_line,
+        "lines": lines, "text": text,
+    }

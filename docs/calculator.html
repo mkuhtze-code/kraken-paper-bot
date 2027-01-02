@@ -83,6 +83,19 @@
         <span class="field-label">Take profit price ($)</span>
         <input id="calc-tp" class="input" type="number" inputmode="decimal" min="0" step="any" value="55000">
       </label>
+      <div class="calc-row2">
+        <label class="field">
+          <span class="field-label">Exit level the bot watches ($)</span>
+          <input id="calc-exit-level" class="input" type="number" inputmode="decimal" min="0" step="any" placeholder="Optional, e.g. 10-bar average">
+        </label>
+        <label class="field">
+          <span class="field-label">Exit rule</span>
+          <select id="calc-exit-rule" class="input">
+            <option value="average" selected>Trend exit (close across average)</option>
+            <option value="trail">Break-even + trailing stop</option>
+          </select>
+        </label>
+      </div>
 
       <details class="calc-info">
         <summary>How this works</summary>
@@ -150,12 +163,17 @@
           <b id="out-total-cost">&mdash;</b>
           <small id="out-total-cost-sub"></small>
         </div>
+        <div class="calc-out">
+          <span>Exit plan</span>
+          <b id="out-exit-plan">&mdash;</b>
+          <small id="out-exit-plan-sub"></small>
+        </div>
       </div>
     </section>
   </div>
 </main>
 <script src="binance_brackets.js?v=1"></script>
-<script src="loss-calculator.js?v=1"></script>
-<script src="calculator.js?v=3"></script>
+<script src="loss-calculator.js?v=2"></script>
+<script src="calculator.js?v=4"></script>
 </body>
 </html>

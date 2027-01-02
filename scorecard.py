@@ -106,11 +106,17 @@ def metrics(bot, state, equity, now):
     if start_equity <= 0:
         start_equity = float(bot.get("wallet", config.STARTING_BALANCE))
     equity = float(equity)
+    if state.get("manual_trades") or state.get("manual_positions"):
+        import ledger
+        prices = {s: info.get("price") for s, info in (state.get("market") or {}).items() if info.get("price")}
+        equity -= ledger.manual_contribution(state, prices)
     elapsed_seconds = max(0, now_ts - started_ts)
     elapsed_days = elapsed_seconds / 86400.0
 
     trades = []
     for t in state.get("trades", []) or []:
+        if t.get("manual"):
+            continue
         when = _parse_iso(t.get("exit_time"))
         if when is not None and int(when.timestamp()) >= started_ts and int(when.timestamp()) <= now_ts:
             trades.append(t)
@@ -135,7 +141,8 @@ def metrics(bot, state, equity, now):
     # Drawdown of the WHOLE curve since run start, not one trade.
     peak = start_equity
     max_dd = 0.0
-    curve = [p for p in (state.get("equity_curve") or []) if p.get("ts") is not None]
+    curve_source = state.get("auto_equity_curve") if state.get("auto_equity_curve") else state.get("equity_curve")
+    curve = [p for p in (curve_source or []) if p.get("ts") is not None]
     for p in sorted(curve, key=lambda x: int(x.get("ts") or 0)):
         pts = int(p.get("ts") or 0)
         if pts < started_ts or pts > now_ts:

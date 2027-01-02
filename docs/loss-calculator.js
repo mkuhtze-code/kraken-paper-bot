@@ -395,7 +395,7 @@
       entry_slippage_usd: 0.0, exit_slippage_usd: 0.0, slippage_usd: 0.0, total_cost: 0.0,
       stop_distance: 0.0, stop_distance_pct: 0.0,
       under_min_order: false, min_qty: 0.0, min_notional: 0.0,
-      cap_bound: '', cap_reason: '', caps: [], warnings: []
+      cap_bound: '', cap_reason: '', caps: [], warnings: [], exit_plan: null, exit_plan_text: '', exit_plan_lines: [], exit_level: null
     };
   }
 
@@ -625,6 +625,46 @@
     out.caps = uniq;
     out.cap_bound = uniq.join(', ');
     out.cap_reason = out.cap_bound ? 'Size limited by ' + out.cap_bound + '.' : '';
+    // Plain-words exit plan: the watched exit average (if given), stop, and
+    // break-even/trailing wording when that rule is on.
+    var exitLevel = number(opts.exitLevel !== undefined ? opts.exitLevel : opts.exit_level);
+    var exitMa = number(opts.exitMa !== undefined ? opts.exitMa : opts.exit_ma) || 10;
+    var timeframe = opts.timeframe || '15m';
+    var shortSide = side === 'short';
+    var feeRoundTrip = Number(info.taker_fee || 0) * 2.0;
+    var plainPrice = function (value) {
+      var v = Number(value);
+      if (!isFinite(v)) return 'n/a';
+      if (Math.abs(v) >= 1000) return Math.round(v).toLocaleString('en-US');
+      if (Math.abs(v) >= 1) return v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return v.toFixed(6);
+    };
+    var ruleLine = (exitLevel && exitLevel > 0)
+      ? 'exits if a ' + timeframe + ' candle closes ' + (shortSide ? 'above' : 'below') + ' ' + plainPrice(exitLevel)
+      : 'exits if a ' + timeframe + ' candle closes ' + (shortSide ? 'above' : 'below') + ' the ' + exitMa + '-bar average';
+    var lines = [ruleLine];
+    if (out.stop && out.stop > 0) lines.push('stop at ' + plainPrice(out.stop));
+    var beOn = opts.breakEven !== undefined ? !!opts.breakEven : !!opts.break_even;
+    var trailRaw = opts.trailAtr !== undefined ? opts.trailAtr : (opts.trail_atr !== undefined ? opts.trail_atr : opts.trailing_atr);
+    var trailAtr = number(trailRaw);
+    if (out.entry && out.entry > 0 && (beOn || (trailAtr && trailAtr > 0))) {
+      var bePrice = shortSide ? out.entry * (1.0 - feeRoundTrip) : out.entry * (1.0 + feeRoundTrip);
+      if (trailAtr && trailAtr > 0) {
+        lines.push('trailing stop moves to ' + plainPrice(bePrice) + ' once the gain covers fees, then follows the best price by ' + trailAtr + ' ATR');
+      } else {
+        lines.push('stop moves to ' + plainPrice(bePrice) + ' once the gain covers fees');
+      }
+    }
+    var tpR = number(opts.takeProfitR !== undefined ? opts.takeProfitR : opts.take_profit_r);
+    if (tpR && tpR > 0 && out.entry && out.stop) {
+      var rDist = Math.abs(out.entry - out.stop);
+      var tp = shortSide ? out.entry - rDist * tpR : out.entry + rDist * tpR;
+      lines.push('take profit at ' + tpR + 'R (' + plainPrice(tp) + ')');
+    }
+    out.exit_plan_lines = lines;
+    out.exit_plan_text = lines.join('; ') + '.';
+    out.exit_level = (exitLevel && exitLevel > 0) ? exitLevel : null;
+    out.exit_plan = { side: side, timeframe: timeframe, exit_ma: exitMa, level: out.exit_level, stop: out.stop, entry: out.entry, lines: lines };
     out.warnings = warnings;
     return out;
   }

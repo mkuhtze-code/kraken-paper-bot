@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <meta name="robots" content="noindex">
 <title>Paper Bot Terminal</title>
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=28">
 </head>
 <body>
 <header class="topbar">
@@ -69,6 +69,30 @@
           <button id="dash-run-check" class="btn" type="button">Calculator check</button>
         </div>
         <div id="dash-tool-result" class="refresh-result small" role="status" aria-live="polite"></div>
+      </details>
+    </section>
+
+    <section class="card" id="saved-profiles-card">
+      <h2>Saved profiles</h2>
+      <p class="small muted">Save any bot&rsquo;s settings (market, timeframe, rule, risk, leverage, stops) as a named profile. Create a new bot from a profile plus a slice of the $50,000 pool. Editing a profile never changes bots already made from it.</p>
+      <div id="saved-profiles"></div>
+      <div class="formgrid">
+        <label>Profile name<input id="profile-name" type="text" maxlength="80" placeholder="My BTC trend"></label>
+        <label>Bot to copy<select id="profile-source-bot"></select></label>
+      </div>
+      <button id="save-profile-btn" class="btn" type="button">Save bot as profile</button>
+      <div id="saved-profiles-result" class="refresh-result small" role="status" aria-live="polite"></div>
+      <details class="more-details">
+        <summary>Edit a saved profile</summary>
+        <div class="formgrid">
+          <label>Profile<select id="profile-edit-id"></select></label>
+          <label>Name<input id="profile-edit-name" type="text" maxlength="80"></label>
+          <label>Risk per trade (%)<input id="profile-edit-risk" type="number" inputmode="decimal" min="0.01" step="any"></label>
+          <label>Leverage (x)<input id="profile-edit-leverage" type="number" inputmode="decimal" min="1" step="1"></label>
+          <label>Stop size<input id="profile-edit-stop" type="number" inputmode="decimal" min="0" step="any"></label>
+        </div>
+        <button id="update-profile-btn" class="btn" type="button">Update profile</button>
+        <button id="delete-profile-btn" class="btn" type="button">Delete profile</button>
       </details>
     </section>
 
@@ -282,6 +306,29 @@
 
     <div class="btab" data-bpanel="positions">
       <div id="bot-positions"></div>
+      <section class="card" id="bot-manual-card">
+        <h2>Manual trade</h2>
+        <p class="small muted">Paper only. Take one manual long or short on top of this bot's own rule. It is sized with the same calculator as the bot: its slice or wallet, free cash, Binance bracket cap, fees and slippage. Manual trades stay separate from the bot's own stats and scorecard.</p>
+        <div id="manual-stats" class="manual-stats"></div>
+        <div id="bot-manual-open" class="hidden"></div>
+        <div id="manual-form">
+          <div class="manual-grid">
+            <label>Pair<select id="manual-pair"></select></label>
+            <label>Size by<select id="manual-mode"><option value="risk">Risk percent (%)</option><option value="notional">Notional amount ($)</option></select></label>
+            <label id="manual-risk-label">Risk percent (%)<input id="manual-risk" type="number" inputmode="decimal" min="0.01" step="0.1" placeholder="1" value="1"></label>
+            <label id="manual-notional-label" class="hidden">Notional amount ($)<input id="manual-notional" type="number" inputmode="decimal" min="1" step="10" placeholder="500"></label>
+            <label>Stop price (optional)<input id="manual-stop" type="number" inputmode="decimal" step="any" placeholder="Optional"></label>
+            <label>Target price (optional)<input id="manual-target" type="number" inputmode="decimal" step="any" placeholder="Optional"></label>
+          </div>
+          <div id="manual-preview"></div>
+          <div id="manual-confirm" class="manual-confirm hidden"></div>
+          <div class="manual-buttons">
+            <button id="manual-buy" class="btn manual-buy" type="button">Buy (long)</button>
+            <button id="manual-sell" class="btn manual-sell" type="button">Sell (short)</button>
+          </div>
+        </div>
+        <div id="manual-result" class="refresh-result small" role="status" aria-live="polite"></div>
+      </section>
       <section class="card" id="bot-calc-card">
         <h2>Loss calculator</h2>
         <p class="small muted" id="bot-calc-note">The worst case if the stop is hit comes first in dollars and percent. The size is risk &divide; stop distance, cut to the leverage ceiling and the 1.6x liquidation gap. <a href="#/help">More</a></p>
@@ -439,6 +486,8 @@
     </div>
     <section class="card" id="create-card">
       <div class="formgrid">
+        <label>Create from saved profile<select id="new-profile-select"><option value="">Start from scratch</option></select></label>
+        <label>Pool slice from $50,000 ($)<input id="new-pool-slice" type="number" inputmode="decimal" min="0" step="100" value="0"></label>
         <label>Name<input id="new-name" type="text" maxlength="60" placeholder="Crypto XRP 15m"></label>
         <label>Market<select id="new-market"><option value="crypto">Crypto</option><option value="forex">Forex</option><option value="stock">Stocks</option></select></label>
         <label>Asset<select id="new-symbol"></select></label>
@@ -569,11 +618,11 @@
 </div>
 
 <script src="binance_brackets.js?v=1"></script>
-<script src="loss-calculator.js?v=1"></script>
+<script src="loss-calculator.js?v=2"></script>
 <script src="backtest-engine.js?v=6"></script>
 <script src="backtest-search.js?v=4"></script>
 <script src="auto-tune.js?v=4"></script>
 <script src="aggressiveness.js?v=1"></script>
-<script src="app.js?v=34"></script>
+<script src="app.js?v=36"></script>
 </body>
 </html>

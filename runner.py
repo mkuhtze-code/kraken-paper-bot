@@ -36,6 +36,7 @@ import brackets as brackets_module
 import pool as pool_module
 import news as news_module
 import registry as registry_module
+import saved_profiles as saved_profiles_module
 import rules
 import scorecard
 import strategies as strategies_module
@@ -68,6 +69,7 @@ class Paths:
         self.dashboard = os.path.join(root, DASHBOARD_PATH)
         self.auto_pause_log = os.path.join(root, "data", "auto_pause_log.jsonl")
         self.pool = os.path.join(root, "data", "pool.json")
+        self.saved_profiles = os.path.join(root, "data", "saved_profiles.json")
         self.deleted_dir = os.path.join(root, "data", "deleted")
         self.legacy_state = os.path.join(root, LEGACY_STATE)
         self.legacy_log = os.path.join(root, LEGACY_LOG)
@@ -805,8 +807,9 @@ def _try_entry(state, bot, profile, symbol, price, candle_ts, candle_time, entry
     slip_text = (f" Entry fill {price_text(bot, entry_fill)} includes measured slippage "
                  f"{slip_bps:g} bps (${entry_slip_usd:,.2f})." if slip else "")
     borrow_text = (f" Borrow cost {_short_borrow_text()} while the short is open." if short else "")
-    exit_text = (f"Exit when the stop is hit or a candle closes above the {profile['exit_ma']}-bar average."
-                 if short else f"Exit when the stop is hit or a candle closes below the {profile['exit_ma']}-bar average.")
+    exit_text = ("Exit plan: " + rules.exit_plan(profile, side, tf_label(profile),
+                 level=entry_chk.get("ma"), stop=pos["stop_price"], entry=entry_fill,
+                 fee_rate=taker_fee)["text"])
     rec.add(symbol, "trade", "SHORT" if short else "BUY",
             f"{'SELL SHORT' if short else 'BUY'} {pos['qty']} {symbol} at {price_text(bot, entry_fill)}. {entry_chk['reason']} "
             f"Hard stop at {price_text(bot, pos['stop_price'])} ({stop_description(profile, side)}). "
@@ -847,11 +850,20 @@ def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, price
         side_now = (pos or {}).get("side", "long")
         exit_chk = rules.evaluate_exit(candles, profile, side=side_now)
         long_chk, short_chk, entry_chk = _trend_checks(candles, profile, allow_shorts)
+        plan_side = side_now if pos else ("short" if allow_shorts else "long")
+        plan_stop = pos["stop_price"] if pos else rules.stop_for(profile, price, long_chk.get("atr"), side=plan_side)
+        plan_entry = pos["entry_price"] if pos else price
+        plan_maker, plan_taker = _fee_rates(bot)
+        plan_fee = plan_maker if bot.get("maker_entry") else plan_taker
+        plan = rules.exit_plan(profile, plan_side, tf, level=exit_chk.get("ma"), stop=plan_stop,
+                               entry=plan_entry, fee_rate=plan_fee)
+        state.setdefault("exit_plans", {})[symbol] = plan
         market_info = {
             "price": price, "candle_time": candle_time, "close": last["c"], "timeframe": tf,
             "ma": long_chk.get("ma"), "prior_high": long_chk.get("prior_high"), "atr": long_chk.get("atr"),
             "above_ma": long_chk.get("above_ma"), "fresh_high": long_chk.get("fresh_high"),
             "ma_rising": long_chk.get("ma_rising"), "as_of": now_iso,
+            "exit_level": exit_chk.get("ma"), "exit_plan": plan,
         }
         if allow_shorts:
             market_info.update({
@@ -901,11 +913,13 @@ def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, price
             if short:
                 rec.add(symbol, "check", "HOLD",
                         f"Open SHORT position: {pos['qty']} {symbol} sold short at {price_text(bot, pos['entry_price'])}. Hard stop {price_text(bot, stop)} "
-                        f"is {dist:.2f}% above the live price {price_text(bot, price)}. {exit_chk['reason']} No exit.")
+                        f"is {dist:.2f}% above the live price {price_text(bot, price)}. {exit_chk['reason']} "
+                        f"Exit plan: {plan['text']} Watching 10-bar average {price_text(bot, plan['level'])} on the live price {price_text(bot, price)}. No exit.")
             else:
                 rec.add(symbol, "check", "HOLD",
                         f"Open position: {pos['qty']} {symbol} bought at {price_text(bot, pos['entry_price'])}. Hard stop {price_text(bot, stop)} "
-                        f"is {dist:.2f}% below the live price {price_text(bot, price)}. {exit_chk['reason']} No exit.")
+                        f"is {dist:.2f}% below the live price {price_text(bot, price)}. {exit_chk['reason']} "
+                        f"Exit plan: {plan['text']} Watching {profile.get('exit_ma')}-bar average {price_text(bot, plan['level'])} on the live price {price_text(bot, price)}. No exit.")
         else:
             if short:
                 rec.add(symbol, "check", "HOLD",
@@ -1723,6 +1737,21 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
                 rec.add(symbol, "error", "ERROR", f"Unexpected error while checking {symbol}: {type(exc).__name__}: {exc}")
 
     try:
+        try:
+            import manual_trade as manual_trade_module
+            for hit in manual_trade_module.monitor_manual_positions(bot, state, prices, now_iso, ts):
+                tr = hit["trade"]
+                side = hit["side"]
+                action = "SELL" if side == "long" else "BUY"
+                rec.add(hit["pair"], "trade", action,
+                        f"MANUAL CLOSE {hit['pair']} by {hit['trigger']}: exit {hit['fill']:,.2f}, "
+                        f"PnL ${tr['pnl']:,.2f} (exit reason manual). Paper only.",
+                        manual=True, qty=tr.get("qty"), entry_price=tr.get("entry_price"),
+                        exit_price=hit["fill"], pnl=round(tr["pnl"], 2), exit_reason="manual",
+                        exit_kind="manual", exit_trigger=hit["trigger"], manual_side=side,
+                        slippage_bps=hit.get("slippage_bps"), calculator=tr.get("calculator"))
+        except Exception as exc:  # noqa: BLE001 - manual check must never stop the auto rule
+            rec.add("ALL", "error", "ERROR", f"Manual stop/target check failed ({type(exc).__name__}: {exc}).")
         equity = ledger.mark(state, now_iso, ts, prices)
         errors = [r for r in rec.records if r["kind"] == "error"]
         state["last_check"] = {"time": now_iso, "ts": ts, "ok": not errors, "errors": [r["reason"] for r in errors]}
@@ -1838,6 +1867,12 @@ def bot_snapshot(bot, paths, now):
         liq = pos.get("liquidation_price")
         unreal = qty * (last - entry_price) if side == "long" else qty * (entry_price - last)
         stop_dist = ((last - pos["stop_price"]) if side == "long" else (pos["stop_price"] - last)) / last * 100.0 if last > 0 else 0.0
+        mkt = (state.get("market") or {}).get(pair) or {}
+        plan_info = (state.get("exit_plans") or {}).get(pair) or mkt.get("exit_plan")
+        if not plan_info:
+            plan_info = rules.exit_plan(profile, side, tf_label(profile),
+                                        level=mkt.get("exit_level", mkt.get("ma")),
+                                        stop=pos["stop_price"], entry=entry_price, fee_rate=taker_fee)
         positions.append({
             "pair": pair, "side": side, "short": side == "short",
             "qty": qty, "entry_price": entry_price, "entry_time": pos["entry_time"],
@@ -1876,12 +1911,89 @@ def bot_snapshot(bot, paths, now):
             "risk_planned": round(pos.get("risk_planned") or pos["risk_amount"], 2),
             "risk_amount": round(pos["risk_amount"], 2), "risk_pct": pos["risk_pct_of_equity"],
             "entry_reason": pos["entry_reason"], "stop_desc": stop_description(profile, side),
+            "exit_plan": plan_info, "exit_plan_text": plan_info.get("text", ""),
+            "exit_plan_lines": plan_info.get("lines", []),
+            "exit_level": plan_info.get("level"), "exit_rule": plan_info.get("exit_rule", ""),
+            "stop_line": plan_info.get("stop_line", ""), "trailing_line": plan_info.get("trailing_line", ""),
+            "marks": [dict(m) for m in (pos.get("marks") or [])],
+        })
+    manual_positions = state.get("manual_positions") or {}
+    manual_open_unreal = 0.0
+    for pair, pos in manual_positions.items():
+        last = prices.get(pair, pos.get("last_price", pos.get("entry_price")))
+        side = pos.get("side", "long")
+        qty = pos.get("qty", 0.0)
+        entry_price = pos.get("entry_price", 0.0)
+        lev = float(pos.get("leverage", 1.0) or 1.0)
+        margin = pos.get("margin", qty * entry_price)
+        notional = pos.get("notional", qty * entry_price)
+        liq = pos.get("liquidation_price")
+        unreal = qty * (last - entry_price) if side == "long" else qty * (entry_price - last)
+        manual_open_unreal += unreal
+        stop_px = pos.get("stop_price") if pos.get("manual_has_stop") else None
+        target = pos.get("take_profit")
+        stop_dist = ((last - stop_px) if side == "long" else (stop_px - last)) / last * 100.0 if (stop_px and last > 0) else None
+        lines = ["Manual trade: no automatic rule closes it.", "Close it yourself with the Close button on the bot page."]
+        if stop_px:
+            lines.append(f"Optional manual stop: {stop_px:,.2f}. It closes the trade at the current price if hit.")
+        if target:
+            lines.append(f"Optional target: {target:,.2f}. It closes the trade at the current price if hit.")
+        positions.append({
+            "pair": pair, "side": side, "short": side == "short",
+            "qty": qty, "entry_price": entry_price, "entry_time": pos.get("entry_time"),
+            "stop_price": stop_px, "take_profit": target, "target_price": target, "last_price": last,
+            "leverage": lev, "notional": round(notional, 2), "margin_used": round(margin, 2),
+            "market_value": round(notional, 2), "unrealized_pnl": round(unreal, 2),
+            "unrealized_pnl_pct": (unreal / margin * 100.0) if margin else 0.0,
+            "distance_to_stop_pct": stop_dist,
+            "distance_to_stop_usd": round(abs(last - stop_px), 2) if stop_px else None,
+            "stop_distance_pct": pos.get("stop_distance_pct"),
+            "liquidation_price": liq,
+            "distance_to_liquidation_pct": (abs(last - liq) / last * 100.0) if (liq and last > 0) else None,
+            "distance_to_liquidation_pct_entry": pos.get("liq_distance_pct"),
+            "distance_to_liquidation_usd": round(abs(last - liq), 2) if liq else None,
+            "liq_before_stop": bool(pos.get("liq_before_stop")),
+            "liq_gap": pos.get("liq_gap"),
+            "bracket_capped": bool(pos.get("bracket_capped")),
+            "effective_leverage_cap": pos.get("effective_leverage_cap"),
+            "bracket_max_leverage": pos.get("bracket_max_leverage"),
+            "maintenance_margin_rate": pos.get("maintenance_margin_rate"),
+            "bracket": pos.get("bracket"),
+            "round_trip_fee": round(pos.get("round_trip_fee") or 0.0, 2),
+            "leverage_set": pos.get("leverage_set", lev),
+            "funding_cost": round(pos.get("funding_paid", 0.0), 2),
+            "funding_rate_annual_pct": FUNDING_RATE_ANNUAL * 100.0,
+            "funding_est_per_day": round(pos.get("funding_est_per_day") or 0.0, 2),
+            "funding_note": "Paper estimate: 8% a year on the borrowed part (notional minus margin). Not a real charge.",
+            "borrow_cost": round(pos.get("borrow_paid", 0.0), 2),
+            "borrow_rate_daily_pct": round(float(pos.get("borrow_rate_daily", 0.0) or 0.0) * 100.0, 4),
+            "borrow_est_per_day": round(notional * float(pos.get("borrow_rate_daily", 0.0) or 0.0), 4),
+            "borrow_note": ("Paper assumption: " + _short_borrow_text() + " while a short is open. Not a real borrow rate."),
+            "entry_fee": round(pos.get("entry_fee", 0.0), 2),
+            "fee_mode": pos.get("fee_mode", "taker"),
+            "risk_mode": pos.get("risk_mode", "pct"), "risk_setting": pos.get("risk_setting"),
+            "risk_planned": round(pos.get("risk_planned") or 0.0, 2),
+            "risk_amount": round(pos.get("risk_amount") or 0.0, 2),
+            "risk_pct": pos.get("risk_pct_of_equity", 0.0),
+            "expected_loss": ((pos.get("calculator") or {}).get("expected_loss_at_stop")),
+            "entry_reason": "manual", "exit_reason": None,
+            "manual": True, "manual_has_stop": bool(pos.get("manual_has_stop")),
+            "synthetic_stop": bool(pos.get("synthetic_stop")),
+            "manual_request": pos.get("manual_request"), "calculator": pos.get("calculator"),
+            "stop_desc": ("Manual stop set" if stop_px else "Manual trade (no stop set)"),
+            "exit_plan": {"mode": "manual", "text": "Manual trade: close it yourself.", "lines": lines,
+                          "exit_rule": "manual", "stop_line": lines[2] if stop_px else "No manual stop set.",
+                          "trailing_line": "", "level": None},
+            "exit_plan_text": "Manual trade: close it yourself.", "exit_plan_lines": lines,
+            "exit_level": None, "exit_rule": "manual",
+            "stop_line": lines[2] if stop_px else "No manual stop set.", "trailing_line": "",
+            "pool_slice": pos.get("pool_slice"),
             "marks": [dict(m) for m in (pos.get("marks") or [])],
         })
     trades = state.get("trades", [])
     recent_trades = []
     for t in reversed(trades[-10:]):
-        recent_trades.append({"id": t.get("id"), "pair": t["pair"], "side": t.get("side", "long"), "qty": t["qty"],
+        recent_trades.append({"id": t.get("id"), "manual": bool(t.get("manual")), "pair": t["pair"], "side": t.get("side", "long"), "qty": t["qty"],
                               "leverage": t.get("leverage", 1.0),
                               "leverage_set": t.get("leverage_set", t.get("leverage", 1.0)),
                               "entry_price": t["entry_price"], "entry_time": t["entry_time"],
@@ -1898,6 +2010,41 @@ def bot_snapshot(bot, paths, now):
                               "borrow_rate_daily_pct": round(float(t.get("borrow_rate_daily", 0.0) or 0.0) * 100.0, 4),
                               "pnl": round(t["pnl"], 2), "pnl_pct": t["pnl_pct"], "fees": round(t["fees"], 2),
                               "marks": [dict(m) for m in (t.get("marks") or [])]})
+    manual_all = state.get("manual_trades") or []
+    manual_recent = []
+    for t in reversed(manual_all[-10:]):
+        manual_recent.append({"id": t.get("id"), "manual": True, "pair": t["pair"], "side": t.get("side", "long"),
+                              "qty": t["qty"], "leverage": t.get("leverage", 1.0),
+                              "leverage_set": t.get("leverage_set", t.get("leverage", 1.0)),
+                              "entry_price": t["entry_price"], "entry_time": t["entry_time"],
+                              "exit_price": t["exit_price"], "exit_time": t["exit_time"],
+                              "exit_kind": "manual", "exit_reason": "manual",
+                              "entry_reason": "manual", "exit_trigger": t.get("exit_trigger"),
+                              "take_profit": t.get("take_profit"),
+                              "liquidation_price": t.get("liquidation_price"),
+                              "effective_leverage_cap": t.get("effective_leverage_cap"),
+                              "maintenance_margin_rate": t.get("maintenance_margin_rate"),
+                              "bracket": t.get("bracket"), "bracket_capped": t.get("bracket_capped"),
+                              "pool_slice": t.get("pool_slice"), "calculator": t.get("calculator"),
+                              "funding": round(t.get("funding", 0.0), 2), "fee_mode": t.get("fee_mode", "taker"),
+                              "borrow": round(t.get("borrow", 0.0), 2),
+                              "borrow_rate_daily_pct": round(float(t.get("borrow_rate_daily", 0.0) or 0.0) * 100.0, 4),
+                              "pnl": round(t["pnl"], 2), "pnl_pct": t["pnl_pct"],
+                              "fees": round(t.get("fees", 0.0), 2),
+                              "marks": [dict(m) for m in (t.get("marks") or [])]})
+    recent_trades.extend(manual_recent)
+    recent_trades.sort(key=lambda x: str(x.get("exit_time") or ""), reverse=True)
+    recent_trades = recent_trades[:12]
+    manual_pnls = [float(t.get("pnl", 0.0) or 0.0) for t in manual_all]
+    manual_wins = sum(1 for p in manual_pnls if p > 0)
+    manual_stats = {
+        "trades": len(manual_all), "closed_trades": len(manual_all), "manual_trades": len(manual_all),
+        "wins": manual_wins, "losses": len(manual_all) - manual_wins,
+        "win_rate_pct": (manual_wins / len(manual_all) * 100.0) if manual_all else None,
+        "net_pnl": round(sum(manual_pnls), 2), "net_pnl_usd": round(sum(manual_pnls), 2),
+        "open_positions": len(manual_positions),
+        "open_unrealized_pnl": round(manual_open_unreal, 2),
+    }
     wins = sum(1 for t in trades if t["pnl"] > 0)
     created_ts = _iso_ts(state.get("created_at")) or int(now.timestamp())
     trades_per_day = round(fees_module.trades_per_day(len(trades), created_ts, int(now.timestamp())), 2)
@@ -1905,7 +2052,25 @@ def bot_snapshot(bot, paths, now):
     for sym in bot["symbols"]:
         info = (state.get("market") or {}).get(sym)
         if info:
-            market_checks.append(dict(info, pair=sym))
+            mkt_check = dict(info, pair=sym)
+            if not mkt_check.get("exit_plan"):
+                plan_side = "long"
+                if positions:
+                    plan_side = positions[0].get("side", "long")
+                elif _short_allowed(bot):
+                    plan_side = "short"
+                plan_stop = positions[0].get("stop_price") if positions else None
+                if plan_stop is None:
+                    plan_stop = rules.stop_for(profile, mkt_check.get("price"), mkt_check.get("atr"), side=plan_side)
+                plan_entry = positions[0].get("entry_price") if positions else mkt_check.get("price")
+                fee_rate = maker_fee if bot.get("maker_entry") else taker_fee
+                plan = rules.exit_plan(profile, plan_side, tf_label(profile),
+                                       level=mkt_check.get("exit_level", mkt_check.get("ma")),
+                                       stop=plan_stop, entry=plan_entry, fee_rate=fee_rate)
+                mkt_check["exit_plan"] = plan
+                mkt_check["exit_level"] = plan.get("level")
+                mkt_check["exit_plan_text"] = plan.get("text", "")
+            market_checks.append(mkt_check)
     curve = _thin_curve(state)
     if pool_member:
         curve = [dict(p, e=round(slice_amt + (float(p.get("e", raw_start)) - raw_start), 2),
@@ -1958,6 +2123,10 @@ def bot_snapshot(bot, paths, now):
             "borrow_est_per_day": p.get("borrow_est_per_day"),
             "borrow_rate_daily_pct": p.get("borrow_rate_daily_pct"),
             "borrow_note": p.get("borrow_note") if p.get("side") == "short" else "",
+            "exit_plan": p.get("exit_plan"), "exit_plan_text": p.get("exit_plan_text", ""),
+            "exit_plan_lines": p.get("exit_plan_lines", []),
+            "exit_level": p.get("exit_level"), "exit_rule": p.get("exit_rule", ""),
+            "stop_line": p.get("stop_line", ""), "trailing_line": p.get("trailing_line", ""),
         }
     elif strategy == "daytrade":
         for sym in bot["symbols"]:
@@ -1994,6 +2163,11 @@ def bot_snapshot(bot, paths, now):
                     "entry_fee": c["entry_fee"], "fee_mode": "maker" if maker else "taker",
                     "funding_est_per_day": c["funding_est_per_day"],
                     "funding_rate_annual_pct": FUNDING_RATE_ANNUAL * 100.0,
+                    "exit_plan": info.get("exit_plan"), "exit_plan_text": (info.get("exit_plan") or {}).get("text", ""),
+                    "exit_plan_lines": (info.get("exit_plan") or {}).get("lines", []),
+                    "exit_level": info.get("exit_level"), "exit_rule": (info.get("exit_plan") or {}).get("exit_rule", ""),
+                    "stop_line": (info.get("exit_plan") or {}).get("stop_line", ""),
+                    "trailing_line": (info.get("exit_plan") or {}).get("trailing_line", ""),
                 }
             break
     price_history = {}
@@ -2081,6 +2255,11 @@ def bot_snapshot(bot, paths, now):
                     "round_trip_fee": c["round_trip_fee"], "entry_fee": c["entry_fee"],
                     "fee_mode": "maker" if maker else "taker", "funding_est_per_day": c["funding_est_per_day"],
                     "funding_rate_annual_pct": FUNDING_RATE_ANNUAL * 100.0,
+                    "exit_plan": info.get("exit_plan"), "exit_plan_text": (info.get("exit_plan") or {}).get("text", ""),
+                    "exit_plan_lines": (info.get("exit_plan") or {}).get("lines", []),
+                    "exit_level": info.get("exit_level"), "exit_rule": (info.get("exit_plan") or {}).get("exit_rule", ""),
+                    "stop_line": (info.get("exit_plan") or {}).get("stop_line", ""),
+                    "trailing_line": (info.get("exit_plan") or {}).get("trailing_line", ""),
                 }
             break
 
@@ -2161,6 +2340,9 @@ def bot_snapshot(bot, paths, now):
         "auto_tune": bot.get("auto_tune"),
         "stats": {"closed_trades": len(trades), "wins": wins, "losses": len(trades) - wins,
                   "win_rate_pct": (wins / len(trades) * 100.0) if trades else None},
+        "manual_stats": manual_stats, "manual_open": bool(manual_positions),
+        "manual_positions": [p for p in positions if p.get("manual")],
+        "manual_result": _read_json(os.path.join(paths.bot_dir(bid), "manual_result.json")),
         "news": (news_doc.get("items") or [])[:12],
         "news_updated_at": news_doc.get("updated_at"),
         "ai": {"note": ai_doc.get("note", ""), "at": ai_doc.get("at", ""), "tokens": ai_doc.get("tokens", 0),
@@ -2265,6 +2447,29 @@ def build_feed(bot_regs, bots, paths, now, limit=200):
                 "pnl": round(live.get("unrealized_pnl", 0.0), 2),
                 "pnl_pct": live.get("unrealized_pnl_pct", 0.0),
                 "fees": round(pos.get("entry_fee", 0.0), 2),
+                "manual": False, "entry_reason": pos.get("entry_reason"), "exit_reason": None,
+                "marks": marks, "sort_ts": int(sort_ts or 0),
+            })
+        for pair, pos in (state.get("manual_positions") or {}).items():
+            live = open_by_pair.get(pair, {})
+            marks = [dict(m) for m in (pos.get("marks") or [])]
+            qty = pos.get("qty", 0.0)
+            entry_price = pos.get("entry_price", 0.0)
+            notional = live.get("notional", qty * entry_price)
+            sort_ts = marks[-1].get("ts") if marks else (_iso_ts(pos.get("entry_time")) or 0)
+            feed.append({
+                "key": f"active|{bid}|manual|{pair}", "bot_id": bid, "bot_name": bot["name"],
+                "market": bot["market"], "status": "active", "pair": pair,
+                "side": pos.get("side", "long"),
+                "leverage": live.get("leverage", pos.get("leverage", 1.0)),
+                "qty": qty, "notional": round(notional, 2),
+                "margin": round(live.get("margin_used", pos.get("margin", 0.0)), 2),
+                "entry_price": entry_price, "entry_time": pos.get("entry_time"),
+                "exit_price": None, "exit_time": None, "exit_kind": None,
+                "pnl": round(live.get("unrealized_pnl", 0.0), 2),
+                "pnl_pct": live.get("unrealized_pnl_pct", 0.0),
+                "fees": round(pos.get("entry_fee", 0.0), 2),
+                "manual": True, "entry_reason": "manual", "exit_reason": None,
                 "marks": marks, "sort_ts": int(sort_ts or 0),
             })
         for t in state.get("trades", []):
@@ -2287,6 +2492,31 @@ def build_feed(bot_regs, bots, paths, now, limit=200):
                 "exit_kind": t.get("exit_kind"),
                 "pnl": round(t.get("pnl", 0.0), 2), "pnl_pct": t.get("pnl_pct", 0.0),
                 "fees": round(t.get("fees", 0.0), 2),
+                "manual": bool(t.get("manual")), "entry_reason": t.get("entry_reason"),
+                "exit_reason": t.get("exit_reason"),
+                "marks": marks, "sort_ts": int(sort_ts or 0),
+            })
+        for t in (state.get("manual_trades") or []):
+            marks = [dict(m) for m in (t.get("marks") or [])]
+            qty = t.get("qty", 0.0)
+            entry_price = t.get("entry_price", 0.0)
+            sort_ts = (_iso_ts(t.get("exit_time"))
+                       or (marks[-1].get("ts") if marks else None)
+                       or _iso_ts(t.get("entry_time")) or 0)
+            feed.append({
+                "key": f"closed|{bid}|manual|{t.get('id') or t.get('entry_time')}",
+                "bot_id": bid, "bot_name": bot["name"], "market": bot["market"],
+                "status": "closed", "pair": t.get("pair"),
+                "side": t.get("side", "long"),
+                "leverage": t.get("leverage", 1.0),
+                "qty": qty, "notional": round(qty * entry_price, 2),
+                "margin": round(t.get("margin", qty * entry_price / float(t.get("leverage", 1.0) or 1.0)), 2),
+                "entry_price": entry_price, "entry_time": t.get("entry_time"),
+                "exit_price": t.get("exit_price"), "exit_time": t.get("exit_time"),
+                "exit_kind": "manual", "exit_trigger": t.get("exit_trigger"),
+                "pnl": round(t.get("pnl", 0.0), 2), "pnl_pct": t.get("pnl_pct", 0.0),
+                "fees": round(t.get("fees", 0.0), 2),
+                "manual": True, "entry_reason": "manual", "exit_reason": "manual",
                 "marks": marks, "sort_ts": int(sort_ts or 0),
             })
     feed.sort(key=lambda x: (x["sort_ts"], x["entry_time"] or "", x["key"]), reverse=True)
@@ -2341,6 +2571,7 @@ def build_dashboard(bots_reg, paths, now, heartbeat_ts=None):
         "scorecards": scorecards,
         "auto_pauses": read_auto_pauses(paths.auto_pause_log, 20),
         "pool": pool_sum,
+        "saved_profiles": saved_profiles_module.list_profiles(paths.root),
         "total": {
             "starting": round(starting, 2), "equity": round(equity, 2), "pnl": round(equity - starting, 2),
             "pnl_pct": ((equity - starting) / starting * 100.0) if starting else 0.0,

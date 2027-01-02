@@ -16,6 +16,7 @@ import math
 import config
 import fees
 import ledger
+import rules
 from config import LEVERAGE_CAP_DEFAULT, LEVERAGE_DEFAULT, MAX_TOTAL_DRAWDOWN_PCT
 from config import SLIPPAGE_BY_SYMBOL_BPS, SLIPPAGE_SOURCE
 
@@ -104,13 +105,16 @@ def _empty_result():
         "under_min_order": False, "min_qty": 0.0, "min_notional": 0.0,
         "cap_bound": "", "cap_reason": "", "caps": [],
         "warnings": [],
+        "exit_plan": None, "exit_plan_text": "", "exit_plan_lines": [],
     }
 
 
 def calculate(balance=None, risk_pct=None, entry=None, stop=None, stop_loss=None,
               stop_atr=None, atr=None, take_profit=None, take_profit_price=None,
               leverage=DEFAULT_LEVERAGE, market="BTC", side="long",
-              loss_limit_usd=None, equity=None, risk_percent=None):
+              loss_limit_usd=None, equity=None, risk_percent=None,
+              exit_level=None, timeframe="15m", exit_ma=None,
+              take_profit_r=None, break_even=False, trail_atr=None):
     """Size one long (or short) paper trade with the bot loss calculator.
 
     Inputs: account balance, risk percent (1 = 1% of the account), entry price,
@@ -331,6 +335,15 @@ def calculate(balance=None, risk_pct=None, entry=None, stop=None, stop_loss=None
     out["cap_reason"] = ("Size limited by " + out["cap_bound"] + ".") if out["cap_bound"] else ""
 
     out["warnings"] = warnings
+    if out["stop"] is not None or exit_level is not None:
+        plan_profile = {"exit_ma": exit_ma or 10, "take_profit_r": take_profit_r,
+                        "break_even": break_even, "trail_atr": trail_atr}
+        plan = rules.exit_plan(plan_profile, side, timeframe, level=exit_level,
+                               stop=out["stop"], entry=out["entry"], fee_rate=info["taker_fee"],
+                               take_profit_r=take_profit_r, break_even=break_even, trail_atr=trail_atr)
+        out["exit_plan"] = plan
+        out["exit_plan_text"] = plan["text"]
+        out["exit_plan_lines"] = plan["lines"]
     return out
 
 
