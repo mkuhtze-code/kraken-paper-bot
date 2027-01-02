@@ -866,6 +866,7 @@
   "leverage": 1,
   "maker_entry": false,
   "slippage_mode": "measured",
+  "allow_shorts": false,
   "market": "crypto",
   "data_source": "kraken",
   "profile": "crypto"
@@ -888,6 +889,12 @@
    "field": "loss_cap_usd",
    "old": 500.0,
    "new": 100.0
+  },
+  {
+   "time": "2027-01-02T01:16:41Z",
+   "field": "allow_shorts",
+   "old": null,
+   "new": false
   }
  ],
  "price_history": {
@@ -1336,5 +1343,6 @@
  },
  "stop_kind": "duration",
  "stop_reason": "Stopped: 2 day run ended",
- "stopped_at": "2027-01-01T19:10:45Z"
+ "stopped_at": "2027-01-01T19:10:45Z",
+ "borrow_paid": 0.0
 }

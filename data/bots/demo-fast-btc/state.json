@@ -976,6 +976,12 @@
    "ts": 1798852250,
    "e": 9912.1,
    "c": 9912.1
+  },
+  {
+   "t": "2027-01-02T01:16:41Z",
+   "ts": 1798852601,
+   "e": 9912.1,
+   "c": 9912.1
   }
  ],
  "fees_paid": 64.75225162924838,
@@ -984,28 +990,28 @@
  "peak_equity": 10000.0,
  "max_drawdown_pct": 0.8789890743924479,
  "last_processed_candle": {
-  "BTC/USD": 1798850700
+  "BTC/USD": 1798851600
  },
  "market": {
   "BTC/USD": {
-   "price": 46930.7,
-   "candle_time": "2027-01-02T00:45:00Z",
-   "close": 46772.9,
+   "price": 46861.7,
+   "candle_time": "2027-01-02T01:00:00Z",
+   "close": 46932.6,
    "timeframe": "15m",
-   "ma": 47078.11,
-   "prior_high": 47321.1,
-   "atr": 385.32142857142907,
+   "ma": 47024.35,
+   "prior_high": 46940.0,
+   "atr": 352.05714285714305,
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
-   "as_of": "2027-01-02T01:10:50Z"
+   "as_of": "2027-01-02T01:16:41Z"
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T01:10:50Z",
-  "ts": 1798852250,
+  "time": "2027-01-02T01:16:41Z",
+  "ts": 1798852601,
   "ok": true,
   "errors": []
  },
@@ -1029,6 +1035,7 @@
   "leverage": 1,
   "maker_entry": false,
   "slippage_mode": "measured",
+  "allow_shorts": false,
   "market": "crypto",
   "data_source": "kraken",
   "profile": "crypto"
@@ -1749,8 +1756,21 @@
     "t": "2027-01-02T01:10:50Z",
     "ts": 1798852250,
     "p": 46930.7
+   },
+   {
+    "t": "2027-01-02T01:16:41Z",
+    "ts": 1798852601,
+    "p": 46861.7
    }
   ]
  },
- "config_changes": []
+ "config_changes": [
+  {
+   "time": "2027-01-02T01:16:41Z",
+   "field": "allow_shorts",
+   "old": null,
+   "new": false
+  }
+ ],
+ "borrow_paid": 0.0
 }

@@ -410,6 +410,12 @@
    "ts": 1798852250,
    "e": 50.0,
    "c": 50.0
+  },
+  {
+   "t": "2027-01-02T01:16:41Z",
+   "ts": 1798852601,
+   "e": 50.0,
+   "c": 50.0
   }
  ],
  "fees_paid": 0.0,
@@ -418,28 +424,37 @@
  "peak_equity": 50.0,
  "max_drawdown_pct": 0.0,
  "last_processed_candle": {
-  "BTC/USD": 1798850700
+  "BTC/USD": 1798851600
  },
  "market": {
   "BTC/USD": {
-   "price": 46998.9,
-   "candle_time": "2027-01-02T00:45:00Z",
-   "close": 46827.94,
+   "price": 46961.96,
+   "candle_time": "2027-01-02T01:00:00Z",
+   "close": 46992.92,
    "timeframe": "15m",
-   "ma": 47140.009000000005,
-   "prior_high": 47381.01,
-   "atr": 381.87642857142833,
+   "ma": 47087.248999999996,
+   "prior_high": 46987.95,
+   "atr": 352.9228571428565,
    "above_ma": false,
-   "fresh_high": false,
+   "fresh_high": true,
    "ma_rising": false,
-   "as_of": "2027-01-02T01:10:50Z"
+   "as_of": "2027-01-02T01:16:41Z",
+   "allow_shorts": true,
+   "prior_low": 46411.19,
+   "below_ma": true,
+   "fresh_low": false,
+   "ma_falling": true,
+   "long_ok": false,
+   "short_ok": false,
+   "long_reason": "No entry: close 46,992.92 is not above the 10-bar average 47,087.25; 10-bar average 47,087.25 is not rising (was 47,244.93 2 bars ago).",
+   "short_reason": "No short: close 46,992.92 is not a fresh lower low (last 3-bar low is 46,411.19)."
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T01:10:50Z",
-  "ts": 1798852250,
+  "time": "2027-01-02T01:16:41Z",
+  "ts": 1798852601,
   "ok": true,
   "errors": []
  },
@@ -463,6 +478,7 @@
   "leverage": 1,
   "maker_entry": false,
   "slippage_mode": "measured",
+  "allow_shorts": true,
   "market": "crypto",
   "data_source": "binance",
   "profile": "crypto"
@@ -803,8 +819,21 @@
     "t": "2027-01-02T01:10:50Z",
     "ts": 1798852250,
     "p": 46998.9
+   },
+   {
+    "t": "2027-01-02T01:16:41Z",
+    "ts": 1798852601,
+    "p": 46961.96
    }
   ]
  },
- "config_changes": []
+ "config_changes": [
+  {
+   "time": "2027-01-02T01:16:41Z",
+   "field": "allow_shorts",
+   "old": null,
+   "new": true
+  }
+ ],
+ "borrow_paid": 0.0
 }

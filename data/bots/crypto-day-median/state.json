@@ -410,6 +410,12 @@
    "ts": 1798852250,
    "e": 10000.0,
    "c": 10000.0
+  },
+  {
+   "t": "2027-01-02T01:16:41Z",
+   "ts": 1798852601,
+   "e": 10000.0,
+   "c": 10000.0
   }
  ],
  "fees_paid": 0.0,
@@ -418,77 +424,77 @@
  "peak_equity": 10000.0,
  "max_drawdown_pct": 0.0,
  "last_processed_candle": {
-  "BTC/USD": 1798850700,
-  "ETH/USD": 1798850700,
-  "XRP/USD": 1798850700
+  "BTC/USD": 1798851600,
+  "ETH/USD": 1798851600,
+  "XRP/USD": 1798851600
  },
  "market": {
   "BTC/USD": {
-   "price": 46998.71,
-   "candle_time": "2027-01-02T00:45:00Z",
-   "close": 46827.94,
+   "price": 46954.02,
+   "candle_time": "2027-01-02T01:00:00Z",
+   "close": 46992.92,
    "timeframe": "15m",
    "ma": 48424.79885714286,
    "ma_15m": null,
-   "prior_high": 48862.52,
+   "prior_high": 48480.83,
    "prior_low": 46411.19,
-   "atr": 415.42999999999984,
-   "as_of": "2027-01-02T01:10:50Z",
+   "atr": 397.53624999999965,
+   "as_of": "2027-01-02T01:16:41Z",
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
    "trend_4h": null,
    "filter_reason": "4h filter flat: close 47,381.01, 70-bar average 48,424.80 (was 48,116.34 8 bars ago). No day trade.",
    "swing_low": 46411.19,
-   "swing_high": 47381.01,
+   "swing_high": 46987.95,
    "strategy": "daytrade"
   },
   "ETH/USD": {
-   "price": 1542.61,
-   "candle_time": "2027-01-02T00:45:00Z",
-   "close": 1535.12,
+   "price": 1541.92,
+   "candle_time": "2027-01-02T01:00:00Z",
+   "close": 1542.22,
    "timeframe": "15m",
    "ma": 1559.1212857142857,
    "ma_15m": null,
-   "prior_high": 1605.54,
+   "prior_high": 1589.57,
    "prior_low": 1525.45,
-   "atr": 13.677499999999995,
-   "as_of": "2027-01-02T01:10:50Z",
+   "atr": 12.990000000000009,
+   "as_of": "2027-01-02T01:16:41Z",
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
    "trend_4h": null,
    "filter_reason": "4h filter flat: close 1,550.28, 70-bar average 1,559.12 (was 1,552.45 8 bars ago). No day trade.",
    "swing_low": 1525.45,
-   "swing_high": 1550.29,
+   "swing_high": 1540.98,
    "strategy": "daytrade"
   },
   "XRP/USD": {
-   "price": 0.7206,
-   "candle_time": "2027-01-02T00:45:00Z",
-   "close": 0.7184,
+   "price": 0.7193,
+   "candle_time": "2027-01-02T01:00:00Z",
+   "close": 0.7199,
    "timeframe": "15m",
    "ma": 0.7731857142857143,
    "ma_15m": null,
-   "prior_high": 0.7479,
-   "prior_low": 0.7176,
-   "atr": 0.005768749999999996,
-   "as_of": "2027-01-02T01:10:50Z",
+   "prior_high": 0.7435,
+   "prior_low": 0.7175,
+   "atr": 0.005631250000000004,
+   "as_of": "2027-01-02T01:16:41Z",
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
    "trend_4h": "short",
    "filter_reason": "4h filter DOWN: close 0.729800 is below the 70-bar average 0.773186, and the average is falling (was 0.777331 8 bars ago).",
-   "swing_low": 0.7176,
-   "swing_high": 0.7301,
+   "swing_low": 0.7175,
+   "swing_high": 0.7252,
    "strategy": "daytrade"
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T01:10:50Z",
-  "ts": 1798852250,
+  "time": "2027-01-02T01:16:41Z",
+  "ts": 1798852601,
   "ok": true,
   "errors": []
  },
@@ -514,6 +520,7 @@
   "leverage": 1,
   "maker_entry": false,
   "slippage_mode": "measured",
+  "allow_shorts": false,
   "market": "crypto",
   "data_source": "binance",
   "profile": "crypto-daytrade-median"
@@ -854,6 +861,11 @@
     "t": "2027-01-02T01:10:50Z",
     "ts": 1798852250,
     "p": 46998.71
+   },
+   {
+    "t": "2027-01-02T01:16:41Z",
+    "ts": 1798852601,
+    "p": 46954.02
    }
   ],
   "ETH/USD": [
@@ -1191,6 +1203,11 @@
     "t": "2027-01-02T01:10:50Z",
     "ts": 1798852250,
     "p": 1542.61
+   },
+   {
+    "t": "2027-01-02T01:16:41Z",
+    "ts": 1798852601,
+    "p": 1541.92
    }
   ],
   "XRP/USD": [
@@ -1528,9 +1545,22 @@
     "t": "2027-01-02T01:10:50Z",
     "ts": 1798852250,
     "p": 0.7206
+   },
+   {
+    "t": "2027-01-02T01:16:41Z",
+    "ts": 1798852601,
+    "p": 0.7193
    }
   ]
  },
- "config_changes": [],
- "confirm": {}
+ "config_changes": [
+  {
+   "time": "2027-01-02T01:16:41Z",
+   "field": "allow_shorts",
+   "old": null,
+   "new": false
+  }
+ ],
+ "confirm": {},
+ "borrow_paid": 0.0
 }

@@ -410,6 +410,12 @@
    "ts": 1798852250,
    "e": 10000.0,
    "c": 10000.0
+  },
+  {
+   "t": "2027-01-02T01:16:41Z",
+   "ts": 1798852601,
+   "e": 10000.0,
+   "c": 10000.0
   }
  ],
  "fees_paid": 0.0,
@@ -431,14 +437,14 @@
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
-   "as_of": "2027-01-02T01:10:50Z"
+   "as_of": "2027-01-02T01:16:41Z"
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T01:10:50Z",
-  "ts": 1798852250,
+  "time": "2027-01-02T01:16:41Z",
+  "ts": 1798852601,
   "ok": true,
   "errors": []
  },
@@ -462,6 +468,7 @@
   "leverage": 1,
   "maker_entry": false,
   "slippage_mode": "none",
+  "allow_shorts": false,
   "market": "stock",
   "data_source": "yahoo",
   "profile": "stock"
@@ -802,8 +809,21 @@
     "t": "2027-01-02T01:10:50Z",
     "ts": 1798852250,
     "p": 134.85000610351562
+   },
+   {
+    "t": "2027-01-02T01:16:41Z",
+    "ts": 1798852601,
+    "p": 134.85000610351562
    }
   ]
  },
- "config_changes": []
+ "config_changes": [
+  {
+   "time": "2027-01-02T01:16:41Z",
+   "field": "allow_shorts",
+   "old": null,
+   "new": false
+  }
+ ],
+ "borrow_paid": 0.0
 }
