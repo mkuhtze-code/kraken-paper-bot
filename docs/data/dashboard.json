@@ -1,6 +1,6 @@
 {
- "generated_at": "2027-01-02T12:01:04Z",
- "heartbeat_ts": 1798891264,
+ "generated_at": "2027-01-02T12:03:16Z",
+ "heartbeat_ts": 1798891396,
  "paper_only": true,
  "last_gap": {
   "start": "2027-01-02T10:00:48Z",
@@ -1714,8 +1714,8 @@
    "e": 10050.04
   },
   {
-   "ts": 1798891264,
-   "t": "2027-01-02T12:01:04Z",
+   "ts": 1798891396,
+   "t": "2027-01-02T12:03:16Z",
    "e": 10049.99
   }
  ],
@@ -2176,7 +2176,7 @@
    "allow_shorts": true,
    "short_borrow_rate_daily_pct": 0.03,
    "short_borrow_note": "Paper assumption: 0.03% of the short notional per day (10.95% a year; paper assumption) while a short is open. Not a real borrow rate.",
-   "note": "Owner challenge (paper only): $50 to $1,000 in 30 days. 2% risk per trade, BTC/USD 15m loose trend rule, Binance spot fees, no loss cap, auto-pause exempt so it runs the full 30 days.",
+   "note": "Owner challenge (paper only): $50 to $1,000 in 30 days. BTC/USD 4h trend rule (ma 100, breakout 55, slope 5, exit average 100, 3 x ATR(14) stop), 5x, 2% risk, shorting on, Binance spot fees, measured slippage. Chosen on BTC/USD alone in docs/CHALLENGE_RULE_CHOICE.md: PF 1.025, +1.10%, DD 20.57% on the sealed unseen block (it does not pass Gate V2). Kill rule: stops new entries if equity drops 20% below the $50 starting equity ($40).",
    "calculator": {
     "kind": "position",
     "pair": "BTC/USD",
@@ -5335,6 +5335,11 @@
    "stop_reason": "",
    "stop_kind": "",
    "stopped_at": "",
+   "kill_triggered": false,
+   "kill_reason": "",
+   "kill_floor": 40.0,
+   "kill_start_equity": 50.0,
+   "equity_kill_pct": 0.2,
    "run_started_at": "2027-01-02T09:55:48Z",
    "run_started_ts": 1798883748,
    "run_start_equity": 49.71,
@@ -5408,7 +5413,7 @@
     "bot_name": "Challenge 50 to 1000"
    },
    "profile": "crypto",
-   "profile_label": "crypto: 15m, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. Auto-tuned: fast avg 10, lookback 3, slope lookback 2, exit avg 10, stop 2 x ATR, ATR period 14, entry breakout, volume lookback 20, volume factor 1",
+   "profile_label": "crypto: 4h, 100-bar avg, 55-bar high, 3 x ATR(14) stop, exit below 100-bar avg. Auto-tuned: fast avg 100, lookback 55, slope lookback 5, exit avg 100, stop 3 x ATR, ATR period 14, entry breakout, volume lookback 20, volume factor 1",
    "starting_balance": 50.0,
    "equity": 49.99,
    "cash": 27.29,
@@ -5436,9 +5441,9 @@
     "seconds": 6299,
     "minutes": 104
    },
-   "timeframe": "15m",
+   "timeframe": "4h",
    "trades_per_day": 2.0,
-   "fee_warning": "Fast bot (15m candles): 0.10% taker fee per fill plus 1.55 bps (0.0155%) measured slippage per fill = about 0.231% of the stake per round trip (buy and sell). 5 round trips a day costs about 1.16% of the stake a day. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker. Fee source: Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A). Slippage source: Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists. A maker entry (limit order) cuts the round trip to about 0.216% if it fills. A fast bot can trade many times a day; fees can eat the account.",
+   "fee_warning": "",
    "open_positions": [
     {
      "pair": "BTC/USD",
@@ -5501,7 +5506,7 @@
      "risk_amount": 1.0,
      "risk_pct": 1.9999997990847673,
      "entry_reason": "Trend up: close 47,003.61 is above the 10-bar average 46,909.71; fresh 3-bar higher high (beat the 46,960.37 high of the last 3 candles); 10-bar average is rising. BUY signal.",
-     "stop_desc": "2 x ATR(14) below entry",
+     "stop_desc": "3 x ATR(14) below entry",
      "exit_plan": {
       "side": "long",
       "timeframe": "15m",
@@ -6974,8 +6979,8 @@
      "e": 50.04
     },
     {
-     "t": "2027-01-02T12:01:04Z",
-     "ts": 1798891264,
+     "t": "2027-01-02T12:03:16Z",
+     "ts": 1798891396,
      "e": 49.99
     }
    ],
@@ -8113,9 +8118,9 @@
     }
    ],
    "settings": {
-    "ma_period": 10,
-    "breakout": 3,
-    "exit_ma": 10,
+    "ma_period": 100,
+    "breakout": 55,
+    "exit_ma": 100,
     "volume_lookback": 20,
     "volume_factor": 1.0,
     "volume_gate": false,
@@ -8128,12 +8133,12 @@
     "fresh_breakout": null,
     "pullback_n": null,
     "pullback_test": null,
-    "stop": "2 x ATR(14) below entry",
+    "stop": "3 x ATR(14) below entry",
     "risk_pct": 1.0,
     "stop_mode": "atr",
-    "stop_value": 2.0,
+    "stop_value": 3.0,
     "atr_period": 14,
-    "slope_lb": 2,
+    "slope_lb": 5,
     "band_candle_minutes": null,
     "stop_atr": null,
     "exit_mode": null,
@@ -8147,9 +8152,9 @@
      "summary": "The search did not finish (Cannot read properties of null (reading 'calcTrade')), so your values were used.",
      "verdict": "error"
     },
-    "candle_minutes": 15,
+    "candle_minutes": 240,
     "daily_only": false,
-    "timeframe": "15m",
+    "timeframe": "4h",
     "strategy": "trend",
     "allow_shorts": true,
     "short_borrow_rate_daily_pct": 0.03,
@@ -8179,7 +8184,7 @@
     "round_trip_cost_pct": 0.231,
     "taker_round_trip_cost_pct": 0.231,
     "maker_round_trip_cost_pct": 0.216,
-    "fast": true
+    "fast": false
    }
   },
   {
@@ -9359,6 +9364,11 @@
    "stop_reason": "",
    "stop_kind": "",
    "stopped_at": "",
+   "kill_triggered": false,
+   "kill_reason": "",
+   "kill_floor": null,
+   "kill_start_equity": null,
+   "equity_kill_pct": null,
    "run_started_at": "2027-01-02T08:55:49Z",
    "run_started_ts": 1798880149,
    "run_start_equity": 10000.0,
@@ -9937,8 +9947,8 @@
      "c": 10000.0
     },
     {
-     "t": "2027-01-02T12:01:04Z",
-     "ts": 1798891264,
+     "t": "2027-01-02T12:03:16Z",
+     "ts": 1798891396,
      "e": 10000.0
     }
    ],

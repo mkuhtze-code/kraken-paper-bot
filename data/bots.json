@@ -7,7 +7,7 @@
    "market": "crypto",
    "symbol": "BTC/USD",
    "data_source": "binance",
-   "timeframe": "15m",
+   "timeframe": "4h",
    "strategy": "trend",
    "profile": "crypto",
    "wallet": 50,
@@ -28,14 +28,14 @@
     "target": 1000,
     "days": 30
    },
-   "note": "Owner challenge (paper only): $50 to $1,000 in 30 days. 2% risk per trade, BTC/USD 15m loose trend rule, Binance spot fees, no loss cap, auto-pause exempt so it runs the full 30 days.",
-   "ma_period": 10,
-   "exit_ma": 10,
-   "breakout": 3,
+   "note": "Owner challenge (paper only): $50 to $1,000 in 30 days. BTC/USD 4h trend rule (ma 100, breakout 55, slope 5, exit average 100, 3 x ATR(14) stop), 5x, 2% risk, shorting on, Binance spot fees, measured slippage. Chosen on BTC/USD alone in docs/CHALLENGE_RULE_CHOICE.md: PF 1.025, +1.10%, DD 20.57% on the sealed unseen block (it does not pass Gate V2). Kill rule: stops new entries if equity drops 20% below the $50 starting equity ($40).",
+   "ma_period": 100,
+   "exit_ma": 100,
+   "breakout": 55,
    "stop_mode": "atr",
-   "stop_value": 2,
+   "stop_value": 3.0,
    "atr_period": 14,
-   "slope_lb": 2,
+   "slope_lb": 5,
    "strategy_id": "trend-breakout",
    "entry_type": "breakout",
    "take_profit_r": 0,
@@ -52,7 +52,8 @@
     "verdict": "error"
    },
    "restart_token": "2027-01-02T09:54:32.794Z-852144",
-   "quiet_last": true
+   "quiet_last": true,
+   "equity_kill_pct": 0.2
   },
   {
    "id": "pinbar-level-1d",

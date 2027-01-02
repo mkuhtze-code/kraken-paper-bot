@@ -404,6 +404,59 @@ def _drawdown_limit(bot):
     return config.drawdown_pause_pct_for_bot(bot)
 
 
+def _kill_pct(bot):
+    """Fraction of starting equity that triggers the hard kill rule (None = off)."""
+    raw = bot.get("equity_kill_pct")
+    if raw is None:
+        return None
+    try:
+        pct = float(raw)
+    except (TypeError, ValueError):
+        return None
+    return pct if 0 < pct < 1 else None
+
+
+def _kill_start_equity(bot, state):
+    ch = bot.get("challenge") if isinstance(bot.get("challenge"), dict) else {}
+    if ch.get("start_balance") is not None:
+        return float(ch["start_balance"])
+    return float(state.get("starting_balance") or bot.get("wallet") or 0.0)
+
+
+def _kill_info(bot, state, prices=None):
+    """(triggered, reason, floor, start, pct) for this bot's hard kill rule."""
+    pct = _kill_pct(bot)
+    if pct is None:
+        return False, "", None, None, None
+    start = _kill_start_equity(bot, state)
+    floor = start * (1.0 - pct)
+    eq = ledger.current_equity(state, prices or {})
+    triggered = bool(state.get("kill_triggered"))
+    reason = state.get("kill_reason") or ""
+    if start > 0 and (triggered or eq <= floor + 1e-9):
+        if not reason:
+            reason = (f"KILL RULE: equity ${eq:,.2f} fell to ${floor:,.2f} or below "
+                      f"({pct * 100:g}% below the ${start:,.2f} starting equity). "
+                      f"New entries are stopped; open trades keep their stop and exit rules.")
+        return True, reason, floor, start, pct
+    return False, "", floor, start, pct
+
+
+def _kill_blocks(bot, state, prices, rec, symbol, now_iso, what="Entry"):
+    """True when the hard kill rule blocks a new entry; latches and logs once."""
+    killed, reason, _floor, _start, _pct = _kill_info(bot, state, prices)
+    if not killed:
+        return False
+    if not state.get("kill_triggered"):
+        state["kill_triggered"] = True
+        state["kill_reason"] = reason
+        state["kill_at"] = now_iso
+        rec.add("ALL", "system", "KILL_RULE", reason)
+    rec.add(symbol, "skip", "SKIP",
+            f"{what} signal ignored: {reason}")
+    return True
+
+
 def _risk_text(pos, bot, profile):
     mode, value = _risk_args(bot, profile)
     if mode == "usd":
@@ -779,6 +832,8 @@ def _try_entry(state, bot, profile, symbol, price, candle_ts, candle_time, entry
         return False
     if not entry_chk["ok"]:
         return False
+    if _kill_blocks(bot, state, prices, rec, symbol, now_iso, "SHORT" if short else "BUY"):
+        return False
     eq = ledger.current_equity(state, prices)
     peak = state["peak_equity"]
     dd_now = (peak - eq) / peak * 100.0 if peak > 0 else 0.0
@@ -813,6 +868,10 @@ def _try_entry(state, bot, profile, symbol, price, candle_ts, candle_time, entry
     entry_slip_usd = pos["qty"] * entry_fill * slip if slip else 0.0
     pos["entry_slippage_usd"] = entry_slip_usd
     pos["slippage_bps"] = slip_bps
+    pos["exit_rule"] = {"timeframe": tf_label(profile), "candle_minutes": int(profile.get("candle_minutes") or 0),
+                        "exit_ma": profile.get("exit_ma"), "ma_period": profile.get("ma_period"),
+                        "breakout": profile.get("breakout"), "slope_lb": profile.get("slope_lb"),
+                        "strategy": profile.get("strategy"), "label": f"{profile.get('strategy', 'trend')} {tf_label(profile)}"}
     liq_text = (f" Liquidation price {price_text(bot, pos['liquidation_price'])} "
                 f"(paper estimate)." if pos.get("liquidation_price") else "")
     slip_text = (f" Entry fill {price_text(bot, entry_fill)} includes measured slippage "
@@ -855,18 +914,43 @@ def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, price
         _check_pending(state, bot, symbol, candles, rec, now_iso, prices, profile, ts)
     pos = state["positions"].get(symbol)
     allow_shorts = _short_allowed(bot)
+    # An open position keeps the exit rule it was opened under. This lets a
+    # position opened before a rule/timeframe change close under its old rule
+    # while the new rule waits for the next entry.
+    exit_profile = profile
+    exit_tf = tf
+    exit_candles = candles
+    snap = (pos or {}).get("exit_rule") if isinstance((pos or {}).get("exit_rule"), dict) else None
+    if pos and snap and snap.get("timeframe") and snap.get("timeframe") != tf:
+        exit_tf = str(snap.get("timeframe"))
+        exit_profile = dict(profile)
+        exit_profile.update({"timeframe": exit_tf,
+                             "candle_minutes": int(snap.get("candle_minutes") or profile.get("candle_minutes") or 0)})
+        for key in ("strategy", "ma_period", "breakout", "slope_lb", "exit_ma", "entry_type",
+                    "stop_mode", "stop_value", "atr_period"):
+            if snap.get(key) is not None:
+                exit_profile[key] = snap[key]
+        try:
+            exit_candles = source.candles(symbol, int(exit_profile["candle_minutes"]))
+        except Exception:  # noqa: BLE001 - stop still runs on live price
+            exit_candles = None
     if candles is not None:
         last = candles[-1]
         candle_time = iso_from_ts(last["t"])
         side_now = (pos or {}).get("side", "long")
-        exit_chk = rules.evaluate_exit(candles, profile, side=side_now)
+        if snap:
+            exit_chk = (rules.evaluate_exit(exit_candles, exit_profile, side=side_now)
+                        if exit_candles is not None else None)
+        else:
+            exit_chk = rules.evaluate_exit(candles, exit_profile, side=side_now)
         long_chk, short_chk, entry_chk = _trend_checks(candles, profile, allow_shorts)
         plan_side = side_now if pos else ("short" if allow_shorts else "long")
         plan_stop = pos["stop_price"] if pos else rules.stop_for(profile, price, long_chk.get("atr"), side=plan_side)
         plan_entry = pos["entry_price"] if pos else price
         plan_maker, plan_taker = _fee_rates(bot)
         plan_fee = plan_maker if bot.get("maker_entry") else plan_taker
-        plan = rules.exit_plan(profile, plan_side, tf, level=exit_chk.get("ma"), stop=plan_stop,
+        plan = rules.exit_plan(exit_profile if pos else profile, plan_side, exit_tf if pos else tf,
+                               level=(exit_chk.get("ma") if exit_chk else None), stop=plan_stop,
                                entry=plan_entry, fee_rate=plan_fee)
         state.setdefault("exit_plans", {})[symbol] = plan
         market_info = {
@@ -874,7 +958,7 @@ def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, price
             "ma": long_chk.get("ma"), "prior_high": long_chk.get("prior_high"), "atr": long_chk.get("atr"),
             "above_ma": long_chk.get("above_ma"), "fresh_high": long_chk.get("fresh_high"),
             "ma_rising": long_chk.get("ma_rising"), "as_of": now_iso,
-            "exit_level": exit_chk.get("ma"), "exit_plan": plan,
+            "exit_level": (exit_chk.get("ma") if (pos and exit_chk) else long_chk.get("ma")), "exit_plan": plan,
         }
         if allow_shorts:
             market_info.update({
@@ -930,7 +1014,7 @@ def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, price
                 rec.add(symbol, "check", "HOLD",
                         f"Open position: {pos['qty']} {symbol} bought at {price_text(bot, pos['entry_price'])}. Hard stop {price_text(bot, stop)} "
                         f"is {dist:.2f}% below the live price {price_text(bot, price)}. {exit_chk['reason']} "
-                        f"Exit plan: {plan['text']} Watching {profile.get('exit_ma')}-bar average {price_text(bot, plan['level'])} on the live price {price_text(bot, price)}. No exit.")
+                        f"Exit plan: {plan['text']} Watching {exit_profile.get('exit_ma')}-bar average {price_text(bot, plan['level'])} on the live price {price_text(bot, price)}. No exit.")
         else:
             if short:
                 rec.add(symbol, "check", "HOLD",
@@ -1106,6 +1190,8 @@ def _tick_symbol_volume(state, bot, profile, symbol, source, rec, now_iso, price
         return
     if not entry_chk["ok"]:
         return
+    if _kill_blocks(bot, state, prices, rec, symbol, now_iso, "BUY"):
+        return
     eq = ledger.current_equity(state, prices)
     peak = state["peak_equity"]
     dd_now = (peak - eq) / peak * 100.0 if peak > 0 else 0.0
@@ -1209,6 +1295,9 @@ def _tick_symbol_pinbar(state, bot, profile, symbol, source, rec, now_iso, price
                 pos_new["slippage_bps"] = slip_bps
                 slip_txt = (f" Entry fill {price_text(bot, entry_fill)} includes measured slippage "
                             f"{slip_bps:g} bps (${entry_slip_usd:,.2f})." if slip else "")
+                pos_new["exit_rule"] = {"timeframe": tf, "candle_minutes": tf_min,
+                                        "exit_ma": profile.get("exit_ma"), "strategy": profile.get("strategy"),
+                                        "label": f"pinbar {tf}"}
                 rec.add(symbol, "trade", "BUY" if side == "long" else "SHORT",
                         f"{'BUY' if side == 'long' else 'SHORT'} {pos_new['qty']} {symbol} at "
                         f"{price_text(bot, entry_fill)} at the next {tf} candle open ({candle_time}). "
@@ -1279,6 +1368,8 @@ def _tick_symbol_pinbar(state, bot, profile, symbol, source, rec, now_iso, price
         rec.add(symbol, "skip", "SKIP",
                 f"No new entry: the {tf} candle {candle_time} is the last candle before the weekend quiet stretch. "
                 f"The entry rule needs a following candle to follow through, so this signal is skipped.")
+        return
+    if _kill_blocks(bot, state, prices, rec, symbol, now_iso, "Pin bar entry"):
         return
     side = entry_chk.get("side") or "long"
     if side == "short" and not allow_shorts:
@@ -1960,6 +2051,12 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
         except Exception as exc:  # noqa: BLE001 - manual check must never stop the auto rule
             rec.add("ALL", "error", "ERROR", f"Manual stop/target check failed ({type(exc).__name__}: {exc}).")
         equity = ledger.mark(state, now_iso, ts, prices)
+        killed, kill_reason, _kf, _ks, _kp = _kill_info(bot, state, prices)
+        if killed and not state.get("kill_triggered"):
+            state["kill_triggered"] = True
+            state["kill_reason"] = kill_reason
+            state["kill_at"] = now_iso
+            rec.add("ALL", "system", "KILL_RULE", kill_reason)
         errors = [r for r in rec.records if r["kind"] == "error"]
         state["last_check"] = {"time": now_iso, "ts": ts, "ok": not errors, "errors": [r["reason"] for r in errors]}
         # Check the scorecard rules again after marks and any trade this tick.
@@ -2041,6 +2138,7 @@ def bot_snapshot(bot, paths, now):
     today_pnl = raw_equity - baseline
     stopped = bool(state.get("stopped"))
     paused = (not stopped) and (_bot_paused(bot, paths) or bool(state.get("paused")))
+    killed, kill_reason, kill_floor, kill_start, kill_pct = _kill_info(bot, state, prices)
     duration_days = bot.get("duration_days")
     loss_cap_usd = bot.get("loss_cap_usd")
     now_ts = int(now.timestamp())
@@ -2519,6 +2617,10 @@ def bot_snapshot(bot, paths, now):
         "duration_days": duration_days, "loss_cap_usd": loss_cap_usd,
         "stopped": stopped, "stop_reason": state.get("stop_reason") or "",
         "stop_kind": state.get("stop_kind") or "", "stopped_at": state.get("stopped_at") or "",
+        "kill_triggered": killed, "kill_reason": kill_reason,
+        "kill_floor": round(kill_floor, 2) if kill_floor is not None else None,
+        "kill_start_equity": round(kill_start, 2) if kill_start is not None else None,
+        "equity_kill_pct": kill_pct,
         "run_started_at": run_started_at, "run_started_ts": run_started_ts,
         "run_start_equity": round(run_start_equity, 2),
         "run_ends_at": iso_from_ts(run_end_ts) if run_end_ts is not None else None,

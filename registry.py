@@ -426,6 +426,15 @@ def normalise_bot(raw, index=0):
         bot["aggressiveness"] = agg_level
     if drawdown_pause_pct is not None:
         bot["drawdown_pause_pct"] = float(drawdown_pause_pct)
+    kill_raw = raw.get("equity_kill_pct")
+    if kill_raw is not None:
+        try:
+            kill_pct = float(kill_raw)
+        except (TypeError, ValueError):
+            raise RegistryError(f"bot {bid}: equity_kill_pct must be a number between 0 and 1 (0.20 = 20%)")
+        if kill_pct != kill_pct or kill_pct <= 0 or kill_pct >= 1:
+            raise RegistryError(f"bot {bid}: equity_kill_pct must be a number between 0 and 1 (0.20 = 20%)")
+        bot["equity_kill_pct"] = kill_pct
     if challenge is not None:
         bot["challenge"] = challenge
     if restart_token:
@@ -555,6 +564,8 @@ def save_registry(doc, path=REGISTRY_PATH):
             entry["aggressiveness"] = bot["aggressiveness"]
         if bot.get("drawdown_pause_pct") is not None:
             entry["drawdown_pause_pct"] = float(bot["drawdown_pause_pct"])
+        if bot.get("equity_kill_pct") is not None:
+            entry["equity_kill_pct"] = float(bot["equity_kill_pct"])
         if isinstance(bot.get("challenge"), dict):
             entry["challenge"] = bot["challenge"]
         if bot.get("restart_token"):

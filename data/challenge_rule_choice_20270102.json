@@ -1,0 +1,539 @@
+{
+ "generated_at": "2027-01-02T11:48:21Z",
+ "method": "BTC/USD alone, 5x leverage, 2% risk, same sealed block, fees, slippage, borrow and funding as the challenge review and Gate V2.",
+ "costs": {
+  "fee_per_fill": 0.001,
+  "slippage_bps": 0.3,
+  "short_borrow_daily": 0.0003,
+  "funding_annual": 0.08
+ },
+ "splits": {
+  "tune": [
+   1609459200,
+   1702801800
+  ],
+  "prove": [
+   1702801800,
+   1749441600
+  ],
+  "sealed": [
+   1749441600,
+   1796082300
+  ]
+ },
+ "gate_v2": {
+  "min_pooled_trades": 30,
+  "min_symbols_with_trades": 2,
+  "min_profit_factor": 1.2,
+  "min_net_return_pct": 0.0,
+  "min_avg_trade_usd": 0.0,
+  "max_worst_drawdown_pct": 25.0
+ },
+ "sets": {
+  "trend_4h": {
+   "trades": 35,
+   "symbols_with_trades": 1,
+   "symbols": [
+    "BTC"
+   ],
+   "trades_per_year": 23.68,
+   "win_rate_pct": 25.71,
+   "avg_win_usd": 507.51,
+   "avg_loss_usd": -171.43,
+   "avg_win_loss_ratio": 2.96,
+   "profit_factor": 1.025,
+   "net_return_pct": 1.1,
+   "worst_drawdown_pct": 20.57,
+   "avg_trade_usd": 3.15,
+   "total_pnl_usd": 110.4,
+   "median_trade_usd": -167.94,
+   "median_r": -0.869,
+   "symbol_breakdown": {
+    "BTC": {
+     "trades": 35,
+     "win_rate_pct": 25.71,
+     "pnl_usd": 110.4,
+     "avg_trade_usd": 3.15
+    }
+   },
+   "longest_losing_streak": 8,
+   "trades_per_month": 1.97,
+   "months": 17.74,
+   "gate_v2_strict": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": false,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": true,
+     "avg_trade_above_0": true,
+     "worst_drawdown_under_25": true
+    },
+    "reasons": [
+     "fewer than 2 symbols with trades (1)",
+     "profit factor is not above 1.2 (1.025)"
+    ],
+    "median_trade_usd": -167.94,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   },
+   "gate_v2_btc_alone": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": true,
+     "avg_trade_above_0": true,
+     "worst_drawdown_under_25": true
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (1.025)"
+    ],
+    "symbol_note": "Gate V2 needs 2 symbols; BTC/USD alone has 1. Performance checks shown here."
+   },
+   "plan": "baseline",
+   "risk_pct": 0.02,
+   "leverage": 5.0,
+   "avg_trade_pct_of_equity": 0.119,
+   "fifty_over_30d": {
+    "trades_in_30d": 1.97,
+    "avg_trade_usd_scaled_to_50": 0.0158,
+    "linear_final_equity": 50.03,
+    "compounded_final_equity": 50.12
+   }
+  },
+  "trend_1d": {
+   "trades": 5,
+   "symbols_with_trades": 1,
+   "symbols": [
+    "BTC"
+   ],
+   "trades_per_year": 3.38,
+   "win_rate_pct": 40.0,
+   "avg_win_usd": 186.77,
+   "avg_loss_usd": -240.48,
+   "avg_win_loss_ratio": 0.78,
+   "profit_factor": 0.518,
+   "net_return_pct": -3.48,
+   "worst_drawdown_pct": 7.41,
+   "avg_trade_usd": -69.58,
+   "total_pnl_usd": -347.88,
+   "median_trade_usd": -231.01,
+   "median_r": -1.167,
+   "symbol_breakdown": {
+    "BTC": {
+     "trades": 5,
+     "win_rate_pct": 40.0,
+     "pnl_usd": -347.88,
+     "avg_trade_usd": -69.58
+    }
+   },
+   "longest_losing_streak": 2,
+   "trades_per_month": 0.28,
+   "months": 17.74,
+   "gate_v2_strict": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": false,
+     "min_symbols_with_trades": false,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": true
+    },
+    "reasons": [
+     "fewer than 30 pooled trades (5)",
+     "fewer than 2 symbols with trades (1)",
+     "profit factor is not above 1.2 (0.518)",
+     "net return is not above 0 (-3.48)",
+     "average trade is not above 0 (-69.58)"
+    ],
+    "median_trade_usd": -231.01,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   },
+   "gate_v2_btc_alone": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": false,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": true
+    },
+    "reasons": [
+     "fewer than 30 pooled trades (5)",
+     "profit factor is not above 1.2 (0.518)",
+     "net return is not above 0 (-3.48)",
+     "average trade is not above 0 (-69.58)"
+    ],
+    "symbol_note": "Gate V2 needs 2 symbols; BTC/USD alone has 1. Performance checks shown here."
+   },
+   "plan": "baseline",
+   "risk_pct": 0.02,
+   "leverage": 5.0,
+   "avg_trade_pct_of_equity": -0.679,
+   "fifty_over_30d": {
+    "trades_in_30d": 0.28,
+    "avg_trade_usd_scaled_to_50": -0.3479,
+    "linear_final_equity": 49.9,
+    "compounded_final_equity": 49.9
+   }
+  },
+  "pinbar_4h": {
+   "trades": 74,
+   "symbols_with_trades": 1,
+   "symbols": [
+    "BTC"
+   ],
+   "trades_per_year": 50.07,
+   "win_rate_pct": 9.46,
+   "avg_win_usd": 567.84,
+   "avg_loss_usd": -89.34,
+   "avg_win_loss_ratio": 6.36,
+   "profit_factor": 0.664,
+   "net_return_pct": -20.11,
+   "worst_drawdown_pct": 42.97,
+   "avg_trade_usd": -27.18,
+   "total_pnl_usd": -2011.12,
+   "median_trade_usd": -64.93,
+   "median_r": -0.522,
+   "symbol_breakdown": {
+    "BTC": {
+     "trades": 74,
+     "win_rate_pct": 9.46,
+     "pnl_usd": -2011.12,
+     "avg_trade_usd": -27.18
+    }
+   },
+   "longest_losing_streak": 20,
+   "trades_per_month": 4.17,
+   "months": 17.74,
+   "gate_v2_strict": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": false,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "fewer than 2 symbols with trades (1)",
+     "profit factor is not above 1.2 (0.664)",
+     "net return is not above 0 (-20.11)",
+     "average trade is not above 0 (-27.18)",
+     "worst drawdown is not under 25% (42.97)"
+    ],
+    "median_trade_usd": -64.93,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   },
+   "gate_v2_btc_alone": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.664)",
+     "net return is not above 0 (-20.11)",
+     "average trade is not above 0 (-27.18)",
+     "worst drawdown is not under 25% (42.97)"
+    ],
+    "symbol_note": "Gate V2 needs 2 symbols; BTC/USD alone has 1. Performance checks shown here."
+   },
+   "plan": "break_even_1r",
+   "risk_pct": 0.02,
+   "leverage": 5.0,
+   "avg_trade_pct_of_equity": -0.221,
+   "fifty_over_30d": {
+    "trades_in_30d": 4.17,
+    "avg_trade_usd_scaled_to_50": -0.1359,
+    "linear_final_equity": 49.43,
+    "compounded_final_equity": 49.54
+   },
+   "plain_exit": {
+    "trades": 68,
+    "symbols_with_trades": 1,
+    "symbols": [
+     "BTC"
+    ],
+    "trades_per_year": 46.01,
+    "win_rate_pct": 17.65,
+    "avg_win_usd": 720.61,
+    "avg_loss_usd": -161.17,
+    "avg_win_loss_ratio": 4.47,
+    "profit_factor": 0.958,
+    "net_return_pct": -3.78,
+    "worst_drawdown_pct": 44.86,
+    "avg_trade_usd": -5.56,
+    "total_pnl_usd": -378.04,
+    "median_trade_usd": -164.99,
+    "median_r": -1.0,
+    "symbol_breakdown": {
+     "BTC": {
+      "trades": 68,
+      "win_rate_pct": 17.65,
+      "pnl_usd": -378.04,
+      "avg_trade_usd": -5.56
+     }
+    },
+    "longest_losing_streak": 17,
+    "trades_per_month": 3.83,
+    "months": 17.74,
+    "gate_v2_strict": {
+     "passed": false,
+     "checks": {
+      "min_pooled_trades": true,
+      "min_symbols_with_trades": false,
+      "profit_factor_above_1_2": false,
+      "net_return_above_0": false,
+      "avg_trade_above_0": false,
+      "worst_drawdown_under_25": false
+     },
+     "reasons": [
+      "fewer than 2 symbols with trades (1)",
+      "profit factor is not above 1.2 (0.958)",
+      "net return is not above 0 (-3.78)",
+      "average trade is not above 0 (-5.56)",
+      "worst drawdown is not under 25% (44.86)"
+     ],
+     "median_trade_usd": -164.99,
+     "median_note": "readout only; does not decide the pass",
+     "thresholds": {
+      "min_pooled_trades": 30,
+      "min_symbols_with_trades": 2,
+      "min_profit_factor": 1.2,
+      "min_net_return_pct": 0.0,
+      "min_avg_trade_usd": 0.0,
+      "max_worst_drawdown_pct": 25.0
+     }
+    },
+    "gate_v2_btc_alone": {
+     "passed": false,
+     "checks": {
+      "min_pooled_trades": true,
+      "profit_factor_above_1_2": false,
+      "net_return_above_0": false,
+      "avg_trade_above_0": false,
+      "worst_drawdown_under_25": false
+     },
+     "reasons": [
+      "profit factor is not above 1.2 (0.958)",
+      "net return is not above 0 (-3.78)",
+      "average trade is not above 0 (-5.56)",
+      "worst drawdown is not under 25% (44.86)"
+     ],
+     "symbol_note": "Gate V2 needs 2 symbols; BTC/USD alone has 1. Performance checks shown here."
+    },
+    "plan": "baseline",
+    "risk_pct": 0.02,
+    "leverage": 5.0,
+    "avg_trade_pct_of_equity": 0.091,
+    "fifty_over_30d": {
+     "trades_in_30d": 3.83,
+     "avg_trade_usd_scaled_to_50": -0.0278,
+     "linear_final_equity": 49.89,
+     "compounded_final_equity": 50.17
+    }
+   }
+  },
+  "pinbar_1d": {
+   "trades": 16,
+   "symbols_with_trades": 1,
+   "symbols": [
+    "BTC"
+   ],
+   "trades_per_year": 10.83,
+   "win_rate_pct": 18.75,
+   "avg_win_usd": 77.69,
+   "avg_loss_usd": -109.99,
+   "avg_win_loss_ratio": 0.71,
+   "profit_factor": 0.163,
+   "net_return_pct": -11.97,
+   "worst_drawdown_pct": 14.46,
+   "avg_trade_usd": -74.8,
+   "total_pnl_usd": -1196.86,
+   "median_trade_usd": -82.1,
+   "median_r": -0.425,
+   "symbol_breakdown": {
+    "BTC": {
+     "trades": 16,
+     "win_rate_pct": 18.75,
+     "pnl_usd": -1196.86,
+     "avg_trade_usd": -74.8
+    }
+   },
+   "longest_losing_streak": 13,
+   "trades_per_month": 0.9,
+   "months": 17.74,
+   "gate_v2_strict": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": false,
+     "min_symbols_with_trades": false,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": true
+    },
+    "reasons": [
+     "fewer than 30 pooled trades (16)",
+     "fewer than 2 symbols with trades (1)",
+     "profit factor is not above 1.2 (0.163)",
+     "net return is not above 0 (-11.97)",
+     "average trade is not above 0 (-74.8)"
+    ],
+    "median_trade_usd": -82.1,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   },
+   "gate_v2_btc_alone": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": false,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": true
+    },
+    "reasons": [
+     "fewer than 30 pooled trades (16)",
+     "profit factor is not above 1.2 (0.163)",
+     "net return is not above 0 (-11.97)",
+     "average trade is not above 0 (-74.8)"
+    ],
+    "symbol_note": "Gate V2 needs 2 symbols; BTC/USD alone has 1. Performance checks shown here."
+   },
+   "plan": "break_even_1r",
+   "risk_pct": 0.02,
+   "leverage": 5.0,
+   "avg_trade_pct_of_equity": -0.787,
+   "fifty_over_30d": {
+    "trades_in_30d": 0.9,
+    "avg_trade_usd_scaled_to_50": -0.374,
+    "linear_final_equity": 49.66,
+    "compounded_final_equity": 49.65
+   },
+   "plain_exit": {
+    "trades": 15,
+    "symbols_with_trades": 1,
+    "symbols": [
+     "BTC"
+    ],
+    "trades_per_year": 10.15,
+    "win_rate_pct": 13.33,
+    "avg_win_usd": 90.45,
+    "avg_loss_usd": -121.14,
+    "avg_win_loss_ratio": 0.75,
+    "profit_factor": 0.115,
+    "net_return_pct": -13.94,
+    "worst_drawdown_pct": 16.25,
+    "avg_trade_usd": -92.93,
+    "total_pnl_usd": -1393.98,
+    "median_trade_usd": -96.39,
+    "median_r": -0.482,
+    "symbol_breakdown": {
+     "BTC": {
+      "trades": 15,
+      "win_rate_pct": 13.33,
+      "pnl_usd": -1393.98,
+      "avg_trade_usd": -92.93
+     }
+    },
+    "longest_losing_streak": 13,
+    "trades_per_month": 0.85,
+    "months": 17.74,
+    "gate_v2_strict": {
+     "passed": false,
+     "checks": {
+      "min_pooled_trades": false,
+      "min_symbols_with_trades": false,
+      "profit_factor_above_1_2": false,
+      "net_return_above_0": false,
+      "avg_trade_above_0": false,
+      "worst_drawdown_under_25": true
+     },
+     "reasons": [
+      "fewer than 30 pooled trades (15)",
+      "fewer than 2 symbols with trades (1)",
+      "profit factor is not above 1.2 (0.115)",
+      "net return is not above 0 (-13.94)",
+      "average trade is not above 0 (-92.93)"
+     ],
+     "median_trade_usd": -96.39,
+     "median_note": "readout only; does not decide the pass",
+     "thresholds": {
+      "min_pooled_trades": 30,
+      "min_symbols_with_trades": 2,
+      "min_profit_factor": 1.2,
+      "min_net_return_pct": 0.0,
+      "min_avg_trade_usd": 0.0,
+      "max_worst_drawdown_pct": 25.0
+     }
+    },
+    "gate_v2_btc_alone": {
+     "passed": false,
+     "checks": {
+      "min_pooled_trades": false,
+      "profit_factor_above_1_2": false,
+      "net_return_above_0": false,
+      "avg_trade_above_0": false,
+      "worst_drawdown_under_25": true
+     },
+     "reasons": [
+      "fewer than 30 pooled trades (15)",
+      "profit factor is not above 1.2 (0.115)",
+      "net return is not above 0 (-13.94)",
+      "average trade is not above 0 (-92.93)"
+     ],
+     "symbol_note": "Gate V2 needs 2 symbols; BTC/USD alone has 1. Performance checks shown here."
+    },
+    "plan": "baseline",
+    "risk_pct": 0.02,
+    "leverage": 5.0,
+    "avg_trade_pct_of_equity": -0.99,
+    "fifty_over_30d": {
+     "trades_in_30d": 0.85,
+     "avg_trade_usd_scaled_to_50": -0.4647,
+     "linear_final_equity": 49.61,
+     "compounded_final_equity": 49.58
+    }
+   }
+  }
+ },
+ "runtime_seconds": 1.1
+}

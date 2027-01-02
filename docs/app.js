@@ -165,6 +165,7 @@
     return "Last gap: " + len + " (to " + shortTime(g.end) + ")";
   }
   function botStateLabel(b) {
+    if (b.kill_triggered) return "KILL RULE";
     if (b.stopped) return b.stop_kind === "auto_pause" ? "AUTO-PAUSED" : "STOPPED";
     if (!b.enabled) return "OFF";
     return b.paused ? "PAUSED" : "ON";
@@ -184,6 +185,7 @@
   }
   function botStateText(b) {
     var label = botStateLabel(b);
+    if (b.kill_triggered) return label + (b.kill_reason ? " \u00b7 " + b.kill_reason : "");
     if (b.stopped) return label + (b.stop_reason ? " \u00b7 " + b.stop_reason : "");
     return label;
   }
@@ -274,6 +276,7 @@
   }
   function waitingInfo(b) {
     if (!b) return "";
+    if (b.kill_triggered) return b.kill_reason || "Kill rule: no new entries";
     if (b.stopped) return b.stop_reason ? "Stopped: " + b.stop_reason : "Stopped";
     if (!b.enabled) return "Bot is off";
     if (b.paused) return "Paused";
@@ -1127,6 +1130,7 @@
         '<div><span class="label">Return</span><b class="' + tone(b.pnl) + '">' + pct(b.pnl_pct) + "</b></div>" +
         '<div><span class="label">Today</span><b class="' + tone(b.today_pnl) + '">' + pct(b.today_pnl_pct) + "</b></div>" +
         "</div>" +
+        (b.kill_triggered && b.kill_reason ? '<div class="botcard-stop">' + esc(b.kill_reason) + "</div>" : "") +
         (b.stopped && b.stop_reason ? '<div class="botcard-stop">' + esc(b.stop_reason) + "</div>" : "") +
         '<div class="botcard-win"><span class="label">Win rate</span> <b>' + esc(wr.text) + "</b></div>" +
         '<div class="botcard-win"><span class="label">Aggressiveness</span> <b>' + esc(aggForBot(b).summary) + "</b></div>" +
@@ -2266,7 +2270,10 @@
     if ($("bot-time-left")) $("bot-time-left").textContent = timeLeftText(b) + (b.duration_days != null && b.run_ends_at && !b.stopped ? " \u00b7 ends " + shortTime(b.run_ends_at) : "");
     var stoppedBanner = $("bot-stopped");
     if (stoppedBanner) {
-      if (b.stopped) {
+      if (b.kill_triggered) {
+        stoppedBanner.className = "banner";
+        stoppedBanner.innerHTML = esc(b.kill_reason || "Kill rule: no new entries") + '<span class="banner-sub">No new entries. Open trades keep their stop and exit rules; restart from Manage after an owner reset.</span>';
+      } else if (b.stopped) {
         stoppedBanner.className = "banner";
         stoppedBanner.innerHTML = esc(b.stop_reason || "Stopped") + '<span class="banner-sub">Keeps its record. Use Restart in Manage for a fresh loss cap and duration.</span>';
       } else { stoppedBanner.className = "banner hidden"; stoppedBanner.textContent = ""; }

@@ -33,11 +33,11 @@ def challenge_bot():
     return next(b for b in doc["bots"] if b["id"] == BOT_ID)
 
 
-def trend_candles(n=30, step=1.0):
+def trend_candles(n=131, step=1.0):
     bars = []
     for i in range(n):
         c = 100.0 + i * step
-        bars.append({"t": TS - 900 * (n - i), "o": c - 0.5, "h": c + 0.5, "l": c - 0.7,
+        bars.append({"t": TS - 14400 * (n - i), "o": c - 0.5, "h": c + 0.5, "l": c - 0.7,
                      "c": c, "v": 1.0})
     return bars
 
@@ -46,7 +46,7 @@ class FakeBinance:
     name = "binance"
 
     def __init__(self):
-        self.price_now = 140.0
+        self.price_now = 230.0
         self.bars = trend_candles()
 
     def price(self, symbol):
@@ -63,7 +63,7 @@ class ChallengeConfigTests(unittest.TestCase):
         self.assertEqual(bot["market"], "crypto")
         self.assertEqual(bot["symbols"], ["BTC/USD"])
         self.assertEqual(bot["data_source"], "binance")
-        self.assertEqual(bot["timeframe"], "15m")
+        self.assertEqual(bot["timeframe"], "4h")
         self.assertEqual(bot["strategy"], "trend")
         self.assertEqual(bot["profile"], "crypto")
         self.assertEqual(bot["wallet"], 50.0)
@@ -77,12 +77,14 @@ class ChallengeConfigTests(unittest.TestCase):
         self.assertTrue(bot["scorecard_exempt"])
         self.assertIsNone(bot["loss_cap_usd"])
         self.assertIsNone(bot["duration_days"])
-        # The loose 15m trend rule the demo bot runs.
+        # BTC/USD 4h trend rule chosen on BTC alone (docs/CHALLENGE_RULE_CHOICE.md).
         for key, value in {
-            "ma_period": 10, "exit_ma": 10, "breakout": 3, "slope_lb": 2,
-            "stop_mode": "atr", "stop_value": 2, "atr_period": 14,
+            "ma_period": 100, "exit_ma": 100, "breakout": 55, "slope_lb": 5,
+            "stop_mode": "atr", "stop_value": 3, "atr_period": 14,
         }.items():
             self.assertEqual(bot["rule_settings"][key], value)
+        self.assertEqual(bot["equity_kill_pct"], 0.2)
+        self.assertEqual(bot["strategy_id"], "trend-breakout")
         self.assertEqual(bot["challenge"], {
             "start_date": "2027-01-02", "end_date": "2027-02-01",
             "timezone": "Pacific/Auckland", "start_balance": 50.0,
@@ -148,11 +150,11 @@ class ChallengeCardMathTests(unittest.TestCase):
             self.assertIsNone(snap["loss_cap_usd"])
             self.assertIsNone(snap["duration_days"])
             self.assertTrue(snap["scorecard_exempt"])
-            self.assertEqual(snap["settings"]["ma_period"], 10)
-            self.assertEqual(snap["settings"]["exit_ma"], 10)
-            self.assertEqual(snap["settings"]["breakout"], 3)
-            self.assertEqual(snap["settings"]["slope_lb"], 2)
-            self.assertEqual(snap["settings"]["stop_value"], 2)
+            self.assertEqual(snap["settings"]["ma_period"], 100)
+            self.assertEqual(snap["settings"]["exit_ma"], 100)
+            self.assertEqual(snap["settings"]["breakout"], 55)
+            self.assertEqual(snap["settings"]["slope_lb"], 5)
+            self.assertEqual(snap["settings"]["stop_value"], 3)
             self.assertEqual(snap["settings"]["atr_period"], 14)
             ch = snap["challenge"]
             self.assertEqual(ch["bot_id"], BOT_ID)
@@ -278,10 +280,10 @@ class ChallengeRunTests(unittest.TestCase):
         self.assertTrue(bot["rule_settings"]["quiet_last"])
         profile = runner.get_profile(bot["profile"], bot["market"], bot["timeframe"],
                                      overrides=bot.get("rule_settings"))
-        fri = int(datetime.datetime(2027, 1, 1, 23, 45, tzinfo=datetime.timezone.utc).timestamp())
-        thu = int(datetime.datetime(2026, 12, 31, 23, 45, tzinfo=datetime.timezone.utc).timestamp())
-        self.assertTrue(rules.last_before_quiet_stretch(fri, 900))
-        self.assertFalse(rules.last_before_quiet_stretch(thu, 900))
+        fri = int(datetime.datetime(2027, 1, 1, 20, 0, tzinfo=datetime.timezone.utc).timestamp())
+        thu = int(datetime.datetime(2026, 12, 31, 20, 0, tzinfo=datetime.timezone.utc).timestamp())
+        self.assertTrue(rules.last_before_quiet_stretch(fri, 14400))
+        self.assertFalse(rules.last_before_quiet_stretch(thu, 14400))
         self.assertTrue(runner._quiet_last_blocked(bot, {"t": fri}, profile))
         self.assertFalse(runner._quiet_last_blocked(bot, {"t": thu}, profile))
 

@@ -212,7 +212,14 @@
      "price": 47143.46,
      "unrealized_pnl": 0.34
     }
-   ]
+   ],
+   "exit_rule": {
+    "timeframe": "15m",
+    "candle_minutes": 15,
+    "exit_ma": 10,
+    "strategy": "trend",
+    "label": "challenge trend 15m (position opened before the rule change)"
+   }
   }
  },
  "trades": [
@@ -1806,7 +1813,7 @@
   "symbols": [
    "BTC/USD"
   ],
-  "timeframe": "15m",
+  "timeframe": "4h",
   "wallet": 50.0,
   "duration_days": null,
   "loss_cap_usd": null,

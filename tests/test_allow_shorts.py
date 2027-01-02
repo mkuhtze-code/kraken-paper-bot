@@ -132,7 +132,7 @@ class ShortRunnerTests(unittest.TestCase):
         ts = int(now.timestamp())
         f = FakeBinance()
         f.price_now = 80.0
-        f.bars = bars_from([200 - i * 2 for i in range(60)], ts - 900 * 60)
+        f.bars = bars_from([300 - i for i in range(129)] + [150], ts - 900 * 130)
         with tempfile.TemporaryDirectory() as tmp:
             p = self._paths(tmp, bot)
             recs = runner.tick_bot(bot, p, now, ts, {"binance": f})
@@ -156,7 +156,7 @@ class ShortRunnerTests(unittest.TestCase):
         ts = int(now.timestamp())
         f = FakeBinance()
         f.price_now = 100.0
-        f.bars = bars_from([100.0] * 60, ts - 900 * 60)
+        f.bars = bars_from([100.0] * 130, ts - 900 * 130)
         with tempfile.TemporaryDirectory() as tmp:
             p = self._paths(tmp, bot)
             recs = runner.tick_bot(bot, p, now, ts, {"binance": f})
@@ -174,7 +174,7 @@ class ShortRunnerTests(unittest.TestCase):
         ts = int(now.timestamp())
         f = FakeBinance()
         f.price_now = 80.0
-        f.bars = bars_from([200 - i * 2 for i in range(60)], ts - 900 * 60)
+        f.bars = bars_from([300 - i for i in range(129)] + [150], ts - 900 * 130)
         with tempfile.TemporaryDirectory() as tmp:
             p = self._paths(tmp, bot)
             recs = runner.tick_bot(bot, p, now, ts, {"binance": f})
