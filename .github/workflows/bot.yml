@@ -81,6 +81,7 @@ jobs:
       - name: Paper check
         env:
           AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          NOTIFY_WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}
           MODE: ${{ github.event.inputs.mode }}
           BOT: ${{ github.event.inputs.bot }}
           REASON: ${{ github.event.inputs.reason }}
@@ -115,6 +116,8 @@ jobs:
           if [ -f data/PAUSED ]; then git add data/PAUSED; elif git ls-files --error-unmatch data/PAUSED >/dev/null 2>&1; then git rm --cached --ignore-unmatch data/PAUSED; fi
           if [ -d data/archive ]; then git add data/archive; fi
           if [ -f data/auto_pause_log.jsonl ]; then git add data/auto_pause_log.jsonl; fi
+          if [ -f data/alerts.json ]; then git add data/alerts.json; fi
+          if [ -f data/heartbeat.json ]; then git add data/heartbeat.json; fi
           if git diff --cached --quiet; then
             echo "No changes to commit."
             exit 0
