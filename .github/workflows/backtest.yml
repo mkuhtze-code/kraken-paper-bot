@@ -84,7 +84,7 @@ jobs:
           BACKTEST_REQUEST_NAME: ${{ inputs.request_name }}
         run: |
           set -euo pipefail
-          SETTINGS="${BACKTEST_SETTINGS:-{}}"
+          SETTINGS="${BACKTEST_SETTINGS:-}"
           if [ -z "$SETTINGS" ] || [ "$SETTINGS" = "null" ]; then SETTINGS="{}"; fi
           SPLIT="${BACKTEST_SPLIT:-false}"
           if [ -z "$SPLIT" ] || [ "$SPLIT" = "null" ]; then SPLIT="false"; fi
