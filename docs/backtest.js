@@ -813,7 +813,7 @@
       var fi = state.inst || {};
       var usedFee = Number(res.params.fee || 0);
       var venueFee = fi.costs && fi.costs.fee != null ? Number(fi.costs.fee) : null;
-      var firstSeries = inst.series && inst.series.length ? state.index.series[inst.series[0]] : null;
+      var firstSeries = fi.series && fi.series.length ? state.index.series[fi.series[0]] : null;
       var candleVenue = firstSeries && firstSeries.venue ? firstSeries.venue : 'candle data venue not listed';
       var modelText = fi.fee_label ? fi.fee_label : 'no venue fee model set for this instrument';
       var differs = venueFee !== null && Math.abs(usedFee - venueFee) > 1e-12;

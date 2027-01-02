@@ -1145,5 +1145,17 @@ class PerSymbolSlippageTests(unittest.TestCase):
         approx(self, res2["trades"][0]["entry_price"], 105.0 * 1.001, 9)
 
 
+class ResultFeeLineTests(unittest.TestCase):
+    def test_result_fee_line_uses_the_selected_instrument_not_the_select_element(self):
+        js = open(os.path.join(ROOT, "docs", "backtest.js"), encoding="utf-8").read()
+        start = js.index("var firstSeries =")
+        line = js[start:js.index("\n", start)]
+        self.assertIn("fi.series", line)
+        self.assertIn("state.index.series", line)
+        # A DOM element with id="inst" is a global named element in browsers;
+        # using bare inst.series there silently produced 'venue not listed'.
+        self.assertNotIn("inst.series", line)
+
+
 if __name__ == "__main__":
     unittest.main()
