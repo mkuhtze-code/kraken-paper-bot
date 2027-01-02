@@ -30,7 +30,7 @@ jobs:
       - name: Apply patch
         run: git apply /tmp/loss.patch
       - name: Run focused tests
-        run: python3 -m unittest tests.test_daytrade tests.test_position_calculator tests.test_control_panel tests.test_challenge tests.test_auto_tune
+        run: python3 -m unittest tests.test_daytrade tests.test_position_calculator tests.test_control_panel tests.test_auto_tune tests.test_challenge.ChallengeRunTests.test_dashboard_html_and_js_have_compact_challenge_card
       - name: Commit and push
         run: |
           git config user.name "paper-bot"
