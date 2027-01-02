@@ -4,7 +4,7 @@
  "mode": "paper",
  "created_at": "2027-01-01T19:50:46Z",
  "starting_balance": 50.0,
- "cash": 27.290706406910335,
+ "cash": 27.290637868905254,
  "positions": {
   "BTC/USD": {
    "pair": "BTC/USD",
@@ -24,7 +24,7 @@
    "risk_pct_of_equity": 1.9999997990847673,
    "equity_at_entry": 49.76864138685478,
    "entry_reason": "Trend up: close 47,003.61 is above the 10-bar average 46,909.71; fresh 3-bar higher high (beat the 46,960.37 high of the last 3 candles); 10-bar average is rising. BUY signal.",
-   "last_price": 47023.31,
+   "last_price": 47004.75,
    "leverage": 5.0,
    "leverage_set": 5.0,
    "leverage_max": 5.0,
@@ -40,8 +40,8 @@
    "exit_fee_est": 0.11105899518678469,
    "funding_est_per_day": 0.01960822397000373,
    "funding_rate_annual": 0.08,
-   "funding_paid": 0.000476361830012012,
-   "funding_ts": 1798883446,
+   "funding_paid": 0.0005448998350923492,
+   "funding_ts": 1798883748,
    "borrow_rate_daily": 0.0,
    "borrow_paid": 0.0,
    "borrow_ts": null,
@@ -175,6 +175,12 @@
      "ts": 1798883446,
      "price": 47023.31,
      "unrealized_pnl": 0.05
+    },
+    {
+     "t": "2027-01-02T09:55:48Z",
+     "ts": 1798883748,
+     "price": 47004.75,
+     "unrealized_pnl": 0.01
     }
    ]
   }
@@ -1658,10 +1664,16 @@
    "ts": 1798883446,
    "e": 49.71,
    "c": 27.29
+  },
+  {
+   "t": "2027-01-02T09:55:48Z",
+   "ts": 1798883748,
+   "e": 49.66,
+   "c": 27.29
   }
  ],
  "fees_paid": 0.31163022639525567,
- "funding_paid": 0.000476361830012012,
+ "funding_paid": 0.0005448998350923492,
  "realized_pnl": -0.23135861314522163,
  "peak_equity": 50.21683961860905,
  "max_drawdown_pct": 1.371384735499353,
@@ -1670,7 +1682,7 @@
  },
  "market": {
   "BTC/USD": {
-   "price": 47023.31,
+   "price": 47004.75,
    "candle_time": "2027-01-02T09:30:00Z",
    "close": 47026.99,
    "timeframe": "15m",
@@ -1680,7 +1692,7 @@
    "above_ma": true,
    "fresh_high": false,
    "ma_rising": true,
-   "as_of": "2027-01-02T09:50:46Z",
+   "as_of": "2027-01-02T09:55:48Z",
    "exit_level": 46926.649,
    "exit_plan": {
     "side": "long",
@@ -1718,17 +1730,17 @@
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T09:50:46Z",
-  "ts": 1798883446,
+  "time": "2027-01-02T09:55:48Z",
+  "ts": 1798883748,
   "ok": true,
   "errors": []
  },
  "profile": "crypto",
  "timeframe": "15m",
  "stopped": false,
- "run_started_at": "2027-01-02T05:20:47Z",
- "run_started_ts": 1798867247,
- "run_start_equity": 49.92723,
+ "run_started_at": "2027-01-02T09:55:48Z",
+ "run_started_ts": 1798883748,
+ "run_start_equity": 49.708395,
  "config": {
   "name": "Challenge 50 to 1000",
   "symbols": [
@@ -1739,11 +1751,11 @@
   "duration_days": null,
   "loss_cap_usd": null,
   "risk_mode": "pct",
-  "risk_value": 0.02,
-  "leverage": 5,
-  "leverage_max": 5,
-  "aggressiveness": null,
-  "drawdown_pause_pct": 40.0,
+  "risk_value": 0.01,
+  "leverage": 1,
+  "leverage_max": 1,
+  "aggressiveness": "balanced",
+  "drawdown_pause_pct": 25.0,
   "maker_entry": false,
   "slippage_mode": "measured",
   "allow_shorts": true,
@@ -2617,6 +2629,11 @@
     "t": "2027-01-02T09:50:46Z",
     "ts": 1798883446,
     "p": 47023.31
+   },
+   {
+    "t": "2027-01-02T09:55:48Z",
+    "ts": 1798883748,
+    "p": 47004.75
    }
   ]
  },
@@ -2668,13 +2685,43 @@
    "field": "aggressiveness",
    "old": "aggressive",
    "new": null
+  },
+  {
+   "time": "2027-01-02T09:55:48Z",
+   "field": "risk_value",
+   "old": 0.02,
+   "new": 0.01
+  },
+  {
+   "time": "2027-01-02T09:55:48Z",
+   "field": "leverage",
+   "old": 5,
+   "new": 1
+  },
+  {
+   "time": "2027-01-02T09:55:48Z",
+   "field": "leverage_max",
+   "old": 5,
+   "new": 1
+  },
+  {
+   "time": "2027-01-02T09:55:48Z",
+   "field": "aggressiveness",
+   "old": null,
+   "new": "balanced"
+  },
+  {
+   "time": "2027-01-02T09:55:48Z",
+   "field": "drawdown_pause_pct",
+   "old": 40.0,
+   "new": 25.0
   }
  ],
  "borrow_paid": 0.002341539177813345,
  "stop_kind": "",
  "stop_reason": "",
  "stopped_at": "",
- "last_restart_token": "2027-01-02T05:15:55.343Z-487010",
+ "last_restart_token": "2027-01-02T09:54:32.794Z-852144",
  "manual_positions": {},
  "manual_trades": [],
  "exit_plans": {
