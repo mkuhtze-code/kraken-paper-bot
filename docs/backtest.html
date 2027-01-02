@@ -311,6 +311,36 @@
     </section>
   </div>
 
+  <section class="card" id="finder-card" aria-live="polite">
+    <h2>Strategy Finder</h2>
+    <p class="small muted">Pick one asset, starting money and aggressiveness, then press one button. The search runs on GitHub Actions (not in this phone browser), shows live progress, and saves the result so the same choice is instant next time. Paper only; it never changes a live bot.</p>
+    <div class="field picker">
+      <label class="field-label" for="finder-series">Asset (market and timeframe)</label>
+      <select id="finder-series" class="input picker-select"></select>
+      <p class="small muted picker-hint" id="finder-series-hint"></p>
+    </div>
+    <div class="row2">
+      <label class="field">
+        <span class="field-label">Starting money ($)</span>
+        <input id="finder-funds" class="input" type="number" inputmode="decimal" min="10" step="100" value="10000">
+      </label>
+      <label class="field">
+        <span class="field-label">Aggressiveness</span>
+        <select id="finder-level" class="input">
+          <option value="conservative">Conservative — 0.5% risk, 1x, pause 10%</option>
+          <option value="balanced" selected>Balanced — 1% risk, 1x, pause 25%</option>
+          <option value="aggressive">Aggressive — 2% risk, up to 2x, pause 40%</option>
+        </select>
+      </label>
+    </div>
+    <p class="small muted" id="finder-level-note"></p>
+    <div class="btnrow one">
+      <button id="finder-run" class="btn primary" type="button">Find strategies</button>
+    </div>
+    <p class="finder-progress" id="finder-progress" role="status" aria-live="polite"></p>
+    <div id="finder-result" class="finder-result hidden" aria-live="polite"></div>
+  </section>
+
   <section class="card hidden" id="search-card" aria-live="polite">
     <h2>Best settings search</h2>
     <p class="small muted" id="search-split"></p>
@@ -366,6 +396,8 @@
 <script src="backtest-search.js?v=4"></script>
 <script src="auto-tune.js?v=4"></script>
 <script src="backtest-send.js?v=2"></script>
+<script src="aggressiveness.js?v=1"></script>
+<script src="strategy-finder.js?v=1"></script>
 <script src="backtest.js?v=21"></script>
 </body>
 </html>

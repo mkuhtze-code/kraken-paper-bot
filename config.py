@@ -135,6 +135,72 @@ RULES_NAME = "v2 slow trend filter (100-bar average, 55-bar high, 5% stop)"
 # Kill switch: new entries stop after this fall from a bot's equity peak.
 MAX_TOTAL_DRAWDOWN_PCT = 25.0
 
+# Three-level aggressiveness control (shared with the dashboard and the
+# Strategy Finder). It sets money risk and the drawdown pause only; it never
+# changes a strategy's pass/fail test. Leverage is capped at the level's
+# ceiling and never above the bot's own leverage_max.
+AGGRESSIVENESS_LEVELS = {
+    "conservative": {"label": "Conservative", "risk_pct": 0.005, "leverage": 1.0, "drawdown_pause_pct": 10.0},
+    "balanced": {"label": "Balanced", "risk_pct": 0.01, "leverage": 1.0, "drawdown_pause_pct": 25.0},
+    "aggressive": {"label": "Aggressive", "risk_pct": 0.02, "leverage": 2.0, "drawdown_pause_pct": 40.0},
+}
+
+
+def aggressiveness_level(value):
+    """Return the normalised level name, or None when value is empty."""
+    if value is None or str(value).strip() == "":
+        return None
+    name = str(value).strip().lower()
+    if name not in AGGRESSIVENESS_LEVELS:
+        raise ValueError(f"aggressiveness must be one of {', '.join(AGGRESSIVENESS_LEVELS)}")
+    return name
+
+
+def aggressiveness_settings(level, leverage_max=None):
+    """Settings this level sets: risk fraction, leverage, drawdown pause.
+
+    Aggressive leverage is at most 2x and never above the bot's existing
+    leverage_max. Conservative and balanced use 1x (still never above
+    leverage_max when a bot has a lower ceiling).
+    """
+    name = aggressiveness_level(level)
+    if name is None:
+        return None
+    spec = AGGRESSIVENESS_LEVELS[name]
+    ceiling = float(leverage_max) if leverage_max not in (None, "") else None
+    lev = float(spec["leverage"])
+    if ceiling is not None:
+        lev = max(1.0, min(lev, float(ceiling)))
+    return {
+        "aggressiveness": name,
+        "label": spec["label"],
+        "risk_mode": "pct",
+        "risk_value": float(spec["risk_pct"]),
+        "leverage": int(lev) if lev.is_integer() else lev,
+        "drawdown_pause_pct": float(spec["drawdown_pause_pct"]),
+    }
+
+
+def drawdown_pause_pct_for_bot(bot):
+    """Effective drawdown pause for a bot; old bots keep the 25% default."""
+    raw = (bot or {}).get("drawdown_pause_pct")
+    if raw is None or raw == "":
+        level = None
+        try:
+            level = aggressiveness_level((bot or {}).get("aggressiveness"))
+        except ValueError:
+            level = None
+        if level:
+            return float(AGGRESSIVENESS_LEVELS[level]["drawdown_pause_pct"])
+        return float(MAX_TOTAL_DRAWDOWN_PCT)
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return float(MAX_TOTAL_DRAWDOWN_PCT)
+    if value != value or value <= 0 or value > 95:
+        return float(MAX_TOTAL_DRAWDOWN_PCT)
+    return value
+
 # Platform settings (multi-bot).
 REGISTRY_PATH = "data/bots.json"
 BOTS_DIR = "data/bots"

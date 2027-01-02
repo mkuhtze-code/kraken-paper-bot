@@ -9,6 +9,8 @@
       normaliseOrbParams = BT.normaliseOrbParams, simulateOrb = BT.simulateOrb;
   var Search = global.BTSearch;
   var Send = global.BacktestSend;
+  var Finder = global.StrategyFinder;
+  var Agg = global.Aggressiveness;
   var SEND_REPO = 'mkuhtze-code/kraken-paper-bot';
   var SEND_BRANCH = 'main';
   var SEND_REGISTRY_URL = 'https://api.github.com/repos/' + SEND_REPO + '/contents/data/bots.json';
@@ -1248,6 +1250,344 @@
       '), loaded on demand. Shown on the wire here: this browser\'s own count.';
   }
 
+  // ---------------- Strategy Finder (server-side search) ----------------
+  var FINDER_WORKFLOW = 'strategy-finder.yml';
+  var FINDER_RAW = 'https://raw.githubusercontent.com/' + SEND_REPO + '/main/';
+  function finderKey(seriesId, funds, level) {
+    var lv = Agg ? Agg.normalise(level) : (Finder ? Finder.levelId(level) : 'balanced');
+    return String(seriesId || '').replace(/[^a-z0-9-]/gi, '-') + '__' + Math.round(Number(funds) || 0) + '__' + lv;
+  }
+  function finderFmtPct(v, d) {
+    if (v === null || v === undefined || !isFinite(v)) { return 'n/a'; }
+    return (v > 0 ? '+' : '') + Number(v).toFixed(d === undefined ? 2 : d) + '%';
+  }
+  function finderFmtNum(v, d) {
+    if (v === null || v === undefined || !isFinite(v)) { return 'n/a'; }
+    return Number(v).toFixed(d === undefined ? 2 : d);
+  }
+  function finderLevelInfo(level, maxLev) {
+    if (Agg) { return Agg.apply(level, { max_leverage: maxLev || 5 }); }
+    return Finder ? Finder.aggressiveness(level, { leverage_max: maxLev || 5 }) : { label: 'Balanced', summary: '' };
+  }
+  function finderFetchJson(path, rawPath) {
+    function get(url) {
+      return fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) { return null; } return r.json(); }).catch(function () { return null; });
+    }
+    return get(path).then(function (v) {
+      if (v) { return v; }
+      if (rawPath) { return get(FINDER_RAW + rawPath); }
+      return null;
+    });
+  }
+  function finderEls() {
+    return { series: $('finder-series'), funds: $('finder-funds'), level: $('finder-level'),
+      note: $('finder-level-note'), run: $('finder-run'), progress: $('finder-progress'), result: $('finder-result') };
+  }
+  function finderUpdateLevelNote() {
+    var e = finderEls();
+    if (!e.note || !e.level) { return; }
+    var info = finderLevelInfo(e.level.value, 5);
+    e.note.textContent = 'Sets money risk and drawdown pause only: ' + info.summary +
+      '. The pass test is identical at every level, so Aggressive never lets a losing rule through.';
+  }
+  function finderLoadCache(key) {
+    try {
+      var raw = global.localStorage.getItem('paperbot_finder_result_' + key);
+      if (raw) { return JSON.parse(raw); }
+    } catch (err) { /* private mode */ }
+    return null;
+  }
+  function finderSaveCache(key, res) {
+    try { global.localStorage.setItem('paperbot_finder_result_' + key, JSON.stringify(res)); } catch (err) { /* too big or private */ }
+  }
+  function finderStopPoll() {
+    if (state.finder && state.finder.timer) { clearTimeout(state.finder.timer); state.finder.timer = null; }
+    if (state.finder && state.finder.tick) { clearInterval(state.finder.tick); state.finder.tick = null; }
+  }
+  function finderSetProgress(text, cls) {
+    var p = $('finder-progress');
+    if (!p) { return; }
+    p.textContent = text || '';
+    p.className = 'finder-progress' + (cls ? ' ' + cls : '');
+  }
+  function finderMetric(label, value, cls) {
+    var d = el('div');
+    d.appendChild(el('span', 'muted', label + ' '));
+    d.appendChild(el('b', cls || '', value));
+    return d;
+  }
+  function finderSettingsNode(exact) {
+    var box = el('div', 'finder-exact');
+    box.appendChild(el('b', null, 'Exact settings'));
+    (exact || []).forEach(function (x) {
+      box.appendChild(el('span', null, x.label + ': ' + x.value));
+    });
+    return box;
+  }
+  function finderSendRun(res, row) {
+    return {
+      market: res.request.market, timeframe: res.request.timeframe,
+      strategy: row.strategy_id === 'orb' ? 'orb' : (row.strategy_id === 'daytrade' ? 'daytrade' : 'trend'),
+      isOrb: row.strategy_id === 'orb', symbols: [res.request.symbol],
+      instrumentId: res.request.series_id, profile: ''
+    };
+  }
+  function finderFillBacktest(row, res) {
+    var sid = res.request.series_id;
+    if (row.strategy_id === 'daytrade') {
+      finderSetProgress('Day trade settings are shown above. The interactive backtest form runs trend or ORB rules, not day trading.', 'finder-warn');
+      var dtFold = $('daytrade-fold'); if (dtFold) { dtFold.open = true; }
+      return;
+    }
+    var inst = null;
+    if (state.index && state.index.instruments) {
+      state.index.instruments.forEach(function (x) {
+        if (!inst && (x.series || []).indexOf(sid) >= 0) { inst = x; }
+      });
+    }
+    if (!inst) { finderSetProgress('This series has no matching backtest form asset.', 'finder-error'); return; }
+    function apply() {
+      state.strategyId = row.strategy_id === 'orb' ? 'orb'
+        : (row.strategy_id === 'trend-volume-gated' ? 'trend-volume-gated' : 'trend-breakout');
+      if (!strategyById(state.strategyId) && row.strategy_id === 'trend-volume-gated') { state.strategyId = 'trend-breakout'; }
+      populateStrategies(state.strategyId);
+      try { fillForm(row.settings); } catch (err) { finderSetProgress('Could not fill the form: ' + err.message, 'finder-error'); return; }
+      if ($('more-settings')) { $('more-settings').open = true; }
+      showWarnings();
+      finderSetProgress(row.strategy_name + ' put in the backtest form below. Press Run backtest to see the full result. No live bot was changed.', 'finder-ok');
+      try { $('run').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (err2) { /* older browsers */ }
+    }
+    if (state.inst && state.inst.id === inst.id) { apply(); return; }
+    selectInstrument(inst.id);
+    ensureSeries(sid).then(function () { apply(); }).catch(function () { apply(); });
+  }
+  function renderFinderResult(res) {
+    var box = $('finder-result');
+    if (!box) { return; }
+    box.classList.remove('hidden');
+    box.textContent = '';
+    if (!res) { return; }
+    var req = res.request || {};
+    var title = res.title || ('Winning strategies for ' + (req.asset || req.series_id || 'this asset') + ' with $' + Number(req.funds || 0).toLocaleString('en-US'));
+    box.appendChild(el('h2', null, title));
+    var fees = res.fees || {};
+    var feeText = (fees.fee_label || 'venue fee') + (fees.fee_pct != null ? ' (' + finderFmtNum(fees.fee_pct, 2) + '% taker' : '') +
+      (fees.maker_fee_pct != null ? ', ' + finderFmtNum(fees.maker_fee_pct, 2) + '% maker' : '') +
+      (fees.fee_pct != null ? ')' : '') + ', slippage ' + finderFmtNum(Number(fees.slippage_pct || 0), 3) + '% per fill';
+    var dates = res.dates || {};
+    var meta = el('p', 'small muted finder-meta');
+    meta.textContent = 'Fees used: ' + feeText + '. Dates tested: Tune ' + (dates.tune || '') +
+      '; Prove ' + (dates.prove || '') + '; Unseen ' + (dates.unseen || '') +
+      '. Buy and hold is on the same unseen dates. Past results do not promise future profit. Paper only.';
+    box.appendChild(meta);
+
+    var winners = res.winners || [];
+    if (winners.length) {
+      box.appendChild(el('p', 'small finder-ok', winners.length + ' winning strateg' + (winners.length === 1 ? 'y' : 'ies') +
+        ' passed every slice and the holdout. Ranked by unseen-slice return, then profit factor, then drawdown, then trades.'));
+      winners.forEach(function (row) {
+        var card = el('article', 'finder-row');
+        var head = el('div', 'finder-row-head');
+        head.appendChild(el('b', null, row.strategy_name));
+        head.appendChild(el('span', 'small muted', (row.timeframe || req.timeframe || '') + (req.asset ? ' · ' + req.asset : '')));
+        card.appendChild(head);
+        card.appendChild(finderSettingsNode(row.exact_settings));
+        var metrics = el('div', 'finder-metrics');
+        metrics.appendChild(finderMetric('Return after fees on unseen dates', finderFmtPct(row.unseen_return_pct), pnlClass(row.unseen_return_pct)));
+        metrics.appendChild(finderMetric('Win rate', row.win_rate_pct == null ? 'n/a' : finderFmtNum(row.win_rate_pct, 1) + '%'));
+        metrics.appendChild(finderMetric('Profit factor', finderFmtNum(row.profit_factor)));
+        metrics.appendChild(finderMetric('Worst drawdown', '-' + finderFmtNum(row.max_drawdown_pct, 1) + '%'));
+        metrics.appendChild(finderMetric('Trades', String(row.trades)));
+        metrics.appendChild(finderMetric('Buy and hold', finderFmtPct(row.buy_hold_pct), pnlClass(row.buy_hold_pct)));
+        card.appendChild(metrics);
+        var info = row.aggressiveness || finderLevelInfo(req.level, 5);
+        var lvl = el('p', 'finder-level', 'Aggressiveness: ' + (row.risk_summary || info.summary || row.level_label || ''));
+        card.appendChild(lvl);
+        var actions = el('div', 'finder-actions');
+        var sendBtn = el('button', 'btn send-bot', 'Send to a bot');
+        sendBtn.type = 'button';
+        sendBtn.setAttribute('aria-label', 'Send ' + row.strategy_name + ' settings for ' + (req.asset || '') + ' to a live paper bot');
+        sendBtn.addEventListener('click', function () {
+          openSendToBot(row.settings, {
+            run: finderSendRun(res, row),
+            sourceLabel: 'Strategy Finder: ' + row.strategy_name + ' on ' + (req.asset || ''),
+            searchSummary: 'Strategy Finder result: unseen return after fees ' + finderFmtPct(row.unseen_return_pct) +
+              ', profit factor ' + finderFmtNum(row.profit_factor) + ', worst drawdown ' + finderFmtNum(row.max_drawdown_pct, 1) +
+              '%, ' + row.trades + ' trades. Level ' + (row.risk_summary || info.summary) + '.',
+            verdict: 'strategy-finder'
+          });
+        });
+        actions.appendChild(sendBtn);
+        var fillBtn = el('button', 'btn use-settings', 'Fill backtest');
+        fillBtn.type = 'button';
+        fillBtn.setAttribute('aria-label', 'Fill the backtest form with ' + row.strategy_name);
+        fillBtn.addEventListener('click', function () { finderFillBacktest(row, res); });
+        actions.appendChild(fillBtn);
+        card.appendChild(actions);
+        box.appendChild(card);
+      });
+    } else {
+      box.appendChild(el('p', 'verdict', 'No strategy passed on unseen data for this asset: ' + (req.asset || 'this asset') + '.'));
+      var failed = res.failed_best || [];
+      if (failed.length) {
+        box.appendChild(el('p', 'small muted', 'Best ' + failed.length + ' with the slice that failed and why:'));
+        failed.forEach(function (row) {
+          var card = el('div', 'finder-best');
+          card.appendChild(el('b', null, row.strategy_name + ' · ' + (row.timeframe || req.timeframe || '')));
+          card.appendChild(el('span', 'small', 'Failed at ' + (row.failed_slice || 'a slice') + ': ' + (row.reason || 'failed the gate')));
+          card.appendChild(finderSettingsNode(row.exact_settings));
+          var m = el('div', 'finder-metrics');
+          m.appendChild(finderMetric('Unseen return', finderFmtPct(row.unseen_return_pct), pnlClass(row.unseen_return_pct)));
+          m.appendChild(finderMetric('Trades', String(row.trades)));
+          m.appendChild(finderMetric('Profit factor', finderFmtNum(row.profit_factor)));
+          m.appendChild(finderMetric('Worst drawdown', '-' + finderFmtNum(row.max_drawdown_pct, 1) + '%'));
+          card.appendChild(m);
+          box.appendChild(card);
+        });
+      }
+    }
+    box.appendChild(el('p', 'finder-note', res.disclaimer || 'Past results do not promise future profit. Paper only.'));
+    if (res.note) { box.appendChild(el('p', 'finder-note', res.note)); }
+  }
+  function finderDone(key, res, message) {
+    finderStopPoll();
+    finderSaveCache(key, res);
+    renderFinderResult(res);
+    finderSetProgress(message || ('Done. ' + ((res.winners || []).length ? ((res.winners || []).length + ' winning strategies found.') : 'No strategy passed on unseen data for this asset.')), (res.winners || []).length ? 'finder-ok' : 'finder-warn');
+  }
+  function finderPoll(key, started) {
+    if (!state.finder || state.finder.key !== key) { return; }
+    var elapsed = Math.max(0, Math.round((Date.now() - started) / 1000));
+    var elapsedText = Math.floor(elapsed / 60) + ':' + String(elapsed % 60).padStart(2, '0');
+    Promise.all([
+      finderFetchJson('data/finder/progress/' + key + '.json', 'docs/data/finder/progress/' + key + '.json'),
+      finderFetchJson('data/finder/results/' + key + '.json', 'docs/data/finder/results/' + key + '.json')
+    ]).then(function (both) {
+      if (!state.finder || state.finder.key !== key) { return; }
+      var prog = both[0], res = both[1];
+      if (res) { finderDone(key, res, 'Done. ' + ((res.winners || []).length ? ((res.winners || []).length + ' winning strategies found.') : 'No strategy passed on unseen data for this asset.')); return; }
+      var msg = (prog && prog.message) ? prog.message : 'Running, about 2 minutes. Searching settings on the server.';
+      finderSetProgress(msg + ' Elapsed ' + elapsedText + '. The search runs on GitHub Actions, not in this phone browser.');
+      if (elapsed > 15 * 60) {
+        finderStopPoll();
+        finderSetProgress('The server search is still running or did not finish. Try again in a minute, or pick a slower timeframe.', 'finder-error');
+        return;
+      }
+      state.finder.timer = setTimeout(function () { finderPoll(key, started); }, 3000);
+    });
+  }
+  function finderTrigger(key, seriesId, funds, level) {
+    var token = sendToken();
+    if (!token) {
+      finderSetProgress(Send ? Send.MISSING_TOKEN_MESSAGE : 'Save the GitHub token on the dashboard first.', 'finder-error');
+      return;
+    }
+    var url = 'https://api.github.com/repos/' + SEND_REPO + '/actions/workflows/' + FINDER_WORKFLOW + '/dispatches';
+    finderSetProgress('Starting the server search on GitHub Actions. Running, about 2 minutes.');
+    fetch(url, {
+      method: 'POST', cache: 'no-store', headers: ghSendHeaders(token),
+      body: JSON.stringify({ ref: SEND_BRANCH, inputs: { series: seriesId, funds: String(funds), level: level, request_id: key } })
+    }).then(function (r) {
+      if (r.status === 204 || r.status === 200) {
+        var started = Date.now();
+        state.finder.started = started;
+        finderPoll(key, started);
+        return;
+      }
+      return r.text().then(function (txt) {
+        var msg = 'Could not start the server search (HTTP ' + r.status + ').';
+        if (r.status === 401) { msg += ' GitHub rejected the token (401).'; }
+        else if (r.status === 403) { msg += ' GitHub refused the request (403). Check the token has Actions access.'; }
+        else if (r.status === 404) { msg += ' The ' + FINDER_WORKFLOW + ' workflow was not found on main yet.'; }
+        if (txt) { msg += ' ' + txt.slice(0, 180); }
+        finderSetProgress(msg, 'finder-error');
+      });
+    }).catch(function (err) {
+      finderSetProgress('Could not start the server search: ' + (err && err.message ? err.message : 'network error') + '.', 'finder-error');
+    });
+  }
+  function finderRun() {
+    var e = finderEls();
+    if (!e.series || !e.funds || !e.level || !e.run) { return; }
+    if (!$('finder-series').value) { finderSetProgress('Pick one asset first.', 'finder-error'); return; }
+    var funds = Number(e.funds.value);
+    if (!isFinite(funds) || funds < 10) { finderSetProgress('Enter starting money of at least $10.', 'finder-error'); return; }
+    var seriesId = e.series.value;
+    var level = (Agg ? Agg.normalise(e.level.value) : Finder.levelId(e.level.value));
+    var key = finderKey(seriesId, funds, level);
+    finderStopPoll();
+    state.finder = { key: key, seriesId: seriesId, funds: funds, level: level, timer: null, started: 0 };
+    renderFinderResult(null);
+    var box = $('finder-result'); if (box) { box.classList.add('hidden'); }
+    var cached = finderLoadCache(key);
+    if (cached && cached.title) {
+      finderDone(key, cached, 'Loaded the saved result for this asset, money and level.');
+      return;
+    }
+    finderSetProgress('Checking for a saved result...');
+    finderFetchJson('data/finder/results/' + key + '.json', 'docs/data/finder/results/' + key + '.json').then(function (saved) {
+      if (!state.finder || state.finder.key !== key) { return; }
+      if (saved) { finderDone(key, saved, 'Loaded the saved result for this asset, money and level.'); return; }
+      finderTrigger(key, seriesId, funds, level);
+    });
+  }
+  function initFinder(idx) {
+    var e = finderEls();
+    if (!e.series || !idx || !idx.series) { return; }
+    var marketOrder = [['crypto', 'Crypto'], ['stock', 'Stocks'], ['forex', 'Forex']];
+    var tfOrder = ['15m', '1h', '4h', '1d'];
+    var keys = Object.keys(idx.series);
+    function sortKey(id) {
+      var m = idx.series[id];
+      var mi = marketOrder.map(function (x) { return x[0]; }).indexOf(m.market);
+      var ti = tfOrder.indexOf(m.tf);
+      return (mi < 0 ? 9 : mi) * 100 + (ti < 0 ? 9 : ti) * 10 + (m.label || id);
+    }
+    keys.sort(function (a, b) { return String(sortKey(a)).localeCompare(String(sortKey(b))); });
+    e.series.textContent = '';
+    marketOrder.forEach(function (g) {
+      var items = keys.filter(function (id) { return idx.series[id].market === g[0]; });
+      if (!items.length) { return; }
+      var og = el('optgroup');
+      og.label = g[1];
+      items.forEach(function (id) {
+        var m = idx.series[id];
+        var o = el('option', null, (m.label || m.symbol || id) + ' \u00b7 ' + m.tf + (m.symbol && m.label !== m.symbol ? ' (' + m.symbol + ')' : ''));
+        o.value = id;
+        og.appendChild(o);
+      });
+      e.series.appendChild(og);
+    });
+    var others = keys.filter(function (id) { return !marketOrder.some(function (g) { return g[0] === idx.series[id].market; }); });
+    if (others.length) {
+      var og2 = el('optgroup'); og2.label = 'Other';
+      others.forEach(function (id) {
+        var m = idx.series[id];
+        var o = el('option', null, (m.label || m.symbol || id) + ' \u00b7 ' + m.tf); o.value = id; og2.appendChild(o);
+      });
+      e.series.appendChild(og2);
+    }
+    var hint = $('finder-series-hint');
+    if (hint) { hint.textContent = keys.length + ' series from the backtest data, grouped by market and timeframe.'; }
+    if (idx.costs && idx.costs.starting_balance && e.funds) { e.funds.value = String(idx.costs.starting_balance); }
+    finderUpdateLevelNote();
+    e.level.addEventListener('change', finderUpdateLevelNote);
+    e.series.addEventListener('change', function () {
+      var m = idx.series[e.series.value];
+      if (hint && m) {
+        hint.textContent = (m.venue || '') + ' · ' + (m.start_utc || '').slice(0, 10) + ' to ' + (m.end_utc || '').slice(0, 10) +
+          (m.range_note ? ' · ' + m.range_note : '');
+      }
+    });
+    e.run.addEventListener('click', finderRun);
+    var m0 = idx.series[e.series.value];
+    if (hint && m0) {
+      hint.textContent = (m0.venue || '') + ' · ' + (m0.start_utc || '').slice(0, 10) + ' to ' + (m0.end_utc || '').slice(0, 10) +
+        (m0.range_note ? ' · ' + m0.range_note : '');
+    }
+  }
+
   // ---------------- best settings search ----------------
   function resetSearch() {
     ['search-card', 'search-verdict', 'search-detail', 'search-split', 'search-fields', 'search-note', 'search-status', 'search-table'].forEach(function (id) {
@@ -1382,7 +1722,7 @@
     $('send-write').disabled = false;
     $('send-bots').textContent = '';
     $('send-note').textContent = '';
-    var run = Send ? Send.runInfoFromInstrument(state.inst) : null;
+    var run = opts.run || (Send ? Send.runInfoFromInstrument(state.inst) : null);
     state.send = {
       req: ++sendReqSeq, settings: settings, opts: opts, run: run,
       isOrb: !!(run && run.isOrb), selectedId: null, selectedBot: null,
@@ -1858,6 +2198,7 @@
       populateInstruments('', want || idx.instruments[0].id);
       sel.value = want || idx.instruments[0].id;
       selectInstrument(sel.value);
+      initFinder(idx);
     }).catch(function (err) {
       setStatus('Could not load backtest data: ' + err.message);
     });

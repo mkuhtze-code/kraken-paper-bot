@@ -31,6 +31,13 @@ Each bot entry has:
                 is the same for every trade; the stop distance (from the
                 trade's own range) sets the size. Existing bots keep 1%.
   risk_value    optional number for risk_mode (default 0.01 or 250).
+  aggressiveness optional "conservative", "balanced" or "aggressive". One
+                choice that sets risk per trade (0.5%, 1% or 2%), leverage
+                (1x or up to 2x, never above leverage_max) and the drawdown
+                pause (10%, 25% or 40%). Missing on old bots, which keep their
+                own settings and the 25% drawdown pause.
+  drawdown_pause_pct optional per-bot drawdown pause percent (default 25 for
+                old bots). Set by the aggressiveness choice.
   day_entry     day trading only, optional: "current" (default), "confirm2"
                 (two closes beyond the signal close) or "fresh4h" (first 6
                 hours after a fresh 4h breakout).
@@ -77,6 +84,7 @@ import shutil
 import time
 from zoneinfo import ZoneInfo
 
+import config
 import daytrade
 import strategies
 from strategies import StrategyError
@@ -244,9 +252,16 @@ def normalise_bot(raw, index=0):
         raise RegistryError(f"bot {bid}: leverage_max must be between 1 and {LEVERAGE_MAX:g}")
     if market != "crypto" and lev_max > LEVERAGE_CAP_DEFAULT:
         raise RegistryError(f"bot {bid}: {market} bots have leverage_max at most {LEVERAGE_CAP_DEFAULT:g}")
-    if lev > lev_max:
-        raise RegistryError(f"bot {bid}: leverage {lev:g} is above this bot's leverage_max of {lev_max:g}")
-    lev_max = int(lev_max) if float(lev_max).is_integer() else lev_max
+    lev_max_int = int(lev_max) if float(lev_max).is_integer() else lev_max
+    try:
+        agg_level = config.aggressiveness_level(raw.get("aggressiveness"))
+    except ValueError as exc:
+        raise RegistryError(f"bot {bid}: {exc}") from exc
+    if agg_level:
+        lev = config.aggressiveness_settings(agg_level, lev_max)["leverage"]
+    if lev > lev_max_int:
+        raise RegistryError(f"bot {bid}: leverage {lev:g} is above this bot's leverage_max of {lev_max_int:g}")
+    lev_max = lev_max_int
     # Risk per trade: a percent of equity (default 1%) or a dollar amount.
     risk_mode = str(raw.get("risk_mode") or RISK_MODE_DEFAULT).strip().lower()
     if risk_mode not in ("pct", "usd"):
@@ -264,6 +279,22 @@ def normalise_bot(raw, index=0):
     if risk_mode == "pct" and risk_value > 0.10:
         raise RegistryError(f"bot {bid}: risk_value for risk_mode 'pct' is a fraction of equity (0.01 = 1%); "
                             f"{risk_value:g} is above the 10% maximum")
+    dd_raw = raw.get("drawdown_pause_pct")
+    drawdown_pause_pct = None
+    if dd_raw not in (None, ""):
+        if isinstance(dd_raw, bool):
+            raise RegistryError(f"bot {bid}: drawdown_pause_pct must be a number between 1 and 95")
+        try:
+            drawdown_pause_pct = float(dd_raw)
+        except (TypeError, ValueError):
+            raise RegistryError(f"bot {bid}: drawdown_pause_pct must be a number between 1 and 95")
+        if drawdown_pause_pct != drawdown_pause_pct or drawdown_pause_pct <= 0 or drawdown_pause_pct > 95:
+            raise RegistryError(f"bot {bid}: drawdown_pause_pct must be a number between 1 and 95")
+    if agg_level:
+        agg = config.aggressiveness_settings(agg_level, lev_max)
+        risk_mode = "pct"
+        risk_value = float(agg["risk_value"])
+        drawdown_pause_pct = float(agg["drawdown_pause_pct"])
     # Day trading variants (day mode only; defaults are the current rules).
     day_entry = str(raw.get("day_entry") or raw.get("entry_mode") or "current").strip().lower()
     day_exit = str(raw.get("day_exit") or raw.get("exit_mode") or "filter_flip").strip().lower()
@@ -372,6 +403,10 @@ def normalise_bot(raw, index=0):
         "allow_shorts": bool(allow_shorts),
         "note": str(raw.get("note") or "").strip(),
     }
+    if agg_level:
+        bot["aggressiveness"] = agg_level
+    if drawdown_pause_pct is not None:
+        bot["drawdown_pause_pct"] = float(drawdown_pause_pct)
     if challenge is not None:
         bot["challenge"] = challenge
     if restart_token:
@@ -494,6 +529,10 @@ def save_registry(doc, path=REGISTRY_PATH):
             entry["scorecard_exempt"] = True
         if bot.get("allow_shorts"):
             entry["allow_shorts"] = True
+        if bot.get("aggressiveness"):
+            entry["aggressiveness"] = bot["aggressiveness"]
+        if bot.get("drawdown_pause_pct") is not None:
+            entry["drawdown_pause_pct"] = float(bot["drawdown_pause_pct"])
         if isinstance(bot.get("challenge"), dict):
             entry["challenge"] = bot["challenge"]
         if bot.get("restart_token"):

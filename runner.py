@@ -27,6 +27,7 @@ import sys
 import time
 
 import ai as ai_module
+import config
 import challenge as challenge_module
 import daytrade
 import fees as fees_module
@@ -346,6 +347,11 @@ def _risk_args(bot, profile):
         return "pct", float(profile["risk_pct"])
 
 
+def _drawdown_limit(bot):
+    """Per-bot drawdown pause percent; old bots keep the 25% default."""
+    return config.drawdown_pause_pct_for_bot(bot)
+
+
 def _risk_text(pos, bot, profile):
     mode, value = _risk_args(bot, profile)
     if mode == "usd":
@@ -492,7 +498,8 @@ def _slip_rate(bot, symbol):
 
 # Registry settings tracked for the change log and the asset/timeframe switch rule.
 CONFIG_FIELDS = ("name", "symbols", "timeframe", "wallet", "duration_days", "loss_cap_usd",
-                 "risk_mode", "risk_value", "leverage", "maker_entry", "slippage_mode",
+                 "risk_mode", "risk_value", "leverage", "leverage_max", "aggressiveness",
+                 "drawdown_pause_pct", "maker_entry", "slippage_mode",
                  "allow_shorts", "market", "data_source", "profile")
 
 
@@ -713,9 +720,10 @@ def _try_entry(state, bot, profile, symbol, price, candle_ts, candle_time, entry
     peak = state["peak_equity"]
     dd_now = (peak - eq) / peak * 100.0 if peak > 0 else 0.0
     worst_dd = max(state["max_drawdown_pct"], dd_now)
-    if not _is_challenge(bot) and worst_dd >= MAX_TOTAL_DRAWDOWN_PCT:
+    dd_limit = _drawdown_limit(bot)
+    if not _is_challenge(bot) and worst_dd >= dd_limit:
         rec.add(symbol, "skip", "SKIP",
-                f"{'SHORT' if short else 'BUY'} signal ignored: this bot's drawdown {worst_dd:.2f}% has reached the {MAX_TOTAL_DRAWDOWN_PCT:.0f}% kill switch. "
+                f"{'SHORT' if short else 'BUY'} signal ignored: this bot's drawdown {worst_dd:.2f}% has reached the {dd_limit:g}% kill switch. "
                 f"No new entries until the owner reviews and resets it.")
         return False
     slip = _slip_rate(bot, symbol)
@@ -1022,9 +1030,10 @@ def _tick_symbol_daily(state, bot, profile, symbol, source, rec, now_iso, prices
     eq = ledger.current_equity(state, prices)
     peak = state["peak_equity"]
     dd_now = (peak - eq) / peak * 100.0 if peak > 0 else 0.0
-    if not _is_challenge(bot) and max(state["max_drawdown_pct"], dd_now) >= MAX_TOTAL_DRAWDOWN_PCT:
+    dd_limit = _drawdown_limit(bot)
+    if not _is_challenge(bot) and max(state["max_drawdown_pct"], dd_now) >= dd_limit:
         rec.add(symbol, "skip", "SKIP",
-                f"{'SHORT' if entry_chk.get('side') == 'short' else 'BUY'} signal ignored: this bot's drawdown has reached the {MAX_TOTAL_DRAWDOWN_PCT:.0f}% kill switch.")
+                f"{'SHORT' if entry_chk.get('side') == 'short' else 'BUY'} signal ignored: this bot's drawdown has reached the {dd_limit:g}% kill switch.")
         return
     entry_side = entry_chk.get("side") or "long"
     state.setdefault("pending_entry", {})[symbol] = {
@@ -1180,9 +1189,10 @@ def _tick_symbol_day(state, bot, profile, symbol, source, rec, now_iso, prices, 
     peak = state["peak_equity"]
     dd_now = (peak - eq) / peak * 100.0 if peak > 0 else 0.0
     worst_dd = max(state["max_drawdown_pct"], dd_now)
-    if not _is_challenge(bot) and worst_dd >= MAX_TOTAL_DRAWDOWN_PCT:
+    dd_limit = _drawdown_limit(bot)
+    if not _is_challenge(bot) and worst_dd >= dd_limit:
         rec.add(symbol, "skip", "SKIP",
-                f"{side.upper()} signal ignored: this bot's drawdown {worst_dd:.2f}% has reached the {MAX_TOTAL_DRAWDOWN_PCT:.0f}% "
+                f"{side.upper()} signal ignored: this bot's drawdown {worst_dd:.2f}% has reached the {dd_limit:g}% "
                 f"kill switch. No new entries until the owner reviews and resets it.")
         return
     if bot.get("maker_entry"):
@@ -1757,6 +1767,8 @@ def bot_snapshot(bot, paths, now):
         "short_borrow_note": ("Paper assumption: " + _short_borrow_text() + " while a short is open. Not a real borrow rate."),
         "note": bot.get("note", ""), "calculator": calculator,
         "risk_mode": risk_mode, "risk_value": risk_value, "risk_note": risk_note,
+        "aggressiveness": bot.get("aggressiveness"),
+        "drawdown_pause_pct": _drawdown_limit(bot),
         "day_entry": bot.get("day_entry", "current"), "day_exit": bot.get("day_exit", "filter_flip"),
         "liq_gap": LIQ_GAP,
         "leverage": lev, "leverage_max": lev_max_bot, "leverage_warning": lev_warning,
@@ -1796,8 +1808,8 @@ def bot_snapshot(bot, paths, now):
         "today_pnl": round(equity - baseline, 2),
         "today_pnl_pct": ((equity - baseline) / baseline * 100.0) if baseline else 0.0,
         "fees_paid": round(state["fees_paid"], 2), "peak_equity": round(state["peak_equity"], 2),
-        "max_drawdown_pct": state["max_drawdown_pct"], "drawdown_limit_pct": MAX_TOTAL_DRAWDOWN_PCT,
-        "entries_blocked_by_drawdown": (not _is_challenge(bot)) and max(state["max_drawdown_pct"], ((state["peak_equity"] - equity) / state["peak_equity"] * 100.0) if state["peak_equity"] > 0 else 0.0) >= MAX_TOTAL_DRAWDOWN_PCT,
+        "max_drawdown_pct": state["max_drawdown_pct"], "drawdown_limit_pct": _drawdown_limit(bot),
+        "entries_blocked_by_drawdown": (not _is_challenge(bot)) and max(state["max_drawdown_pct"], ((state["peak_equity"] - equity) / state["peak_equity"] * 100.0) if state["peak_equity"] > 0 else 0.0) >= _drawdown_limit(bot),
         "rules_version": state.get("rules_version"), "last_check": state.get("last_check"),
         "last_gap": state.get("last_gap"),
         "timeframe": profile["timeframe"], "trades_per_day": trades_per_day,

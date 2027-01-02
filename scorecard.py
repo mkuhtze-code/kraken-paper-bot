@@ -199,13 +199,14 @@ def pause_rule(bot, m, enabled=True, loss_cap_usd=None):
     if loss_cap_usd is None:
         loss_cap_usd = bot.get("loss_cap_usd")
     dd = float(m["max_drawdown_pct"] or 0.0)
-    if dd >= DRAWDOWN_LIMIT_PCT - 1e-9:
-        detail = f"drawdown {dd:.2f}% reached the {DRAWDOWN_LIMIT_PCT:g}% kill level"
+    dd_limit = config.drawdown_pause_pct_for_bot(bot)
+    if dd >= dd_limit - 1e-9:
+        detail = f"drawdown {dd:.2f}% reached the {dd_limit:g}% kill level"
         return {
             "rule": "drawdown",
             "detail": detail,
             "reason": "Auto-paused: " + detail + ".",
-            "numbers": {"drawdown_pct": _round(dd), "limit_pct": DRAWDOWN_LIMIT_PCT},
+            "numbers": {"drawdown_pct": _round(dd), "limit_pct": dd_limit},
         }
     if loss_cap_usd is not None and float(loss_cap_usd) > 0:
         cap = float(loss_cap_usd)
@@ -305,6 +306,7 @@ def build_scorecard(bot, state, equity, now, enabled=True):
     rule = pause_rule(bot, m, enabled=enabled)
     score = dict(m)
     score.update({
+        "drawdown_pause_pct": config.drawdown_pause_pct_for_bot(bot),
         "grade": g,
         "grade_label": GRADE_LABELS[g],
         "reason": reason,

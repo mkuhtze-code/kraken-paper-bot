@@ -5,6 +5,54 @@
   var DATA_URL = "data/dashboard.json";
   var $ = function (id) { return document.getElementById(id); };
   var ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  var Agg = window.Aggressiveness || null;
+  function aggLevel(level) {
+    if (Agg && Agg.normalise) return Agg.normalise(level);
+    var s = String(level || "balanced").toLowerCase();
+    return s === "conservative" || s === "aggressive" ? s : "balanced";
+  }
+  function aggApply(level, maxLeverage) {
+    if (Agg && Agg.apply) return Agg.apply(level, { max_leverage: maxLeverage });
+    var lv = aggLevel(level);
+    var cap = Number(maxLeverage);
+    if (!isFinite(cap) || cap < 1) cap = 5;
+    cap = lv === "aggressive" ? Math.min(2, cap) : Math.min(1, cap);
+    var risk = lv === "conservative" ? 0.5 : lv === "aggressive" ? 2 : 1;
+    var pause = lv === "conservative" ? 10 : lv === "aggressive" ? 40 : 25;
+    var label = lv.charAt(0).toUpperCase() + lv.slice(1);
+    return { level: lv, label: label, risk_mode: "pct", risk_pct: risk / 100, risk_pct_100: risk,
+      risk_value: risk / 100, leverage: Math.min(lv === "aggressive" ? 2 : 1, cap), leverage_max: cap,
+      drawdown_pause_pct: pause,
+      summary: label + " \u00b7 " + risk.toFixed(1) + "% risk \u00b7 " + Math.min(lv === "aggressive" ? 2 : 1, cap) + "x leverage \u00b7 pauses at " + pause + "% drawdown" };
+  }
+  function aggForBot(b) {
+    if (Agg && Agg.forBot) return Agg.forBot(b);
+    var a = aggApply(b && b.aggressiveness, b && b.leverage_max);
+    if (b && b.drawdown_pause_pct != null) a.drawdown_pause_pct = Number(b.drawdown_pause_pct);
+    if (b && b.leverage != null) a.leverage = Number(b.leverage);
+    return a;
+  }
+  function applyCreateAggressiveness() {
+    var sel = $("new-aggressiveness");
+    var a = aggApply(sel ? sel.value : "balanced", 5);
+    if ($("new-risk-mode")) $("new-risk-mode").value = "pct";
+    if ($("new-risk-value")) $("new-risk-value").value = String(a.risk_pct_100);
+    if ($("new-leverage")) $("new-leverage").value = String(a.leverage);
+    var note = $("new-aggressiveness-note");
+    if (note) note.textContent = a.summary + " The rule pass test is the same at every level.";
+    return a;
+  }
+  function applyEditAggressiveness(botNow) {
+    var sel = $("bot-edit-aggressiveness");
+    var maxLev = botNow ? Number(botNow.leverage_max || 5) : 5;
+    var a = aggApply(sel ? sel.value : "balanced", maxLev);
+    if ($("bot-edit-risk-mode")) $("bot-edit-risk-mode").value = "pct";
+    if ($("bot-edit-risk-value")) $("bot-edit-risk-value").value = String(a.risk_pct_100);
+    if ($("bot-edit-leverage")) $("bot-edit-leverage").value = String(a.leverage);
+    var note = $("bot-edit-aggressiveness-note");
+    if (note) note.textContent = a.summary + " The rule pass test is the same at every level.";
+    return a;
+  }
 
   function esc(text) {
     return String(text == null ? "" : text).replace(/[&<>"']/g, function (c) { return ESC[c]; });
@@ -578,6 +626,7 @@
         "</div>" +
         (b.stopped && b.stop_reason ? '<div class="botcard-stop">' + esc(b.stop_reason) + "</div>" : "") +
         '<div class="botcard-win"><span class="label">Win rate</span> <b>' + esc(wr.text) + "</b></div>" +
+        '<div class="botcard-win"><span class="label">Aggressiveness</span> <b>' + esc(aggForBot(b).summary) + "</b></div>" +
         '<div class="botcard-waiting">' + esc(waitingInfo(b)) + "</div>" +
         '<div class="botcard-foot">' + grade + "<span>Last checked " + ago(lc && lc.ts) + (lc && !lc.ok ? " \u00b7 data error" : "") + " \u203a</span></div>" +
         "</a>";
@@ -1636,7 +1685,7 @@
       timeframe: readRaw("new-timeframe"), checkSymbol: true, strategy: strategyEngine(stDef),
       wallet: readNum("new-wallet"), durationRaw: readRaw("new-duration"), capRaw: readRaw("new-cap"),
       riskMode: readRaw("new-risk-mode"), riskValue: readNum("new-risk-value"),
-      leverage: readNum("new-leverage"), leverageMax: 5, maxAllowed: 5,
+      leverage: readNum("new-leverage"), leverageMax: aggApply(readRaw("new-aggressiveness"), 5).leverage_max, maxAllowed: 5,
       ceilingNote: " for a new bot", feeMode: readRaw("new-fee-mode"), slippageMode: readRaw("new-slippage-mode")
     });
   }
@@ -1726,9 +1775,11 @@
     var wallet = readNum("new-wallet");
     var durRaw = readRaw("new-duration");
     var capRaw = readRaw("new-cap");
+    var aggressiveness = aggLevel(readRaw("new-aggressiveness"));
+    var agg = aggApply(aggressiveness, 5);
     var riskMode = readRaw("new-risk-mode");
     var riskInput = readNum("new-risk-value");
-    var leverage = readNum("new-leverage");
+    var leverage = Math.min(readNum("new-leverage"), agg.leverage_max);
     var feeMode = readRaw("new-fee-mode");
     var slippageMode = readRaw("new-slippage-mode");
     var tf = timeframe;
@@ -1743,7 +1794,7 @@
     var tuneInputs = {
       market: market, profile: profile, strategy: chosenEngine, strategyId: chosenSid,
       symbols: [symbol], timeframe: tf,
-      wallet: wallet, riskMode: riskMode, riskValue: newRiskValue, leverage: leverage, leverageMax: 5,
+      wallet: wallet, riskMode: riskMode, riskValue: newRiskValue, leverage: leverage, leverageMax: agg.leverage_max,
       feeMode: feeMode, slippageMode: slippageMode, profileSettings: chosenSettings
     };
     tuningCreate = true;
@@ -1763,8 +1814,9 @@
       var nowIso = new Date().toISOString().slice(0, 19) + "Z";
       var entry = { id: id, name: name, market: market, symbol: symbol, data_source: source, timeframe: tf,
         enabled: true, wallet: wallet, profile: profile, strategy: chosenEngine, strategy_id: chosenSid,
-        leverage: leverage, leverage_max: 5,
+        leverage: leverage, leverage_max: agg.leverage_max,
         risk_mode: riskMode, risk_value: newRiskValue,
+        aggressiveness: aggressiveness, drawdown_pause_pct: agg.drawdown_pause_pct,
         maker_entry: feeMode === "maker", slippage_mode: slippageMode,
         auto_tune: tuneRecordCreate(outcome, nowIso) };
       Object.keys(chosenSettings).forEach(function (k) { entry[k] = chosenSettings[k]; });
@@ -1829,6 +1881,7 @@
       "bot-edit-wallet": b.wallet != null ? b.wallet : b.starting_balance,
       "bot-edit-duration": b.duration_days == null ? "" : b.duration_days,
       "bot-edit-cap": b.loss_cap_usd == null ? "" : b.loss_cap_usd,
+      "bot-edit-aggressiveness": aggForBot(b).level,
       "bot-edit-risk-mode": riskMode,
       "bot-edit-risk-value": riskMode === "pct" ? Number(riskValue) * 100 : riskValue,
       "bot-edit-leverage": b.leverage == null ? 1 : b.leverage,
@@ -1907,6 +1960,10 @@
         var el = $(id);
         if (el) { el.value = String(vals[id] == null ? "" : vals[id]); el.dataset.dirty = ""; }
       });
+      var agg = aggForBot(b);
+      var aggNote = $("bot-edit-aggressiveness-note");
+      if (aggNote) aggNote.textContent = agg.summary + (agg.explicit ? "" : " (default: this bot has no saved level yet)") +
+        " The rule pass test is the same at every level.";
       renderEditStrategy(b, false);
       var delConfirm = $("bot-delete-confirm");
       if (delConfirm) delConfirm.className = "hidden";
@@ -1919,6 +1976,7 @@
         var el = $(id);
         if (el && el.dataset.dirty !== "1") el.value = String(vals2[id] == null ? "" : vals2[id]);
       });
+      if (!$("bot-edit-aggressiveness-note")) { /* no note yet */ }
     }
     renderRecentChanges(b);
   }
@@ -1932,14 +1990,18 @@
       return;
     }
     var multi = (botNow.symbols || []).length !== 1;
-    var levMax = Number(botNow.leverage_max || 5);
+    var oldLevMax = Number(botNow.leverage_max || 5);
+    var aggressiveness = aggLevel(readRaw("bot-edit-aggressiveness"));
+    var agg = aggApply(aggressiveness, oldLevMax);
+    var levMax = agg.leverage_max;
+    var editLeverage = Math.min(readNum("bot-edit-leverage"), levMax);
     var v = {
       name: readRaw("bot-edit-name"), market: botNow.market,
       symbol: multi ? (botNow.symbols || [])[0] : readRaw("bot-edit-symbol"), checkSymbol: !multi,
       timeframe: readRaw("bot-edit-timeframe"), strategy: botNow.strategy,
       wallet: readNum("bot-edit-wallet"), durationRaw: readRaw("bot-edit-duration"), capRaw: readRaw("bot-edit-cap"),
       riskMode: readRaw("bot-edit-risk-mode"), riskValue: readNum("bot-edit-risk-value"),
-      leverage: readNum("bot-edit-leverage"),
+      leverage: editLeverage,
       leverageMax: levMax, maxAllowed: botNow.market === "crypto" ? Math.min(50, levMax) : Math.min(5, levMax),
       ceilingNote: "", feeMode: readRaw("bot-edit-fee-mode"), slippageMode: readRaw("bot-edit-slippage-mode")
     };
@@ -1999,9 +2061,12 @@
       note("wallet", bot.wallet, v.wallet);
       note("duration_days", bot.duration_days == null ? null : bot.duration_days, v.durationRaw === "" ? null : Number(v.durationRaw));
       note("loss_cap_usd", bot.loss_cap_usd == null ? null : bot.loss_cap_usd, v.capRaw === "" ? null : Number(v.capRaw));
+      note("aggressiveness", bot.aggressiveness == null ? null : bot.aggressiveness, aggressiveness);
+      note("drawdown_pause_pct", bot.drawdown_pause_pct == null ? null : bot.drawdown_pause_pct, agg.drawdown_pause_pct);
       note("risk_mode", bot.risk_mode || "pct", v.riskMode);
       note("risk_value", bot.risk_value, newRiskValue);
       note("leverage", bot.leverage, v.leverage);
+      note("leverage_max", bot.leverage_max == null ? null : bot.leverage_max, levMax);
       note("maker_entry", !!bot.maker_entry, v.feeMode === "maker");
       note("slippage_mode", bot.slippage_mode || "none", v.slippageMode);
       bot.name = v.name;
@@ -2010,9 +2075,12 @@
       bot.wallet = v.wallet;
       if (v.durationRaw === "") delete bot.duration_days; else bot.duration_days = Number(v.durationRaw);
       if (v.capRaw === "") delete bot.loss_cap_usd; else bot.loss_cap_usd = Number(v.capRaw);
+      bot.aggressiveness = aggressiveness;
+      bot.drawdown_pause_pct = agg.drawdown_pause_pct;
       bot.risk_mode = v.riskMode;
       bot.risk_value = newRiskValue;
       bot.leverage = v.leverage;
+      bot.leverage_max = levMax;
       bot.maker_entry = v.feeMode === "maker";
       if (editSt) {
         var oldSt = strategyById(strategyIdForBot(bot));
@@ -2051,8 +2119,9 @@
         local.timeframe = newTf;
         local.duration_days = bot.duration_days == null ? null : Number(bot.duration_days);
         local.loss_cap_usd = bot.loss_cap_usd == null ? null : Number(bot.loss_cap_usd);
+        local.aggressiveness = bot.aggressiveness; local.drawdown_pause_pct = bot.drawdown_pause_pct;
         local.risk_mode = bot.risk_mode; local.risk_value = bot.risk_value;
-        local.leverage = bot.leverage; local.maker_entry = !!bot.maker_entry;
+        local.leverage = bot.leverage; local.leverage_max = bot.leverage_max; local.maker_entry = !!bot.maker_entry;
         local.slippage_mode = bot.slippage_mode || "none";
         local.auto_tune = bot.auto_tune;
         local.strategy = bot.strategy;
@@ -2062,6 +2131,7 @@
         local.settings.timeframe = newTf;
         local.settings.leverage = bot.leverage;
         local.settings.risk_mode = bot.risk_mode; local.settings.risk_value = bot.risk_value;
+        local.settings.aggressiveness = bot.aggressiveness; local.settings.drawdown_pause_pct = bot.drawdown_pause_pct;
         local.settings.maker_entry = !!bot.maker_entry; local.settings.slippage_mode = local.slippage_mode;
         local.settings.auto_tune = bot.auto_tune;
         local.recent_changes = (local.recent_changes || []).concat(res.changes).slice(-5);
@@ -2281,6 +2351,15 @@
       if ($("gh-token")) $("gh-token").value = "";
       setText("token-result", "Token cleared from this browser.", false);
     });
+    if ($("new-aggressiveness")) $("new-aggressiveness").addEventListener("change", function () { applyCreateAggressiveness(); });
+    if ($("bot-edit-aggressiveness")) $("bot-edit-aggressiveness").addEventListener("change", function () {
+      if (!lastData || !currentBotId) return;
+      var bot = (lastData.bots || []).filter(function (x) { return x.id === currentBotId; })[0];
+      applyEditAggressiveness(bot);
+      ["bot-edit-risk-mode", "bot-edit-risk-value", "bot-edit-leverage"].forEach(function (id) {
+        var el = $(id); if (el) el.dataset.dirty = "1";
+      });
+    });
     if ($("new-market")) $("new-market").addEventListener("change", function () { fillCreateOptions(false); });
     if ($("new-symbol")) $("new-symbol").addEventListener("change", function () { fillCreateOptions(true); });
     if ($("new-timeframe")) $("new-timeframe").addEventListener("change", function () { fillCreateOptions(true); });
@@ -2305,13 +2384,14 @@
     if ($("bot-delete-confirm-btn")) $("bot-delete-confirm-btn").addEventListener("click", deleteBotNow);
     if ($("bot-delete-cancel-btn")) $("bot-delete-cancel-btn").addEventListener("click", closeDeleteConfirm);
     ["bot-edit-name", "bot-edit-symbol", "bot-edit-timeframe", "bot-edit-wallet", "bot-edit-duration",
-     "bot-edit-cap", "bot-edit-risk-mode", "bot-edit-risk-value", "bot-edit-leverage",
+     "bot-edit-cap", "bot-edit-aggressiveness", "bot-edit-risk-mode", "bot-edit-risk-value", "bot-edit-leverage",
      "bot-edit-fee-mode", "bot-edit-slippage-mode", "bot-edit-strategy"].forEach(function (id) {
       var el = $(id);
       if (el) el.addEventListener("input", function () { el.dataset.dirty = "1"; });
       if (el) el.addEventListener("change", function () { el.dataset.dirty = "1"; });
     });
     fillCreateOptions(false);
+    applyCreateAggressiveness();
   }
 
   var previousView = null;

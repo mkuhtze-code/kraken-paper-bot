@@ -1,0 +1,768 @@
+{
+  "format": "strategy-finder-1",
+  "generated_at": "2027-01-02T01:45:35Z",
+  "paper_only": true,
+  "cache_key": "eurusd-15m__10000__conservative",
+  "request_id": "prewarm-eurusd",
+  "request": {
+    "series_id": "eurusd-15m",
+    "asset": "EUR/USD · 15m",
+    "symbol": "EUR/USD",
+    "market": "forex",
+    "timeframe": "15m",
+    "funds": 10000,
+    "level": "conservative",
+    "level_label": "Conservative"
+  },
+  "series": {
+    "id": "eurusd-15m",
+    "label": "EUR/USD",
+    "symbol": "EUR/USD",
+    "market": "forex",
+    "timeframe": "15m",
+    "start_utc": "2021-01-03T22:00:00Z",
+    "end_utc": "2026-11-13T22:00:00Z",
+    "venue": "HistData.com free ASCII M1 (bid quotes, fixed spread estimate)",
+    "bars": 142984
+  },
+  "fees": {
+    "fee": 0.001,
+    "fee_pct": 0.1,
+    "maker_fee": 0.001,
+    "maker_fee_pct": 0.1,
+    "slippage": 0.000155,
+    "slippage_pct": 0.0155,
+    "fee_label": "Binance spot Regular User 0.10% maker / 0.10% taker",
+    "fee_source": "Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)",
+    "note": "Binance spot Regular User 0.10% maker / 0.10% taker, 0.02% slippage per fill; next-open fills where the engine fills at the next open."
+  },
+  "dates": {
+    "tune": "2021-01-03 to 2023-12-09",
+    "prove": "2023-12-09 to 2025-05-27",
+    "unseen": "2025-05-27 to 2026-11-13",
+    "split_mode": "series",
+    "tune_start": 1609711200,
+    "tune_end": 1702158750,
+    "prove_start": 1702158751,
+    "prove_end": 1748382525,
+    "holdout_start": 1748382526,
+    "holdout_end": 1794606300,
+    "unseen_slices": [
+      {
+        "name": "Unseen slice 1 of 3",
+        "start": 1748382526,
+        "end": 1763790450,
+        "start_date": "2025-05-27",
+        "end_date": "2025-11-22"
+      },
+      {
+        "name": "Unseen slice 2 of 3",
+        "start": 1763790451,
+        "end": 1779198375,
+        "start_date": "2025-11-22",
+        "end_date": "2026-05-19"
+      },
+      {
+        "name": "Unseen slice 3 of 3",
+        "start": 1779198376,
+        "end": 1794606300,
+        "start_date": "2026-05-19",
+        "end_date": "2026-11-13"
+      }
+    ]
+  },
+  "title": "Winning strategies for EUR/USD · 15m with $10,000",
+  "winners": [],
+  "failed_best": [
+    {
+      "strategy_id": "orb",
+      "strategy_name": "Forex ORB (22:00 UTC open)",
+      "timeframe": "15m",
+      "settings": {
+        "strategy": "orb",
+        "band_candle_minutes": 60,
+        "band_candles": 2,
+        "stop_atr": 1.5,
+        "atr_period": 14,
+        "max_band_atr": 6,
+        "risk_pct": 0.01,
+        "slippage": 0.0005,
+        "starting_balance": 10000,
+        "leverage": 1,
+        "leverage_max": 1,
+        "stop_mode": "band",
+        "exit_mode": "day_close",
+        "fee": 0
+      },
+      "exact_settings": [
+        {
+          "label": "Band candle size",
+          "value": "1h"
+        },
+        {
+          "label": "Stop",
+          "value": "other side of band"
+        },
+        {
+          "label": "ATR period",
+          "value": "14"
+        },
+        {
+          "label": "Target / exit",
+          "value": "Exit at day close"
+        },
+        {
+          "label": "Max band width (ATR)",
+          "value": "6"
+        },
+        {
+          "label": "Risk per trade",
+          "value": "1.00%"
+        },
+        {
+          "label": "Slippage per fill",
+          "value": "0.050%"
+        }
+      ],
+      "exact_text": "Band candle size: 1h; Stop: other side of band; ATR period: 14; Target / exit: Exit at day close; Max band width (ATR): 6; Risk per trade: 1.00%; Slippage per fill: 0.050%",
+      "failed_slice": "Tune",
+      "reason": "profit factor 0.34 is not above 1 (does not make money after fees)",
+      "unseen_return_pct": -34.3639,
+      "win_rate_pct": 14.95,
+      "profit_factor": 0.1963,
+      "max_drawdown_pct": 34.364,
+      "trades": 301,
+      "buy_hold_pct": -2.7745,
+      "passed_slices": 0,
+      "total_slices": 6,
+      "slices": [
+        {
+          "name": "Tune 2021-01-03 to 2023-12-09",
+          "metrics": {
+            "trades": 508,
+            "median_trade_pct": -0.18873942167905922,
+            "profit_factor": 0.33707071525692756,
+            "max_drawdown_pct": 46.79758386190845,
+            "total_return_pct": -46.569800773708614,
+            "win_rate_pct": 15.354330708661418,
+            "buy_hold_pct": -12.036953766913294,
+            "fees_paid": 0,
+            "gross_profit": 2367.871870715488,
+            "gross_loss": 7024.851948086353,
+            "reject": "profit factor 0.34 is not above 1 (does not make money after fees)"
+          },
+          "start": 1609711200,
+          "end": 1702158750
+        },
+        {
+          "name": "Prove 2023-12-09 to 2025-05-27",
+          "metrics": {
+            "trades": 298,
+            "median_trade_pct": -0.17429980371300646,
+            "profit_factor": 0.34635132028140986,
+            "max_drawdown_pct": 29.739314916210102,
+            "total_return_pct": -27.909576515044943,
+            "win_rate_pct": 15.100671140939598,
+            "buy_hold_pct": 5.307184682591304,
+            "fees_paid": 0,
+            "gross_profit": 1478.8553812489174,
+            "gross_loss": 4269.813032753419,
+            "reject": "profit factor 0.35 is not above 1 (does not make money after fees)"
+          },
+          "start": 1702158751,
+          "end": 1748382525
+        },
+        {
+          "name": "Unseen slice 1 of 3",
+          "start": 1748382526,
+          "end": 1763790450,
+          "metrics": {
+            "trades": 101,
+            "median_trade_pct": -0.19050778938091606,
+            "profit_factor": 0.22139829440190711,
+            "max_drawdown_pct": 12.823887403868776,
+            "total_return_pct": -12.823887403868772,
+            "win_rate_pct": 15.841584158415841,
+            "buy_hold_pct": 1.5897241361058079,
+            "fees_paid": 0,
+            "gross_profit": 364.65201378382204,
+            "gross_loss": 1647.0407541706923,
+            "reject": "profit factor 0.22 is not above 1 (does not make money after fees)"
+          }
+        },
+        {
+          "name": "Unseen slice 2 of 3",
+          "start": 1763790451,
+          "end": 1779198375,
+          "metrics": {
+            "trades": 97,
+            "median_trade_pct": -0.19666197404533725,
+            "profit_factor": 0.19098985058642556,
+            "max_drawdown_pct": 13.761910900989005,
+            "total_return_pct": -13.414193498254011,
+            "win_rate_pct": 17.525773195876287,
+            "buy_hold_pct": 0.8869545576954962,
+            "fees_paid": 0,
+            "gross_profit": 316.6801818031624,
+            "gross_loss": 1658.0995316285678,
+            "reject": "profit factor 0.19 is not above 1 (does not make money after fees)"
+          }
+        },
+        {
+          "name": "Unseen slice 3 of 3",
+          "start": 1779198376,
+          "end": 1794606300,
+          "metrics": {
+            "trades": 103,
+            "median_trade_pct": -0.17842960789576973,
+            "profit_factor": 0.16416691947723094,
+            "max_drawdown_pct": 13.093398680362478,
+            "total_return_pct": -13.093398680362478,
+            "win_rate_pct": 11.650485436893204,
+            "buy_hold_pct": -5.034855365313529,
+            "fees_paid": 0,
+            "gross_profit": 257.1689224716919,
+            "gross_loss": 1566.5087905079426,
+            "reject": "profit factor 0.16 is not above 1 (does not make money after fees)"
+          }
+        },
+        {
+          "name": "Holdout 2025-05-27 to 2026-11-13",
+          "metrics": {
+            "trades": 301,
+            "median_trade_pct": -0.18615537376341185,
+            "profit_factor": 0.19628135844391287,
+            "max_drawdown_pct": 34.36388651697636,
+            "total_return_pct": -34.36388651697635,
+            "win_rate_pct": 14.950166112956811,
+            "buy_hold_pct": -2.7745185394299154,
+            "fees_paid": 0,
+            "gross_profit": 839.2228297586229,
+            "gross_loss": 4275.611481456247,
+            "reject": "profit factor 0.20 is not above 1 (does not make money after fees)"
+          },
+          "start": 1748382526,
+          "end": 1794606300
+        }
+      ],
+      "gate": {
+        "passed": false,
+        "failed_slice": "Tune 2021-01-03 to 2023-12-09",
+        "reason": "profit factor 0.34 is not above 1 (does not make money after fees)",
+        "slices": [
+          {
+            "name": "Tune 2021-01-03 to 2023-12-09",
+            "metrics": {
+              "trades": 508,
+              "median_trade_pct": -0.18873942167905922,
+              "profit_factor": 0.33707071525692756,
+              "max_drawdown_pct": 46.79758386190845,
+              "total_return_pct": -46.569800773708614,
+              "win_rate_pct": 15.354330708661418,
+              "buy_hold_pct": -12.036953766913294,
+              "fees_paid": 0,
+              "gross_profit": 2367.871870715488,
+              "gross_loss": 7024.851948086353,
+              "reject": "profit factor 0.34 is not above 1 (does not make money after fees)"
+            }
+          },
+          {
+            "name": "Prove 2023-12-09 to 2025-05-27",
+            "metrics": {
+              "trades": 298,
+              "median_trade_pct": -0.17429980371300646,
+              "profit_factor": 0.34635132028140986,
+              "max_drawdown_pct": 29.739314916210102,
+              "total_return_pct": -27.909576515044943,
+              "win_rate_pct": 15.100671140939598,
+              "buy_hold_pct": 5.307184682591304,
+              "fees_paid": 0,
+              "gross_profit": 1478.8553812489174,
+              "gross_loss": 4269.813032753419,
+              "reject": "profit factor 0.35 is not above 1 (does not make money after fees)"
+            }
+          },
+          {
+            "name": "Unseen slice 1 of 3",
+            "metrics": {
+              "trades": 101,
+              "median_trade_pct": -0.19050778938091606,
+              "profit_factor": 0.22139829440190711,
+              "max_drawdown_pct": 12.823887403868776,
+              "total_return_pct": -12.823887403868772,
+              "win_rate_pct": 15.841584158415841,
+              "buy_hold_pct": 1.5897241361058079,
+              "fees_paid": 0,
+              "gross_profit": 364.65201378382204,
+              "gross_loss": 1647.0407541706923,
+              "reject": "profit factor 0.22 is not above 1 (does not make money after fees)"
+            }
+          },
+          {
+            "name": "Unseen slice 2 of 3",
+            "metrics": {
+              "trades": 97,
+              "median_trade_pct": -0.19666197404533725,
+              "profit_factor": 0.19098985058642556,
+              "max_drawdown_pct": 13.761910900989005,
+              "total_return_pct": -13.414193498254011,
+              "win_rate_pct": 17.525773195876287,
+              "buy_hold_pct": 0.8869545576954962,
+              "fees_paid": 0,
+              "gross_profit": 316.6801818031624,
+              "gross_loss": 1658.0995316285678,
+              "reject": "profit factor 0.19 is not above 1 (does not make money after fees)"
+            }
+          },
+          {
+            "name": "Unseen slice 3 of 3",
+            "metrics": {
+              "trades": 103,
+              "median_trade_pct": -0.17842960789576973,
+              "profit_factor": 0.16416691947723094,
+              "max_drawdown_pct": 13.093398680362478,
+              "total_return_pct": -13.093398680362478,
+              "win_rate_pct": 11.650485436893204,
+              "buy_hold_pct": -5.034855365313529,
+              "fees_paid": 0,
+              "gross_profit": 257.1689224716919,
+              "gross_loss": 1566.5087905079426,
+              "reject": "profit factor 0.16 is not above 1 (does not make money after fees)"
+            }
+          },
+          {
+            "name": "Holdout 2025-05-27 to 2026-11-13",
+            "metrics": {
+              "trades": 301,
+              "median_trade_pct": -0.18615537376341185,
+              "profit_factor": 0.19628135844391287,
+              "max_drawdown_pct": 34.36388651697636,
+              "total_return_pct": -34.36388651697635,
+              "win_rate_pct": 14.950166112956811,
+              "buy_hold_pct": -2.7745185394299154,
+              "fees_paid": 0,
+              "gross_profit": 839.2228297586229,
+              "gross_loss": 4275.611481456247,
+              "reject": "profit factor 0.20 is not above 1 (does not make money after fees)"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "strategy_id": "trend-breakout",
+      "strategy_name": "Trend breakout",
+      "timeframe": "15m",
+      "settings": {
+        "entry_ma": 50,
+        "exit_ma": 50,
+        "breakout": 20,
+        "slope_lb": 5,
+        "stop_value": 2.5,
+        "atr_period": 14,
+        "risk_pct": 0.01,
+        "fee": 0.001,
+        "slippage": 0.000155,
+        "starting_balance": 10000,
+        "volume_lookback": 20,
+        "volume_factor": 1,
+        "take_profit_r": 0,
+        "volume_gate": false,
+        "volume_direction": false,
+        "allow_shorts": false,
+        "stop_mode": "atr",
+        "entry_type": "breakout"
+      },
+      "exact_settings": [
+        {
+          "label": "Fast average (bars)",
+          "value": "50"
+        },
+        {
+          "label": "Slow average (bars)",
+          "value": "50"
+        },
+        {
+          "label": "Entry type",
+          "value": "breakout"
+        },
+        {
+          "label": "Entry lookback (bars)",
+          "value": "20"
+        },
+        {
+          "label": "Slope lookback (bars)",
+          "value": "5"
+        },
+        {
+          "label": "ATR period (bars)",
+          "value": "14"
+        },
+        {
+          "label": "Stop type",
+          "value": "ATR multiple"
+        },
+        {
+          "label": "Stop factor",
+          "value": "2.5 x ATR"
+        },
+        {
+          "label": "Take profit (R)",
+          "value": "off"
+        },
+        {
+          "label": "Volume gate",
+          "value": "off"
+        },
+        {
+          "label": "Volume average (bars)",
+          "value": "20"
+        },
+        {
+          "label": "Volume factor",
+          "value": "1"
+        },
+        {
+          "label": "Volume direction agreement",
+          "value": "off"
+        },
+        {
+          "label": "Risk per trade",
+          "value": "1.00%"
+        },
+        {
+          "label": "Fee per fill",
+          "value": "0.100%"
+        },
+        {
+          "label": "Slippage per fill",
+          "value": "0.015%"
+        }
+      ],
+      "exact_text": "Fast average (bars): 50; Slow average (bars): 50; Entry type: breakout; Entry lookback (bars): 20; Slope lookback (bars): 5; ATR period (bars): 14; Stop type: ATR multiple; Stop factor: 2.5 x ATR; Take profit (R): off; Volume gate: off; Volume average (bars): 20; Volume factor: 1; Volume direction agreement: off; Risk per trade: 1.00%; Fee per fill: 0.100%; Slippage per fill: 0.015%",
+      "failed_slice": "Tune",
+      "reason": "profit factor 0.10 is not above 1 (does not make money after fees)",
+      "unseen_return_pct": -57.7497,
+      "win_rate_pct": 9.97,
+      "profit_factor": 0.1151,
+      "max_drawdown_pct": 57.861,
+      "trades": 381,
+      "buy_hold_pct": -2.9535,
+      "passed_slices": 0,
+      "total_slices": 6,
+      "slices": [
+        {
+          "name": "Tune 2021-01-03 to 2023-12-09",
+          "metrics": {
+            "trades": 780,
+            "median_trade_pct": -0.29824921908867097,
+            "profit_factor": 0.09925985616043546,
+            "max_drawdown_pct": 84.8101657493171,
+            "total_return_pct": -84.80066030908368,
+            "win_rate_pct": 11.025641025641026,
+            "buy_hold_pct": -12.297992378756394,
+            "fees_paid": 6974.337458288769,
+            "gross_profit": 934.4871994612519,
+            "gross_loss": 9414.553230369624,
+            "reject": "profit factor 0.10 is not above 1 (does not make money after fees)"
+          },
+          "start": 1609711200,
+          "end": 1702158750
+        },
+        {
+          "name": "Prove 2023-12-09 to 2025-05-27",
+          "metrics": {
+            "trades": 418,
+            "median_trade_pct": -0.2808677992786869,
+            "profit_factor": 0.12048023622722397,
+            "max_drawdown_pct": 59.503221030326756,
+            "total_return_pct": -59.35778195115897,
+            "win_rate_pct": 9.569377990430622,
+            "buy_hold_pct": 5.0622527528034755,
+            "fees_paid": 5469.374859234379,
+            "gross_profit": 813.107321286673,
+            "gross_loss": 6748.885516402578,
+            "reject": "profit factor 0.12 is not above 1 (does not make money after fees)"
+          },
+          "start": 1702158751,
+          "end": 1748382525
+        },
+        {
+          "name": "Unseen slice 1 of 3",
+          "start": 1748382526,
+          "end": 1763790450,
+          "metrics": {
+            "trades": 127,
+            "median_trade_pct": -0.28597188841123844,
+            "profit_factor": 0.13683004443851937,
+            "max_drawdown_pct": 24.056461239078242,
+            "total_return_pct": -23.856612179978466,
+            "win_rate_pct": 14.173228346456693,
+            "buy_hold_pct": 1.4027351067801952,
+            "fees_paid": 2244.329983648244,
+            "gross_profit": 378.1759645023313,
+            "gross_loss": 2763.8371825001764,
+            "reject": "profit factor 0.14 is not above 1 (does not make money after fees)"
+          }
+        },
+        {
+          "name": "Unseen slice 2 of 3",
+          "start": 1763790451,
+          "end": 1779198375,
+          "metrics": {
+            "trades": 121,
+            "median_trade_pct": -0.27985308633115896,
+            "profit_factor": 0.15085147401876506,
+            "max_drawdown_pct": 23.184152947193834,
+            "total_return_pct": -23.184152947193837,
+            "win_rate_pct": 12.396694214876034,
+            "buy_hold_pct": 0.641060380914471,
+            "fees_paid": 2127.0752622532573,
+            "gross_profit": 411.8671279467052,
+            "gross_loss": 2730.282422666094,
+            "reject": "profit factor 0.15 is not above 1 (does not make money after fees)"
+          }
+        },
+        {
+          "name": "Unseen slice 3 of 3",
+          "start": 1779198376,
+          "end": 1794606300,
+          "metrics": {
+            "trades": 133,
+            "median_trade_pct": -0.2795729329943824,
+            "profit_factor": 0.03506013783205464,
+            "max_drawdown_pct": 27.76517067904144,
+            "total_return_pct": -27.76517067904144,
+            "win_rate_pct": 3.7593984962406015,
+            "buy_hold_pct": -5.322501174840943,
+            "fees_paid": 2264.1956124498706,
+            "gross_profit": 100.88200820625703,
+            "gross_loss": 2877.3990761103923,
+            "reject": "profit factor 0.04 is not above 1 (does not make money after fees)"
+          }
+        },
+        {
+          "name": "Holdout 2025-05-27 to 2026-11-13",
+          "metrics": {
+            "trades": 381,
+            "median_trade_pct": -0.2817895309806191,
+            "profit_factor": 0.11505039982878175,
+            "max_drawdown_pct": 57.860604129525065,
+            "total_return_pct": -57.749712291283764,
+            "win_rate_pct": 9.973753280839896,
+            "buy_hold_pct": -2.953474615535334,
+            "fees_paid": 5188.289427659847,
+            "gross_profit": 750.7916256274729,
+            "gross_loss": 6525.762854755851,
+            "reject": "profit factor 0.12 is not above 1 (does not make money after fees)"
+          },
+          "start": 1748382526,
+          "end": 1794606300
+        }
+      ],
+      "gate": {
+        "passed": false,
+        "failed_slice": "Tune 2021-01-03 to 2023-12-09",
+        "reason": "profit factor 0.10 is not above 1 (does not make money after fees)",
+        "slices": [
+          {
+            "name": "Tune 2021-01-03 to 2023-12-09",
+            "metrics": {
+              "trades": 780,
+              "median_trade_pct": -0.29824921908867097,
+              "profit_factor": 0.09925985616043546,
+              "max_drawdown_pct": 84.8101657493171,
+              "total_return_pct": -84.80066030908368,
+              "win_rate_pct": 11.025641025641026,
+              "buy_hold_pct": -12.297992378756394,
+              "fees_paid": 6974.337458288769,
+              "gross_profit": 934.4871994612519,
+              "gross_loss": 9414.553230369624,
+              "reject": "profit factor 0.10 is not above 1 (does not make money after fees)"
+            }
+          },
+          {
+            "name": "Prove 2023-12-09 to 2025-05-27",
+            "metrics": {
+              "trades": 418,
+              "median_trade_pct": -0.2808677992786869,
+              "profit_factor": 0.12048023622722397,
+              "max_drawdown_pct": 59.503221030326756,
+              "total_return_pct": -59.35778195115897,
+              "win_rate_pct": 9.569377990430622,
+              "buy_hold_pct": 5.0622527528034755,
+              "fees_paid": 5469.374859234379,
+              "gross_profit": 813.107321286673,
+              "gross_loss": 6748.885516402578,
+              "reject": "profit factor 0.12 is not above 1 (does not make money after fees)"
+            }
+          },
+          {
+            "name": "Unseen slice 1 of 3",
+            "metrics": {
+              "trades": 127,
+              "median_trade_pct": -0.28597188841123844,
+              "profit_factor": 0.13683004443851937,
+              "max_drawdown_pct": 24.056461239078242,
+              "total_return_pct": -23.856612179978466,
+              "win_rate_pct": 14.173228346456693,
+              "buy_hold_pct": 1.4027351067801952,
+              "fees_paid": 2244.329983648244,
+              "gross_profit": 378.1759645023313,
+              "gross_loss": 2763.8371825001764,
+              "reject": "profit factor 0.14 is not above 1 (does not make money after fees)"
+            }
+          },
+          {
+            "name": "Unseen slice 2 of 3",
+            "metrics": {
+              "trades": 121,
+              "median_trade_pct": -0.27985308633115896,
+              "profit_factor": 0.15085147401876506,
+              "max_drawdown_pct": 23.184152947193834,
+              "total_return_pct": -23.184152947193837,
+              "win_rate_pct": 12.396694214876034,
+              "buy_hold_pct": 0.641060380914471,
+              "fees_paid": 2127.0752622532573,
+              "gross_profit": 411.8671279467052,
+              "gross_loss": 2730.282422666094,
+              "reject": "profit factor 0.15 is not above 1 (does not make money after fees)"
+            }
+          },
+          {
+            "name": "Unseen slice 3 of 3",
+            "metrics": {
+              "trades": 133,
+              "median_trade_pct": -0.2795729329943824,
+              "profit_factor": 0.03506013783205464,
+              "max_drawdown_pct": 27.76517067904144,
+              "total_return_pct": -27.76517067904144,
+              "win_rate_pct": 3.7593984962406015,
+              "buy_hold_pct": -5.322501174840943,
+              "fees_paid": 2264.1956124498706,
+              "gross_profit": 100.88200820625703,
+              "gross_loss": 2877.3990761103923,
+              "reject": "profit factor 0.04 is not above 1 (does not make money after fees)"
+            }
+          },
+          {
+            "name": "Holdout 2025-05-27 to 2026-11-13",
+            "metrics": {
+              "trades": 381,
+              "median_trade_pct": -0.2817895309806191,
+              "profit_factor": 0.11505039982878175,
+              "max_drawdown_pct": 57.860604129525065,
+              "total_return_pct": -57.749712291283764,
+              "win_rate_pct": 9.973753280839896,
+              "buy_hold_pct": -2.953474615535334,
+              "fees_paid": 5188.289427659847,
+              "gross_profit": 750.7916256274729,
+              "gross_loss": 6525.762854755851,
+              "reject": "profit factor 0.12 is not above 1 (does not make money after fees)"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "candidates_checked": 2,
+  "families": [
+    {
+      "id": "trend-breakout",
+      "name": "Trend breakout",
+      "status": "done",
+      "tried": 64,
+      "budget": 64,
+      "note": "",
+      "searched_on": "2021-01-03 to 2025-05-27",
+      "internal_split": {
+        "train": {
+          "start": 1609711200,
+          "end": 1706781127
+        },
+        "test": {
+          "start": 1706781128,
+          "end": 1748382525
+        }
+      },
+      "checked_on_unseen": 1
+    },
+    {
+      "id": "trend-volume-gated",
+      "name": "Trend breakout with volume gate",
+      "status": "skipped",
+      "tried": 0,
+      "budget": 64,
+      "note": "Skipped: this series has no usable volume data, and volume is never guessed."
+    },
+    {
+      "id": "daytrade",
+      "name": "Day trade (15m entries, 4h filter)",
+      "status": "skipped",
+      "tried": 0,
+      "budget": 32,
+      "note": "Skipped: day trading needs crypto 15m candles."
+    },
+    {
+      "id": "orb",
+      "name": "Forex ORB (22:00 UTC open)",
+      "status": "done",
+      "tried": 64,
+      "budget": 64,
+      "note": "",
+      "searched_on": "2021-01-03 to 2025-05-27",
+      "checked_on_unseen": 1
+    }
+  ],
+  "searches": [
+    {
+      "family": "trend-breakout",
+      "tried": 64,
+      "budget": 64,
+      "fields": [
+        "Fast average (bars)",
+        "Slow average (bars)",
+        "Entry type",
+        "Entry lookback (bars)",
+        "Slope lookback (bars)",
+        "ATR period (bars)",
+        "Stop type",
+        "Stop factor",
+        "Take profit (R)",
+        "Volume gate",
+        "Volume average (bars)",
+        "Volume factor",
+        "Volume direction agreement"
+      ],
+      "searched_on": "2021-01-03 to 2025-05-27"
+    },
+    {
+      "family": "orb",
+      "tried": 64,
+      "budget": 64,
+      "fields": [
+        "Band candle size",
+        "Stop",
+        "ATR period",
+        "Target / exit",
+        "Max band width (ATR)"
+      ],
+      "searched_on": "2021-01-03 to 2025-05-27"
+    }
+  ],
+  "aggressiveness": {
+    "level": "conservative",
+    "label": "Conservative",
+    "risk_pct": 0.005,
+    "risk_pct_100": 0.5,
+    "risk_mode": "pct",
+    "risk_value": 0.005,
+    "leverage": 1,
+    "leverage_max": 1,
+    "drawdown_pause_pct": 10,
+    "summary": "Conservative · 0.5% risk · 1x leverage · pauses at 10% drawdown",
+    "note": "0.5% risk per trade, 1x leverage, pauses at 10% drawdown."
+  },
+  "disclaimer": "Past results do not promise future profit. Paper only.",
+  "note": "Only a strategy that passes every tune, prove, unseen slice and holdout test is a winner. The pass test is the same at Conservative, Balanced and Aggressive. The level sets money risk, leverage cap and drawdown pause only."
+}

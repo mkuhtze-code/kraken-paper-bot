@@ -314,12 +314,14 @@
           <label>Starting money ($)<input id="bot-edit-wallet" type="number" inputmode="decimal" min="1" step="100"></label>
           <label>Run for (days)<input id="bot-edit-duration" type="number" inputmode="decimal" min="0.25" step="0.25" placeholder="No limit"></label>
           <label>Total loss cap ($)<input id="bot-edit-cap" type="number" inputmode="decimal" min="1" step="50" placeholder="No cap"></label>
+          <label>Aggressiveness<select id="bot-edit-aggressiveness"><option value="conservative">Conservative — 0.5% risk, 1x, pause 10%</option><option value="balanced">Balanced — 1% risk, 1x, pause 25%</option><option value="aggressive">Aggressive — 2% risk, up to 2x, pause 40%</option></select></label>
           <label>Risk per trade<input id="bot-edit-risk-value" type="number" inputmode="decimal" min="0.01" step="0.1"></label>
           <label>Risk unit<select id="bot-edit-risk-mode"><option value="pct">Percent of equity (%)</option><option value="usd">Dollars ($)</option></select></label>
           <label>Leverage<input id="bot-edit-leverage" type="number" inputmode="decimal" min="1" step="1"></label>
           <label>Fee mode<select id="bot-edit-fee-mode"><option value="taker">Taker entry (market, 0.10%)</option><option value="maker">Maker entry (limit at signal, 0.10%)</option></select></label>
           <label>Slippage mode<select id="bot-edit-slippage-mode"><option value="none">None (1.55 bps default)</option><option value="measured">Measured per symbol ($10k p90)</option></select></label>
         </div>
+        <p class="small muted" id="bot-edit-aggressiveness-note"></p>
         <p class="small muted" id="bot-edit-symbol-note"></p>
         <p class="small muted" id="bot-edit-strategy-status"></p>
         <div id="bot-edit-strategy-settings" class="formgrid"></div>
@@ -394,12 +396,14 @@
         <label>Starting money ($)<input id="new-wallet" type="number" inputmode="decimal" min="1" step="100" value="10000"></label>
         <label>Run for (days)<input id="new-duration" type="number" inputmode="decimal" min="0.25" step="0.25" placeholder="No limit"></label>
         <label>Total loss cap ($)<input id="new-cap" type="number" inputmode="decimal" min="1" step="50" placeholder="No cap"></label>
+        <label>Aggressiveness<select id="new-aggressiveness"><option value="conservative">Conservative — 0.5% risk, 1x, pause 10%</option><option value="balanced" selected>Balanced — 1% risk, 1x, pause 25%</option><option value="aggressive">Aggressive — 2% risk, up to 2x, pause 40%</option></select></label>
         <label>Risk per trade<input id="new-risk-value" type="number" inputmode="decimal" min="0.01" step="0.1" value="1"></label>
         <label>Risk unit<select id="new-risk-mode"><option value="pct">Percent of equity (%)</option><option value="usd">Dollars ($)</option></select></label>
-        <label>Leverage (1 to 5 for a new bot)<input id="new-leverage" type="number" inputmode="decimal" min="1" max="5" step="1" value="1"></label>
+        <label>Leverage (max 2x by aggressiveness; 1 to 5 for a new bot)<input id="new-leverage" type="number" inputmode="decimal" min="1" max="5" step="1" value="1"></label>
         <label>Fee mode<select id="new-fee-mode"><option value="taker">Taker entry (market, 0.10%)</option><option value="maker">Maker entry (limit at signal, 0.10%)</option></select></label>
         <label>Slippage mode<select id="new-slippage-mode"><option value="none">None (1.55 bps default)</option><option value="measured">Measured per symbol ($10k p90)</option></select></label>
       </div>
+      <p class="small muted" id="new-aggressiveness-note"></p>
       <p class="small muted" id="new-asset-note"></p>
       <p class="small muted" id="new-strategy-status"></p>
       <div id="new-strategy-settings" class="formgrid"></div>
@@ -508,6 +512,7 @@
 <script src="backtest-engine.js?v=5"></script>
 <script src="backtest-search.js?v=4"></script>
 <script src="auto-tune.js?v=4"></script>
+<script src="aggressiveness.js?v=1"></script>
 <script src="app.js?v=32"></script>
 </body>
 </html>

@@ -121,6 +121,7 @@
     var list = Array.isArray(bots) ? bots : [];
     if (!run) { return []; }
     var want = (run.isOrb || run.strategy === "orb") ? "orb" : "trend";
+    if (run.strategy === "daytrade" || run.strategy === "day") { return []; }
     return list.filter(function (bot) {
       if (!bot) { return false; }
       if (isProtectedBot(bot) || isDayTradeBot(bot)) { return false; }
