@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "limits": {
+    "max_pool_risk_pct": 3.0,
+    "max_crypto_positions": 3,
+    "max_gross_pct": 40.0,
+    "kill_switch_drawdown_pct": 12.0
+  },
+  "correlated_groups": {
+    "crypto_major": [
+      "BTC",
+      "ETH",
+      "XRP",
+      "SOL",
+      "BNB",
+      "DOGE",
+      "ADA"
+    ]
+  },
+  "high_water_equity": null,
+  "kill_switch": {
+    "active": false,
+    "triggered_at": null,
+    "reason": "",
+    "trigger_equity": null,
+    "trigger_high_water": null,
+    "trigger_drawdown_pct": null,
+    "alert_sent": false,
+    "reset_at": null,
+    "reset_by": ""
+  },
+  "blocked_entries": [],
+  "last_checked_at": null,
+  "updated_at": null
+}

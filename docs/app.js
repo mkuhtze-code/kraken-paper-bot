@@ -797,6 +797,148 @@
     });
   }
 
+  function renderExposure(d) {
+    var p = d && d.portfolio;
+    var sum = $("exposure-summary"), lim = $("exposure-limits");
+    var pos = $("exposure-positions"), blk = $("exposure-blocked");
+    if (!sum || !lim || !pos || !blk) return;
+    if (!p) {
+      sum.innerHTML = "";
+      lim.innerHTML = '<div class="empty small muted">No exposure data yet. The next bot check fills it.</div>';
+      pos.innerHTML = "";
+      blk.innerHTML = "";
+      return;
+    }
+    var L = p.limits || {}, U = p.usage || {};
+    var risk = U.risk || {}, gross = U.gross || {}, corr = U.crypto || {};
+    sum.innerHTML =
+      '<div><span class="label">Pool equity</span><b>' + usd(p.pool_equity) + '</b></div>' +
+      '<div><span class="label">Open risk</span><b>' + usd(p.open_risk_usd) + '</b></div>' +
+      '<div><span class="label">Gross notional</span><b>' + usd(p.gross_notional_usd) + '</b></div>' +
+      '<div><span class="label">Correlated crypto</span><b>' + (Number(p.crypto_group_count || 0)) + '</b></div>';
+    var riskUsed = risk.used_usd != null ? risk.used_usd : p.open_risk_usd;
+    var riskAllowed = risk.allowed_usd != null ? risk.allowed_usd : L.max_pool_risk_usd;
+    var riskPct = risk.used_pct != null ? risk.used_pct : p.open_risk_pct;
+    var grossUsed = gross.used_usd != null ? gross.used_usd : p.gross_notional_usd;
+    var grossAllowed = gross.allowed_usd != null ? gross.allowed_usd : L.max_gross_usd;
+    var grossPct = gross.used_pct != null ? gross.used_pct : p.gross_notional_pct;
+    var corrUsed = corr.used != null ? corr.used : p.crypto_group_count;
+    var corrAllowed = corr.allowed != null ? corr.allowed : L.max_crypto_positions;
+    var limitRows = [
+      {label: "Pool risk", text: usd(riskUsed) + " (" + Number(riskPct || 0).toFixed(2) + "%) used of " + usd(riskAllowed) + " allowed (" + Number(L.max_pool_risk_pct || 0) + "% max pool risk)"},
+      {label: "Correlated crypto", text: Number(corrUsed || 0) + " used of " + Number(corrAllowed || 0) + " allowed (max open crypto positions)"},
+      {label: "Gross notional", text: usd(grossUsed) + " (" + Number(grossPct || 0).toFixed(2) + "%) used of " + usd(grossAllowed) + " allowed (" + Number(L.max_gross_pct || 0) + "% max gross)"}
+    ];
+    lim.innerHTML = limitRows.map(function (r) {
+      return '<div class="more-row"><span class="more-main"><b>' + esc(r.label) + '</b>' +
+        '<span class="more-sub">' + esc(r.text) + '</span></span></div>';
+    }).join("");
+    var positions = Array.isArray(p.positions) ? p.positions : [];
+    pos.innerHTML = positions.length ? positions.map(function (x) {
+      var side = String(x.side || "long").toUpperCase();
+      var sub = (x.bot_name || x.bot_id || "Bot") + " \u00b7 " + usd(x.notional || 0) + " notional \u00b7 " +
+        usd(x.risk_usd || 0) + " risk to stop" + (x.in_crypto_group ? " \u00b7 crypto group" : "");
+      return '<div class="more-row"><span class="more-main"><b>' + esc(String(x.pair || "")) + ' \u00b7 ' + esc(side) + '</b>' +
+        '<span class="more-sub">' + esc(sub) + '</span></span></div>';
+    }).join("") : '<div class="empty small muted">No open positions.</div>';
+    var blocked = Array.isArray(p.blocked_entries) ? p.blocked_entries.slice().reverse().slice(0, 12) : [];
+    blk.innerHTML = blocked.length ? blocked.map(function (x) {
+      var when = x.time ? String(x.time).replace("T", " ").replace("Z", "") + " UTC" : "";
+      return '<div class="more-row"><span class="more-main"><b>' + esc(String(x.pair || "")) + ' \u00b7 ' + esc(String(x.side || "long").toUpperCase()) + '</b>' +
+        '<span class="more-sub">' + esc((x.bot_name || x.bot_id || "Bot") + (when ? " \u00b7 " + when : "")) + '</span>' +
+        '<span class="more-sub">' + esc(x.reason || "") + '</span></span></div>';
+    }).join("") : '<div class="empty small muted">No blocked entries.</div>';
+  }
+
+  function renderPortfolioRisk(d) {
+    var box = $("portfolio-risk-card");
+    if (!box) return;
+    var p = (d && d.portfolio) || {};
+    var L = p.limits || {};
+    if ($("portfolio-max-risk")) $("portfolio-max-risk").value = L.max_pool_risk_pct != null ? L.max_pool_risk_pct : 3;
+    if ($("portfolio-max-crypto")) $("portfolio-max-crypto").value = L.max_crypto_positions != null ? L.max_crypto_positions : 3;
+    if ($("portfolio-max-gross")) $("portfolio-max-gross").value = L.max_gross_pct != null ? L.max_gross_pct : 40;
+    if ($("portfolio-kill-drop")) $("portfolio-kill-drop").value = L.kill_switch_drawdown_pct != null ? L.kill_switch_drawdown_pct : 12;
+    var ks = p.kill_switch || {};
+    var status = $("portfolio-risk-status");
+    if (status) {
+      var dd = Number(p.drawdown_pct || 0).toFixed(2);
+      var blocked = Array.isArray(p.blocked_entries) ? p.blocked_entries.length : 0;
+      status.innerHTML = '<b>Kill switch: ' + (ks.active ? 'ON' : 'OFF') + '</b>' +
+        (ks.active ? ' \u2014 ' + esc(ks.reason || 'Pool equity fell from its high.') + ' Paused ' + esc(ks.triggered_at || '') :
+          ' \u2014 pool equity ' + usd(p.pool_equity) + ', high ' + usd(p.high_water_equity) + ', down ' + dd + '%') +
+        (blocked ? ' \u00b7 ' + blocked + ' blocked entr' + (blocked === 1 ? 'y' : 'ies') : '');
+    }
+  }
+
+  function savePortfolioLimits() {
+    var risk = Number($("portfolio-max-risk").value);
+    var count = Number($("portfolio-max-crypto").value);
+    var gross = Number($("portfolio-max-gross").value);
+    var drop = Number($("portfolio-kill-drop").value);
+    if (!isFinite(risk) || risk < 0 || risk > 100) { setText("portfolio-result", "max pool risk must be between 0 and 100.", true); return; }
+    if (!isFinite(count) || count < 0 || Math.round(count) !== count) { setText("portfolio-result", "max open crypto positions must be a whole number of 0 or more.", true); return; }
+    if (!isFinite(gross) || gross < 0 || gross > 1000) { setText("portfolio-result", "max gross must be between 0 and 1000.", true); return; }
+    if (!isFinite(drop) || drop <= 0 || drop > 100) { setText("portfolio-result", "pool kill switch drop must be over 0 and at most 100.", true); return; }
+    setText("portfolio-result", "Saving pool limits...", false);
+    ghGetFile("data/portfolio.json").then(function (file) {
+      if (!file) throw new Error("data/portfolio.json was not found on GitHub.");
+      var doc;
+      try { doc = JSON.parse(file.text); } catch (e) { throw new Error("data/portfolio.json is not valid JSON: " + e.message); }
+      doc.limits = doc.limits || {};
+      doc.limits.max_pool_risk_pct = risk;
+      doc.limits.max_crypto_positions = Math.round(count);
+      doc.limits.max_gross_pct = gross;
+      doc.limits.kill_switch_drawdown_pct = drop;
+      doc.updated_at = new Date().toISOString();
+      return ghPutFileWithSha("data/portfolio.json", JSON.stringify(doc, null, 2) + "\n", "Update pool risk limits from dashboard", file.sha).then(function () { return doc.limits; });
+    }).then(function (limits) {
+      if (lastData) {
+        lastData.portfolio = lastData.portfolio || {};
+        lastData.portfolio.limits = limits;
+        renderPortfolioRisk(lastData);
+        renderExposure(lastData);
+      }
+      setText("portfolio-result", "Saved. New limits apply on the next bot check.", false);
+    }).catch(function (e) {
+      setText("portfolio-result", "Could not save pool limits: " + (e && e.message ? e.message : "unknown error"), true);
+    });
+  }
+
+  function resetPoolKillSwitch() {
+    var poolEq = lastData && lastData.portfolio ? lastData.portfolio.pool_equity : null;
+    setText("portfolio-result", "Resetting pool kill switch...", false);
+    ghGetFile("data/portfolio.json").then(function (file) {
+      if (!file) throw new Error("data/portfolio.json was not found on GitHub.");
+      var doc;
+      try { doc = JSON.parse(file.text); } catch (e) { throw new Error("data/portfolio.json is not valid JSON: " + e.message); }
+      doc.kill_switch = doc.kill_switch || {};
+      doc.kill_switch.active = false;
+      doc.kill_switch.alert_sent = false;
+      doc.kill_switch.reset_at = new Date().toISOString();
+      doc.kill_switch.reset_by = "owner";
+      if (poolEq != null && isFinite(Number(poolEq))) doc.high_water_equity = Number(poolEq);
+      doc.updated_at = new Date().toISOString();
+      return ghPutFileWithSha("data/portfolio.json", JSON.stringify(doc, null, 2) + "\n", "Reset pool kill switch from dashboard", file.sha).then(function () { return doc; });
+    }).then(function (doc) {
+      return ghGetFile("data/PAUSED").then(function (pf) {
+        if (pf && pf.sha) return ghDeleteFile("data/PAUSED", pf.sha, "Reset pool kill switch from dashboard");
+        return null;
+      }).catch(function () { return null; }).then(function () { return doc; });
+    }).then(function (doc) {
+      if (lastData && lastData.portfolio) {
+        lastData.portfolio.kill_switch = doc.kill_switch;
+        lastData.portfolio.high_water_equity = doc.high_water_equity != null ? doc.high_water_equity : lastData.portfolio.high_water_equity;
+        renderPortfolioRisk(lastData);
+        renderExposure(lastData);
+      }
+      try { ghDispatchWorkflow("bot.yml", { mode: "reset_pool" }).catch(function () { /* dashboard file reset already done */ }); } catch (e) { /* dashboard file reset already done */ }
+      setText("portfolio-result", "Pool kill switch reset. Bots resume on the next check.", false);
+    }).catch(function (e) {
+      setText("portfolio-result", "Could not reset pool kill switch: " + (e && e.message ? e.message : "unknown error"), true);
+    });
+  }
+
   function renderPoolSlice(b) {
     var box = $("bot-pool-body");
     if (!box) return;
@@ -1318,6 +1460,7 @@
   function renderTotals(d) {
     var t = d.total || {};
     renderPool(d);
+    renderPortfolioRisk(d);
     renderSavedProfiles(d);
     bigMoney($("total-equity"), t.equity);
     setPill($("total-pnl"), t.pnl, t.pnl_pct);
@@ -1364,6 +1507,7 @@
     if (b.challenge && b.challenge.old_run && b.challenge.old_run.href) {
       out.push(moreRow(b.challenge.old_run.href, "Old run (archive)", "Archived trades, not counted in this run"));
     }
+    out.push(moreRow("#/exposure", "Exposure", "Open positions across all bots and pool limits"));
     out.push(moreRow("#/control", "Pool, totals and profiles", "Pool slices, combined equity, saved profiles"));
     var al = d.alerts || {};
     var lr = al.last_result || null;
@@ -3894,6 +4038,8 @@
     loadStrategyLib();
     if ($("create-bot-btn")) $("create-bot-btn").addEventListener("click", createBotFromForm);
     if ($("pool-save")) $("pool-save").addEventListener("click", savePoolSlices);
+    if ($("portfolio-save")) $("portfolio-save").addEventListener("click", savePortfolioLimits);
+    if ($("portfolio-reset-kill")) $("portfolio-reset-kill").addEventListener("click", resetPoolKillSwitch);
     if ($("dash-run-backtest")) $("dash-run-backtest").addEventListener("click", function () {
       var sel = $("dash-tool-bot"); runServerTool(sel ? sel.value : "", "backtest", "dash-tool-result");
     });
@@ -4173,18 +4319,19 @@
     if (m) { view = "bot"; bid = decodeURIComponent(m[1]); tab = m[2] || "positions"; }
     else if (mm) { view = "more"; bid = decodeURIComponent(mm[1]); }
     else if (hash.indexOf("#/hunt") === 0) view = "hunt";
+    else if (hash.indexOf("#/exposure") === 0) view = "exposure";
     else if (hash.indexOf("#/control") === 0) view = "control";
     else if (hash.indexOf("#/score") === 0) view = "score";
     else if (hash.indexOf("#/activity") === 0 || hash.indexOf("#/feed") === 0) view = "activity";
     else if (hash.indexOf("#/create") === 0) view = "create";
     else if (hash.indexOf("#/settings") === 0) view = "settings";
     else if (hash.indexOf("#/help") === 0) view = "help";
-    var pages = { home: "home", bot: "botpage", more: "morepage", hunt: "huntpage", control: "controlpage", score: "scorepage", activity: "activitypage", create: "createpage", settings: "settingspage", help: "helppage" };
+    var pages = { home: "home", bot: "botpage", more: "morepage", exposure: "exposurepage", hunt: "huntpage", control: "controlpage", score: "scorepage", activity: "activitypage", create: "createpage", settings: "settingspage", help: "helppage" };
     Object.keys(pages).forEach(function (k) {
       var el = $(pages[k]);
       if (el) el.className = k === view ? "view" : "view hidden";
     });
-    var navKey = (view === "bot" || view === "more" || view === "hunt" || view === "control") ? "home" : view;
+    var navKey = (view === "bot" || view === "more" || view === "hunt" || view === "control" || view === "exposure") ? "home" : view;
     document.querySelectorAll("[data-nav]").forEach(function (el) {
       el.classList.toggle("active", el.getAttribute("data-nav") === navKey);
     });
@@ -4202,6 +4349,7 @@
       }
       else if (view === "home") renderHome(lastData);
       else if (view === "more") renderMore(lastData, bid);
+      else if (view === "exposure") renderExposure(lastData);
       else if (view === "hunt") { if (lastHunt) renderHunt(lastHunt); else loadHunt(); }
       else if (view === "control") renderTotals(lastData);
       else if (view === "activity") renderActivity(lastData);

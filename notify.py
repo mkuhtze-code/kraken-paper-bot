@@ -201,6 +201,19 @@ def format_kill(bot_name, reason="", kind="kill"):
     return format_message(bot_name, lines)
 
 
+def format_pool_kill(pool_equity, high_water, drawdown_pct, limit_pct, reason=""):
+    """One alert for the pool kill switch: all paper bots paused."""
+    lines = [
+        "Pool kill switch ON: all paper bots paused",
+        "Pool equity %s is %.2f%% below its high of %s (limit %g%%)." % (
+            _money(pool_equity), float(drawdown_pct or 0.0), _money(high_water), float(limit_pct or 0.0)),
+    ]
+    if reason:
+        lines.append(str(reason)[:240])
+    lines.append("Each bot keeps its own kill floor. Reset the pool kill switch from the control panel to resume.")
+    return format_message("Paper pool", lines)
+
+
 def format_error(bot_name, detail=""):
     lines = ["Tick failed"]
     if detail:

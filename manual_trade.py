@@ -21,6 +21,7 @@ import config
 import fees as fees_module
 import ledger
 import pool as pool_module
+import portfolio
 import registry as registry_module
 
 MANUAL_REASON = "manual"
@@ -319,6 +320,43 @@ def open_manual_trade(bot_id, side, pair=None, risk_pct=None, notional=None, sto
         _log_skip(paths, bot_id, pair, str(side or "").lower(), calc.get("reason", "skipped"), now,
                   reason_detail=calc.get("blocked_by") or "")
         return res
+
+    # Pool guard: manual entries count too. Exits and stop/target closes never use this path.
+    if calc.get("pool_member") and pool_module.is_pool_member(bot):
+        pool_doc = pool_module.load_pool(getattr(paths, "pool", ""))
+        if pool_doc is not None:
+            state_doc = portfolio.load_state(getattr(paths, "portfolio", os.path.join(paths.root, "data", "portfolio.json")))
+            entry_fill = float(calc.get("entry_fill") or calc.get("price") or 0.0)
+            stop_risk = calc.get("calc_stop")
+            merged = {pair: float(calc.get("price") or entry_fill)}
+            snap = runner._portfolio_snapshot(paths, reg, now, state_doc=state_doc, current_bot_id=bot_id,
+                                              current_state=state, current_prices=merged)
+            result = portfolio.check_entry(snap, bot, pair, str(side or "").lower(), entry_fill, stop_risk,
+                                           calc.get("qty"), calc.get("notional"), state_doc)
+            if not result["ok"]:
+                entry = {
+                    "time": now_iso, "bot_id": bot_id, "bot_name": bot.get("name") or bot_id,
+                    "pair": pair, "side": str(side or "").lower(), "manual": True,
+                    "reason": result["reason"], "pool_equity": snap.get("pool_equity"),
+                    "would_risk_usd": round(float(calc.get("qty") or 0.0) * abs(entry_fill - float(stop_risk or 0.0)), 2),
+                    "would_notional_usd": round(float(calc.get("notional") or 0.0), 2),
+                    "open_risk_usd": snap.get("open_risk_usd"),
+                    "gross_notional_usd": snap.get("gross_notional_usd"),
+                    "crypto_group_count": snap.get("crypto_group_count"),
+                    "limits": snap.get("limits"),
+                }
+                portfolio.record_blocked(paths.portfolio, entry, now=now)
+                rec = runner.Recorder(bot_id, now)
+                rec.add(pair, "skip", "POOL_BLOCK", result["reason"], manual=True, guard="portfolio",
+                        bot_id=bot_id, bot_name=bot.get("name") or bot_id, side=entry["side"],
+                        pool_equity=snap.get("pool_equity"), open_risk_usd=snap.get("open_risk_usd"),
+                        would_risk_usd=entry["would_risk_usd"],
+                        gross_notional_usd=snap.get("gross_notional_usd"),
+                        would_notional_usd=entry["would_notional_usd"],
+                        crypto_group_count=snap.get("crypto_group_count"))
+                rec.append_to(paths.bot_log(bot_id))
+                skipped = _skip(pair, str(side or "").lower(), result["reason"], blocked_by="pool_guard")
+                return _write_result(paths, bot_id, dict(skipped, action=str(side or "").lower(), bot_id=bot_id))
 
     success = _execute_open(bot, state, paths, calc, now)
     runner.save_state(paths.bot_state(bot_id), state)

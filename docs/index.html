@@ -424,6 +424,27 @@
     <div id="more-rows" class="more-list"></div>
   </div>
 
+  <!-- EXPOSURE -->
+  <div id="exposurepage" class="view hidden">
+    <div class="page-head">
+      <a class="icon-btn" href="#/" aria-label="Back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <h1>Exposure</h1>
+    </div>
+    <section class="card" id="exposure-card" aria-label="Pool exposure">
+      <h2>Pool exposure</h2>
+      <p class="small muted">Open positions across all pool bots, listed once. The challenge bot is separate.</p>
+      <div id="exposure-summary" class="pool-summary"></div>
+      <div id="exposure-limits" class="more-list"></div>
+      <h2>Open positions</h2>
+      <div id="exposure-positions" class="more-list"></div>
+      <h2>Blocked entries</h2>
+      <p class="small muted">Bots that wanted in and the pool said no.</p>
+      <div id="exposure-blocked" class="more-list"></div>
+    </section>
+  </div>
+
   <!-- HUNT -->
   <div id="huntpage" class="view hidden">
     <div class="page-head">
@@ -480,6 +501,24 @@
         </div>
         <div id="dash-tool-result" class="refresh-result small" role="status" aria-live="polite"></div>
       </details>
+    </section>
+
+    <section class="card" id="portfolio-risk-card" aria-label="Portfolio risk">
+      <h2>Portfolio risk</h2>
+      <p class="small muted">Pool guard for new entries across all pool bots. Exits and stops are never blocked. The pool kill switch pauses all bots if pool equity falls from its high.</p>
+      <div id="portfolio-risk-status" class="small"></div>
+      <div class="formgrid">
+        <label>max pool risk<input id="portfolio-max-risk" type="number" inputmode="decimal" min="0" max="100" step="any" aria-label="max pool risk"></label>
+        <label>max open crypto positions<input id="portfolio-max-crypto" type="number" inputmode="numeric" min="0" step="1" aria-label="max open crypto positions"></label>
+        <label>max gross<input id="portfolio-max-gross" type="number" inputmode="decimal" min="0" max="1000" step="any" aria-label="max gross"></label>
+        <label>pool kill switch drop<input id="portfolio-kill-drop" type="number" inputmode="decimal" min="0.01" max="100" step="any" aria-label="pool kill switch drop"></label>
+      </div>
+      <p class="small muted">max pool risk and max gross are percent of pool equity. Defaults: max pool risk 3, max open crypto positions 3, max gross 40, pool kill switch drop 12. Saved in data/portfolio.json.</p>
+      <div class="pool-actions">
+        <button id="portfolio-save" class="btn primary" type="button">Save pool limits</button>
+        <button id="portfolio-reset-kill" class="btn" type="button">Reset pool kill switch</button>
+      </div>
+      <div id="portfolio-result" class="refresh-result small" role="status" aria-live="polite"></div>
     </section>
 
     <details id="saved-profiles-card" class="profiles-entry">
@@ -741,6 +780,6 @@
 <script src="aggressiveness.js?v=1"></script>
 <script src="chart-marks.js?v=1"></script>
 <script src="bot-scorecard.js?v=1"></script>
-<script src="app.js?v=40&chart=1&prof=1"></script>
+<script src="app.js?v=41&chart=1&prof=1"></script>
 </body>
 </html>

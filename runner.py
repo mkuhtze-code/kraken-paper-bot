@@ -35,6 +35,7 @@ import fees as fees_module
 import ledger
 import brackets as brackets_module
 import pool as pool_module
+import portfolio
 import news as news_module
 import notify
 import registry as registry_module
@@ -72,6 +73,7 @@ class Paths:
         self.auto_pause_log = os.path.join(root, "data", "auto_pause_log.jsonl")
         self.alert_store = os.path.join(root, "data", "alerts.json")
         self.pool = os.path.join(root, "data", "pool.json")
+        self.portfolio = os.path.join(root, "data", "portfolio.json")
         self.saved_profiles = os.path.join(root, "data", "saved_profiles.json")
         self.deleted_dir = os.path.join(root, "data", "deleted")
         self.legacy_state = os.path.join(root, LEGACY_STATE)
@@ -411,6 +413,100 @@ def _pool_capital(bot, state, prices=None):
     return equity, cash, slice_amt
 
 
+def _portfolio_state(paths):
+    path = getattr(paths, "portfolio", None) or os.path.join(paths.root, "data", "portfolio.json")
+    return portfolio.load_state(path)
+
+
+def _portfolio_snapshot(paths, bots_reg, now, state_doc=None, current_bot_id=None,
+                        current_state=None, current_prices=None):
+    """One shared exposure snapshot for the guard, dashboard and kill switch."""
+    bots = bots_reg.get("bots", []) if isinstance(bots_reg, dict) else list(bots_reg or [])
+    state_doc = state_doc or _portfolio_state(paths)
+    now_iso = iso(now) if isinstance(now, dt.datetime) else str(now)
+    states = {}
+    prices_by_bot = {}
+    for bot in bots:
+        bid = bot["id"]
+        if bid == current_bot_id and current_state is not None:
+            st = current_state
+        else:
+            st = load_state(paths.bot_state(bid), now_iso, bot.get("wallet", STARTING_BALANCE))
+        states[bid] = st
+        if bid == current_bot_id and current_prices:
+            prices_by_bot[bid] = dict(current_prices)
+    return portfolio.build_snapshot(pool_module.load_pool(getattr(paths, "pool", "")), bots, states,
+                                    prices_by_bot=prices_by_bot, state_doc=state_doc, now=now)
+
+
+def _portfolio_guard_entry(state, bot, symbol, price, kwargs):
+    """Check a new entry against the pool limits. Returns (ok, reason)."""
+    ctxp = bot.get("_portfolio_ctx")
+    if not ctxp or bot.get("_pool_doc") is None or not pool_module.is_pool_member(bot):
+        return True, ""
+    paths = ctxp.get("paths")
+    if paths is None:
+        return True, ""
+    now = ctxp.get("now")
+    state_doc = _portfolio_state(paths)
+    if state_doc["kill_switch"].get("active"):
+        # Already paused by the pool kill switch: no new entries at all.
+        return False, "Pool kill switch is ON: all bots are paused until the owner resets it from the control panel."
+    merged = dict(ctxp.get("prices") or {})
+    merged[symbol] = price
+    try:
+        bots_reg = registry_module.load_registry(paths.registry)
+        snap = _portfolio_snapshot(paths, bots_reg, now, state_doc=state_doc, current_bot_id=bot["id"],
+                                   current_state=state, current_prices=merged)
+    except Exception:  # noqa: BLE001 - never break a trade on a risk snapshot error
+        return True, ""
+    try:
+        calc = ledger.calc_trade(
+            kwargs.get("capital_equity", ledger.current_equity(state)),
+            kwargs.get("capital_cash", state.get("cash", 0.0)),
+            price, kwargs.get("stop"), fee_rate=kwargs.get("fee_rate", TAKER_FEE),
+            side=kwargs.get("side", "long"), leverage=kwargs.get("leverage", 1.0),
+            leverage_max=kwargs.get("leverage_max"), risk_mode=kwargs.get("risk_mode", "pct"),
+            risk_value=(kwargs.get("risk_value") if kwargs.get("risk_value") is not None else kwargs.get("risk_pct")),
+            exit_slippage=kwargs.get("exit_slippage", 0.0), exit_fee_rate=kwargs.get("exit_fee_rate"),
+            pair=symbol)
+    except Exception:  # noqa: BLE001 - let ledger refuse it normally
+        calc = None
+    if not calc or calc.get("skip"):
+        return True, ""
+    result = portfolio.check_entry(snap, bot, symbol, kwargs.get("side", "long"), price, kwargs.get("stop"),
+                                    calc.get("qty"), calc.get("notional"), state_doc)
+    if result["ok"]:
+        return True, ""
+    reason = result["reason"]
+    entry = {
+        "time": iso(now) if isinstance(now, dt.datetime) else str(now),
+        "bot_id": bot.get("id"), "bot_name": bot.get("name") or bot.get("id"),
+        "pair": symbol, "side": kwargs.get("side", "long"),
+        "reason": reason, "pool_equity": snap.get("pool_equity"),
+        "would_risk_usd": round(float(calc.get("qty") or 0.0) * abs(float(price) - float(kwargs.get("stop") or 0.0)), 2),
+        "would_notional_usd": round(float(calc.get("notional") or 0.0), 2),
+        "open_risk_usd": snap.get("open_risk_usd"),
+        "gross_notional_usd": snap.get("gross_notional_usd"),
+        "crypto_group_count": snap.get("crypto_group_count"),
+        "limits": snap.get("limits"),
+    }
+    try:
+        portfolio.record_blocked(paths.portfolio, entry, now=now)
+    except Exception:  # noqa: BLE001 - a log write must not break the tick
+        pass
+    rec = ctxp.get("rec")
+    if rec is not None:
+        rec.add(symbol, "skip", "POOL_BLOCK", reason, guard="portfolio",
+                bot_id=bot.get("id"), bot_name=bot.get("name") or bot.get("id"),
+                side=entry["side"], pool_equity=snap.get("pool_equity"),
+                open_risk_usd=snap.get("open_risk_usd"), would_risk_usd=entry["would_risk_usd"],
+                gross_notional_usd=snap.get("gross_notional_usd"),
+                would_notional_usd=entry["would_notional_usd"],
+                crypto_group_count=snap.get("crypto_group_count"))
+    return False, reason
+
+
 def _open_bot_position(state, bot, symbol, price, time_iso, candle_ts, reason, **kwargs):
     """Open one position with the bot's shared calculator and pool slice cap."""
     ctx = _pool_capital(bot, state)
@@ -423,6 +519,9 @@ def _open_bot_position(state, bot, symbol, price, time_iso, candle_ts, reason, *
         kwargs["capital_equity"] = eq
         kwargs["capital_cash"] = cash
         kwargs["pool_slice"] = slice_amt
+    ok, why = _portfolio_guard_entry(state, bot, symbol, price, kwargs)
+    if not ok:
+        return None, f"Refused by pool guard: {why}"
     return ledger.open_position(state, symbol, price, time_iso, candle_ts, reason, **kwargs)
 
 
@@ -2057,6 +2156,11 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
         state["last_processed_candle"] = {}
     state["timeframe"] = tf
     _init_run(state, bot, now_iso, ts, rec)
+    pool_state = _portfolio_state(paths)
+    if pool_state["kill_switch"].get("active"):
+        global_paused = True
+        if not state.get("paused_reason"):
+            state["paused_reason"] = pool_state["kill_switch"].get("reason") or "Pool kill switch is ON"
 
     # --- Setting change log (time, field, old value, new value) --------------
     prev_config = state.get("config") if isinstance(state.get("config"), dict) else None
@@ -2242,6 +2346,7 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
                 gap_start=gap["start"], gap_end=gap["end"], gap_minutes=gap["minutes"])
 
     prices = {}
+    bot["_portfolio_ctx"] = {"paths": paths, "now": now, "rec": rec, "prices": prices, "state": state}
     if source is None:
         rec.add("ALL", "error", "ERROR", f"Unknown data source {bot['data_source']!r}. No market checks for this bot.")
     else:
@@ -3129,6 +3234,8 @@ def build_dashboard(bots_reg, paths, now, heartbeat_ts=None):
                    "stop_reason": b.get("stop_reason", "")})
         scorecards.append(sc)
     scorecards.sort(key=scorecard.sort_key)
+    portfolio_state = _portfolio_state(paths)
+    portfolio_snap = _portfolio_snapshot(paths, bots_reg, now, state_doc=portfolio_state)
     return {
         "generated_at": now_iso,
         "heartbeat_ts": int(heartbeat_ts if heartbeat_ts is not None else now.timestamp()),
@@ -3141,6 +3248,7 @@ def build_dashboard(bots_reg, paths, now, heartbeat_ts=None):
         "alerts": {"recent": notify.load_store(paths.alert_store).get("recent", [])[-5:],
                    "last_result": notify.load_store(paths.alert_store).get("last_result")},
         "pool": pool_sum,
+        "portfolio": portfolio_snap,
         "saved_profiles": saved_profiles_module.list_profiles(paths.root),
         "total": {
             "starting": round(starting, 2), "equity": round(equity, 2), "pnl": round(equity - starting, 2),
@@ -3188,7 +3296,7 @@ def run_once(sources=None, paths=None, now=None, ai_client=None, news_opener=Non
                     sources[bot["data_source"]] = get_source(bot["data_source"])
                 except Exception:  # noqa: BLE001
                     sources[bot["data_source"]] = None
-    global_paused = os.path.exists(paths.paused_file)
+    global_paused = os.path.exists(paths.paused_file) or bool(_portfolio_state(paths)["kill_switch"].get("active"))
     records = []
     for bot in bots_reg["bots"]:
         if not bot.get("enabled", True):
@@ -3203,6 +3311,13 @@ def run_once(sources=None, paths=None, now=None, ai_client=None, news_opener=Non
             _send_alert(notify.format_error(bot.get("name") or bot["id"],
                                             f"{type(exc).__name__}: {exc}"), paths)
             records.extend(rec.records)
+    kill_event = _enforce_pool_kill_switch(paths, bots_reg, now)
+    if kill_event:
+        rec = Recorder("POOL", now)
+        rec.add("ALL", "system", "POOL_KILL", kill_event["reason"], pool_equity=kill_event.get("pool_equity"),
+                high_water_equity=kill_event.get("high_water_equity"),
+                drawdown_pct=kill_event.get("drawdown_pct"), alert_ok=kill_event.get("alert_ok"))
+        records.extend(rec.records)
     write_dashboard(bots_reg, paths, now, heartbeat_ts=ts)
     return records
 
@@ -3252,7 +3367,51 @@ def close_paused_bot_positions(bot, paths, now, prices, reason=OWNER_STOPPED_CLO
     return rec.records
 
 
-def set_pause(paths, paused, reason="", bot_id=None, now=None):
+def _enforce_pool_kill_switch(paths, bots_reg, now):
+    """Update the pool high-water mark and trip the pool kill switch once."""
+    pool_doc = pool_module.load_pool(getattr(paths, "pool", ""))
+    if pool_doc is None:
+        return None
+    state_doc = _portfolio_state(paths)
+    snap = _portfolio_snapshot(paths, bots_reg, now, state_doc=state_doc)
+    start_equity = float(pool_doc.get("total", pool_module.POOL_TOTAL))
+    updated, triggered = portfolio.apply_equity_check(state_doc, snap["pool_equity"], start_equity, now=now)
+    portfolio.save_state(updated, paths.portfolio, now=now)
+    if not triggered:
+        return None
+    reason = updated["kill_switch"]["reason"]
+    set_pause(paths, True, reason=reason, now=now, send_alerts=False)
+    alert_ok = False
+    if not updated["kill_switch"].get("alert_sent"):
+        msg = notify.format_pool_kill(updated["kill_switch"].get("trigger_equity"),
+                                      updated["kill_switch"].get("trigger_high_water"),
+                                      updated["kill_switch"].get("trigger_drawdown_pct"),
+                                      updated["limits"]["kill_switch_drawdown_pct"], reason)
+        alert_ok = bool(_send_alert(msg, paths))
+        updated["kill_switch"]["alert_sent"] = True
+        portfolio.save_state(updated, paths.portfolio, now=now)
+    return {"reason": reason, "pool_equity": updated["kill_switch"].get("trigger_equity"),
+            "high_water_equity": updated["kill_switch"].get("trigger_high_water"),
+            "drawdown_pct": updated["kill_switch"].get("trigger_drawdown_pct"), "alert_ok": alert_ok}
+
+
+def reset_pool_kill_switch(paths=None, now=None, reset_by="owner"):
+    """Owner reset: clear the pool kill switch, reset its high-water mark and resume bots."""
+    paths = paths or Paths()
+    now = now or utcnow()
+    bots_reg = registry_module.load_registry(paths.registry)
+    state_doc = _portfolio_state(paths)
+    snap = _portfolio_snapshot(paths, bots_reg, now, state_doc=state_doc)
+    updated, was_active = portfolio.reset_kill_switch(state_doc, snap["pool_equity"], now=now, reset_by=reset_by)
+    portfolio.save_state(updated, paths.portfolio, now=now)
+    if was_active:
+        set_pause(paths, False, now=now, send_alerts=False)
+    else:
+        write_dashboard(bots_reg, paths, now)
+    return updated
+
+
+def set_pause(paths, paused, reason="", bot_id=None, now=None, send_alerts=True):
     """Global kill switch (bot_id None) or one bot's pause switch."""
     paths = paths or Paths()
     now = now or utcnow()
@@ -3269,7 +3428,7 @@ def set_pause(paths, paused, reason="", bot_id=None, now=None):
             os.makedirs(os.path.dirname(paths.paused_file), exist_ok=True)
             with open(paths.paused_file, "w", encoding="utf-8") as fh:
                 fh.write((reason or "Paused by owner") + "\n")
-            if not was_paused:
+            if not was_paused and send_alerts:
                 for b in targets:
                     _send_alert(notify.format_pause(b.get("name") or b["id"],
                                                     reason or "Paused by owner", by="owner"), paths)
@@ -3282,7 +3441,7 @@ def set_pause(paths, paused, reason="", bot_id=None, now=None):
             os.makedirs(os.path.dirname(pfile), exist_ok=True)
             with open(pfile, "w", encoding="utf-8") as fh:
                 fh.write((reason or "Paused by owner") + "\n")
-            if not was_paused:
+            if not was_paused and send_alerts:
                 for b in targets:
                     _send_alert(notify.format_pause(b.get("name") or b["id"],
                                                     reason or "Paused by owner", by="owner"), paths)
@@ -3312,6 +3471,7 @@ def main(argv=None):
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--pause", action="store_true", help="pause all bots (or one with --bot)")
     group.add_argument("--resume", action="store_true", help="resume all bots (or one with --bot)")
+    group.add_argument("--reset-pool-kill", action="store_true", help="reset the pool kill switch and resume all bots")
     parser.add_argument("--bot", default=None, help="bot id for --pause / --resume (default: all bots, global switch)")
     parser.add_argument("--reason", default="", help="reason shown on the dashboard when pausing")
     parser.add_argument("--list", action="store_true", help="print the bots in data/bots.json")
@@ -3323,6 +3483,11 @@ def main(argv=None):
         return 0
     if args.pause or args.resume:
         records = set_pause(Paths(), args.pause, args.reason or ("Paused by owner" if args.pause else ""), bot_id=args.bot)
+    elif args.reset_pool_kill:
+        updated = reset_pool_kill_switch(Paths(), reset_by="owner")
+        print("Pool kill switch reset. High-water equity %s. Bots resume on the next run."
+              % format(updated.get("high_water_equity") or 0.0, ",.2f"))
+        return 0
     else:
         records = run_once()
     for r in records:
