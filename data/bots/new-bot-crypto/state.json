@@ -1360,6 +1360,12 @@
    "ts": 1798854348,
    "e": 9746.44,
    "c": 9746.44
+  },
+  {
+   "t": "2027-01-02T01:55:58Z",
+   "ts": 1798854958,
+   "e": 9746.44,
+   "c": 9746.44
   }
  ],
  "fees_paid": 101.50012420343134,
@@ -1372,7 +1378,7 @@
  },
  "market": {
   "SOL/USD": {
-   "price": 58.09,
+   "price": 58.12,
    "candle_time": "2027-01-02T01:30:00Z",
    "close": 58.14,
    "timeframe": "15m",
@@ -1382,14 +1388,14 @@
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
-   "as_of": "2027-01-02T01:45:48Z"
+   "as_of": "2027-01-02T01:55:58Z"
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T01:45:48Z",
-  "ts": 1798854348,
+  "time": "2027-01-02T01:55:58Z",
+  "ts": 1798854958,
   "ok": true,
   "errors": []
  },
@@ -1411,6 +1417,9 @@
   "risk_mode": "pct",
   "risk_value": 0.02,
   "leverage": 5,
+  "leverage_max": 5,
+  "aggressiveness": null,
+  "drawdown_pause_pct": null,
   "maker_entry": false,
   "slippage_mode": "measured",
   "allow_shorts": false,
@@ -2274,6 +2283,11 @@
     "t": "2027-01-02T01:45:48Z",
     "ts": 1798854348,
     "p": 58.09
+   },
+   {
+    "t": "2027-01-02T01:55:58Z",
+    "ts": 1798854958,
+    "p": 58.12
    }
   ]
  },
@@ -2289,6 +2303,12 @@
    "field": "allow_shorts",
    "old": null,
    "new": false
+  },
+  {
+   "time": "2027-01-02T01:55:58Z",
+   "field": "leverage_max",
+   "old": null,
+   "new": 5
   }
  ],
  "last_gap": {

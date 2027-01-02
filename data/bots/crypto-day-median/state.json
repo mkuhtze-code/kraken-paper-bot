@@ -458,6 +458,12 @@
    "ts": 1798854348,
    "e": 10000.0,
    "c": 10000.0
+  },
+  {
+   "t": "2027-01-02T01:55:58Z",
+   "ts": 1798854958,
+   "e": 10000.0,
+   "c": 10000.0
   }
  ],
  "fees_paid": 0.0,
@@ -472,7 +478,7 @@
  },
  "market": {
   "BTC/USD": {
-   "price": 47202.96,
+   "price": 47193.98,
    "candle_time": "2027-01-02T01:30:00Z",
    "close": 47223.58,
    "timeframe": "15m",
@@ -481,7 +487,7 @@
    "prior_high": 47980.0,
    "prior_low": 46411.19,
    "atr": 340.8181249999993,
-   "as_of": "2027-01-02T01:45:48Z",
+   "as_of": "2027-01-02T01:55:58Z",
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
@@ -492,7 +498,7 @@
    "strategy": "daytrade"
   },
   "ETH/USD": {
-   "price": 1548.16,
+   "price": 1548.28,
    "candle_time": "2027-01-02T01:30:00Z",
    "close": 1549.1,
    "timeframe": "15m",
@@ -501,7 +507,7 @@
    "prior_high": 1578.64,
    "prior_low": 1525.45,
    "atr": 11.263125000000002,
-   "as_of": "2027-01-02T01:45:48Z",
+   "as_of": "2027-01-02T01:55:58Z",
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
@@ -512,7 +518,7 @@
    "strategy": "daytrade"
   },
   "XRP/USD": {
-   "price": 0.7216,
+   "price": 0.7218,
    "candle_time": "2027-01-02T01:30:00Z",
    "close": 0.7219,
    "timeframe": "15m",
@@ -521,7 +527,7 @@
    "prior_high": 0.7396,
    "prior_low": 0.7168,
    "atr": 0.0052250000000000005,
-   "as_of": "2027-01-02T01:45:48Z",
+   "as_of": "2027-01-02T01:55:58Z",
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
@@ -535,8 +541,8 @@
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T01:45:48Z",
-  "ts": 1798854348,
+  "time": "2027-01-02T01:55:58Z",
+  "ts": 1798854958,
   "ok": true,
   "errors": []
  },
@@ -560,6 +566,9 @@
   "risk_mode": "usd",
   "risk_value": 250.0,
   "leverage": 1,
+  "leverage_max": 1,
+  "aggressiveness": null,
+  "drawdown_pause_pct": null,
   "maker_entry": false,
   "slippage_mode": "measured",
   "allow_shorts": false,
@@ -943,6 +952,11 @@
     "t": "2027-01-02T01:45:48Z",
     "ts": 1798854348,
     "p": 47202.96
+   },
+   {
+    "t": "2027-01-02T01:55:58Z",
+    "ts": 1798854958,
+    "p": 47193.98
    }
   ],
   "ETH/USD": [
@@ -1320,6 +1334,11 @@
     "t": "2027-01-02T01:45:48Z",
     "ts": 1798854348,
     "p": 1548.16
+   },
+   {
+    "t": "2027-01-02T01:55:58Z",
+    "ts": 1798854958,
+    "p": 1548.28
    }
   ],
   "XRP/USD": [
@@ -1697,6 +1716,11 @@
     "t": "2027-01-02T01:45:48Z",
     "ts": 1798854348,
     "p": 0.7216
+   },
+   {
+    "t": "2027-01-02T01:55:58Z",
+    "ts": 1798854958,
+    "p": 0.7218
    }
   ]
  },
@@ -1706,6 +1730,12 @@
    "field": "allow_shorts",
    "old": null,
    "new": false
+  },
+  {
+   "time": "2027-01-02T01:55:58Z",
+   "field": "leverage_max",
+   "old": null,
+   "new": 1
   }
  ],
  "confirm": {},

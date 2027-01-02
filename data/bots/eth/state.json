@@ -872,6 +872,12 @@
    "ts": 1798854348,
    "e": 10000.0,
    "c": 10000.0
+  },
+  {
+   "t": "2027-01-02T01:55:58Z",
+   "ts": 1798854958,
+   "e": 10000.0,
+   "c": 10000.0
   }
  ],
  "fees_paid": 0.0,
@@ -884,7 +890,7 @@
  },
  "market": {
   "ETH/USD": {
-   "price": 1546.41,
+   "price": 1545.96,
    "candle_time": "2027-01-02T01:30:00Z",
    "close": 1547.21,
    "timeframe": "15m",
@@ -894,14 +900,14 @@
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
-   "as_of": "2027-01-02T01:45:48Z"
+   "as_of": "2027-01-02T01:55:58Z"
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T01:45:48Z",
-  "ts": 1798854348,
+  "time": "2027-01-02T01:55:58Z",
+  "ts": 1798854958,
   "ok": true,
   "errors": []
  },
@@ -923,6 +929,9 @@
   "risk_mode": "pct",
   "risk_value": 0.1,
   "leverage": 5,
+  "leverage_max": 5,
+  "aggressiveness": null,
+  "drawdown_pause_pct": null,
   "maker_entry": false,
   "slippage_mode": "measured",
   "allow_shorts": false,
@@ -1651,6 +1660,11 @@
     "t": "2027-01-02T01:45:48Z",
     "ts": 1798854348,
     "p": 1546.41
+   },
+   {
+    "t": "2027-01-02T01:55:58Z",
+    "ts": 1798854958,
+    "p": 1545.96
    }
   ]
  },
@@ -1660,6 +1674,12 @@
    "field": "allow_shorts",
    "old": null,
    "new": false
+  },
+  {
+   "time": "2027-01-02T01:55:58Z",
+   "field": "leverage_max",
+   "old": null,
+   "new": 5
   }
  ],
  "borrow_paid": 0.0

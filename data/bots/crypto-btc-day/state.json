@@ -1106,6 +1106,12 @@
    "ts": 1798854348,
    "e": 10000.0,
    "c": 10000.0
+  },
+  {
+   "t": "2027-01-02T01:55:58Z",
+   "ts": 1798854958,
+   "e": 10000.0,
+   "c": 10000.0
   }
  ],
  "fees_paid": 0.0,
@@ -1118,7 +1124,7 @@
  },
  "market": {
   "BTC/USD": {
-   "price": 47147.8,
+   "price": 47129.0,
    "candle_time": "2027-01-02T01:30:00Z",
    "close": 47162.4,
    "timeframe": "15m",
@@ -1127,7 +1133,7 @@
    "prior_high": 48918.9,
    "prior_low": 46342.5,
    "atr": 352.8928571428577,
-   "as_of": "2027-01-02T01:45:48Z",
+   "as_of": "2027-01-02T01:55:58Z",
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
@@ -1141,8 +1147,8 @@
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T01:45:48Z",
-  "ts": 1798854348,
+  "time": "2027-01-02T01:55:58Z",
+  "ts": 1798854958,
   "ok": true,
   "errors": []
  },
@@ -1172,6 +1178,9 @@
   "risk_mode": "usd",
   "risk_value": 250.0,
   "leverage": 2,
+  "leverage_max": 50,
+  "aggressiveness": null,
+  "drawdown_pause_pct": null,
   "maker_entry": false,
   "slippage_mode": "measured",
   "allow_shorts": false,
@@ -1191,6 +1200,12 @@
    "field": "allow_shorts",
    "old": null,
    "new": false
+  },
+  {
+   "time": "2027-01-02T01:55:58Z",
+   "field": "leverage_max",
+   "old": null,
+   "new": 50
   }
  ],
  "price_history": {
@@ -2049,6 +2064,11 @@
     "t": "2027-01-02T01:45:48Z",
     "ts": 1798854348,
     "p": 47147.8
+   },
+   {
+    "t": "2027-01-02T01:55:58Z",
+    "ts": 1798854958,
+    "p": 47129.0
    }
   ]
  },
