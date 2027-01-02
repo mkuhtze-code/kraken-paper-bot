@@ -20,8 +20,10 @@ Hard rules enforced here (not just in the strategy):
 
 import math
 
+import datetime as dt
+
 from config import (FUNDING_RATE_ANNUAL, LEVERAGE_CAP_DEFAULT, LIQ_GAP, LIQ_STOP_FRACTION, RISK_PCT_DEFAULT, RISK_USD_DEFAULT,
-                    RULES_VERSION, STARTING_BALANCE, TAKER_FEE)
+                    RULES_VERSION, SHORT_BORROW_RATE_DAILY, STARTING_BALANCE, TAKER_FEE)
 from strategy import RISK_PCT, stop_price
 
 QTY_DECIMALS = 8
@@ -43,6 +45,7 @@ def new_state(now_iso, starting_balance=STARTING_BALANCE):
         "equity_curve": [],
         "fees_paid": 0.0,
         "funding_paid": 0.0,
+        "borrow_paid": 0.0,
         "realized_pnl": 0.0,
         "peak_equity": float(starting_balance),
         "max_drawdown_pct": 0.0,
@@ -76,6 +79,47 @@ def funding_cost(borrowed, seconds, annual_rate=FUNDING_RATE_ANNUAL):
     if not borrowed or borrowed <= 0 or not seconds or seconds <= 0:
         return 0.0
     return float(borrowed) * float(annual_rate) * float(seconds) / (365.0 * 86400.0)
+
+
+def _iso_seconds(text):
+    """UTC seconds for an ISO timestamp. Returns None when it cannot be read."""
+    if not text:
+        return None
+    try:
+        when = dt.datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=dt.timezone.utc)
+    return int(when.timestamp())
+
+
+def _accrue_short_borrow(state, pos, ts):
+    """Charge simple daily borrow cost on a short's notional up to `ts`.
+
+    Rate is SHORT_BORROW_RATE_DAILY (0.03% per day, a stated paper assumption).
+    Accrued cost is taken from cash and stored on the position and the account.
+    """
+    if pos.get("side", "long") != "short":
+        return 0.0
+    notional = float(pos.get("notional") or 0.0)
+    if notional <= 0 or ts is None:
+        return 0.0
+    last = pos.get("borrow_ts")
+    if last is None:
+        pos["borrow_ts"] = int(ts)
+        return 0.0
+    seconds = int(ts) - int(last)
+    if seconds <= 0:
+        return 0.0
+    rate = float(pos.get("borrow_rate_daily", SHORT_BORROW_RATE_DAILY))
+    cost = notional * rate * seconds / 86400.0
+    if cost > 0:
+        pos["borrow_paid"] = float(pos.get("borrow_paid", 0.0) or 0.0) + cost
+        pos["borrow_ts"] = int(ts)
+        state["borrow_paid"] = float(state.get("borrow_paid", 0.0) or 0.0) + cost
+        state["cash"] -= cost
+    return cost
 
 
 def position_value(state, prices=None):
@@ -340,6 +384,9 @@ def open_position(state, pair, price, time_iso, candle_ts, reason, fee_rate=TAKE
         "funding_rate_annual": calc["funding_rate_annual"],
         "funding_paid": 0.0,
         "funding_ts": ts,
+        "borrow_rate_daily": SHORT_BORROW_RATE_DAILY if side == "short" else 0.0,
+        "borrow_paid": 0.0,
+        "borrow_ts": int(ts) if ts is not None else _iso_seconds(time_iso),
         "fee_mode": fee_mode,
         "capped_by_leverage": bool(calc["capped_by_leverage"]),
         "liq_capped": bool(calc["liq_capped"]),
@@ -372,6 +419,7 @@ def close_position(state, pair, price, time_iso, kind, reason, fee_rate=TAKER_FE
     qty = pos["qty"]
     margin = pos.get("margin", qty * pos["entry_price"])
     if side == "short":
+        _accrue_short_borrow(state, pos, _iso_seconds(time_iso))
         gross = qty * (pos["entry_price"] - price)
         proceeds = qty * price
     else:
@@ -379,7 +427,8 @@ def close_position(state, pair, price, time_iso, kind, reason, fee_rate=TAKER_FE
         proceeds = qty * price
     exit_fee = proceeds * fee_rate
     funding = pos.get("funding_paid", 0.0)
-    pnl = gross - pos["entry_fee"] - exit_fee - funding
+    borrow = float(pos.get("borrow_paid", 0.0) or 0.0)
+    pnl = gross - pos["entry_fee"] - exit_fee - funding - borrow
     fees = pos["entry_fee"] + exit_fee
 
     state["cash"] += margin + gross - exit_fee
@@ -414,6 +463,8 @@ def close_position(state, pair, price, time_iso, kind, reason, fee_rate=TAKER_FE
         "slippage_usd": round(float(pos.get("entry_slippage_usd", 0.0) or 0.0) + float(slippage_usd or 0.0), 6),
         "slippage_bps": (slippage_bps if slippage_bps is not None else pos.get("slippage_bps")),
         "funding": funding,
+        "borrow": borrow,
+        "borrow_rate_daily": pos.get("borrow_rate_daily", 0.0),
         "fee_mode": pos.get("fee_mode", "taker"),
         "fees": fees,
         "pnl": pnl,
@@ -441,6 +492,7 @@ def mark(state, time_iso, ts, prices=None):
                 "t": time_iso, "ts": int(ts), "price": float(last),
                 "unrealized_pnl": round(unreal, 2),
             })
+        _accrue_short_borrow(state, pos, int(ts))
         borrowed = pos.get("borrowed", 0.0)
         if borrowed and borrowed > 0:
             last = pos.get("funding_ts")

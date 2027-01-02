@@ -42,4 +42,14 @@ assert.strictEqual(f(bot({ open_positions: [{ pair: 'BTC/USD' }] })), 'In a trad
 // out of session for stock on an earlier UTC day
 assert.strictEqual(f(bot({ market: 'stock', market_checks: [{ pair: 'NVDA', candle_time: '2026-12-30', price: 136.67, ma: 162.61, prior_high: 159.98, above_ma: false, fresh_high: false, ma_rising: false }] })),
   'Market is closed: last candle 2026-12-30');
+// trend bot with shorts on explains both sides in plain words
+const both = f(bot({ allow_shorts: true, strategy: 'trend', market_checks: [{ pair: 'BTC/USD', price: 82, ma: 91, prior_high: 99, prior_low: 83, above_ma: false, fresh_high: false, ma_rising: false, below_ma: true, fresh_low: false, ma_falling: true }] }));
+assert.ok(both.indexOf('No entry: ') === 0, both);
+assert.ok(both.indexOf('No short: ') > 0, both);
+assert.ok(both.indexOf('not above') > 0 && both.indexOf('not a fresh low') > 0, both);
+// both sides ready
+const ready = f(bot({ allow_shorts: true, strategy: 'trend', market_checks: [{ pair: 'BTC/USD', price: 82, ma: 91, prior_low: 83, above_ma: false, fresh_high: false, ma_rising: false, below_ma: true, fresh_low: true, ma_falling: true }] }));
+assert.ok(ready.indexOf('No entry: ') === 0 && ready.indexOf('short signal is ready') > 0, ready);
+// open short waiting line
+assert.strictEqual(f(bot({ open_positions: [{ pair: 'BTC/USD', side: 'short' }] })), 'In a SHORT trade: BTC');
 console.log('waiting_unit OK');

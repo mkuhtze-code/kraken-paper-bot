@@ -54,7 +54,7 @@ tools.
 | `duration_days` | Optional number of days greater than 0, or `null`/left out for no limit. The run starts on the first tick after the bot is created, enabled or restarted. When the time is up the bot stops by itself with the reason `Stopped: 2 day run ended`. |
 | `loss_cap_usd` | Optional dollar amount greater than 0, or `null`/left out for no cap. Checked on **every tick before any trade** at the current mark-to-market equity against the run-start equity. At or over the cap the bot stops with the reason `Stopped: loss cap $500 reached`. |
 | `restart_token` | Optional internal marker (set by the dashboard Restart button and the MCP edit tool). A new value makes the next tick start a fresh loss cap and duration from that tick's equity, keep the bot's record and open positions, and clear the stopped state. |
-| `strategy` | Optional: `trend` (default, the rules above, long only) or `daytrade` (day trading: 15m entries, 4h trend filter, long AND short). Day trading is crypto only, needs `timeframe: "15m"` and profile `crypto-daytrade`; anything else is rejected with a clear error. |
+| `strategy` | Optional: `trend` (default, the rules above, long only unless `allow_shorts` is true) or `daytrade` (day trading: 15m entries, 4h trend filter, long AND short). Day trading is crypto only, needs `timeframe: "15m"` and profile `crypto-daytrade`; anything else is rejected with a clear error. |
 | `leverage` | Optional number, default **2**. The most leverage the calculator may use. Must be at least 1 and not above `leverage_max`. `1` means no borrowing. The five original bots are set to `1`. |
 | `leverage_max` | Optional per-bot ceiling, default **5** for new bots. Crypto bots may set up to the hard maximum of **50**; stock and forex bots stay at 5; anything above 50 is rejected with a clear error ("leverage_max 51 is above the hard maximum of 50"). `leverage` above this bot's `leverage_max` is rejected too. At 3x or more the bot page shows a plain warning and the funding cost. The calculator cuts the size (less leverage) so the stop stays at least 1.6x nearer than the liquidation price. |
 | `risk_mode` | Optional `"pct"` (default) or `"usd"`. `"pct"`: `risk_value` is a share of the bot's equity (`0.01` = 1%), the default on the old bots. `"usd"`: `risk_value` is a dollar amount per trade (for example `250`), the default `$250` on the demo day bot. Every trade risks the same money; the stop distance sets the size. |
@@ -64,6 +64,7 @@ tools.
 | `note` | Optional short label shown under the bot name (plain words), for example "demonstration only, loses to fees". |
 | `maker_entry` | Optional `true` or `false`, default `false` (taker entry 0.10%). `true` places the entry as a limit order at the signal price (maker fee 0.10%), filled only if a later candle trades through it within 3 candles, otherwise cancelled. |
 | `slippage_mode` | Optional `measured` (default for crypto bots) or `none`. `measured` applies the measured $10k p90 slippage per fill from `docs/EXECUTION_EDGE.md` by symbol (BTC 0.30 bps, ETH 0.75 bps, XRP 1.55 bps, SOL 1.32 bps; 1.55 bps where no line exists) on every entry and exit fill, logs it on every trade and stores `slippage_usd` and `slippage_bps` on the trade. Stock/forex bots and scorecard-exempt test bots default to `none`. |
+| `allow_shorts` | Optional `true` or `false`, default `false`. Trend bots only; false leaves the long-only rule and all existing results unchanged. True lets the bot go SHORT (paper only) on the mirror rule: close below the fast average, a fresh lower low over the `breakout` lookback, and the fast average falling over `slope_lb`; exit when the close goes above `exit_ma` or the hard stop 2 ATR above entry is hit. Size uses the same risk to the stop; fees per side, slippage against the position on both sides, and fills at the next candle open work the same as longs. A simple borrow cost of **0.03% of the short notional per calendar day** (about 10.95% a year) is charged while the short is open. This rate is a **stated paper assumption**, not a real borrow rate. Logs explain both sides (`No entry: ...` for a long, `No short: ...` for a short), and an open short shows SHORT on the bot card and in the trade feed with its own profit path. Currently on only for `challenge-50-to-1000`. |
 | `scorecard_exempt` | Optional `true` or `false`, default `false`. `true` marks a bot that is part of a **running pre-registered fixed test** (currently `crypto-day-median`, 28 days). It still gets the full scorecard every tick, but the automatic pause rules do not stop it during its test. See "Scorecard and automatic pause rules" below. |
 
 3. Commit. The next scheduled run starts the new bot with its own
@@ -86,7 +87,9 @@ warning and adds funding cost on the borrowed part.
 Each bot page has **Edit bot** with the current values filled in: name, asset,
 timeframe, starting money, run days, loss cap, risk per trade, leverage, fee
 mode (maker/taker) and slippage mode. One save writes all changes to
-`data/bots.json` and the card shows the new values at once. The edit keeps the
+`data/bots.json` and the card shows the new values at once. `allow_shorts` is
+a per-bot registry setting (default false) edited in the registry, not in the
+basic form; an edit keeps the bot's existing `allow_shorts` value. The edit keeps the
 bot's record and equity history; it does not reset the bot. Use **Restart**
 only for a fresh run (fresh loss cap and duration from current equity).
 

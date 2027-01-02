@@ -35,6 +35,7 @@ import bisect
 import math
 
 import rules
+from config import SHORT_BORROW_RATE_DAILY
 
 ENGINE_VERSION = 2  # v2: entries fill at the next candle's open after the signal candle
 MAX_RISK_PCT = 0.01  # never risk more than 1% of equity per trade
@@ -49,6 +50,8 @@ DEFAULT_PARAMS = {
     "volume_gate": False, "volume_lookback": 20, "volume_factor": 1.0, "volume_direction": False,
     # Fixed take profit in multiples of the stop distance at entry (0 = off).
     "take_profit_r": 0.0,
+    # Trend shorts (default OFF): mirror the long rule and charge daily borrow.
+    "allow_shorts": False,
 }
 
 PARAM_LIMITS = {
@@ -172,6 +175,7 @@ def normalise_params(params=None):
     out["volume_lookback"] = int(out["volume_lookback"])
     out["volume_gate"] = _as_bool(p.get("volume_gate"))
     out["volume_direction"] = _as_bool(p.get("volume_direction"))
+    out["allow_shorts"] = _as_bool(p.get("allow_shorts"))
     out["stop_mode"] = str(p.get("stop_mode") or "pct")
     if out["stop_mode"] not in ("pct", "atr"):
         raise ParamError("stop_mode must be 'pct' or 'atr'")
@@ -230,6 +234,8 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
     W = _window_size(rp, exit_ma)
     fee, slip, risk = p["fee"], p["slippage"], p["risk_pct"]
     tp_r = p["take_profit_r"]
+    allow_shorts = p["allow_shorts"]
+    borrow_rate = SHORT_BORROW_RATE_DAILY
     start_balance = p["starting_balance"]
 
     prep = {}
@@ -254,9 +260,25 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
     total_slots = 0
 
     def equity():
-        return cash + sum(pos["qty"] * last_close[k] for k, pos in positions.items())
+        total = cash
+        for k, pos in positions.items():
+            if pos.get("side") == "short":
+                total += pos["margin"] + pos["qty"] * (pos["entry_price"] - last_close[k])
+            else:
+                total += pos["qty"] * last_close[k]
+        return total
 
     for t in timestamps:
+        # Accrue simple daily borrow cost on open short notional (assumption).
+        for k, pos in positions.items():
+            if pos.get("side") != "short":
+                continue
+            sec = t - pos["borrow_ts"]
+            if sec > 0:
+                cost_b = pos["notional"] * borrow_rate * sec / 86400.0
+                cash -= cost_b
+                pos["borrow_paid"] += cost_b
+                pos["borrow_ts"] = t
         for key in keys:
             pr = prep[key]
             i = pr["index"].get(t)
@@ -267,25 +289,48 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
             # 1) a signal from the previous candle fills at THIS candle's open.
             sig = pending.pop(key, None)
             if sig is not None and key not in positions:
-                price = bar["o"] * (1.0 + slip)
-                stop = rules.stop_for(rp, price, sig["atr"])
-                if stop is not None:
-                    stop_fill = stop * (1.0 - slip)
-                    loss_per_coin = (price - stop_fill) + price * fee + stop_fill * fee
-                    eq = equity()
-                    qty = math.floor((eq * risk / loss_per_coin) * 1e8) / 1e8
-                    max_qty = math.floor((cash / (price * (1.0 + fee))) * 1e8) / 1e8
-                    qty = min(qty, max_qty)
-                    if qty > 0:
-                        cost = qty * price
-                        entry_fee = cost * fee
-                        cash -= cost + entry_fee
-                        positions[key] = {
-                            "qty": qty, "entry_price": price, "entry_fee": entry_fee, "stop": stop,
-                            "entry_time": t, "entry_i": i, "bars": 0, "entry_reason": sig["reason"],
-                            "target": (price + tp_r * (price - stop)) if tp_r > 0 else None,
-                            "tp_pending": False,
-                        }
+                side = sig.get("side", "long")
+                if side == "short":
+                    price = bar["o"] * (1.0 - slip)
+                    stop = rules.stop_for(rp, price, sig["atr"], side="short")
+                    if stop is not None:
+                        stop_fill = stop * (1.0 + slip)
+                        loss_per_coin = (stop_fill - price) + price * fee + stop_fill * fee
+                        eq = equity()
+                        qty = math.floor((eq * risk / loss_per_coin) * 1e8) / 1e8
+                        max_qty = math.floor((cash / (price * (1.0 + fee))) * 1e8) / 1e8
+                        qty = min(qty, max_qty)
+                        if qty > 0:
+                            cost = qty * price
+                            entry_fee = cost * fee
+                            cash -= cost + entry_fee
+                            positions[key] = {
+                                "side": "short", "qty": qty, "entry_price": price, "entry_fee": entry_fee, "stop": stop,
+                                "entry_time": t, "entry_i": i, "bars": 0, "entry_reason": sig["reason"],
+                                "target": (price - tp_r * (stop - price)) if tp_r > 0 else None,
+                                "margin": cost, "notional": cost, "borrow_ts": t, "borrow_paid": 0.0,
+                                "tp_pending": False,
+                            }
+                else:
+                    price = bar["o"] * (1.0 + slip)
+                    stop = rules.stop_for(rp, price, sig["atr"])
+                    if stop is not None:
+                        stop_fill = stop * (1.0 - slip)
+                        loss_per_coin = (price - stop_fill) + price * fee + stop_fill * fee
+                        eq = equity()
+                        qty = math.floor((eq * risk / loss_per_coin) * 1e8) / 1e8
+                        max_qty = math.floor((cash / (price * (1.0 + fee))) * 1e8) / 1e8
+                        qty = min(qty, max_qty)
+                        if qty > 0:
+                            cost = qty * price
+                            entry_fee = cost * fee
+                            cash -= cost + entry_fee
+                            positions[key] = {
+                                "side": "long", "qty": qty, "entry_price": price, "entry_fee": entry_fee, "stop": stop,
+                                "entry_time": t, "entry_i": i, "bars": 0, "entry_reason": sig["reason"],
+                                "target": (price + tp_r * (price - stop)) if tp_r > 0 else None,
+                                "tp_pending": False,
+                            }
             last_close[key] = bar["c"]
             total_slots += 1
             win = bars[max(0, i - W + 1):i + 1]
@@ -295,47 +340,81 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                 held_slots += 1
                 stop = pos["stop"]
                 target = pos.get("target")
+                side = pos.get("side", "long")
                 exit_price = None
                 kind = None
                 reason = None
-                if pos.get("tp_pending"):
-                    # The take-profit target was reached on an earlier candle;
-                    # fill at this candle's open like every other exit.
-                    exit_price, kind = bar["o"] * (1.0 - slip), "take_profit"
-                    reason = (f"Take profit reached: the candle high touched the target "
-                              f"{rules.fmt_price(target)} = entry + {tp_r:g} x stop distance. Sold at the "
-                              f"next candle open {rules.fmt_price(bar['o'])} minus {slip * 100:g}% slippage.")
-                elif bar["o"] <= stop:
-                    exit_price, kind = bar["o"] * (1.0 - slip), "stop_gap"
-                    reason = (f"Hard stop hit at the open: the candle opened at {rules.fmt_price(bar['o'])}, "
-                              f"below the stop {rules.fmt_price(stop)}. Sold at {rules.fmt_price(exit_price)} "
-                              f"({slip * 100:g}% slippage).")
-                elif bar["l"] <= stop:
-                    exit_price, kind = stop * (1.0 - slip), "stop"
-                    reason = (f"Hard stop hit: the price fell to the stop {rules.fmt_price(stop)}. "
-                              f"Sold at {rules.fmt_price(exit_price)} ({slip * 100:g}% slippage).")
-                elif target is not None and bar["h"] >= target:
-                    # Reached the target on this candle: exit at the NEXT open.
-                    pos["tp_pending"] = True
+                if side == "short":
+                    if pos.get("tp_pending"):
+                        exit_price, kind = bar["o"] * (1.0 + slip), "take_profit"
+                        reason = (f"Take profit reached: the candle low touched the target "
+                                  f"{rules.fmt_price(target)} = entry - {tp_r:g} x stop distance. Bought back at the "
+                                  f"next candle open {rules.fmt_price(bar['o'])} plus {slip * 100:g}% slippage.")
+                    elif bar["o"] >= stop:
+                        exit_price, kind = bar["o"] * (1.0 + slip), "stop_gap"
+                        reason = (f"Hard stop hit at the open: the candle opened at {rules.fmt_price(bar['o'])}, "
+                                  f"above the stop {rules.fmt_price(stop)}. Bought back at {rules.fmt_price(exit_price)} "
+                                  f"({slip * 100:g}% slippage).")
+                    elif bar["h"] >= stop:
+                        exit_price, kind = stop * (1.0 + slip), "stop"
+                        reason = (f"Hard stop hit: the price rose to the stop {rules.fmt_price(stop)}. "
+                                  f"Bought back at {rules.fmt_price(exit_price)} ({slip * 100:g}% slippage).")
+                    elif target is not None and bar["l"] <= target:
+                        pos["tp_pending"] = True
+                    else:
+                        ex = rules.evaluate_exit(win, rp, side="short")
+                        if ex["broken"]:
+                            exit_price, kind = bar["c"] * (1.0 + slip), "trend_break"
+                            reason = (f"Trend broken: the candle closed at {rules.fmt_price(bar['c'])}, above the "
+                                      f"{exit_ma}-bar average {rules.fmt_price(ex['ma'])}. Bought back at "
+                                      f"{rules.fmt_price(exit_price)} (close plus {slip * 100:g}% slippage).")
                 else:
-                    ex = rules.evaluate_exit(win, rp)
-                    if ex["broken"]:
-                        exit_price, kind = bar["c"] * (1.0 - slip), "trend_break"
-                        reason = (f"Trend broken: the candle closed at {rules.fmt_price(bar['c'])}, below the "
-                                  f"{exit_ma}-bar average {rules.fmt_price(ex['ma'])}. Sold at "
-                                  f"{rules.fmt_price(exit_price)} (close minus {slip * 100:g}% slippage).")
+                    if pos.get("tp_pending"):
+                        # The take-profit target was reached on an earlier candle;
+                        # fill at this candle's open like every other exit.
+                        exit_price, kind = bar["o"] * (1.0 - slip), "take_profit"
+                        reason = (f"Take profit reached: the candle high touched the target "
+                                  f"{rules.fmt_price(target)} = entry + {tp_r:g} x stop distance. Sold at the "
+                                  f"next candle open {rules.fmt_price(bar['o'])} minus {slip * 100:g}% slippage.")
+                    elif bar["o"] <= stop:
+                        exit_price, kind = bar["o"] * (1.0 - slip), "stop_gap"
+                        reason = (f"Hard stop hit at the open: the candle opened at {rules.fmt_price(bar['o'])}, "
+                                  f"below the stop {rules.fmt_price(stop)}. Sold at {rules.fmt_price(exit_price)} "
+                                  f"({slip * 100:g}% slippage).")
+                    elif bar["l"] <= stop:
+                        exit_price, kind = stop * (1.0 - slip), "stop"
+                        reason = (f"Hard stop hit: the price fell to the stop {rules.fmt_price(stop)}. "
+                                  f"Sold at {rules.fmt_price(exit_price)} ({slip * 100:g}% slippage).")
+                    elif target is not None and bar["h"] >= target:
+                        # Reached the target on this candle: exit at the NEXT open.
+                        pos["tp_pending"] = True
+                    else:
+                        ex = rules.evaluate_exit(win, rp)
+                        if ex["broken"]:
+                            exit_price, kind = bar["c"] * (1.0 - slip), "trend_break"
+                            reason = (f"Trend broken: the candle closed at {rules.fmt_price(bar['c'])}, below the "
+                                      f"{exit_ma}-bar average {rules.fmt_price(ex['ma'])}. Sold at "
+                                      f"{rules.fmt_price(exit_price)} (close minus {slip * 100:g}% slippage).")
                 if exit_price is not None:
-                    proceeds = pos["qty"] * exit_price
-                    fee_out = proceeds * fee
-                    cash += proceeds - fee_out
-                    cost = pos["qty"] * pos["entry_price"]
-                    pnl = proceeds - cost - pos["entry_fee"] - fee_out
+                    if side == "short":
+                        fee_out = pos["qty"] * exit_price * fee
+                        gross = pos["qty"] * (pos["entry_price"] - exit_price)
+                        cash += pos["margin"] + gross - fee_out
+                        cost = pos["qty"] * pos["entry_price"]
+                        pnl = gross - pos["entry_fee"] - fee_out - pos["borrow_paid"]
+                    else:
+                        proceeds = pos["qty"] * exit_price
+                        fee_out = proceeds * fee
+                        cash += proceeds - fee_out
+                        cost = pos["qty"] * pos["entry_price"]
+                        pnl = proceeds - cost - pos["entry_fee"] - fee_out
                     trades.append({
-                        "symbol": key, "label": pr["label"],
+                        "symbol": key, "label": pr["label"], "side": side,
                         "entry_t": pos["entry_time"], "exit_t": t,
                         "entry_i": pos["entry_i"], "exit_i": i,
                         "entry_price": pos["entry_price"], "exit_price": exit_price, "qty": pos["qty"],
                         "pnl": pnl, "pnl_pct": pnl / cost * 100.0, "fees": pos["entry_fee"] + fee_out,
+                        "borrow": pos.get("borrow_paid", 0.0),
                         "exit_kind": kind, "bars": pos["bars"], "stop": stop,
                         "entry_reason": pos["entry_reason"], "exit_reason": reason,
                     })
@@ -345,13 +424,26 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
                     pos["bars"] += 1
 
             if pos is None and key not in pending and i >= max(p["entry_ma"] + p["slope_lb"], p["breakout"] + 1):
-                ev = rules.evaluate_entry(win, rp)
+                if allow_shorts:
+                    ev_long = rules.evaluate_entry(win, rp)
+                    ev_short = rules.evaluate_short_entry(win, rp)
+                    if ev_long["ok"]:
+                        ev, entry_side = ev_long, "long"
+                    elif ev_short["ok"]:
+                        ev, entry_side = ev_short, "short"
+                    else:
+                        ev, entry_side = ev_long, None
+                    ev_ok = entry_side is not None
+                else:
+                    ev = rules.evaluate_entry(win, rp)
+                    entry_side = "long"
+                    ev_ok = ev["ok"]
                 vol_ok = (not p["volume_gate"] or volume_signal_ok(
                     bars, i, p["volume_lookback"], p["volume_factor"], p["volume_direction"]))
-                if ev["ok"] and vol_ok and i + 1 < len(bars):
+                if ev_ok and vol_ok and i + 1 < len(bars):
                     # Signal on this closed candle; the entry fills at the next
                     # candle's open (with slippage), never at this close.
-                    pending[key] = {"atr": ev["atr"], "reason": ev["reason"], "signal_t": t}
+                    pending[key] = {"atr": ev["atr"], "reason": ev["reason"], "signal_t": t, "side": entry_side}
         eq = equity()
         peak = max(peak, eq)
         max_dd = max(max_dd, (peak - eq) / peak * 100.0)
@@ -359,22 +451,34 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
 
     for key in list(positions):
         pos = positions.pop(key)
-        exit_price = last_close[key] * (1.0 - slip)
-        proceeds = pos["qty"] * exit_price
-        fee_out = proceeds * fee
-        cash += proceeds - fee_out
-        cost = pos["qty"] * pos["entry_price"]
-        pnl = proceeds - cost - pos["entry_fee"] - fee_out
+        side = pos.get("side", "long")
+        if side == "short":
+            exit_price = last_close[key] * (1.0 + slip)
+            fee_out = pos["qty"] * exit_price * fee
+            gross = pos["qty"] * (pos["entry_price"] - exit_price)
+            cash += pos["margin"] + gross - fee_out
+            cost = pos["qty"] * pos["entry_price"]
+            pnl = gross - pos["entry_fee"] - fee_out - pos["borrow_paid"]
+        else:
+            exit_price = last_close[key] * (1.0 - slip)
+            proceeds = pos["qty"] * exit_price
+            fee_out = proceeds * fee
+            cash += proceeds - fee_out
+            cost = pos["qty"] * pos["entry_price"]
+            pnl = proceeds - cost - pos["entry_fee"] - fee_out
         trades.append({
-            "symbol": key, "label": prep[key]["label"],
+            "symbol": key, "label": prep[key]["label"], "side": side,
             "entry_t": pos["entry_time"], "exit_t": curve[-1][0] if curve else pos["entry_time"],
             "entry_i": pos["entry_i"], "exit_i": len(prep[key]["bars"]) - 1,
             "entry_price": pos["entry_price"], "exit_price": exit_price, "qty": pos["qty"],
             "pnl": pnl, "pnl_pct": pnl / cost * 100.0, "fees": pos["entry_fee"] + fee_out,
+            "borrow": pos.get("borrow_paid", 0.0),
             "exit_kind": "end_of_data", "bars": pos["bars"], "stop": pos["stop"],
             "entry_reason": pos["entry_reason"],
-            "exit_reason": (f"Still open at the end of the test: closed at the last price "
-                            f"{rules.fmt_price(exit_price)} (minus {slip * 100:g}% slippage)."),
+            "exit_reason": ((f"Still open at the end of the test: closed at the last price "
+                             f"{rules.fmt_price(exit_price)} (plus {slip * 100:g}% slippage)." if side == "short"
+                             else f"Still open at the end of the test: closed at the last price "
+                             f"{rules.fmt_price(exit_price)} (minus {slip * 100:g}% slippage).")),
         })
     if curve:
         curve[-1] = (curve[-1][0], cash)
@@ -409,6 +513,7 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
         "cagr_pct": ((equity_end / start_balance) ** (1.0 / years) - 1.0) * 100.0,
         "max_drawdown_pct": max_dd,
         "fees_paid": sum(x["fees"] for x in trades),
+        "borrow_paid": sum(x.get("borrow", 0.0) for x in trades),
         "profit_factor": (gross_profit / gross_loss) if gross_loss > 0 else None,
         "exposure_pct": (held_slots / total_slots * 100.0) if total_slots else 0.0,
         "exit_kinds": {k: sum(1 for x in trades if x["exit_kind"] == k)

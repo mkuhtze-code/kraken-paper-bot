@@ -122,6 +122,12 @@ FUNDING_HOURS_PER_YEAR = 365 * 24
 # estimate, never as a real funding rate.
 FUNDING_RATE_ANNUAL = 0.08
 
+# Paper estimate of the cost to borrow the asset for a short (trend-rule
+# shorts, only when the bot sets allow_shorts true). Simple daily rate on the
+# short notional while the position is open: 0.03% per calendar day
+# (0.0003), about 10.95% a year. This is an assumption, not a live borrow rate.
+SHORT_BORROW_RATE_DAILY = 0.0003
+
 # Rules version. Bump this when the bot-1 rules (strategy.py) change.
 RULES_VERSION = 2
 RULES_NAME = "v2 slow trend filter (100-bar average, 55-bar high, 5% stop)"

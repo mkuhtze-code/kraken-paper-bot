@@ -67,6 +67,14 @@
           </label>
         </div>
         <p class="small muted">Buy when the close is above the fast average and the fast average is rising, either on a fresh breakout high or on a close crossing above the fast average. Sell when a close falls below the slow average.</p>
+        <label class="field">
+          <span class="field-label">Allow trend shorts</span>
+          <select id="allow-shorts" class="input">
+            <option value="off">Off (long only)</option>
+            <option value="on">On (mirror rule for shorts)</option>
+          </select>
+        </label>
+        <p class="small muted">Off by default. When on, a short opens when the close is below the fast average, makes a fresh lower low over the lookback, and the fast average is falling. It exits when the close goes above the slow average or the hard stop above entry is hit. A paper borrow cost of 0.03% of the short notional per calendar day (about 10.95% a year) is charged while the short is open: this is a stated assumption, not a real borrow rate.</p>
         <div class="row2">
           <label class="field">
             <span class="field-label">Entry type</span>
@@ -342,7 +350,7 @@
       <p><b>Find best settings:</b> Searches every trade-changing rule field across wide value lists on the first 70% of these dates, across a compute budget shown on the results card (480 settings). A setting counts only if it makes money after fees. The page then checks the top settings across 3 walk-forward unseen slices and the last 30% holdout, and offers one for use only if it passes every unseen test and beats the current settings on both, without a lower median trade. Fees, spread and slippage are modelled in every run and held fixed with risk and starting balance. If the browser time limit stops the search early it says so plainly and shows partial progress only. It never changes a live bot. &ldquo;Use these settings&rdquo; only fills the form.</p>
       <p><b>Strategy status:</b> <span id="strategy-status-full"></span></p>
       <p><b>Dates:</b> <span id="splits-note"></span></p>
-      <p><b>Day trading rules:</b> Precomputed with <code>tools/daytrade_report.py</code> on the same 12 months of 15m candles with a 4h trend filter (BTC, ETH, XRP), $10,000 start each. Every trade is sized with the same loss calculator as the live bot ($250 risk per trade, up to 2x leverage with a 50x ceiling, stop = 1.5 x ATR(14) or the swing beyond the entry, 1.6x liquidation gap). 8 exits x 3 entry rules x taker/maker = all 48 rows per coin. These rules go long and short in day trading mode only; the interactive backtest above stays the long-only trend rules. Not tuned.</p>
+      <p><b>Day trading rules:</b> Precomputed with <code>tools/daytrade_report.py</code> on the same 12 months of 15m candles with a 4h trend filter (BTC, ETH, XRP), $10,000 start each. Every trade is sized with the same loss calculator as the live bot ($250 risk per trade, up to 2x leverage with a 50x ceiling, stop = 1.5 x ATR(14) or the swing beyond the entry, 1.6x liquidation gap). 8 exits x 3 entry rules x taker/maker = all 48 rows per coin. These day-trade rules go long and short in day trading mode only. The interactive trend backtest above is long only unless <b>Allow trend shorts</b> is turned on (off by default); then short trades mirror the long rule and pay a paper borrow assumption of 0.03% of the short notional per day. Not tuned.</p>
       <p><b>Strategy search runs:</b> Each row is one run of the search loop (<code>node research/run.js</code>) on cached candles. A run tries a population of settings on the tune block and the prove block, judges the whole distribution (not the top row), and proposes a setting only when it sits in a broad cluster of good neighbours. A proposal never changes a live bot. The sealed block is opened once, by a separate command, after the choice. Read-only research: no browser runner, no bot state, no real orders.</p>
       <p><b>What a backtest cannot tell you:</b> it cannot tell you what prices will do next. It uses one past path, one set of fills, and history from one venue (shown above). If you try many settings and keep the best, the best one is fitted to the past. Fees, slippage and gaps can be worse in real trading. Paper only. Not financial advice.</p>
       <p id="load-note"></p>

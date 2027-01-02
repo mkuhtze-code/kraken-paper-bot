@@ -21,6 +21,7 @@ default" unless a row says otherwise.
 | Slippage per fill (%) | `slippage` | 0.0155% (1.55 bps) | 0 to 5 | Charged on every fill against you. Measured per symbol on live bots: BTC 0.30, ETH 0.75, XRP 1.55, SOL 1.32 bps; 1.55 bps where no measured line exists. |
 | Slope lookback (fixed on page) | `slope_lb` | 5 | 1 to 60 | Compares the average with N bars ago to check it is rising. |
 | ATR period (fixed on page) | `atr_period` | 14 | 2 to 100 | Bars in the ATR average for the stop. |
+| Allow trend shorts | `allow_shorts` | off (false) | off or on | Off keeps the long-only rule and today's numbers. On mirrors the long rule for shorts: close below the fast average, a fresh lower low over the `breakout` lookback, and the fast average falling over `slope_lb`. Exit when the close goes back above `exit_ma` or the hard stop above entry is hit. Size from the same risk to the stop; fees and slippage are charged against the position on both sides, and fills are at the next candle open, the same as longs. A simple borrow cost of **0.03% of the short notional per calendar day** (about 10.95% a year) is charged while the short is open. This rate is a **stated paper assumption**, not a real borrow rate. |
 
 ### Forex opening range breakout
 
@@ -37,8 +38,10 @@ default" unless a row says otherwise.
 
 ### Day trading
 
-The interactive backtest above stays the long-only trend rule. Day trading is
-shown in the precomputed table on the backtest page (entry variants `current`,
+The interactive backtest above stays the long-only trend rule unless **Allow
+trend shorts** is turned on (off by default). With shorts on, short trades
+mirror the long rule and pay the stated 0.03%-per-day borrow assumption on the
+short notional. Day trading is shown in the precomputed table on the backtest page (entry variants `current`,
 `confirm2`, `fresh4h`; exit variants `filter_flip`, `target_1.5`, `target_2`,
 `target_3`, `trail_4h`, `time_8`, `time_16`, `time_32`). Only `current` and
 `confirm2` entries and `filter_flip` exit run live.
@@ -59,6 +62,7 @@ shown in the precomputed table on the backtest page (entry variants `current`,
 | `leverage_max` | 5 | 1 to 50 (crypto), 1 to 5 (stock/forex) | Per-bot ceiling. Above 50 rejected. |
 | `maker_entry` | false | true or false | True = limit at the signal price, filled only if a later candle trades through within 3 candles, otherwise cancelled. False = taker entry. |
 | `slippage_mode` | measured for crypto bots, none for stock/forex and exempt test bots | `measured` or `none` | Measured = measured $10k p90 slippage per fill by symbol; none = 1.55 bps default. |
+| `allow_shorts` | false | true or false | Trend rule only. Default false keeps every bot on the long-only rule with the same numbers. True lets the bot also go SHORT on the mirror rule: close below the fast average, a fresh lower low over the `breakout` lookback, and the fast average falling over `slope_lb`; exit when a close goes above `exit_ma` or the 2-ATR stop above entry is hit. A simple borrow cost of **0.03% of the short notional per calendar day** (about 10.95% a year) is charged while a short is open. This rate is a **stated paper assumption**, not a real borrow rate. Bot logs show `No entry: ...` for the long side and `No short: ...` for the short side; the dashboard shows SHORT on the bot card and in the trade feed. Only `challenge-50-to-1000` has it on. |
 | Rule overrides (`ma_period`, `exit_ma`, `breakout`, `slope_lb`, `stop_mode`, `stop_value`, `atr_period`) | profile defaults (100/100/55/5/ATR/3/14 for crypto) | `ma_period`, `exit_ma`, `breakout` 2 to 400; `slope_lb` 1 to 60; `atr_period` 2 to 100; `stop_value` 0.1 to 10 (ATR) or 0.0001 to 0.5 (pct) | Hand-written rule fields load exactly as written (top level of the bot in `data/bots.json` or inside a `settings` object). Out-of-range values are ignored and the profile default is used. |
 | `day_entry` | `current` | `current`, `confirm2`, `fresh4h` | Day trading only. Only `current` and `confirm2` run live. |
 | `day_exit` | `filter_flip` | `filter_flip` live | Day trading only; the other exits are backtest-only. |
@@ -77,6 +81,11 @@ shown in the precomputed table on the backtest page (entry variants `current`,
   fee. Kraken live bots: 0.40% maker / 0.80% taker. Full table and sources:
   `docs/FEE_AUDIT.md`.
 - **Fees are charged on both entry and exit** in the backtest and live fills.
+- **Short borrow (paper assumption).** When `allow_shorts` is on, a simple
+  daily borrow cost of 0.03% of the short notional per calendar day (about
+  10.95% a year) is charged while the short is open. This is a stated
+  assumption, not a real borrow rate. It is included in the trade's PnL and
+  shown on the bot card and trade record.
 - **Slippage** is charged on every fill against us. Live crypto bots use the
   measured table (BTC 0.30, ETH 0.75, XRP 1.55, SOL 1.32 bps; 1.55 bps default).
   The backtest page default is 1.55 bps (0.0155%) and can be edited to compare.

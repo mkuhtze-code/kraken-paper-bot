@@ -300,10 +300,11 @@ def get_profile(name, market=None, timeframe=None, overrides=None):
     return p
 
 
-def stop_description(p):
+def stop_description(p, side="long"):
     """Plain words for the stop rule of a profile (for the log and dashboard)."""
+    where = "above" if side == "short" else "below"
     if p.get("stop_mode") == "pct":
-        return f"{p['stop_value'] * 100:g}% below entry"
+        return f"{p['stop_value'] * 100:g}% {where} entry"
     if p.get("stop_mode") == "band":
         return "other side of the opening range band"
-    return f"{p.get('stop_value', 0):g} x ATR({p.get('atr_period', 14)}) below entry"
+    return f"{p.get('stop_value', 0):g} x ATR({p.get('atr_period', 14)}) {where} entry"

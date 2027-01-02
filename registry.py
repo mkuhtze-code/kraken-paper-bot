@@ -37,6 +37,10 @@ Each bot entry has:
   day_exit      day trading only, optional: "filter_flip" (default),
                 "target_1.5", "target_2", "target_3", "trail_4h", "time_8",
                 "time_16" or "time_32".
+  allow_shorts  optional true/false, default false. Trend bots only: true
+                lets the trend rule open paper shorts (mirror of the long rule)
+                and charges a simple daily borrow cost on the short notional.
+                Off for every bot that does not set it.
   slippage_mode optional "measured" (default for crypto bots) or "none".
                 "measured" applies the measured $10k p90 slippage per fill from
                 docs/EXECUTION_EDGE.md by symbol (BTC 0.30, ETH 0.75, XRP 1.55,
@@ -312,6 +316,9 @@ def normalise_bot(raw, index=0):
     scorecard_exempt = raw.get("scorecard_exempt", False)
     if not isinstance(scorecard_exempt, bool):
         raise RegistryError(f"bot {bid}: scorecard_exempt must be true or false")
+    allow_shorts = raw.get("allow_shorts", False)
+    if not isinstance(allow_shorts, bool):
+        raise RegistryError(f"bot {bid}: allow_shorts must be true or false")
     challenge = None
     challenge_raw = raw.get("challenge")
     if challenge_raw is not None:
@@ -362,6 +369,7 @@ def normalise_bot(raw, index=0):
         "maker_entry": bool(maker_entry), "slippage_mode": slippage_mode,
         "duration_days": duration_days, "loss_cap_usd": loss_cap_usd,
         "scorecard_exempt": bool(scorecard_exempt),
+        "allow_shorts": bool(allow_shorts),
         "note": str(raw.get("note") or "").strip(),
     }
     if challenge is not None:
@@ -484,6 +492,8 @@ def save_registry(doc, path=REGISTRY_PATH):
             entry["loss_cap_usd"] = bot["loss_cap_usd"]
         if bot.get("scorecard_exempt"):
             entry["scorecard_exempt"] = True
+        if bot.get("allow_shorts"):
+            entry["allow_shorts"] = True
         if isinstance(bot.get("challenge"), dict):
             entry["challenge"] = bot["challenge"]
         if bot.get("restart_token"):

@@ -347,6 +347,7 @@
       volume_lookback: Number($('volume-lookback').value),
       volume_factor: Number($('volume-factor').value),
       volume_direction: $('volume-direction').value === 'on',
+      allow_shorts: $('allow-shorts') ? $('allow-shorts').value === 'on' : false,
       starting_balance: state.inst.default_settings.starting_balance
     };
   }
@@ -395,6 +396,7 @@
     if ($('volume-lookback')) { $('volume-lookback').value = settings.volume_lookback != null ? settings.volume_lookback : (sd.volume_lookback != null ? sd.volume_lookback : 20); }
     if ($('volume-factor')) { $('volume-factor').value = settings.volume_factor != null ? settings.volume_factor : (sd.volume_factor != null ? sd.volume_factor : 1.2); }
     if ($('volume-direction')) { $('volume-direction').value = (settings.volume_direction != null ? settings.volume_direction : !!sd.volume_direction) ? 'on' : 'off'; }
+    if ($('allow-shorts')) { $('allow-shorts').value = (settings.allow_shorts != null ? settings.allow_shorts : !!sd.allow_shorts) ? 'on' : 'off'; }
     var feeNote = $('fee-note');
     if (feeNote) {
       var inst = state.inst || {};
@@ -665,6 +667,7 @@
         '% on every fill' + (instFee.fee_label ? ' (' + instFee.fee_label + ')' : '') +
         ' · entry fills at the next candle\u2019s open after the signal candle · risk ' +
         (res.params.risk_pct * 100).toFixed(2) + '% of equity per trade (cap 1%) · ' +
+        (res.params.allow_shorts ? 'trend shorts ON (mirror rule; borrow cost 0.03% of short notional per day, a paper assumption) · ' : 'long only · ') +
         (instFee.fee_source ? 'fee source: ' + instFee.fee_source + ' · ' : '') +
         'the 25% drawdown kill switch is not simulated.';
     }
@@ -1082,7 +1085,8 @@
       var openWord = t.side === 'short' ? 'Sold ' : 'Bought ';
       var closeWord = t.side === 'short' ? 'bought back ' : 'sold ';
       line1.textContent = openWord + fmtPrice(t.entry_price) + ' on ' + isoDayTime(t.entry_t) + ' · ' + closeWord +
-        fmtPrice(t.exit_price) + ' on ' + isoDayTime(t.exit_t) + ' (' + t.bars + ' candles held) · fees ' + fmtMoney(t.fees);
+        fmtPrice(t.exit_price) + ' on ' + isoDayTime(t.exit_t) + ' (' + t.bars + ' candles held) · fees ' + fmtMoney(t.fees) +
+        (t.borrow ? ' · borrow ' + fmtMoney(t.borrow) : '');
       card.appendChild(line1);
       var tagWrap = el('div', 'trade-line');
       var tg = exitTag(t.exit_kind);
@@ -1090,8 +1094,8 @@
       tagWrap.appendChild(tag);
       tagWrap.appendChild(el('span', 'muted', ' hard stop at ' + fmtPrice(t.stop)));
       card.appendChild(tagWrap);
-      card.appendChild(el('p', 'reason', 'Why it bought: ' + t.entry_reason));
-      card.appendChild(el('p', 'reason', 'Why it sold: ' + t.exit_reason));
+      card.appendChild(el('p', 'reason', (t.side === 'short' ? 'Why it shorted: ' : 'Why it bought: ') + t.entry_reason));
+      card.appendChild(el('p', 'reason', (t.side === 'short' ? 'Why it covered: ' : 'Why it sold: ') + t.exit_reason));
       box.appendChild(card);
     });
     if (!state.showAllTrades && res.trades.length > 20) {
@@ -1135,7 +1139,7 @@
       return;
     }
     var s = state.settings;
-    var sig = JSON.stringify([s.entry_ma, s.exit_ma, s.breakout, s.stop_mode, s.stop_value, s.risk_pct, s.fee, s.slippage]);
+    var sig = JSON.stringify([s.entry_ma, s.exit_ma, s.breakout, s.stop_mode, s.stop_value, s.risk_pct, s.fee, s.slippage, !!s.allow_shorts]);
     for (var i = 0; i < state.compare.length; i++) {
       if (state.compare[i].sig === sig) { $('compare-note').textContent = 'That setting is already in compare.'; return; }
     }
@@ -1533,7 +1537,7 @@
       if (fieldsElP) {
         var variedP = (res.variedFields || []).map(function (f) { return f.label + ': ' + f.range; }).join('; ');
         var fixedP = (res.fixedFields || []).map(function (f) { return f.label + ' ' + f.value + ' (' + f.note + ')'; }).join(', ');
-        fieldsElP.textContent = 'Fields searched jointly: ' + variedP + '. Held at your values: ' + fixedP + '.';
+        fieldsElP.textContent = 'Fields searched jointly: ' + variedP + '. Held fixed at your values: ' + fixedP + '.';
       }
       var verdictP = $('search-verdict');
       verdictP.textContent = res.verdict.text;

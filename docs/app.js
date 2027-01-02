@@ -186,8 +186,33 @@
     var price = fmtWaitPrice(m.price != null ? m.price : m.close);
     var ma = fmtWaitPrice(m.ma);
     var high = fmtWaitPrice(m.prior_high);
+    var low = fmtWaitPrice(m.prior_low);
     var st = b.settings || {};
     var confirm2 = st.day_entry === "confirm2" || b.day_entry === "confirm2";
+    var shortOn = (b.strategy || "trend") !== "daytrade" && (b.short_allowed || b.allow_shorts || st.allow_shorts);
+    if (shortOn) {
+      var longMiss = [];
+      var shortMiss = [];
+      if (m.above_ma === true) {
+        if (m.fresh_high === false) longMiss.push(high != null ? "close is not a fresh high above " + high : "close is not a fresh high");
+        if (m.ma_rising === false) longMiss.push("the moving average is not rising");
+        if (!longMiss.length) longMiss.push("long signal is ready; waiting for the next candle open");
+      } else if (price != null && ma != null) {
+        longMiss.push("close " + price + " is not above the " + ma + " average");
+      } else {
+        longMiss.push("close is not above the moving average");
+      }
+      if (m.below_ma === true) {
+        if (m.fresh_low === false) shortMiss.push(low != null ? "close is not a fresh low below " + low : "close is not a fresh low");
+        if (m.ma_falling === false) shortMiss.push("the moving average is not falling");
+        if (!shortMiss.length) shortMiss.push("short signal is ready; waiting for the next candle open");
+      } else if (price != null && ma != null) {
+        shortMiss.push("close " + price + " is not below the " + ma + " average");
+      } else {
+        shortMiss.push("close is not below the moving average");
+      }
+      return "No entry: " + longMiss.join("; ") + ". No short: " + shortMiss.join("; ") + ".";
+    }
     if (m.above_ma === false) {
       if (price != null && ma != null) return "trend is down: price " + price + " is below the " + ma + " average";
       return "trend is down: price is below the moving average";
@@ -209,7 +234,14 @@
     if (!lc.ok) return "Last check had a data error";
     var pos = b.open_positions || [];
     if (pos.length) {
-      return "In a trade: " + pos.map(function (p) { return shortPairName(p.pair || p.symbol || p); }).join(", ");
+      var anyShort = pos.some(function (p) { return p.side === "short"; });
+      var anyLong = pos.some(function (p) { return p.side !== "short"; });
+      var label = function (p) {
+        var name = shortPairName(p.pair || p.symbol || p);
+        return (anyShort && anyLong && p.side === "short") ? name + " (SHORT)" : name;
+      };
+      if (anyShort && !anyLong) return "In a SHORT trade: " + pos.map(label).join(", ");
+      return "In a trade: " + pos.map(label).join(", ");
     }
     var checks = b.market_checks || [];
     if (!checks.length) return "No fresh candle yet";
@@ -491,8 +523,11 @@
     var perDay = c.per_day_pct == null ? "\u2014" : Number(c.per_day_pct).toFixed(1) + "%";
     var needed = c.reached ? "Reached" : usd(c.needed_usd);
     box.className = "challenge-card" + (c.down ? " down" : "");
+    var shortOpen = (b.open_positions || []).some(function (p) { return p.side === "short"; });
     box.innerHTML = '<a class="challenge-link" href="#/bot/' + encodeURIComponent(b.id) + '">' +
-      '<div class="challenge-head"><span class="challenge-name">' + esc(b.name) + '</span><span class="challenge-tag">PAPER</span><span class="challenge-arrow" aria-hidden="true">\u203a</span></div>' +
+      '<div class="challenge-head"><span class="challenge-name">' + esc(b.name) + '</span>' +
+      (shortOpen ? '<span class="tag sell">SHORT OPEN</span>' : '') +
+      '<span class="challenge-tag">PAPER</span><span class="challenge-arrow" aria-hidden="true">\u203a</span></div>' +
       '<div class="challenge-grid">' +
       '<div class="challenge-item"><span class="label">Equity</span><b class="challenge-val ' + toneCls + '">' + usd(c.equity) + '</b><span class="challenge-sub' + (c.pnl < 0 ? ' down' : '') + '">' + esc(downLine) + '</span></div>' +
       '<div class="challenge-item"><span class="label">Target</span><b class="challenge-val">' + usd(c.target) + '</b></div>' +
@@ -533,6 +568,7 @@
         '<span class="botcard-title"><span class="botname">' + esc(b.name) + "</span>" +
         '<span class="botmeta">' + esc(marketName(b.market)) + " \u00b7 " + esc((b.symbols || []).join(", ")) + " \u00b7 " + esc(tfShort(b.timeframe)) +
         ' <span class="mini-pill">' + esc(Number(b.leverage || 1) + "x") + "</span>" +
+        ((b.open_positions || []).some(function (p) { return p.side === "short"; }) ? ' <span class="tag sell">SHORT</span>' : "") +
         (b.leverage_warning ? ' <span class="tag stop">' + esc(Number(b.leverage) + "x leverage") + "</span>" : "") + "</span></span>" +
         '<span class="estate ' + cls + '">' + esc(state) + "</span></div>" +
         '<div class="botcard-nums">' +
@@ -714,6 +750,7 @@
       liqRow +
       '<div class="kv"><span>Round-trip fee</span><b>' + usd(c.round_trip_fee) + ' (' + feeMode + ')</b></div>' +
       '<div class="kv"><span>Funding (paper est.)</span><b>' + usd(c.funding_est_per_day) + ' per day at ' + Number(c.funding_rate_annual_pct || 8).toFixed(0) + '% a year on the borrowed part</b></div>' +
+      (isShort && c.borrow_rate_daily_pct ? '<div class="kv"><span>Borrow cost (paper assumption)</span><b>' + usd(c.borrow_est_per_day) + ' per day at ' + Number(c.borrow_rate_daily_pct).toFixed(2) + '% of the short notional per day (about ' + (Number(c.borrow_rate_daily_pct) * 365).toFixed(2) + '% a year). Not a real borrow rate.</b></div>' : '') +
       '</article>';
   }
 
@@ -1132,8 +1169,16 @@
       (dayMode ? "Exit when the 4h trend filter flips or the stop is hit. Entry rule: " + esc(b.day_entry || "current") +
         ". This is a DAY TRADING bot: it can go LONG or SHORT (shorts are labelled). " +
         "Leverage " + Number(b.leverage || 1) + "x (ceiling " + Number(b.leverage_max || 5) + "x). "
-        : "Hard stop " + esc(st.stop) + ", exit when a candle closes below the " + esc(st.exit_ma) +
-        "-bar average. This bot is long only. Leverage " + Number(b.leverage || 1) + "x (ceiling " + Number(b.leverage_max || 5) + "x). ") +
+        : (b.short_allowed || b.allow_shorts || st.allow_shorts
+          ? "Hard stop " + esc(st.stop) + ", exit when a candle closes below the " + esc(st.exit_ma) +
+            "-bar average for a long, or above it for a short. This bot can go LONG or SHORT (shorts are labelled). " +
+            "The short rule mirrors the long rule: close below the " + esc(st.ma_period) + "-bar average, a fresh " + esc(st.breakout) +
+            "-bar lower low, and the average falling over " + esc(st.slope_lb) + " bars. Shorts pay a paper borrow cost of " +
+            (st.short_borrow_rate_daily_pct != null ? Number(st.short_borrow_rate_daily_pct).toFixed(2) : "0.03") +
+            "% of the short notional per day (about " + ((st.short_borrow_rate_daily_pct != null ? Number(st.short_borrow_rate_daily_pct) : 0.03) * 365).toFixed(2) + "% a year; assumption, not a real borrow rate) while open. " +
+            "Leverage " + Number(b.leverage || 1) + "x (ceiling " + Number(b.leverage_max || 5) + "x). "
+          : "Hard stop " + esc(st.stop) + ", exit when a candle closes below the " + esc(st.exit_ma) +
+            "-bar average. This bot is long only. Leverage " + Number(b.leverage || 1) + "x (ceiling " + Number(b.leverage_max || 5) + "x). ")) +
       (st.daily_only ? "Daily candles only: acts on a new trading day." :
         "Checked every 5 minutes on closed " + esc(tfName(st.timeframe)) + " candles; an entry is checked once per closed candle.") +
       " Entry: " + esc(b.entry_mode_label || (b.maker_entry ? "maker entry" : "taker entry")) +
@@ -1168,6 +1213,7 @@
         '<div class="kv"><span>Margin used</span><b>' + usd(p.margin_used) + "</b></div>" +
         liqRows +
         '<div class="kv"><span>Funding cost so far (paper est.)</span><b>' + usd(p.funding_cost) + " at " + Number(p.funding_rate_annual_pct || 8).toFixed(0) + "% a year on the borrowed part</b></div>" +
+        (isShort && p.borrow_rate_daily_pct ? '<div class="kv"><span>Borrow cost so far (paper assumption)</span><b>' + usd(p.borrow_cost) + " at " + Number(p.borrow_rate_daily_pct).toFixed(2) + "% of the short notional per day (about " + (Number(p.borrow_rate_daily_pct) * 365).toFixed(2) + "% a year). Not a real borrow rate.</b></div>" : "") +
         '<div class="kv"><span>Entry mode</span><b>' + (p.fee_mode === "maker"
           ? "maker entry (" + Number(st.maker_fee_pct == null ? 0.10 : st.maker_fee_pct).toFixed(2) + "%)"
           : "taker entry (" + Number(st.taker_fee_pct == null ? 0.10 : st.taker_fee_pct).toFixed(2) + "%)") + "</b></div>" +
@@ -1193,11 +1239,15 @@
           " \u00b7 20-bar low " + price(m.prior_low, b.market) + " \u00b7 ATR " + price(m.atr, b.market) +
           (m.candle_time ? " \u00b7 candle " + esc(m.candle_time) : "") + "</div></div>";
       }
+      var trendShort = (b.short_allowed || b.allow_shorts || st.allow_shorts) && b.strategy !== "orb";
       return '<div class="mkt-pair"><div class="mkt-head"><span>' + esc(m.pair) + '</span><span>' + price(m.price, b.market) + "</span></div>" +
-        '<div class="chips">' + chip("Above " + st.ma_period + "-bar avg", m.above_ma) + chip("Fresh " + st.breakout + "-bar high", m.fresh_high) + chip(st.ma_period + "-bar avg rising", m.ma_rising) + "</div>" +
+        '<div class="chips">' + chip("Above " + st.ma_period + "-bar avg", m.above_ma) + chip("Fresh " + st.breakout + "-bar high", m.fresh_high) + chip(st.ma_period + "-bar avg rising", m.ma_rising) +
+        (trendShort ? chip("Below " + st.ma_period + "-bar avg", m.below_ma) + chip("Fresh " + st.breakout + "-bar low", m.fresh_low) + chip(st.ma_period + "-bar avg falling", m.ma_falling) : "") + "</div>" +
         '<div class="mkt-note">Close ' + price(m.close, b.market) + " \u00b7 " + esc(st.ma_period) + "-bar avg " + price(m.ma, b.market) +
-        " \u00b7 last " + esc(st.breakout) + "-bar high " + price(m.prior_high, b.market) + " \u00b7 ATR " + price(m.atr, b.market) +
-        (m.candle_time ? " \u00b7 candle " + esc(m.candle_time) : "") + "</div></div>";
+        " \u00b7 last " + esc(st.breakout) + "-bar high " + price(m.prior_high, b.market) +
+        (trendShort ? " \u00b7 last " + esc(st.breakout) + "-bar low " + price(m.prior_low, b.market) : "") + " \u00b7 ATR " + price(m.atr, b.market) +
+        (m.candle_time ? " \u00b7 candle " + esc(m.candle_time) : "") + "</div>" +
+        (trendShort && (m.long_reason || m.short_reason) ? '<div class="mkt-note">' + esc(m.long_reason || "") + " " + esc(m.short_reason || "") + "</div>" : "") + "</div>";
     }).join("") : '<div class="muted">No market check yet.</div>';
 
     var tagText = { stop: "Stop loss", stop_gap: "Stop gap", trend_break: "Trend break", end_of_data: "End of data",
@@ -1215,7 +1265,7 @@
         (t.side === "short" ? " \u2192 covered " : " \u2192 sold ") + price(t.exit_price, b.market) +
         '<span class="tag ' + (tagClass[t.exit_kind] || "end") + '">' + esc(tagText[t.exit_kind] || t.exit_kind) + "</span></div>" +
         '<div class="trade-line muted">' + shortTime(t.entry_time) + " \u2192 " + shortTime(t.exit_time) + " \u00b7 fees " + usd(t.fees) +
-        (t.funding ? " \u00b7 funding " + usd(t.funding) : "") + (t.fee_mode === "maker" ? " \u00b7 maker entry" : "") + "</div>" +
+        (t.funding ? " \u00b7 funding " + usd(t.funding) : "") + (t.borrow ? " \u00b7 borrow " + usd(t.borrow) : "") + (t.fee_mode === "maker" ? " \u00b7 maker entry" : "") + "</div>" +
         '<p class="reason"><b>Exit:</b> ' + esc(t.exit_reason) + "</p></article>";
     }).join("") : '<div class="empty">No closed trades yet. A trade is listed here once the bot sells.</div>';
 
