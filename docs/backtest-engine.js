@@ -216,6 +216,100 @@
     return true;
   }
 
+  var PERCOCO_DEFAULTS = {
+    strategy: 'percoco', pivot_n: 2, atr_period: 14,
+    gap_age_limit: 16, min_gap_atr: 0.25, session: 'all_day',
+    target_r: 4.0, stop_type: 'gap', stop_buffer_atr: 0.1,
+    fee_mode: 'taker', fee: 0.0010, maker_fee: 0.0002, taker_fee: 0.00055,
+    slippage: 0.000155, risk_pct: 0.01, starting_balance: 10000.0,
+    leverage: 1.0, leverage_max: 1.0, allow_shorts: true
+  };
+  var NY_FMT = null;
+
+  function isNyOpen(ts) {
+    if (!NY_FMT) {
+      NY_FMT = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+      });
+    }
+    var parts = NY_FMT.formatToParts(new Date(Number(ts) * 1000));
+    var hh = 0, mm = 0;
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i].type === 'hour') { hh = Number(parts[i].value); }
+      else if (parts[i].type === 'minute') { mm = Number(parts[i].value); }
+    }
+    var mins = hh * 60 + mm;
+    return mins >= 9 * 60 + 30 && mins < 11 * 60 + 30;
+  }
+
+  function normalisePercocoParams(params) {
+    var raw = {};
+    var k;
+    if (params) {
+      for (k in params) {
+        if (Object.prototype.hasOwnProperty.call(params, k) && params[k] !== null && params[k] !== undefined) {
+          raw[k] = params[k];
+        }
+      }
+    }
+    var p = {};
+    for (k in PERCOCO_DEFAULTS) { p[k] = PERCOCO_DEFAULTS[k]; }
+    for (k in raw) {
+      if (Object.prototype.hasOwnProperty.call(raw, k) && raw[k] !== null && raw[k] !== undefined) { p[k] = raw[k]; }
+    }
+    function num(name, lo, hi, integer) {
+      var v = Number(p[name]);
+      if (!isFinite(v)) { throw new Error(name + ' must be a number'); }
+      v = Math.min(Math.max(v, lo), hi);
+      return integer ? Math.round(v) : v;
+    }
+    var out = {
+      strategy: 'percoco',
+      pivot_n: num('pivot_n', 1, 10, true),
+      atr_period: num('atr_period', 2, 100, true),
+      gap_age_limit: num('gap_age_limit', 1, 500, true),
+      min_gap_atr: num('min_gap_atr', 0.0, 10.0, false),
+      target_r: num('target_r', 0.5, 20.0, false),
+      stop_buffer_atr: num('stop_buffer_atr', 0.0, 5.0, false),
+      fee: num('fee', 0.0, 0.05, false),
+      maker_fee: num('maker_fee', 0.0, 0.05, false),
+      taker_fee: num('taker_fee', 0.0, 0.05, false),
+      slippage: num('slippage', 0.0, 0.05, false),
+      risk_pct: Math.min(num('risk_pct', 0.0001, MAX_RISK_PCT, false), MAX_RISK_PCT),
+      starting_balance: num('starting_balance', 10.0, 10000000.0, false),
+      leverage: num('leverage', 1.0, 125.0, false),
+      leverage_max: num('leverage_max', 1.0, 125.0, false),
+      allow_shorts: asBool(p.allow_shorts === undefined ? true : p.allow_shorts)
+    };
+    var session = String(p.session || 'all_day').trim().toLowerCase();
+    if (session !== 'all_day' && session !== 'ny_open') {
+      throw new Error("session must be 'all_day' or 'ny_open'");
+    }
+    out.session = session;
+    var stopType = String(p.stop_type || 'gap').trim().toLowerCase();
+    if (stopType !== 'gap' && stopType !== 'swing') {
+      throw new Error("stop_type must be 'gap' or 'swing'");
+    }
+    out.stop_type = stopType;
+    var feeMode = String(p.fee_mode || 'taker').trim().toLowerCase();
+    if (feeMode !== 'taker' && feeMode !== 'maker') {
+      throw new Error("fee_mode must be 'taker' or 'maker'");
+    }
+    out.fee_mode = feeMode;
+    if (out.leverage_max < out.leverage) { out.leverage_max = out.leverage; }
+    if (raw.slippage_by_symbol && typeof raw.slippage_by_symbol === 'object') {
+      var sbs = {}, sk;
+      for (sk in raw.slippage_by_symbol) {
+        if (!Object.prototype.hasOwnProperty.call(raw.slippage_by_symbol, sk)) { continue; }
+        var fv = Number(raw.slippage_by_symbol[sk]);
+        if (!isFinite(fv) || fv < 0) { throw new Error('slippage_by_symbol values must be finite and non-negative'); }
+        sbs[String(sk)] = Math.min(fv, 0.05);
+      }
+      out.slippage_by_symbol = sbs;
+    }
+    return out;
+  }
+
   function normaliseParams(params) {
     var raw = {};
     var k;
@@ -227,6 +321,9 @@
       }
     }
     var strategy = String(raw.strategy || 'trend').trim().toLowerCase();
+    if (strategy === 'percoco' || strategy === 'percoco-model' || strategy === 'craig-percoco') {
+      return normalisePercocoParams(params);
+    }
     if (strategy === 'crypto-volume-breakout' || strategy === 'volume_breakout' || strategy === 'volume-breakout') {
       strategy = 'volume-breakout';
       if (raw.breakout === undefined) { raw.breakout = 55; }
@@ -1335,9 +1432,372 @@
     return out;
   }
 
+  function arrMax(a, start, end) {
+    var m = a[start];
+    for (var i = start + 1; i < end; i++) { if (a[i] > m) { m = a[i]; } }
+    return m;
+  }
+
+  function arrMin(a, start, end) {
+    var m = a[start];
+    for (var i = start + 1; i < end; i++) { if (a[i] < m) { m = a[i]; } }
+    return m;
+  }
+
+  // Same as rules.percoco_setups. Closed bars only; event is available at close of bar c.
+  function percocoSetups(bars, pivotN, atrPeriod, stopBufferAtr) {
+    var n = bars.length;
+    if (n < Math.max(pivotN * 2 + 1, atrPeriod + 2, 4)) { return []; }
+    var highs = new Array(n), lows = new Array(n), tr = new Array(n), atrList = new Array(n), i, k;
+    for (i = 0; i < n; i++) { highs[i] = bars[i].h; lows[i] = bars[i].l; tr[i] = 0.0; atrList[i] = null; }
+    for (k = 1; k < n; k++) {
+      var pc = bars[k - 1].c;
+      tr[k] = Math.max(highs[k] - lows[k], Math.abs(highs[k] - pc), Math.abs(lows[k] - pc));
+    }
+    if (n > atrPeriod) {
+      var run = 0.0;
+      for (k = 1; k <= atrPeriod; k++) { run += tr[k]; }
+      atrList[atrPeriod] = run / atrPeriod;
+      for (k = atrPeriod + 1; k < n; k++) {
+        run += tr[k] - tr[k - atrPeriod];
+        atrList[k] = run / atrPeriod;
+      }
+    }
+    var sh = [], sl = [], out = [];
+    for (i = pivotN; i < n; i++) {
+      var pidx = i - pivotN;
+      if (pidx - pivotN >= 0) {
+        var hp = highs[pidx];
+        if (hp > arrMax(highs, pidx - pivotN, pidx) && hp > arrMax(highs, pidx + 1, i + 1)) {
+          sh.push([pidx, hp]);
+        }
+        var lp = lows[pidx];
+        if (lp < arrMin(lows, pidx - pivotN, pidx) && lp < arrMin(lows, pidx + 1, i + 1)) {
+          sl.push([pidx, lp]);
+        }
+      }
+      if (sh.length < 2 || sl.length < 2 || i + 1 >= n) { continue; }
+      var d = i, c = d + 1;
+      var closeD = bars[d].c, prevClose = bars[d - 1].c;
+      var longChoch = (sh[sh.length - 1][1] < sh[sh.length - 2][1] &&
+                       sl[sl.length - 1][1] < sl[sl.length - 2][1] &&
+                       closeD > sh[sh.length - 1][1] && prevClose <= sh[sh.length - 1][1] &&
+                       closeD > bars[d].o);
+      var shortChoch = (sh[sh.length - 1][1] > sh[sh.length - 2][1] &&
+                        sl[sl.length - 1][1] > sl[sl.length - 2][1] &&
+                        closeD < sl[sl.length - 1][1] && prevClose >= sl[sl.length - 1][1] &&
+                        closeD < bars[d].o);
+      if (!longChoch && !shortChoch) { continue; }
+      var atrC = atrList[c];
+      if (!atrC || atrC <= 0) { continue; }
+      var buf = Number(stopBufferAtr) * atrC;
+      var gapBottom, gapTop, side, chochLevel, swingLevel, gapLow, gapHigh, stopGap, stopSwing;
+      if (longChoch) {
+        gapBottom = highs[d - 1]; gapTop = lows[c];
+        if (!(gapTop > gapBottom)) { continue; }
+        side = 'long'; chochLevel = sh[sh.length - 1][1]; swingLevel = sl[sl.length - 1][1];
+        gapLow = arrMin(lows, d - 1, c + 1); gapHigh = arrMax(highs, d - 1, c + 1);
+        stopGap = gapLow - buf; stopSwing = swingLevel - buf;
+      } else {
+        gapBottom = highs[c]; gapTop = lows[d - 1];
+        if (!(gapTop > gapBottom)) { continue; }
+        side = 'short'; chochLevel = sl[sl.length - 1][1]; swingLevel = sh[sh.length - 1][1];
+        gapLow = arrMin(lows, d - 1, c + 1); gapHigh = arrMax(highs, d - 1, c + 1);
+        stopGap = gapHigh + buf; stopSwing = swingLevel + buf;
+      }
+      out.push({
+        side: side, d: d, c: c, t_d: bars[d].t, t_c: bars[c].t,
+        gap_top: gapTop, gap_bottom: gapBottom, mid: (gapTop + gapBottom) / 2.0,
+        gap_low: gapLow, gap_high: gapHigh, size_atr: (gapTop - gapBottom) / atrC,
+        atr: atrC, choch_level: chochLevel, swing_level: swingLevel,
+        stop_gap: stopGap, stop_swing: stopSwing
+      });
+    }
+    return out;
+  }
+
+  function percocoEntryFee(p) {
+    return p.fee_mode === 'maker' ? p.maker_fee : p.fee;
+  }
+
+  function percocoExitFee(p, kind) {
+    if (p.fee_mode === 'maker') { return kind === 'target' ? p.maker_fee : p.taker_fee; }
+    return p.fee;
+  }
+
+  function percocoOne(key, label, pair, allBars, events, p, startTs, endTs) {
+    var bars = allBars;
+    var n = bars.length;
+    var times = new Array(n), highs = new Array(n), lows = new Array(n), i;
+    for (i = 0; i < n; i++) { times[i] = bars[i].t; highs[i] = bars[i].h; lows[i] = bars[i].l; }
+    var startIdx = 0;
+    while (startIdx < n && times[startIdx] < startTs) { startIdx++; }
+    var endIdx = n - 1;
+    while (endIdx >= 0 && times[endIdx] > endTs) { endIdx--; }
+    if (endIdx < startIdx || endIdx < 0) {
+      var zstats = { trades: 0, wins: 0, losses: 0, win_rate_pct: null, total_return_pct: 0.0,
+        final_equity: p.starting_balance, max_drawdown_pct: 0.0, fees_paid: 0.0, borrow_paid: 0.0,
+        funding_paid: 0.0, profit_factor: null, setups: 0, entries: 0, exit_kinds: {},
+        start_ts: startTs, end_ts: endTs, bars_in_range: 0, first_bar_t: null, last_bar_t: null,
+        avg_win_r: 0.0, avg_loss_r: 0.0, avg_trade_r: 0.0 };
+      addTradeExtra(zstats, []);
+      return { trades: [], curve: [], stats: zstats };
+    }
+    var slip = slipFor(p, key, pair, p.slippage);
+    var feeEntry = percocoEntryFee(p);
+    var feeStopSize = percocoExitFee(p, 'stop');
+    var borrowRate = SHORT_BORROW_RATE_DAILY;
+    var pivotN = p.pivot_n;
+    var buffered = [];
+    for (i = 0; i < events.length; i++) {
+      var ev0 = events[i];
+      if (ev0.c >= startIdx && ev0.c < endIdx && ev0.size_atr >= p.min_gap_atr &&
+          (p.allow_shorts || ev0.side === 'long')) { buffered.push(ev0); }
+    }
+    buffered.sort(function (a, b) { return a.c !== b.c ? a.c - b.c : a.d - b.d; });
+    var setupsCount = buffered.length;
+    var cash = Number(p.starting_balance), peak = cash, maxDd = 0.0;
+    var trades = [], curve = [], pending = null, pos = null, entries = 0;
+    var ageLimit = p.gap_age_limit, sessionNy = p.session === 'ny_open';
+    var fundingRate = PC ? PC.FUNDING_RATE_ANNUAL : 0.08;
+
+    function mark(t, eq) {
+      if (eq > peak) { peak = eq; }
+      var dd = peak > 0 ? (peak - eq) / peak * 100.0 : 0.0;
+      if (dd > maxDd) { maxDd = dd; }
+      curve.push([t, eq]);
+    }
+
+    function eqMark(pos_, price, ts) {
+      var unreal = pos_.side === 'short' ? pos_.qty * (pos_.entry_price - price) : pos_.qty * (price - pos_.entry_price);
+      var borrow = pos_.notional * borrowRate * Math.max(0, ts - pos_.entry_t) / 86400.0;
+      return cash + pos_.margin + unreal - borrow;
+    }
+
+    function closePos(pos_, raw, kind, idx, ts) {
+      var side = pos_.side;
+      var exitPrice = side === 'long' ? raw * (1.0 - slip) : raw * (1.0 + slip);
+      var feeRate = percocoExitFee(p, kind);
+      var feeOut = pos_.qty * exitPrice * feeRate;
+      var gross = side === 'long' ? pos_.qty * (exitPrice - pos_.entry_price) : pos_.qty * (pos_.entry_price - exitPrice);
+      var returned = pos_.margin + gross - feeOut;
+      cash += returned;
+      var borrow = pos_.notional * borrowRate * Math.max(0, ts - pos_.entry_t) / 86400.0;
+      cash -= borrow;
+      var pnl = gross - pos_.entry_fee - feeOut - borrow;
+      var riskDist = pos_.risk_dist;
+      var denom = pos_.qty * riskDist;
+      var rMult = denom > 0 ? pnl / denom : 0.0;
+      var cost = pos_.qty * pos_.entry_price;
+      trades.push({
+        symbol: key, label: label, side: side, entry_t: pos_.entry_t, exit_t: ts,
+        entry_i: pos_.entry_i, exit_i: idx, entry_price: pos_.entry_price, exit_price: exitPrice,
+        qty: pos_.qty, pnl: pnl, pnl_pct: cost > 0 ? pnl / cost * 100.0 : 0.0,
+        r_multiple: rMult, fees: pos_.entry_fee + feeOut, borrow: borrow,
+        margin: pos_.margin, notional: pos_.notional, exit_kind: kind,
+        stop_initial: pos_.initial_stop, stop_final: pos_.stop, target: pos_.target,
+        risk_dist: riskDist, be_armed: pos_.be_armed, entry_reason: pos_.entry_reason, exit_reason: kind
+      });
+      mark(ts, cash);
+    }
+
+    function openPos(event, bar, idx) {
+      var side = event.side;
+      var baseStop = p.stop_type === 'gap' ? event.stop_gap : event.stop_swing;
+      var mid = event.mid;
+      var entryPrice;
+      if (side === 'long') {
+        entryPrice = mid * (1.0 + slip);
+        if (!(baseStop > 0 && baseStop < entryPrice)) { return false; }
+      } else {
+        entryPrice = mid * (1.0 - slip);
+        if (!(baseStop > entryPrice)) { return false; }
+      }
+      var c = PC.calcTrade({
+        equity: cash, cash: cash, entry: entryPrice, stop: baseStop, feeRate: feeEntry, side: side,
+        leverage: p.leverage, leverageMax: p.leverage_max, riskMode: 'pct', riskValue: p.risk_pct,
+        exitSlippage: slip, exitFeeRate: feeStopSize, fundingRate: fundingRate, pair: pair
+      });
+      if (c.skip || !(c.qty > 0)) { return false; }
+      var qty = c.qty, entryFee = c.entry_fee, margin = c.margin;
+      cash -= margin + entryFee;
+      var riskDist = Math.abs(entryPrice - baseStop);
+      var target = side === 'long' ? entryPrice + p.target_r * riskDist : entryPrice - p.target_r * riskDist;
+      pos = {
+        side: side, qty: qty, entry_price: entryPrice, entry_fee: entryFee,
+        stop: baseStop, initial_stop: baseStop, target: target, risk_dist: riskDist,
+        margin: margin, notional: c.notional, entry_t: bar.t, entry_i: idx,
+        next_i: idx + 1, be_armed: false,
+        entry_reason: 'Percoco ' + side + ': CHOCH at ' + event.t_d + ', FVG ' + event.gap_bottom +
+          '-' + event.gap_top + ', midpoint limit ' + mid + ', stop ' + baseStop + ', target ' +
+          p.target_r + 'R at ' + target + '.'
+      };
+      entries++;
+      mark(bar.t, eqMark(pos, bar.c, bar.t));
+      return true;
+    }
+
+    function runPosition(upToIdx) {
+      while (pos !== null) {
+        var j = pos.next_i;
+        if (j > upToIdx) { break; }
+        var bar = bars[j], side = pos.side, stop = pos.stop;
+        var raw = null, kind = null;
+        if (side === 'long') {
+          if (bar.o <= stop) { raw = bar.o; kind = pos.be_armed ? 'break_even' : 'stop_gap'; }
+          else if (bar.l <= stop) { raw = stop; kind = pos.be_armed ? 'break_even' : 'stop'; }
+          else if (bar.h >= pos.target) { raw = pos.target; kind = 'target'; }
+        } else {
+          if (bar.o >= stop) { raw = bar.o; kind = pos.be_armed ? 'break_even' : 'stop_gap'; }
+          else if (bar.h >= stop) { raw = stop; kind = pos.be_armed ? 'break_even' : 'stop'; }
+          else if (bar.l <= pos.target) { raw = pos.target; kind = 'target'; }
+        }
+        if (kind !== null) { closePos(pos, raw, kind, j, bar.t); pos = null; break; }
+        mark(bar.t, eqMark(pos, bar.c, bar.t));
+        var pidx = j - pivotN;
+        if (!pos.be_armed && pidx > pos.entry_i && pidx - pivotN >= 0 && pidx + pivotN === j) {
+          if (side === 'long') {
+            var hp = highs[pidx];
+            if (hp > pos.entry_price && hp > arrMax(highs, pidx - pivotN, pidx) && hp > arrMax(highs, pidx + 1, j + 1)) {
+              pos.stop = Math.max(pos.stop, pos.entry_price); pos.be_armed = true;
+            }
+          } else {
+            var lp = lows[pidx];
+            if (lp < pos.entry_price && lp < arrMin(lows, pidx - pivotN, pidx) && lp < arrMin(lows, pidx + 1, j + 1)) {
+              pos.stop = Math.min(pos.stop, pos.entry_price); pos.be_armed = true;
+            }
+          }
+        }
+        pos.next_i = j + 1;
+      }
+    }
+
+    function advancePending(upToIdx) {
+      while (pending !== null) {
+        var j = pending.next_i;
+        if (j > upToIdx) { break; }
+        var event = pending.event;
+        if (j - event.c > ageLimit) { pending = null; break; }
+        var bar = bars[j];
+        if (sessionNy && !isNyOpen(bar.t)) { pending.next_i = j + 1; continue; }
+        var mid = event.mid;
+        if (event.side === 'long') {
+          if (bar.l <= mid && mid <= bar.h) { pending = null; openPos(event, bar, j); break; }
+          if (bar.c < event.gap_bottom) { pending = null; break; }
+        } else {
+          if (bar.h >= mid && mid >= bar.l) { pending = null; openPos(event, bar, j); break; }
+          if (bar.c > event.gap_top) { pending = null; break; }
+        }
+        pending.next_i = j + 1;
+      }
+    }
+
+    for (i = 0; i < buffered.length; i++) {
+      var event = buffered[i], cIdx = event.c;
+      if (pos !== null) {
+        runPosition(cIdx);
+        if (pos !== null) { continue; }
+      }
+      if (pending !== null) {
+        advancePending(cIdx);
+        if (pos !== null) { continue; }
+      }
+      pending = { event: event, next_i: cIdx + 1 };
+    }
+    if (pending !== null) { advancePending(endIdx); }
+    if (pos !== null) { runPosition(endIdx); }
+    if (pos !== null) {
+      var lastBar = bars[endIdx];
+      closePos(pos, lastBar.c, 'end_of_data', endIdx, lastBar.t);
+      pos = null;
+    }
+
+    var wins = [], grossProfit = 0, grossLoss = 0, feesTotal = 0, borrowTotal = 0;
+    var winRs = [], lossRs = [], rSum = 0.0, exitKinds = {};
+    for (i = 0; i < trades.length; i++) {
+      var tr0 = trades[i];
+      if (tr0.pnl > 0) { wins.push(tr0); grossProfit += tr0.pnl; winRs.push(tr0.r_multiple); }
+      else { grossLoss += -tr0.pnl; lossRs.push(tr0.r_multiple); }
+      feesTotal += tr0.fees; borrowTotal += tr0.borrow; rSum += tr0.r_multiple;
+      exitKinds[tr0.exit_kind] = (exitKinds[tr0.exit_kind] || 0) + 1;
+    }
+    var firstBar = bars[startIdx], lastBar2 = bars[endIdx];
+    var bh = null;
+    if (firstBar.o > 0) {
+      bh = ((lastBar2.c * (1.0 - slip) * (1.0 + feeEntry)) /
+            (firstBar.o * (1.0 + slip) * (1.0 + feeEntry)) - 1.0) * 100.0;
+    }
+    var stats = {
+      trades: trades.length, wins: wins.length, losses: trades.length - wins.length,
+      win_rate_pct: trades.length ? (wins.length / trades.length * 100.0) : null,
+      total_return_pct: (cash / p.starting_balance - 1.0) * 100.0,
+      final_equity: cash, max_drawdown_pct: maxDd, fees_paid: feesTotal,
+      borrow_paid: borrowTotal, funding_paid: 0.0,
+      profit_factor: grossLoss > 0 ? grossProfit / grossLoss : null,
+      setups: setupsCount, entries: entries, exit_kinds: exitKinds,
+      avg_win_r: winRs.length ? winRs.reduce(function (a, b) { return a + b; }, 0) / winRs.length : 0.0,
+      avg_loss_r: lossRs.length ? lossRs.reduce(function (a, b) { return a + b; }, 0) / lossRs.length : 0.0,
+      avg_trade_r: trades.length ? rSum / trades.length : 0.0,
+      start_ts: startTs, end_ts: endTs, bars_in_range: endIdx - startIdx + 1,
+      first_bar_t: firstBar.t, last_bar_t: lastBar2.t, buy_hold_pct: bh
+    };
+    addTradeExtra(stats, trades);
+    return { trades: trades, curve: curve, stats: stats };
+  }
+
+  // Same as bt_engine._simulate_percoco.
+  function simulatePercoco(series, p, startTs, endTs) {
+    var parts = [], allTrades = [], i, si;
+    for (si = 0; si < series.length; si++) {
+      var s = series[si];
+      var bars = s.bars.slice().sort(function (a, b) { return a.t - b.t; });
+      var events = percocoSetups(bars, p.pivot_n, p.atr_period, p.stop_buffer_atr);
+      var res = percocoOne(s.key, s.label || s.key, s.pair || s.label || s.key, bars, events, p, startTs, endTs);
+      parts.push(res);
+      allTrades = allTrades.concat(res.trades);
+    }
+    if (parts.length === 1) {
+      return { engine_version: ENGINE_VERSION, params: p, trades: parts[0].trades,
+               stats: parts[0].stats, curve: parts[0].curve, ma: {} };
+    }
+    var startTotal = p.starting_balance * parts.length;
+    var totalPnl = 0, wins = 0, gp = 0, gl = 0, feeSum = 0, borSum = 0;
+    var winRs = [], lossRs = [], rSum = 0, exitKinds = {};
+    for (i = 0; i < allTrades.length; i++) {
+      var x = allTrades[i];
+      totalPnl += x.pnl; feeSum += x.fees; borSum += x.borrow; rSum += x.r_multiple;
+      if (x.pnl > 0) { wins++; gp += x.pnl; winRs.push(x.r_multiple); }
+      else { gl += -x.pnl; lossRs.push(x.r_multiple); }
+      exitKinds[x.exit_kind] = (exitKinds[x.exit_kind] || 0) + 1;
+    }
+    var stats2 = {
+      trades: allTrades.length, wins: wins, losses: allTrades.length - wins,
+      win_rate_pct: allTrades.length ? wins / allTrades.length * 100.0 : null,
+      total_return_pct: startTotal > 0 ? totalPnl / startTotal * 100.0 : 0.0,
+      final_equity: startTotal + totalPnl,
+      max_drawdown_pct: parts.reduce(function (m, r) { return Math.max(m, r.stats.max_drawdown_pct); }, 0.0),
+      fees_paid: feeSum, borrow_paid: borSum, funding_paid: 0.0,
+      profit_factor: gl > 0 ? gp / gl : null,
+      setups: parts.reduce(function (a, r) { return a + (r.stats.setups || 0); }, 0),
+      entries: parts.reduce(function (a, r) { return a + (r.stats.entries || 0); }, 0),
+      exit_kinds: exitKinds,
+      avg_win_r: winRs.length ? winRs.reduce(function (a, b) { return a + b; }, 0) / winRs.length : 0.0,
+      avg_loss_r: lossRs.length ? lossRs.reduce(function (a, b) { return a + b; }, 0) / lossRs.length : 0.0,
+      avg_trade_r: allTrades.length ? rSum / allTrades.length : 0.0,
+      start_ts: startTs, end_ts: endTs,
+      bars_in_range: parts.reduce(function (a, r) { return a + (r.stats.bars_in_range || 0); }, 0)
+    };
+    addTradeExtra(stats2, allTrades);
+    var curve2 = [];
+    for (i = 0; i < parts.length; i++) { curve2 = curve2.concat(parts[i].curve); }
+    curve2.sort(function (a, b) { return a[0] - b[0]; });
+    return { engine_version: ENGINE_VERSION, params: p, trades: allTrades, stats: stats2, curve: curve2, ma: {} };
+  }
+
   // Same as bt_engine.simulate. series: [{key, label, bars}] oldest first.
   function simulate(series, params, startTs, endTs) {
     var p = normaliseParams(params);
+    if (p.strategy === 'percoco') { return simulatePercoco(series, p, startTs, endTs); }
     if (p.strategy === 'pinbar') { return simulatePinbar(series, p, startTs, endTs); }
     if (p.strategy === 'fifty-ema-breakout') { return simulateFifty(series, p, startTs, endTs); }
     var rp = ruleProfile(p);
@@ -2202,7 +2662,8 @@
     decodeSeries: decodeSeries, simulate: simulate, evaluateEntry: evaluateEntry, evaluateExit: evaluateExit,
     tradeExtraStats: tradeExtraStats,
     stopFor: stopFor, atrAt: atrAt, smaAt: smaAt, minCandles: minCandles, _fmtPrice: fmtPrice,
-    volumeCheck: volumeCheck, volumeSignalOk: volumeSignalOk
+    volumeCheck: volumeCheck, volumeSignalOk: volumeSignalOk,
+    percocoSetups: percocoSetups, normalisePercocoParams: normalisePercocoParams
   };
   global.BT = BT;
   if (typeof module !== 'undefined' && module.exports) { module.exports = BT; }

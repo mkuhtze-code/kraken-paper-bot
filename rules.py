@@ -143,6 +143,107 @@ def confirm_trend(fast_candles, p, side, entry_timeframe, confirm_timeframes):
                        "closed_slow_candles": len(slow)})
     return {"ok": all(c["ok"] for c in checks), "checks": checks, "signal_close": signal_close}
 
+def percoco_setups(bars, pivot_n=2, atr_period=14, stop_buffer_atr=0.1):
+    """Find Percoco change-of-character + fair-value-gap setups (closed bars only).
+
+    Structure uses confirmed swing pivots: a swing high at bar p is confirmed
+    at bar p + pivot_n and needs high[p] above the pivot_n bars on each side
+    (strict); swing lows mirror. At the close of bar d:
+      * bullish: the last two confirmed swing highs are lower and the last two
+        confirmed swing lows are lower; bar d closes above the last swing high
+        while the prior close was at or below it, and bar d is an up candle.
+      * bearish: the last two swing highs are higher and the last two swing
+        lows are higher; bar d closes below the last swing low while the prior
+        close was at or above it, and bar d is a down candle.
+    The fair value gap needs bar d as the middle candle (displacement) and bar
+    c = d + 1 as the third closed candle. Bullish gap: low[c] > high[d - 1]
+    (strict; wicks do not touch). Bearish gap: high[c] < low[d - 1].
+    Each event is available only after bar c closes.
+    """
+    n = len(bars)
+    if n < max(pivot_n * 2 + 1, atr_period + 2, 4):
+        return []
+    highs = [b["h"] for b in bars]
+    lows = [b["l"] for b in bars]
+    tr = [0.0] * n
+    for k in range(1, n):
+        pc = bars[k - 1]["c"]
+        tr[k] = max(highs[k] - lows[k], abs(highs[k] - pc), abs(lows[k] - pc))
+    atr_list = [None] * n
+    if n > atr_period:
+        run = sum(tr[1:atr_period + 1])
+        atr_list[atr_period] = run / atr_period
+        for k in range(atr_period + 1, n):
+            run += tr[k] - tr[k - atr_period]
+            atr_list[k] = run / atr_period
+    sh = []  # confirmed swing highs: (pivot index, price)
+    sl = []  # confirmed swing lows: (pivot index, price)
+    out = []
+    for i in range(pivot_n, n):
+        p = i - pivot_n
+        if p - pivot_n >= 0:
+            left_h = max(highs[p - pivot_n:p])
+            right_h = max(highs[p + 1:i + 1])
+            if highs[p] > left_h and highs[p] > right_h:
+                sh.append((p, highs[p]))
+            left_l = min(lows[p - pivot_n:p])
+            right_l = min(lows[p + 1:i + 1])
+            if lows[p] < left_l and lows[p] < right_l:
+                sl.append((p, lows[p]))
+        if len(sh) < 2 or len(sl) < 2 or i + 1 >= n:
+            continue
+        d = i
+        c = d + 1
+        close_d = bars[d]["c"]
+        prev_close = bars[d - 1]["c"]
+        long_choch = (sh[-1][1] < sh[-2][1] and sl[-1][1] < sl[-2][1]
+                      and close_d > sh[-1][1] and prev_close <= sh[-1][1]
+                      and close_d > bars[d]["o"])
+        short_choch = (sh[-1][1] > sh[-2][1] and sl[-1][1] > sl[-2][1]
+                       and close_d < sl[-1][1] and prev_close >= sl[-1][1]
+                       and close_d < bars[d]["o"])
+        if not long_choch and not short_choch:
+            continue
+        atr_c = atr_list[c]
+        if not atr_c or atr_c <= 0:
+            continue
+        buf = float(stop_buffer_atr) * atr_c
+        if long_choch:
+            gap_bottom = highs[d - 1]
+            gap_top = lows[c]
+            if not (gap_top > gap_bottom):
+                continue
+            side = "long"
+            choch_level = sh[-1][1]
+            swing_level = sl[-1][1]
+            gap_low = min(lows[d - 1:c + 1])
+            gap_high = max(highs[d - 1:c + 1])
+            stop_gap = gap_low - buf
+            stop_swing = swing_level - buf
+        else:
+            gap_bottom = highs[c]
+            gap_top = lows[d - 1]
+            if not (gap_top > gap_bottom):
+                continue
+            side = "short"
+            choch_level = sl[-1][1]
+            swing_level = sh[-1][1]
+            gap_low = min(lows[d - 1:c + 1])
+            gap_high = max(highs[d - 1:c + 1])
+            stop_gap = gap_high + buf
+            stop_swing = swing_level + buf
+        out.append({
+            "side": side, "d": d, "c": c, "t_d": bars[d]["t"], "t_c": bars[c]["t"],
+            "gap_top": gap_top, "gap_bottom": gap_bottom,
+            "mid": (gap_top + gap_bottom) / 2.0,
+            "gap_low": gap_low, "gap_high": gap_high,
+            "size_atr": (gap_top - gap_bottom) / atr_c,
+            "atr": atr_c, "choch_level": choch_level, "swing_level": swing_level,
+            "stop_gap": stop_gap, "stop_swing": stop_swing,
+        })
+    return out
+
+
 def atr(candles, period=14):
     """Average True Range over the last `period` candles, or None."""
     if period <= 0 or len(candles) < period + 1:

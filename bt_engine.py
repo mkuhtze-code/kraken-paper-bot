@@ -32,7 +32,9 @@ gives the same numbers again.
 """
 
 import bisect
+import datetime as dt
 import math
+from zoneinfo import ZoneInfo
 
 import ledger
 import rules
@@ -164,10 +166,86 @@ def volume_signal_ok(bars, i, lookback, factor, direction=False):
     return True
 
 
+PERCOCO_DEFAULTS = {
+    "strategy": "percoco", "pivot_n": 2, "atr_period": 14,
+    "gap_age_limit": 16, "min_gap_atr": 0.25, "session": "all_day",
+    "target_r": 4.0, "stop_type": "gap", "stop_buffer_atr": 0.1,
+    "fee_mode": "taker", "fee": 0.0010, "maker_fee": 0.0002, "taker_fee": 0.00055,
+    "slippage": 0.000155, "risk_pct": 0.01, "starting_balance": 10000.0,
+    "leverage": 1.0, "leverage_max": 1.0, "allow_shorts": True,
+}
+NY_TZ = ZoneInfo("America/New_York")
+
+
+def normalise_percoco_params(params=None):
+    """Clean settings for the Percoco change-of-character + FVG strategy."""
+    raw = dict(params or {})
+    p = dict(PERCOCO_DEFAULTS)
+    p.update({k: v for k, v in raw.items() if v is not None})
+
+    def num(name, lo, hi, integer=False):
+        try:
+            v = float(p[name])
+        except (TypeError, ValueError) as exc:
+            raise ParamError(f"{name} must be a number") from exc
+        if not math.isfinite(v):
+            raise ParamError(f"{name} must be a finite number")
+        v = min(max(v, lo), hi)
+        return int(round(v)) if integer else v
+
+    out = {
+        "strategy": "percoco",
+        "pivot_n": num("pivot_n", 1, 10, True),
+        "atr_period": num("atr_period", 2, 100, True),
+        "gap_age_limit": num("gap_age_limit", 1, 500, True),
+        "min_gap_atr": num("min_gap_atr", 0.0, 10.0),
+        "target_r": num("target_r", 0.5, 20.0),
+        "stop_buffer_atr": num("stop_buffer_atr", 0.0, 5.0),
+        "fee": num("fee", 0.0, 0.05),
+        "maker_fee": num("maker_fee", 0.0, 0.05),
+        "taker_fee": num("taker_fee", 0.0, 0.05),
+        "slippage": num("slippage", 0.0, 0.05),
+        "risk_pct": min(num("risk_pct", 0.0001, MAX_RISK_PCT), MAX_RISK_PCT),
+        "starting_balance": num("starting_balance", 10.0, 10_000_000.0),
+        "leverage": num("leverage", 1.0, 125.0),
+        "leverage_max": num("leverage_max", 1.0, 125.0),
+        "allow_shorts": _as_bool(p.get("allow_shorts", True)),
+    }
+    session = str(p.get("session") or "all_day").strip().lower()
+    if session not in ("all_day", "ny_open"):
+        raise ParamError("session must be 'all_day' or 'ny_open'")
+    out["session"] = session
+    stop_type = str(p.get("stop_type") or "gap").strip().lower()
+    if stop_type not in ("gap", "swing"):
+        raise ParamError("stop_type must be 'gap' or 'swing'")
+    out["stop_type"] = stop_type
+    fee_mode = str(p.get("fee_mode") or "taker").strip().lower()
+    if fee_mode not in ("taker", "maker"):
+        raise ParamError("fee_mode must be 'taker' or 'maker'")
+    out["fee_mode"] = fee_mode
+    if out["leverage_max"] < out["leverage"]:
+        out["leverage_max"] = out["leverage"]
+    raw_sbs = raw.get("slippage_by_symbol")
+    if isinstance(raw_sbs, dict):
+        sbs = {}
+        for k, v in raw_sbs.items():
+            try:
+                fv = float(v)
+            except (TypeError, ValueError) as exc:
+                raise ParamError("slippage_by_symbol values must be numbers") from exc
+            if not math.isfinite(fv) or fv < 0:
+                raise ParamError("slippage_by_symbol values must be finite and non-negative")
+            sbs[str(k)] = min(fv, 0.05)
+        out["slippage_by_symbol"] = sbs
+    return out
+
+
 def normalise_params(params=None):
     """Return a clean parameter dict. Risk is capped at 2% (same as live maximum)."""
     raw = dict(params or {})
     strategy = str(raw.get("strategy") or "trend").strip().lower()
+    if strategy in ("percoco", "percoco-model", "craig-percoco"):
+        return normalise_percoco_params(params)
     if strategy in ("crypto-volume-breakout", "volume_breakout", "volume-breakout"):
         strategy = "volume-breakout"
         raw.setdefault("breakout", 55)
@@ -456,7 +534,350 @@ def _confirmation_maps(bars, entry_min, confirm_tfs, rp):
     return result
 
 
-def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
+def _is_ny_open(ts):
+    """True for the first two hours of the New York cash session (09:30-11:30 ET)."""
+    local = dt.datetime.fromtimestamp(int(ts), dt.timezone.utc).astimezone(NY_TZ)
+    mins = local.hour * 60 + local.minute
+    return 9 * 60 + 30 <= mins < 11 * 60 + 30
+
+
+def _percoco_entry_fee(p):
+    return p["maker_fee"] if p["fee_mode"] == "maker" else p["fee"]
+
+
+def _percoco_exit_fee(p, kind):
+    if p["fee_mode"] == "maker":
+        return p["maker_fee"] if kind == "target" else p["taker_fee"]
+    return p["fee"]
+
+
+def _percoco_one(key, label, pair, bars, events, p, start_ts, end_ts):
+    """Run the Percoco model on one symbol with its own wallet."""
+    times = [b["t"] for b in bars]
+    highs = [b["h"] for b in bars]
+    lows = [b["l"] for b in bars]
+    start_idx = bisect.bisect_left(times, int(start_ts))
+    end_idx = bisect.bisect_right(times, int(end_ts)) - 1
+    if end_idx < start_idx or end_idx < 0:
+        return {"trades": [], "curve": [], "stats": {
+            "trades": 0, "wins": 0, "losses": 0, "win_rate_pct": None,
+            "total_return_pct": 0.0, "final_equity": p["starting_balance"],
+            "max_drawdown_pct": 0.0, "fees_paid": 0.0, "borrow_paid": 0.0,
+            "funding_paid": 0.0, "profit_factor": None, "setups": 0, "entries": 0,
+            "exit_kinds": {}, "start_ts": start_ts, "end_ts": end_ts, "bars_in_range": 0,
+            "first_bar_t": None, "last_bar_t": None, "avg_win_r": 0.0, "avg_loss_r": 0.0,
+            "avg_trade_r": 0.0, **trade_extra_stats([])}}
+    slip = _slip_for(p.get("slippage_by_symbol") or {}, key, pair, p["slippage"])
+    fee_entry = _percoco_entry_fee(p)
+    fee_stop_size = _percoco_exit_fee(p, "stop")
+    borrow_rate = SHORT_BORROW_RATE_DAILY
+    pivot_n = p["pivot_n"]
+    buffered_events = [e for e in events
+                       if start_idx <= e["c"] < end_idx
+                       and e["size_atr"] >= p["min_gap_atr"]
+                       and (p["allow_shorts"] or e["side"] == "long")]
+    buffered_events.sort(key=lambda e: (e["c"], e["d"]))
+    setups_count = len(buffered_events)
+
+    cash = float(p["starting_balance"])
+    peak = cash
+    max_dd = 0.0
+    trades = []
+    curve = []
+    pending = None
+    pos = None
+    entries = 0
+    age_limit = p["gap_age_limit"]
+    session_ny = p["session"] == "ny_open"
+
+    def mark(t, eq):
+        nonlocal peak, max_dd
+        if eq > peak:
+            peak = eq
+        dd = (peak - eq) / peak * 100.0 if peak > 0 else 0.0
+        if dd > max_dd:
+            max_dd = dd
+        curve.append((t, eq))
+
+    def eq_mark(pos_, price, ts):
+        if pos_["side"] == "short":
+            unreal = pos_["qty"] * (pos_["entry_price"] - price)
+        else:
+            unreal = pos_["qty"] * (price - pos_["entry_price"])
+        borrow = pos_["notional"] * borrow_rate * max(0, ts - pos_["entry_t"]) / 86400.0
+        return cash + pos_["margin"] + unreal - borrow
+
+    def close_pos(pos_, raw, kind, idx, ts):
+        nonlocal cash
+        side = pos_["side"]
+        exit_price = raw * (1.0 - slip) if side == "long" else raw * (1.0 + slip)
+        fee_rate = _percoco_exit_fee(p, kind)
+        fee_out = pos_["qty"] * exit_price * fee_rate
+        gross = (pos_["qty"] * (exit_price - pos_["entry_price"]) if side == "long"
+                 else pos_["qty"] * (pos_["entry_price"] - exit_price))
+        returned = pos_["margin"] + gross - fee_out
+        cash += returned
+        borrow = pos_["notional"] * borrow_rate * max(0, ts - pos_["entry_t"]) / 86400.0
+        cash -= borrow
+        pnl = gross - pos_["entry_fee"] - fee_out - borrow
+        risk_dist = pos_["risk_dist"]
+        denom = pos_["qty"] * risk_dist
+        r_mult = pnl / denom if denom > 0 else 0.0
+        cost = pos_["qty"] * pos_["entry_price"]
+        trades.append({
+            "symbol": key, "label": label, "side": side,
+            "entry_t": pos_["entry_t"], "exit_t": ts, "entry_i": pos["entry_i"], "exit_i": idx,
+            "entry_price": pos_["entry_price"], "exit_price": exit_price, "qty": pos_["qty"],
+            "pnl": pnl, "pnl_pct": (pnl / cost * 100.0) if cost > 0 else 0.0,
+            "r_multiple": r_mult, "fees": pos_["entry_fee"] + fee_out, "borrow": borrow,
+            "margin": pos_["margin"], "notional": pos_["notional"],
+            "exit_kind": kind, "stop_initial": pos_["initial_stop"], "stop_final": pos_["stop"],
+            "target": pos_["target"], "risk_dist": risk_dist, "be_armed": pos_["be_armed"],
+            "entry_reason": pos_["entry_reason"], "exit_reason": kind,
+        })
+        mark(ts, cash)
+
+    def open_pos(event, bar, idx):
+        nonlocal cash, pos, entries
+        side = event["side"]
+        base_stop = event["stop_gap"] if p["stop_type"] == "gap" else event["stop_swing"]
+        mid = event["mid"]
+        if side == "long":
+            entry_price = mid * (1.0 + slip)
+            if base_stop <= 0 or base_stop >= entry_price:
+                return False
+        else:
+            entry_price = mid * (1.0 - slip)
+            if base_stop <= entry_price:
+                return False
+        c = ledger.calc_trade(
+            cash, cash, entry_price, base_stop, fee_rate=fee_entry, side=side,
+            leverage=p["leverage"], leverage_max=p["leverage_max"],
+            risk_mode="pct", risk_value=p["risk_pct"], exit_slippage=slip,
+            exit_fee_rate=fee_stop_size, funding_rate=FUNDING_RATE_ANNUAL, pair=pair)
+        if c["skip"] or c["qty"] <= 0:
+            return False
+        qty = c["qty"]
+        entry_fee = c["entry_fee"]
+        margin = c["margin"]
+        cash -= margin + entry_fee
+        risk_dist = abs(entry_price - base_stop)
+        target = (entry_price + p["target_r"] * risk_dist if side == "long"
+                  else entry_price - p["target_r"] * risk_dist)
+        reason = (f"Percoco {side}: CHOCH at {event['t_d']}, FVG {event['gap_bottom']:.6g}-"
+                  f"{event['gap_top']:.6g}, midpoint limit {mid:.6g}, stop {base_stop:.6g}, "
+                  f"target {p['target_r']:g}R at {target:.6g}.")
+        pos = {
+            "side": side, "qty": qty, "entry_price": entry_price, "entry_fee": entry_fee,
+            "stop": base_stop, "initial_stop": base_stop, "target": target, "risk_dist": risk_dist,
+            "margin": margin, "notional": c["notional"], "entry_t": bar["t"], "entry_i": idx,
+            "next_i": idx + 1, "be_armed": False, "entry_reason": reason,
+        }
+        entries += 1
+        mark(bar["t"], eq_mark(pos, bar["c"], bar["t"]))
+        return True
+
+    def run_position(up_to_idx):
+        nonlocal pos
+        while pos is not None:
+            j = pos["next_i"]
+            if j > up_to_idx:
+                break
+            bar = bars[j]
+            side = pos["side"]
+            stop = pos["stop"]
+            raw = None
+            kind = None
+            if side == "long":
+                if bar["o"] <= stop:
+                    raw = bar["o"]
+                    kind = "break_even" if pos["be_armed"] else "stop_gap"
+                elif bar["l"] <= stop:
+                    raw = stop
+                    kind = "break_even" if pos["be_armed"] else "stop"
+                elif bar["h"] >= pos["target"]:
+                    raw = pos["target"]
+                    kind = "target"
+            else:
+                if bar["o"] >= stop:
+                    raw = bar["o"]
+                    kind = "break_even" if pos["be_armed"] else "stop_gap"
+                elif bar["h"] >= stop:
+                    raw = stop
+                    kind = "break_even" if pos["be_armed"] else "stop"
+                elif bar["l"] <= pos["target"]:
+                    raw = pos["target"]
+                    kind = "target"
+            if kind is not None:
+                close_pos(pos, raw, kind, j, bar["t"])
+                pos = None
+                break
+            mark(bar["t"], eq_mark(pos, bar["c"], bar["t"]))
+            pidx = j - pivot_n
+            if (not pos["be_armed"] and pidx > pos["entry_i"]
+                    and pidx - pivot_n >= 0 and pidx + pivot_n == j):
+                if side == "long":
+                    hp = highs[pidx]
+                    if (hp > pos["entry_price"]
+                            and hp > max(highs[pidx - pivot_n:pidx])
+                            and hp > max(highs[pidx + 1:j + 1])):
+                        pos["stop"] = max(pos["stop"], pos["entry_price"])
+                        pos["be_armed"] = True
+                else:
+                    lp = lows[pidx]
+                    if (lp < pos["entry_price"]
+                            and lp < min(lows[pidx - pivot_n:pidx])
+                            and lp < min(lows[pidx + 1:j + 1])):
+                        pos["stop"] = min(pos["stop"], pos["entry_price"])
+                        pos["be_armed"] = True
+            pos["next_i"] = j + 1
+
+    def advance_pending(up_to_idx):
+        nonlocal pending, pos
+        while pending is not None:
+            j = pending["next_i"]
+            if j > up_to_idx:
+                break
+            event = pending["event"]
+            if j - event["c"] > age_limit:
+                pending = None
+                break
+            bar = bars[j]
+            if session_ny and not _is_ny_open(bar["t"]):
+                pending["next_i"] = j + 1
+                continue
+            mid = event["mid"]
+            if event["side"] == "long":
+                if bar["l"] <= mid <= bar["h"]:
+                    pending = None
+                    open_pos(event, bar, j)
+                    break
+                if bar["c"] < event["gap_bottom"]:
+                    pending = None
+                    break
+            else:
+                if bar["h"] >= mid >= bar["l"]:
+                    pending = None
+                    open_pos(event, bar, j)
+                    break
+                if bar["c"] > event["gap_top"]:
+                    pending = None
+                    break
+            pending["next_i"] = j + 1
+
+    for event in buffered_events:
+        c_idx = event["c"]
+        if pos is not None:
+            run_position(c_idx)
+            if pos is not None:
+                continue
+        if pending is not None:
+            advance_pending(c_idx)
+            if pos is not None:
+                continue
+        pending = {"event": event, "next_i": c_idx + 1}
+
+    if pending is not None:
+        advance_pending(end_idx)
+    if pos is not None:
+        run_position(end_idx)
+    if pos is not None:
+        bar = bars[end_idx]
+        close_pos(pos, bar["c"], "end_of_data", end_idx, bar["t"])
+        pos = None
+
+    wins = [x for x in trades if x["pnl"] > 0]
+    gross_profit = sum(x["pnl"] for x in wins)
+    gross_loss = -sum(x["pnl"] for x in trades if x["pnl"] <= 0)
+    extra = trade_extra_stats(trades)
+    win_rs = [x["r_multiple"] for x in trades if x["pnl"] > 0]
+    loss_rs = [x["r_multiple"] for x in trades if x["pnl"] <= 0]
+    first_bar = bars[start_idx]
+    last_bar = bars[end_idx]
+    bh = None
+    if first_bar["o"] > 0:
+        bh = ((last_bar["c"] * (1.0 - slip) * (1.0 - fee_entry))
+              / (first_bar["o"] * (1.0 + slip) * (1.0 + fee_entry)) - 1.0) * 100.0
+    stats = {
+        "trades": len(trades), "wins": len(wins), "losses": len(trades) - len(wins),
+        "win_rate_pct": (len(wins) / len(trades) * 100.0) if trades else None,
+        "total_return_pct": (cash / p["starting_balance"] - 1.0) * 100.0,
+        "final_equity": cash,
+        "max_drawdown_pct": max_dd,
+        "fees_paid": sum(x["fees"] for x in trades),
+        "borrow_paid": sum(x["borrow"] for x in trades),
+        "funding_paid": 0.0,
+        "profit_factor": (gross_profit / gross_loss) if gross_loss > 0 else None,
+        "setups": setups_count, "entries": entries,
+        "exit_kinds": {k: sum(1 for x in trades if x["exit_kind"] == k)
+                       for k in sorted({x["exit_kind"] for x in trades})},
+        "avg_win_r": (sum(win_rs) / len(win_rs)) if win_rs else 0.0,
+        "avg_loss_r": (sum(loss_rs) / len(loss_rs)) if loss_rs else 0.0,
+        "avg_trade_r": (sum(x["r_multiple"] for x in trades) / len(trades)) if trades else 0.0,
+        **extra,
+        "start_ts": start_ts, "end_ts": end_ts, "bars_in_range": end_idx - start_idx + 1,
+        "first_bar_t": first_bar["t"], "last_bar_t": last_bar["t"], "buy_hold_pct": bh,
+    }
+    return {"trades": trades, "curve": curve, "stats": stats}
+
+
+def _simulate_percoco(series, p, start_ts, end_ts, events_by_key=None):
+    parts = []
+    all_trades = []
+    events_cache = events_by_key or {}
+    for s in series:
+        key = s["key"]
+        label = s.get("label", key)
+        pair = s.get("pair") or label
+        bars = sorted(s["bars"], key=lambda b: b["t"])
+        events = events_cache.get(key)
+        if events is None:
+            events = rules.percoco_setups(bars, p["pivot_n"], p["atr_period"], p["stop_buffer_atr"])
+        res = _percoco_one(key, label, pair, bars, events, p, start_ts, end_ts)
+        parts.append(res)
+        all_trades.extend(res["trades"])
+    if len(parts) == 1:
+        res = parts[0]
+        return {"engine_version": ENGINE_VERSION, "params": p, "trades": res["trades"],
+                "stats": res["stats"], "curve": res["curve"], "ma": {}}
+    start_total = p["starting_balance"] * len(parts)
+    total_pnl = sum(x["pnl"] for x in all_trades)
+    wins = [x for x in all_trades if x["pnl"] > 0]
+    gp = sum(x["pnl"] for x in wins)
+    gl = -sum(x["pnl"] for x in all_trades if x["pnl"] <= 0)
+    win_rs = [x["r_multiple"] for x in all_trades if x["pnl"] > 0]
+    loss_rs = [x["r_multiple"] for x in all_trades if x["pnl"] <= 0]
+    extra = trade_extra_stats(all_trades)
+    stats = {
+        "trades": len(all_trades), "wins": len(wins), "losses": len(all_trades) - len(wins),
+        "win_rate_pct": (len(wins) / len(all_trades) * 100.0) if all_trades else None,
+        "total_return_pct": total_pnl / start_total * 100.0 if start_total > 0 else 0.0,
+        "final_equity": start_total + total_pnl,
+        "max_drawdown_pct": max((x["stats"]["max_drawdown_pct"] for x in parts), default=0.0),
+        "fees_paid": sum(x["fees"] for x in all_trades),
+        "borrow_paid": sum(x["borrow"] for x in all_trades),
+        "funding_paid": 0.0,
+        "profit_factor": (gp / gl) if gl > 0 else None,
+        "setups": sum(x["stats"].get("setups", 0) for x in parts),
+        "entries": sum(x["stats"].get("entries", 0) for x in parts),
+        "exit_kinds": {k: sum(1 for x in all_trades if x["exit_kind"] == k)
+                       for k in sorted({x["exit_kind"] for x in all_trades})},
+        "avg_win_r": (sum(win_rs) / len(win_rs)) if win_rs else 0.0,
+        "avg_loss_r": (sum(loss_rs) / len(loss_rs)) if loss_rs else 0.0,
+        "avg_trade_r": (sum(x["r_multiple"] for x in all_trades) / len(all_trades)) if all_trades else 0.0,
+        **extra,
+        "start_ts": start_ts, "end_ts": end_ts,
+        "bars_in_range": sum(x["stats"].get("bars_in_range", 0) for x in parts),
+    }
+    curve = []
+    for res in parts:
+        curve.extend(res["curve"])
+    curve.sort(key=lambda x: x[0])
+    return {"engine_version": ENGINE_VERSION, "params": p, "trades": all_trades,
+            "stats": stats, "curve": curve, "ma": {}}
+
+
+def simulate(series, params=None, start_ts=0, end_ts=10 ** 12, events_by_key=None):
     """Run the rules over past candles.
 
     series: list of {"key": "BTCUSD", "label": "BTC/USD", "bars": [{t,o,h,l,c}]}
@@ -465,6 +886,8 @@ def simulate(series, params=None, start_ts=0, end_ts=10 ** 12):
     returns: {"params", "engine_version", "trades", "stats", "curve", "ma"}
     """
     p = normalise_params(params)
+    if p["strategy"] == "percoco":
+        return _simulate_percoco(series, p, start_ts, end_ts, events_by_key=events_by_key)
     if p["strategy"] == "pinbar":
         return _simulate_pinbar(series, p, start_ts, end_ts)
     if p["strategy"] == "fifty-ema-breakout":

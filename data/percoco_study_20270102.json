@@ -1,0 +1,2837 @@
+{
+ "generated_at": "2027-01-02T12:59:58Z",
+ "method": "Percoco change-of-character + fair-value-gap model on closed 15m candles, sealed unseen Gate V2 block only; fixed settings, no tuning on unseen data; engine path rules.percoco_setups + bt_engine._simulate_percoco.",
+ "symbols": [
+  "BTC",
+  "ETH",
+  "XRP"
+ ],
+ "split": "sealed",
+ "split_range": [
+  1749441600,
+  1796082300
+ ],
+ "faster_data": {
+  "5m": {
+   "files_found": [],
+   "available": false
+  },
+  "1m": {
+   "files_found": [],
+   "available": false
+  }
+ },
+ "costs": {
+  "taker": {
+   "fee_per_fill": 0.001
+  },
+  "maker": {
+   "maker_fee": 0.0002,
+   "taker_exit_fee": 0.00055,
+   "note": "maker fee on limit entry/target; taker fee on stop, break-even and end exits"
+  },
+  "slippage_bps": {
+   "BTC": 0.3,
+   "ETH": 0.75,
+   "XRP": 1.55
+  },
+  "short_borrow_daily": 0.0003
+ },
+ "gate_v2": {
+  "min_pooled_trades": 30,
+  "min_symbols_with_trades": 2,
+  "min_profit_factor": 1.2,
+  "min_net_return_pct": 0.0,
+  "min_avg_trade_usd": 0.0,
+  "max_worst_drawdown_pct": 25.0
+ },
+ "results": [
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "all_day",
+    "target_r": 2.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "taker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 773,
+   "trades_per_week": 10.02,
+   "win_rate_pct": 21.35,
+   "profit_factor": 0.409,
+   "net_return_pct": -43.6,
+   "avg_trade_usd": -16.92,
+   "avg_win_r": 1.397,
+   "avg_loss_r": -1.294,
+   "avg_trade_r": -0.72,
+   "worst_drawdown_pct": 53.11,
+   "longest_losing_streak": 20,
+   "avg_win_usd": 54.8,
+   "avg_loss_usd": -36.39,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 773,
+   "exit_kinds": {
+    "break_even": 257,
+    "stop": 303,
+    "stop_gap": 40,
+    "target": 173
+   },
+   "total_pnl_usd": -13080.21,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.409)",
+     "net return is not above 0 (-43.6)",
+     "average trade is not above 0 (-16.92)",
+     "worst drawdown is not under 25% (53.11)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "all_day",
+    "target_r": 2.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "maker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 773,
+   "trades_per_week": 10.02,
+   "win_rate_pct": 22.38,
+   "profit_factor": 0.667,
+   "net_return_pct": -21.69,
+   "avg_trade_usd": -8.42,
+   "avg_win_r": 1.836,
+   "avg_loss_r": -0.925,
+   "avg_trade_r": -0.307,
+   "worst_drawdown_pct": 32.25,
+   "longest_losing_streak": 15,
+   "avg_win_usd": 75.42,
+   "avg_loss_usd": -32.59,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 773,
+   "exit_kinds": {
+    "break_even": 257,
+    "stop": 303,
+    "stop_gap": 40,
+    "target": 173
+   },
+   "total_pnl_usd": -6508.29,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.667)",
+     "net return is not above 0 (-21.69)",
+     "average trade is not above 0 (-8.42)",
+     "worst drawdown is not under 25% (32.25)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "all_day",
+    "target_r": 2.0,
+    "stop_type": "swing",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "taker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 769,
+   "trades_per_week": 9.97,
+   "win_rate_pct": 17.95,
+   "profit_factor": 0.487,
+   "net_return_pct": -38.01,
+   "avg_trade_usd": -14.83,
+   "avg_win_r": 1.53,
+   "avg_loss_r": -0.85,
+   "avg_trade_r": -0.423,
+   "worst_drawdown_pct": 52.93,
+   "longest_losing_streak": 22,
+   "avg_win_usd": 78.47,
+   "avg_loss_usd": -35.23,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 769,
+   "exit_kinds": {
+    "break_even": 397,
+    "stop": 215,
+    "stop_gap": 19,
+    "target": 138
+   },
+   "total_pnl_usd": -11403.22,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.487)",
+     "net return is not above 0 (-38.01)",
+     "average trade is not above 0 (-14.83)",
+     "worst drawdown is not under 25% (52.93)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "all_day",
+    "target_r": 2.0,
+    "stop_type": "swing",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "maker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 769,
+   "trades_per_week": 9.97,
+   "win_rate_pct": 17.95,
+   "profit_factor": 0.742,
+   "net_return_pct": -17.12,
+   "avg_trade_usd": -6.68,
+   "avg_win_r": 1.886,
+   "avg_loss_r": -0.619,
+   "avg_trade_r": -0.169,
+   "worst_drawdown_pct": 34.22,
+   "longest_losing_streak": 22,
+   "avg_win_usd": 107.2,
+   "avg_loss_usd": -31.58,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 769,
+   "exit_kinds": {
+    "break_even": 397,
+    "stop": 215,
+    "stop_gap": 19,
+    "target": 138
+   },
+   "total_pnl_usd": -5134.98,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.742)",
+     "net return is not above 0 (-17.12)",
+     "average trade is not above 0 (-6.68)",
+     "worst drawdown is not under 25% (34.22)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "all_day",
+    "target_r": 3.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "taker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 760,
+   "trades_per_week": 9.86,
+   "win_rate_pct": 15.66,
+   "profit_factor": 0.463,
+   "net_return_pct": -40.98,
+   "avg_trade_usd": -16.18,
+   "avg_win_r": 2.325,
+   "avg_loss_r": -1.274,
+   "avg_trade_r": -0.71,
+   "worst_drawdown_pct": 55.78,
+   "longest_losing_streak": 31,
+   "avg_win_usd": 89.25,
+   "avg_loss_usd": -35.75,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 760,
+   "exit_kinds": {
+    "break_even": 298,
+    "stop": 301,
+    "stop_gap": 42,
+    "target": 119
+   },
+   "total_pnl_usd": -12295.03,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.463)",
+     "net return is not above 0 (-40.98)",
+     "average trade is not above 0 (-16.18)",
+     "worst drawdown is not under 25% (55.78)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "all_day",
+    "target_r": 3.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "maker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 760,
+   "trades_per_week": 9.86,
+   "win_rate_pct": 15.66,
+   "profit_factor": 0.714,
+   "net_return_pct": -19.01,
+   "avg_trade_usd": -7.5,
+   "avg_win_r": 2.835,
+   "avg_loss_r": -0.889,
+   "avg_trade_r": -0.306,
+   "worst_drawdown_pct": 36.82,
+   "longest_losing_streak": 31,
+   "avg_win_usd": 119.52,
+   "avg_loss_usd": -31.09,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 760,
+   "exit_kinds": {
+    "break_even": 298,
+    "stop": 301,
+    "stop_gap": 42,
+    "target": 119
+   },
+   "total_pnl_usd": -5703.57,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.714)",
+     "net return is not above 0 (-19.01)",
+     "average trade is not above 0 (-7.5)",
+     "worst drawdown is not under 25% (36.82)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "all_day",
+    "target_r": 3.0,
+    "stop_type": "swing",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "taker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 760,
+   "trades_per_week": 9.86,
+   "win_rate_pct": 12.89,
+   "profit_factor": 0.572,
+   "net_return_pct": -33.81,
+   "avg_trade_usd": -13.35,
+   "avg_win_r": 2.551,
+   "avg_loss_r": -0.839,
+   "avg_trade_r": -0.402,
+   "worst_drawdown_pct": 52.82,
+   "longest_losing_streak": 43,
+   "avg_win_usd": 138.2,
+   "avg_loss_usd": -35.78,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 760,
+   "exit_kinds": {
+    "break_even": 428,
+    "stop": 215,
+    "stop_gap": 19,
+    "target": 98
+   },
+   "total_pnl_usd": -10144.47,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.572)",
+     "net return is not above 0 (-33.81)",
+     "average trade is not above 0 (-13.35)",
+     "worst drawdown is not under 25% (52.82)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "all_day",
+    "target_r": 3.0,
+    "stop_type": "swing",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "maker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 760,
+   "trades_per_week": 9.86,
+   "win_rate_pct": 12.89,
+   "profit_factor": 0.828,
+   "net_return_pct": -12.04,
+   "avg_trade_usd": -4.75,
+   "avg_win_r": 2.886,
+   "avg_loss_r": -0.603,
+   "avg_trade_r": -0.153,
+   "worst_drawdown_pct": 34.64,
+   "longest_losing_streak": 43,
+   "avg_win_usd": 177.44,
+   "avg_loss_usd": -31.72,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 760,
+   "exit_kinds": {
+    "break_even": 428,
+    "stop": 215,
+    "stop_gap": 19,
+    "target": 98
+   },
+   "total_pnl_usd": -3612.83,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.828)",
+     "net return is not above 0 (-12.04)",
+     "average trade is not above 0 (-4.75)",
+     "worst drawdown is not under 25% (34.64)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "gap_age",
+    "main",
+    "min_gap"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "all_day",
+    "target_r": 4.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "taker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 749,
+   "trades_per_week": 9.71,
+   "win_rate_pct": 12.42,
+   "profit_factor": 0.467,
+   "net_return_pct": -40.58,
+   "avg_trade_usd": -16.26,
+   "avg_win_r": 3.317,
+   "avg_loss_r": -1.257,
+   "avg_trade_r": -0.689,
+   "worst_drawdown_pct": 53.76,
+   "longest_losing_streak": 36,
+   "avg_win_usd": 114.51,
+   "avg_loss_usd": -34.79,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 749,
+   "exit_kinds": {
+    "break_even": 317,
+    "stop": 297,
+    "stop_gap": 42,
+    "target": 93
+   },
+   "total_pnl_usd": -12175.25,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.467)",
+     "net return is not above 0 (-40.58)",
+     "average trade is not above 0 (-16.26)",
+     "worst drawdown is not under 25% (53.76)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "gap_age",
+    "main",
+    "min_gap"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "all_day",
+    "target_r": 4.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "maker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 749,
+   "trades_per_week": 9.71,
+   "win_rate_pct": 12.42,
+   "profit_factor": 0.709,
+   "net_return_pct": -19.02,
+   "avg_trade_usd": -7.62,
+   "avg_win_r": 3.828,
+   "avg_loss_r": -0.87,
+   "avg_trade_r": -0.287,
+   "worst_drawdown_pct": 34.15,
+   "longest_losing_streak": 36,
+   "avg_win_usd": 149.65,
+   "avg_loss_usd": -29.91,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 749,
+   "exit_kinds": {
+    "break_even": 317,
+    "stop": 297,
+    "stop_gap": 42,
+    "target": 93
+   },
+   "total_pnl_usd": -5706.13,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.709)",
+     "net return is not above 0 (-19.02)",
+     "average trade is not above 0 (-7.62)",
+     "worst drawdown is not under 25% (34.15)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "all_day",
+    "target_r": 4.0,
+    "stop_type": "swing",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "taker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 747,
+   "trades_per_week": 9.69,
+   "win_rate_pct": 9.5,
+   "profit_factor": 0.568,
+   "net_return_pct": -34.26,
+   "avg_trade_usd": -13.76,
+   "avg_win_r": 3.564,
+   "avg_loss_r": -0.83,
+   "avg_trade_r": -0.413,
+   "worst_drawdown_pct": 55.59,
+   "longest_losing_streak": 43,
+   "avg_win_usd": 190.17,
+   "avg_loss_usd": -35.18,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 747,
+   "exit_kinds": {
+    "break_even": 443,
+    "stop": 217,
+    "stop_gap": 16,
+    "target": 71
+   },
+   "total_pnl_usd": -10279.07,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.568)",
+     "net return is not above 0 (-34.26)",
+     "average trade is not above 0 (-13.76)",
+     "worst drawdown is not under 25% (55.59)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "all_day",
+    "target_r": 4.0,
+    "stop_type": "swing",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "maker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 747,
+   "trades_per_week": 9.69,
+   "win_rate_pct": 9.5,
+   "profit_factor": 0.806,
+   "net_return_pct": -13.52,
+   "avg_trade_usd": -5.43,
+   "avg_win_r": 3.883,
+   "avg_loss_r": -0.591,
+   "avg_trade_r": -0.166,
+   "worst_drawdown_pct": 38.77,
+   "longest_losing_streak": 43,
+   "avg_win_usd": 237.39,
+   "avg_loss_usd": -30.93,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 747,
+   "exit_kinds": {
+    "break_even": 443,
+    "stop": 217,
+    "stop_gap": 16,
+    "target": 71
+   },
+   "total_pnl_usd": -4055.49,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.806)",
+     "net return is not above 0 (-13.52)",
+     "average trade is not above 0 (-5.43)",
+     "worst drawdown is not under 25% (38.77)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "ny_open",
+    "target_r": 2.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "taker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 241,
+   "trades_per_week": 3.13,
+   "win_rate_pct": 24.07,
+   "profit_factor": 0.394,
+   "net_return_pct": -19.1,
+   "avg_trade_usd": -23.77,
+   "avg_win_r": 1.4,
+   "avg_loss_r": -1.384,
+   "avg_trade_r": -0.714,
+   "worst_drawdown_pct": 25.83,
+   "longest_losing_streak": 17,
+   "avg_win_usd": 64.2,
+   "avg_loss_usd": -51.65,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 241,
+   "exit_kinds": {
+    "break_even": 61,
+    "stop": 91,
+    "stop_gap": 29,
+    "target": 60
+   },
+   "total_pnl_usd": -5728.9,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.394)",
+     "net return is not above 0 (-19.1)",
+     "average trade is not above 0 (-23.77)",
+     "worst drawdown is not under 25% (25.83)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "ny_open",
+    "target_r": 2.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "maker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 241,
+   "trades_per_week": 3.13,
+   "win_rate_pct": 24.9,
+   "profit_factor": 0.602,
+   "net_return_pct": -10.68,
+   "avg_trade_usd": -13.29,
+   "avg_win_r": 1.847,
+   "avg_loss_r": -1.071,
+   "avg_trade_r": -0.344,
+   "worst_drawdown_pct": 15.68,
+   "longest_losing_streak": 17,
+   "avg_win_usd": 80.81,
+   "avg_loss_usd": -44.48,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 241,
+   "exit_kinds": {
+    "break_even": 61,
+    "stop": 91,
+    "stop_gap": 29,
+    "target": 60
+   },
+   "total_pnl_usd": -3203.15,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": true
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.602)",
+     "net return is not above 0 (-10.68)",
+     "average trade is not above 0 (-13.29)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "ny_open",
+    "target_r": 2.0,
+    "stop_type": "swing",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "taker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 239,
+   "trades_per_week": 3.1,
+   "win_rate_pct": 22.18,
+   "profit_factor": 0.406,
+   "net_return_pct": -18.47,
+   "avg_trade_usd": -23.18,
+   "avg_win_r": 1.455,
+   "avg_loss_r": -0.961,
+   "avg_trade_r": -0.426,
+   "worst_drawdown_pct": 25.36,
+   "longest_losing_streak": 17,
+   "avg_win_usd": 71.5,
+   "avg_loss_usd": -50.16,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 239,
+   "exit_kinds": {
+    "break_even": 93,
+    "stop": 74,
+    "stop_gap": 19,
+    "target": 53
+   },
+   "total_pnl_usd": -5540.86,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.406)",
+     "net return is not above 0 (-18.47)",
+     "average trade is not above 0 (-23.18)",
+     "worst drawdown is not under 25% (25.36)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "ny_open",
+    "target_r": 2.0,
+    "stop_type": "swing",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "maker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 239,
+   "trades_per_week": 3.1,
+   "win_rate_pct": 22.18,
+   "profit_factor": 0.595,
+   "net_return_pct": -11.03,
+   "avg_trade_usd": -13.84,
+   "avg_win_r": 1.874,
+   "avg_loss_r": -0.757,
+   "avg_trade_r": -0.174,
+   "worst_drawdown_pct": 16.1,
+   "longest_losing_streak": 17,
+   "avg_win_usd": 91.63,
+   "avg_loss_usd": -43.9,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 239,
+   "exit_kinds": {
+    "break_even": 93,
+    "stop": 74,
+    "stop_gap": 19,
+    "target": 53
+   },
+   "total_pnl_usd": -3308.35,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": true
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.595)",
+     "net return is not above 0 (-11.03)",
+     "average trade is not above 0 (-13.84)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "ny_open",
+    "target_r": 3.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "taker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 240,
+   "trades_per_week": 3.11,
+   "win_rate_pct": 18.33,
+   "profit_factor": 0.469,
+   "net_return_pct": -17.48,
+   "avg_trade_usd": -21.85,
+   "avg_win_r": 2.353,
+   "avg_loss_r": -1.348,
+   "avg_trade_r": -0.67,
+   "worst_drawdown_pct": 28.73,
+   "longest_losing_streak": 30,
+   "avg_win_usd": 105.04,
+   "avg_loss_usd": -50.33,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 240,
+   "exit_kinds": {
+    "break_even": 75,
+    "stop": 92,
+    "stop_gap": 29,
+    "target": 44
+   },
+   "total_pnl_usd": -5243.01,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.469)",
+     "net return is not above 0 (-17.48)",
+     "average trade is not above 0 (-21.85)",
+     "worst drawdown is not under 25% (28.73)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "ny_open",
+    "target_r": 3.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "maker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 240,
+   "trades_per_week": 3.11,
+   "win_rate_pct": 18.33,
+   "profit_factor": 0.669,
+   "net_return_pct": -9.14,
+   "avg_trade_usd": -11.43,
+   "avg_win_r": 2.846,
+   "avg_loss_r": -1.016,
+   "avg_trade_r": -0.308,
+   "worst_drawdown_pct": 19.33,
+   "longest_losing_streak": 30,
+   "avg_win_usd": 126.11,
+   "avg_loss_usd": -42.3,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 240,
+   "exit_kinds": {
+    "break_even": 75,
+    "stop": 92,
+    "stop_gap": 29,
+    "target": 44
+   },
+   "total_pnl_usd": -2743.07,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": true
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.669)",
+     "net return is not above 0 (-9.14)",
+     "average trade is not above 0 (-11.43)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "ny_open",
+    "target_r": 3.0,
+    "stop_type": "swing",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "taker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 239,
+   "trades_per_week": 3.1,
+   "win_rate_pct": 14.64,
+   "profit_factor": 0.406,
+   "net_return_pct": -19.3,
+   "avg_trade_usd": -24.22,
+   "avg_win_r": 2.424,
+   "avg_loss_r": -0.931,
+   "avg_trade_r": -0.44,
+   "worst_drawdown_pct": 24.6,
+   "longest_losing_streak": 20,
+   "avg_win_usd": 113.17,
+   "avg_loss_usd": -47.8,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 239,
+   "exit_kinds": {
+    "break_even": 109,
+    "stop": 76,
+    "stop_gap": 19,
+    "target": 35
+   },
+   "total_pnl_usd": -5789.72,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": true
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.406)",
+     "net return is not above 0 (-19.3)",
+     "average trade is not above 0 (-24.22)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "ny_open",
+    "target_r": 3.0,
+    "stop_type": "swing",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "maker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 239,
+   "trades_per_week": 3.1,
+   "win_rate_pct": 14.64,
+   "profit_factor": 0.568,
+   "net_return_pct": -12.07,
+   "avg_trade_usd": -15.15,
+   "avg_win_r": 2.866,
+   "avg_loss_r": -0.719,
+   "avg_trade_r": -0.194,
+   "worst_drawdown_pct": 15.75,
+   "longest_losing_streak": 20,
+   "avg_win_usd": 136.22,
+   "avg_loss_usd": -41.12,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 239,
+   "exit_kinds": {
+    "break_even": 109,
+    "stop": 76,
+    "stop_gap": 19,
+    "target": 35
+   },
+   "total_pnl_usd": -3620.46,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": true
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.568)",
+     "net return is not above 0 (-12.07)",
+     "average trade is not above 0 (-15.15)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "ny_open",
+    "target_r": 4.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "taker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 238,
+   "trades_per_week": 3.09,
+   "win_rate_pct": 15.13,
+   "profit_factor": 0.504,
+   "net_return_pct": -16.52,
+   "avg_trade_usd": -20.82,
+   "avg_win_r": 3.309,
+   "avg_loss_r": -1.311,
+   "avg_trade_r": -0.612,
+   "worst_drawdown_pct": 26.81,
+   "longest_losing_streak": 30,
+   "avg_win_usd": 139.66,
+   "avg_loss_usd": -49.42,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 238,
+   "exit_kinds": {
+    "break_even": 83,
+    "stop": 90,
+    "stop_gap": 29,
+    "target": 36
+   },
+   "total_pnl_usd": -4955.71,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.504)",
+     "net return is not above 0 (-16.52)",
+     "average trade is not above 0 (-20.82)",
+     "worst drawdown is not under 25% (26.81)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "ny_open",
+    "target_r": 4.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "maker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 238,
+   "trades_per_week": 3.09,
+   "win_rate_pct": 15.13,
+   "profit_factor": 0.703,
+   "net_return_pct": -8.23,
+   "avg_trade_usd": -10.38,
+   "avg_win_r": 3.83,
+   "avg_loss_r": -0.982,
+   "avg_trade_r": -0.254,
+   "worst_drawdown_pct": 17.29,
+   "longest_losing_streak": 30,
+   "avg_win_usd": 162.46,
+   "avg_loss_usd": -41.18,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 238,
+   "exit_kinds": {
+    "break_even": 83,
+    "stop": 90,
+    "stop_gap": 29,
+    "target": 36
+   },
+   "total_pnl_usd": -2469.83,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": true
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.703)",
+     "net return is not above 0 (-8.23)",
+     "average trade is not above 0 (-10.38)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "ny_open",
+    "target_r": 4.0,
+    "stop_type": "swing",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "taker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 238,
+   "trades_per_week": 3.09,
+   "win_rate_pct": 11.76,
+   "profit_factor": 0.48,
+   "net_return_pct": -17.31,
+   "avg_trade_usd": -21.81,
+   "avg_win_r": 3.48,
+   "avg_loss_r": -0.928,
+   "avg_trade_r": -0.41,
+   "worst_drawdown_pct": 23.79,
+   "longest_losing_streak": 33,
+   "avg_win_usd": 171.13,
+   "avg_loss_usd": -47.54,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 238,
+   "exit_kinds": {
+    "break_even": 115,
+    "stop": 76,
+    "stop_gap": 19,
+    "target": 28
+   },
+   "total_pnl_usd": -5191.51,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": true
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.48)",
+     "net return is not above 0 (-17.31)",
+     "average trade is not above 0 (-21.81)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "main"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.25,
+    "session": "ny_open",
+    "target_r": 4.0,
+    "stop_type": "swing",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "maker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 238,
+   "trades_per_week": 3.09,
+   "win_rate_pct": 11.76,
+   "profit_factor": 0.65,
+   "net_return_pct": -9.96,
+   "avg_trade_usd": -12.55,
+   "avg_win_r": 3.869,
+   "avg_loss_r": -0.709,
+   "avg_trade_r": -0.17,
+   "worst_drawdown_pct": 16.58,
+   "longest_losing_streak": 33,
+   "avg_win_usd": 198.36,
+   "avg_loss_usd": -40.67,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 238,
+   "exit_kinds": {
+    "break_even": 115,
+    "stop": 76,
+    "stop_gap": 19,
+    "target": 28
+   },
+   "total_pnl_usd": -2987.74,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": true
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.65)",
+     "net return is not above 0 (-9.96)",
+     "average trade is not above 0 (-12.55)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "gap_age"
+   ],
+   "settings": {
+    "gap_age_limit": 8,
+    "min_gap_atr": 0.25,
+    "session": "all_day",
+    "target_r": 4.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "taker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 697,
+   "trades_per_week": 9.04,
+   "win_rate_pct": 11.91,
+   "profit_factor": 0.439,
+   "net_return_pct": -39.62,
+   "avg_trade_usd": -17.05,
+   "avg_win_r": 3.337,
+   "avg_loss_r": -1.249,
+   "avg_trade_r": -0.703,
+   "worst_drawdown_pct": 49.4,
+   "longest_losing_streak": 31,
+   "avg_win_usd": 111.95,
+   "avg_loss_usd": -34.49,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 697,
+   "exit_kinds": {
+    "break_even": 297,
+    "end_of_data": 1,
+    "stop": 280,
+    "stop_gap": 37,
+    "target": 82
+   },
+   "total_pnl_usd": -11884.59,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.439)",
+     "net return is not above 0 (-39.62)",
+     "average trade is not above 0 (-17.05)",
+     "worst drawdown is not under 25% (49.4)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "gap_age"
+   ],
+   "settings": {
+    "gap_age_limit": 8,
+    "min_gap_atr": 0.25,
+    "session": "all_day",
+    "target_r": 4.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "maker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 697,
+   "trades_per_week": 9.04,
+   "win_rate_pct": 11.91,
+   "profit_factor": 0.676,
+   "net_return_pct": -19.33,
+   "avg_trade_usd": -8.32,
+   "avg_win_r": 3.82,
+   "avg_loss_r": -0.858,
+   "avg_trade_r": -0.301,
+   "worst_drawdown_pct": 29.88,
+   "longest_losing_streak": 31,
+   "avg_win_usd": 145.56,
+   "avg_loss_usd": -29.12,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 697,
+   "exit_kinds": {
+    "break_even": 297,
+    "end_of_data": 1,
+    "stop": 280,
+    "stop_gap": 37,
+    "target": 82
+   },
+   "total_pnl_usd": -5799.27,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.676)",
+     "net return is not above 0 (-19.33)",
+     "average trade is not above 0 (-8.32)",
+     "worst drawdown is not under 25% (29.88)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "gap_age"
+   ],
+   "settings": {
+    "gap_age_limit": 32,
+    "min_gap_atr": 0.25,
+    "session": "all_day",
+    "target_r": 4.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "taker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 788,
+   "trades_per_week": 10.22,
+   "win_rate_pct": 11.93,
+   "profit_factor": 0.47,
+   "net_return_pct": -42.3,
+   "avg_trade_usd": -16.1,
+   "avg_win_r": 3.352,
+   "avg_loss_r": -1.258,
+   "avg_trade_r": -0.708,
+   "worst_drawdown_pct": 58.37,
+   "longest_losing_streak": 37,
+   "avg_win_usd": 119.59,
+   "avg_loss_usd": -34.48,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 788,
+   "exit_kinds": {
+    "break_even": 335,
+    "stop": 314,
+    "stop_gap": 45,
+    "target": 94
+   },
+   "total_pnl_usd": -12689.46,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.47)",
+     "net return is not above 0 (-42.3)",
+     "average trade is not above 0 (-16.1)",
+     "worst drawdown is not under 25% (58.37)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "gap_age"
+   ],
+   "settings": {
+    "gap_age_limit": 32,
+    "min_gap_atr": 0.25,
+    "session": "all_day",
+    "target_r": 4.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "maker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 788,
+   "trades_per_week": 10.22,
+   "win_rate_pct": 11.93,
+   "profit_factor": 0.71,
+   "net_return_pct": -19.98,
+   "avg_trade_usd": -7.61,
+   "avg_win_r": 3.837,
+   "avg_loss_r": -0.87,
+   "avg_trade_r": -0.309,
+   "worst_drawdown_pct": 39.56,
+   "longest_losing_streak": 37,
+   "avg_win_usd": 155.83,
+   "avg_loss_usd": -29.74,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 788,
+   "exit_kinds": {
+    "break_even": 335,
+    "stop": 314,
+    "stop_gap": 45,
+    "target": 94
+   },
+   "total_pnl_usd": -5993.86,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.71)",
+     "net return is not above 0 (-19.98)",
+     "average trade is not above 0 (-7.61)",
+     "worst drawdown is not under 25% (39.56)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "gap_age"
+   ],
+   "settings": {
+    "gap_age_limit": 64,
+    "min_gap_atr": 0.25,
+    "session": "all_day",
+    "target_r": 4.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "taker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 810,
+   "trades_per_week": 10.5,
+   "win_rate_pct": 11.98,
+   "profit_factor": 0.482,
+   "net_return_pct": -42.7,
+   "avg_trade_usd": -15.81,
+   "avg_win_r": 3.376,
+   "avg_loss_r": -1.264,
+   "avg_trade_r": -0.708,
+   "worst_drawdown_pct": 56.22,
+   "longest_losing_streak": 37,
+   "avg_win_usd": 122.99,
+   "avg_loss_usd": -34.7,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 810,
+   "exit_kinds": {
+    "break_even": 339,
+    "stop": 326,
+    "stop_gap": 48,
+    "target": 97
+   },
+   "total_pnl_usd": -12808.74,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.482)",
+     "net return is not above 0 (-42.7)",
+     "average trade is not above 0 (-15.81)",
+     "worst drawdown is not under 25% (56.22)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "gap_age"
+   ],
+   "settings": {
+    "gap_age_limit": 64,
+    "min_gap_atr": 0.25,
+    "session": "all_day",
+    "target_r": 4.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "maker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 810,
+   "trades_per_week": 10.5,
+   "win_rate_pct": 11.98,
+   "profit_factor": 0.727,
+   "net_return_pct": -19.61,
+   "avg_trade_usd": -7.26,
+   "avg_win_r": 3.842,
+   "avg_loss_r": -0.877,
+   "avg_trade_r": -0.312,
+   "worst_drawdown_pct": 35.83,
+   "longest_losing_streak": 37,
+   "avg_win_usd": 161.32,
+   "avg_loss_usd": -30.2,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1844,
+   "entries": 810,
+   "exit_kinds": {
+    "break_even": 339,
+    "stop": 326,
+    "stop_gap": 48,
+    "target": 97
+   },
+   "total_pnl_usd": -5881.77,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.727)",
+     "net return is not above 0 (-19.61)",
+     "average trade is not above 0 (-7.26)",
+     "worst drawdown is not under 25% (35.83)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "min_gap"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.0,
+    "session": "all_day",
+    "target_r": 4.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "taker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 1049,
+   "trades_per_week": 13.6,
+   "win_rate_pct": 12.96,
+   "profit_factor": 0.506,
+   "net_return_pct": -48.54,
+   "avg_trade_usd": -13.88,
+   "avg_win_r": 3.28,
+   "avg_loss_r": -1.323,
+   "avg_trade_r": -0.726,
+   "worst_drawdown_pct": 61.25,
+   "longest_losing_streak": 41,
+   "avg_win_usd": 109.82,
+   "avg_loss_usd": -32.31,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 2556,
+   "entries": 1049,
+   "exit_kinds": {
+    "break_even": 428,
+    "end_of_data": 1,
+    "stop": 431,
+    "stop_gap": 54,
+    "target": 135
+   },
+   "total_pnl_usd": -14560.87,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.506)",
+     "net return is not above 0 (-48.54)",
+     "average trade is not above 0 (-13.88)",
+     "worst drawdown is not under 25% (61.25)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "min_gap"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.0,
+    "session": "all_day",
+    "target_r": 4.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "maker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 1049,
+   "trades_per_week": 13.6,
+   "win_rate_pct": 12.96,
+   "profit_factor": 0.772,
+   "net_return_pct": -20.1,
+   "avg_trade_usd": -5.75,
+   "avg_win_r": 3.814,
+   "avg_loss_r": -0.903,
+   "avg_trade_r": -0.292,
+   "worst_drawdown_pct": 36.83,
+   "longest_losing_streak": 41,
+   "avg_win_usd": 150.5,
+   "avg_loss_usd": -29.02,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 2556,
+   "entries": 1049,
+   "exit_kinds": {
+    "break_even": 428,
+    "end_of_data": 1,
+    "stop": 431,
+    "stop_gap": 54,
+    "target": 135
+   },
+   "total_pnl_usd": -6029.54,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.772)",
+     "net return is not above 0 (-20.1)",
+     "average trade is not above 0 (-5.75)",
+     "worst drawdown is not under 25% (36.83)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "min_gap"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.1,
+    "session": "all_day",
+    "target_r": 4.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "taker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 925,
+   "trades_per_week": 11.99,
+   "win_rate_pct": 12.76,
+   "profit_factor": 0.499,
+   "net_return_pct": -45.91,
+   "avg_trade_usd": -14.89,
+   "avg_win_r": 3.293,
+   "avg_loss_r": -1.304,
+   "avg_trade_r": -0.717,
+   "worst_drawdown_pct": 58.65,
+   "longest_losing_streak": 36,
+   "avg_win_usd": 116.14,
+   "avg_loss_usd": -34.05,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 2274,
+   "entries": 925,
+   "exit_kinds": {
+    "break_even": 374,
+    "stop": 379,
+    "stop_gap": 54,
+    "target": 118
+   },
+   "total_pnl_usd": -13772.75,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.499)",
+     "net return is not above 0 (-45.91)",
+     "average trade is not above 0 (-14.89)",
+     "worst drawdown is not under 25% (58.65)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "min_gap"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.1,
+    "session": "all_day",
+    "target_r": 4.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "maker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 925,
+   "trades_per_week": 11.99,
+   "win_rate_pct": 12.76,
+   "profit_factor": 0.746,
+   "net_return_pct": -20.66,
+   "avg_trade_usd": -6.7,
+   "avg_win_r": 3.824,
+   "avg_loss_r": -0.902,
+   "avg_trade_r": -0.299,
+   "worst_drawdown_pct": 35.96,
+   "longest_losing_streak": 36,
+   "avg_win_usd": 154.57,
+   "avg_loss_usd": -30.28,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 2274,
+   "entries": 925,
+   "exit_kinds": {
+    "break_even": 374,
+    "stop": 379,
+    "stop_gap": 54,
+    "target": 118
+   },
+   "total_pnl_usd": -6197.04,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.746)",
+     "net return is not above 0 (-20.66)",
+     "average trade is not above 0 (-6.7)",
+     "worst drawdown is not under 25% (35.96)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "min_gap"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.5,
+    "session": "all_day",
+    "target_r": 4.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "taker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 492,
+   "trades_per_week": 6.38,
+   "win_rate_pct": 12.6,
+   "profit_factor": 0.553,
+   "net_return_pct": -25.28,
+   "avg_trade_usd": -15.41,
+   "avg_win_r": 3.392,
+   "avg_loss_r": -1.209,
+   "avg_trade_r": -0.629,
+   "worst_drawdown_pct": 36.15,
+   "longest_losing_streak": 44,
+   "avg_win_usd": 151.15,
+   "avg_loss_usd": -39.43,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1204,
+   "entries": 492,
+   "exit_kinds": {
+    "break_even": 219,
+    "stop": 188,
+    "stop_gap": 23,
+    "target": 62
+   },
+   "total_pnl_usd": -7583.53,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": false
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.553)",
+     "net return is not above 0 (-25.28)",
+     "average trade is not above 0 (-15.41)",
+     "worst drawdown is not under 25% (36.15)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "min_gap"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 0.5,
+    "session": "all_day",
+    "target_r": 4.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "maker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 492,
+   "trades_per_week": 6.38,
+   "win_rate_pct": 12.6,
+   "profit_factor": 0.821,
+   "net_return_pct": -8.29,
+   "avg_trade_usd": -5.05,
+   "avg_win_r": 3.844,
+   "avg_loss_r": -0.83,
+   "avg_trade_r": -0.241,
+   "worst_drawdown_pct": 20.21,
+   "longest_losing_streak": 44,
+   "avg_win_usd": 184.09,
+   "avg_loss_usd": -32.33,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 1204,
+   "entries": 492,
+   "exit_kinds": {
+    "break_even": 219,
+    "stop": 188,
+    "stop_gap": 23,
+    "target": 62
+   },
+   "total_pnl_usd": -2486.9,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": true
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.821)",
+     "net return is not above 0 (-8.29)",
+     "average trade is not above 0 (-5.05)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "min_gap"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 1.0,
+    "session": "all_day",
+    "target_r": 4.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "taker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 157,
+   "trades_per_week": 2.04,
+   "win_rate_pct": 7.01,
+   "profit_factor": 0.306,
+   "net_return_pct": -14.97,
+   "avg_trade_usd": -28.6,
+   "avg_win_r": 3.304,
+   "avg_loss_r": -1.229,
+   "avg_trade_r": -0.911,
+   "worst_drawdown_pct": 21.11,
+   "longest_losing_streak": 30,
+   "avg_win_usd": 180.04,
+   "avg_loss_usd": -44.32,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 420,
+   "entries": 157,
+   "exit_kinds": {
+    "break_even": 69,
+    "stop": 65,
+    "stop_gap": 12,
+    "target": 11
+   },
+   "total_pnl_usd": -4489.73,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": true
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.306)",
+     "net return is not above 0 (-14.97)",
+     "average trade is not above 0 (-28.6)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  },
+  {
+   "groups": [
+    "min_gap"
+   ],
+   "settings": {
+    "gap_age_limit": 16,
+    "min_gap_atr": 1.0,
+    "session": "all_day",
+    "target_r": 4.0,
+    "stop_type": "gap",
+    "stop_buffer_atr": 0.1,
+    "fee_mode": "maker",
+    "fee": 0.001,
+    "maker_fee": 0.0002,
+    "taker_fee": 0.00055
+   },
+   "trades": 157,
+   "trades_per_week": 2.04,
+   "win_rate_pct": 7.01,
+   "profit_factor": 0.444,
+   "net_return_pct": -9.54,
+   "avg_trade_usd": -18.23,
+   "avg_win_r": 3.819,
+   "avg_loss_r": -0.871,
+   "avg_trade_r": -0.543,
+   "worst_drawdown_pct": 15.66,
+   "longest_losing_streak": 30,
+   "avg_win_usd": 207.59,
+   "avg_loss_usd": -35.24,
+   "symbols_with_trades": 3,
+   "symbols": [
+    "BTC",
+    "ETH",
+    "XRP"
+   ],
+   "setups": 420,
+   "entries": 157,
+   "exit_kinds": {
+    "break_even": 69,
+    "stop": 65,
+    "stop_gap": 12,
+    "target": 11
+   },
+   "total_pnl_usd": -2862.0,
+   "gate_v2": {
+    "passed": false,
+    "checks": {
+     "min_pooled_trades": true,
+     "min_symbols_with_trades": true,
+     "profit_factor_above_1_2": false,
+     "net_return_above_0": false,
+     "avg_trade_above_0": false,
+     "worst_drawdown_under_25": true
+    },
+    "reasons": [
+     "profit factor is not above 1.2 (0.444)",
+     "net return is not above 0 (-9.54)",
+     "average trade is not above 0 (-18.23)"
+    ],
+    "median_trade_usd": null,
+    "median_note": "readout only; does not decide the pass",
+    "thresholds": {
+     "min_pooled_trades": 30,
+     "min_symbols_with_trades": 2,
+     "min_profit_factor": 1.2,
+     "min_net_return_pct": 0.0,
+     "min_avg_trade_usd": 0.0,
+     "max_worst_drawdown_pct": 25.0
+    }
+   }
+  }
+ ],
+ "random_payoff": {
+  "method": "Independent random entries on the same sealed 15m data; entry at next open with slippage, stop 1 x ATR(14), target 4R, break-even when a new confirmed swing high/low forms after entry, fees and slippage on every fill.",
+  "samples_per_symbol": 3000,
+  "seed": 20270102,
+  "fee_modes": {
+   "taker": {
+    "samples": 9000,
+    "win_rate_pct": 14.1,
+    "required_win_rate_pct": 30.55,
+    "zero_fee_required_win_rate_pct": 20.0,
+    "avg_r": -0.7638,
+    "avg_win_r": 3.2241,
+    "avg_loss_r": -1.4184,
+    "profit_factor": 0.373,
+    "total_r": -6874.51,
+    "exit_kinds": {
+     "target": 1274,
+     "stop": 3865,
+     "break_even": 3281,
+     "stop_gap": 580
+    },
+    "exit_kind_pct": {
+     "break_even": 36.46,
+     "stop": 42.94,
+     "stop_gap": 6.44,
+     "target": 14.16
+    }
+   },
+   "maker": {
+    "samples": 9000,
+    "win_rate_pct": 14.16,
+    "required_win_rate_pct": 20.22,
+    "zero_fee_required_win_rate_pct": 20.0,
+    "avg_r": -0.2898,
+    "avg_win_r": 3.813,
+    "avg_loss_r": -0.9664,
+    "profit_factor": 0.651,
+    "total_r": -2608.44,
+    "exit_kinds": {
+     "target": 1274,
+     "stop": 3865,
+     "break_even": 3281,
+     "stop_gap": 580
+    },
+    "exit_kind_pct": {
+     "break_even": 36.46,
+     "stop": 42.94,
+     "stop_gap": 6.44,
+     "target": 14.16
+    }
+   }
+  }
+ },
+ "runtime_seconds": 17.2
+}
