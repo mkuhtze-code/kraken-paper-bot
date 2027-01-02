@@ -345,7 +345,9 @@
       "share_match_or_beat_pf": 0.0055,
       "rank_net": 37,
       "rank_pf": 12,
-      "verdict": "holds vs random"
+      "verdict": "holds vs random",
+      "status": "PASS",
+      "luck_verdict": "holds vs random"
      },
      "multiple_testing": {
       "family": "pinbar_1d",
@@ -369,6 +371,7 @@
       "label": "sealed-block pass, forward test pending",
       "trades": 0,
       "checks": {},
+      "luck_test_passed": true,
       "reasons": [
        "fewer than 30 forward trades (0)"
       ],
@@ -382,9 +385,12 @@
        "paper_trades": 0
       }
      },
-     "promotion": "sealed-block pass, forward test pending"
+     "promotion": "sealed-block pass, forward test pending",
+     "status": "PASS",
+     "eligible_for_promotion": true
     }
-   }
+   },
+   "status": "PASS"
   },
   "vol_breakout_55_1d": {
    "label": "55-day high volume breakout on 1d (volume > 1.5 x 20-day avg, 1.5 ATR stop, exit below 20-day SMA)",
@@ -694,7 +700,10 @@
       "share_match_or_beat_pf": 0.1675,
       "rank_net": 324,
       "rank_pf": 336,
-      "verdict": "luck-suspect"
+      "verdict": "REJECTED_LUCK",
+      "status": "REJECTED_LUCK",
+      "luck_verdict": "luck-suspect",
+      "resolution": "Not worth trying as-is: 32 trades, and 16.15% of random paths match it. A forward result cannot clear a luck-suspect flag. Use the 4h volume breakout that held, or test a new daily family on a longer sample."
      },
      "multiple_testing": {
       "family": "volume_breakout_1d",
@@ -713,13 +722,14 @@
       "min_forward_trades": 30,
       "enabled": true,
       "checked": false,
-      "status": "pending",
+      "status": "rejected_luck",
       "promoted": false,
-      "label": "sealed-block pass, forward test pending",
+      "label": "REJECTED_LUCK",
       "trades": 0,
       "checks": {},
+      "luck_test_passed": false,
       "reasons": [
-       "fewer than 30 forward trades (0)"
+       "luck test is luck-suspect; this row cannot be promoted"
       ],
       "symbols_with_trades": 0,
       "profit_factor": 0.0,
@@ -731,9 +741,23 @@
        "paper_trades": 0
       }
      },
-     "promotion": "sealed-block pass, forward test pending"
+     "promotion": "REJECTED_LUCK",
+     "status": "REJECTED_LUCK",
+     "eligible_for_promotion": false,
+     "rejection": {
+      "status": "REJECTED_LUCK",
+      "reason": "luck-suspect: more than 5% of random trials matched or beat the real result",
+      "real_net_return_pct": 0.96,
+      "real_profit_factor": 1.356,
+      "random_median_net_return_pct": -0.697,
+      "random_median_profit_factor": 0.795,
+      "share_match_or_beat_net": 0.1615,
+      "share_match_or_beat_pf": 0.1675,
+      "resolution": "Not worth trying as-is: 32 trades, and 16.15% of random paths match it. A forward result cannot clear a luck-suspect flag. Use the 4h volume breakout that held, or test a new daily family on a longer sample."
+     }
     }
-   }
+   },
+   "status": "REJECTED_LUCK"
   },
   "vol_breakout_55_4h": {
    "label": "4h volume breakout (55-bar high, volume > 1.5 x 20-bar avg, 1.5 ATR stop, exit below 20-bar SMA)",
@@ -1045,7 +1069,9 @@
       "share_match_or_beat_pf": 0.007,
       "rank_net": 8,
       "rank_pf": 15,
-      "verdict": "holds vs random"
+      "verdict": "holds vs random",
+      "status": "PASS",
+      "luck_verdict": "holds vs random"
      },
      "multiple_testing": {
       "family": "volume_breakout_4h",
@@ -1069,6 +1095,7 @@
       "label": "sealed-block pass, forward test pending",
       "trades": 0,
       "checks": {},
+      "luck_test_passed": true,
       "reasons": [
        "fewer than 30 forward trades (0)"
       ],
@@ -1082,9 +1109,12 @@
        "paper_trades": 0
       }
      },
-     "promotion": "sealed-block pass, forward test pending"
+     "promotion": "sealed-block pass, forward test pending",
+     "status": "PASS",
+     "eligible_for_promotion": true
     }
-   }
+   },
+   "status": "PASS"
   },
   "daily_20_10_sma": {
    "label": "20/10 daily breakout (20-day high entry, exit below 10-day average, 1.5 ATR stop, long only)",
@@ -1390,7 +1420,10 @@
       "share_match_or_beat_pf": 0.0515,
       "rank_net": 89,
       "rank_pf": 104,
-      "verdict": "luck-suspect"
+      "verdict": "REJECTED_LUCK",
+      "status": "REJECTED_LUCK",
+      "luck_verdict": "luck-suspect",
+      "resolution": "Not worth forwarding: only 4.40% match on net and 5.15% on PF, but 75 trades is thin and the family has no other valid pass. A longer sample or a new bounded daily breakout family is worth trying; this exact setting is not."
      },
      "multiple_testing": {
       "family": "daily_20_10",
@@ -1409,13 +1442,14 @@
       "min_forward_trades": 30,
       "enabled": true,
       "checked": false,
-      "status": "pending",
+      "status": "rejected_luck",
       "promoted": false,
-      "label": "sealed-block pass, forward test pending",
+      "label": "REJECTED_LUCK",
       "trades": 0,
       "checks": {},
+      "luck_test_passed": false,
       "reasons": [
-       "fewer than 30 forward trades (0)"
+       "luck test is luck-suspect; this row cannot be promoted"
       ],
       "symbols_with_trades": 0,
       "profit_factor": 0.0,
@@ -1427,9 +1461,23 @@
        "paper_trades": 0
       }
      },
-     "promotion": "sealed-block pass, forward test pending"
+     "promotion": "REJECTED_LUCK",
+     "status": "REJECTED_LUCK",
+     "eligible_for_promotion": false,
+     "rejection": {
+      "status": "REJECTED_LUCK",
+      "reason": "luck-suspect: more than 5% of random trials matched or beat the real result",
+      "real_net_return_pct": 2.13,
+      "real_profit_factor": 1.369,
+      "random_median_net_return_pct": -1.571,
+      "random_median_profit_factor": 0.768,
+      "share_match_or_beat_net": 0.044,
+      "share_match_or_beat_pf": 0.0515,
+      "resolution": "Not worth forwarding: only 4.40% match on net and 5.15% on PF, but 75 trades is thin and the family has no other valid pass. A longer sample or a new bounded daily breakout family is worth trying; this exact setting is not."
+     }
     }
-   }
+   },
+   "status": "REJECTED_LUCK"
   },
   "daily_20_10_low": {
    "label": "20/10 daily breakout, Donchian reading (20-day high entry, exit below 10-day low, 1.5 ATR stop, long only)",

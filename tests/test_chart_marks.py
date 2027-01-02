@@ -54,7 +54,7 @@ class ChartUiTests(unittest.TestCase):
                       "tv-chart-widget", "tv-expand", "TradingView"):
             self.assertIn(token, js, token)
         # The chart helper loads before app.js; the existing app stays in place.
-        self.assertLess(html.index("chart-marks.js?v=1"), html.index("app.js?v=39"))
+        self.assertLess(html.index("chart-marks.js?v=1"), html.index("app.js?v=40"))
         self.assertIn("backtest-engine.js?v=6", html)
 
     def test_ruler_and_marks_controls_exist(self):

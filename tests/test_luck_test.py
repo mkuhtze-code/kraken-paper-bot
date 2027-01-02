@@ -77,7 +77,9 @@ class LuckPermutationTests(unittest.TestCase):
         # match or beat includes equal: net 3/5, PF 3/5; rank counts strictly greater.
         self.assertAlmostEqual(s["share_match_or_beat_net"], 0.6)
         self.assertEqual(s["rank_net"], 3)
-        self.assertEqual(s["verdict"], "luck-suspect")
+        self.assertEqual(s["verdict"], "REJECTED_LUCK")
+        self.assertEqual(s["status"], "REJECTED_LUCK")
+        self.assertEqual(s["luck_verdict"], "luck-suspect")
         # Exactly 5% is not "more than 5%": use 40 trials with 2 matches.
         trials40 = [(-1.0, 0.5)] * 38 + [(1.0, 1.0), (1.1, 1.1)]
         s2 = lt.summarize(1.0, 1.0, trials40)
@@ -86,7 +88,7 @@ class LuckPermutationTests(unittest.TestCase):
         trials41 = trials40 + [(1.0, 1.0)]
         s3 = lt.summarize(1.0, 1.0, trials41)
         self.assertGreater(s3["share_match_or_beat_net"], 0.05)
-        self.assertEqual(s3["verdict"], "luck-suspect")
+        self.assertEqual(s3["verdict"], "REJECTED_LUCK")
 
 
 class MultipleTestingMathTests(unittest.TestCase):
@@ -110,7 +112,11 @@ class MultipleTestingMathTests(unittest.TestCase):
         ledger = json.load(open(os.path.join(ROOT, "data", "edge_hunt", "ledger.json"),
                                 encoding="utf-8"))
         passes = [e for e in ledger["tested"].values() if e["verdict"] == "PASS"]
-        self.assertEqual(len(passes), 7)
+        rejected = [e for e in ledger["tested"].values()
+                    if e["verdict"] == gate_v2.REJECTED_LUCK_LABEL]
+        # Pass counts updated: 7 old ledger passes -> 5 valid + 2 REJECTED_LUCK.
+        self.assertEqual(len(passes), 5)
+        self.assertEqual(len(rejected), 2)
         for e in passes:
             self.assertIn("forward_test", e)
             self.assertIn("promotion", e)
@@ -119,40 +125,90 @@ class MultipleTestingMathTests(unittest.TestCase):
             self.assertIn("tried ", line)
             self.assertIn("settings in this family, chance-adjusted chance this is luck is", line)
             self.assertIn("luck_test", e)
-        # All existing labels stay PASS; forward block does not relabel them.
-        self.assertTrue(all(e["verdict"] == "PASS" for e in passes))
+        for e in rejected:
+            self.assertEqual(e["status"], gate_v2.REJECTED_LUCK_LABEL)
+            self.assertEqual(e["promotion"], gate_v2.REJECTED_LUCK_LABEL)
+            self.assertFalse(e["eligible_for_promotion"])
+            self.assertIn("rejection", e)
+            self.assertIn("multiple_testing", e)
+            self.assertEqual(e["luck_test"]["luck_verdict"], "luck-suspect")
         # Latest rollup carries the same fields and matches the served copy.
         latest = json.load(open(os.path.join(ROOT, "data", "edge_hunt", "latest.json"),
                                 encoding="utf-8"))
         page = json.load(open(os.path.join(ROOT, "docs", "data", "edge_hunt", "latest.json"),
                               encoding="utf-8"))
         self.assertEqual(latest, page)
-        self.assertEqual(len(latest["passes"]), 7)
+        self.assertEqual(len(latest["passes"]), 5)
+        self.assertEqual(latest["pass_count"], 5)
+        self.assertEqual(latest["rejected_luck_count"], 2)
         self.assertIn("forward_policy", latest)
+        self.assertTrue(latest["forward_policy"]["luck_test_required"])
         for p in latest["passes"]:
             self.assertEqual(p["promotion"], gate_v2.FORWARD_PENDING_LABEL)
             self.assertIn("chance-adjusted chance this is luck is", p["multiple_testing"]["line"])
-        # Grid and re-judge passes carry luck/multiple-testing/forward fields.
+        rejected_keys = {e["setting_key"] for e in rejected}
+        self.assertFalse(any(p.get("setting_key") in rejected_keys for p in latest["passes"]))
+        self.assertTrue(all(p["status"] == gate_v2.REJECTED_LUCK_LABEL
+                            for p in latest["rejected_luck"]))
+        # Registry replacement flags show for families with no valid pass left.
+        registry = eh.load_registry(os.path.join(ROOT, "data", "edge_hunt", "registry.json"))
+        repl = eh.needs_replacement_families(registry)
+        repl_ids = {r["family"] for r in repl}
+        self.assertEqual(repl_ids, {"volume_breakout_daily",
+                                    "volatility_scaled_breakout_b55", "daily_20_10"})
+        self.assertEqual(latest["families_needing_replacement_count"], 3)
+        self.assertEqual({r["family"] for r in latest["families_needing_replacement"]}, repl_ids)
+        # Grid selected rows: 10 historical sealed passes -> 6 valid + 4 rejected.
         grid = json.load(open(os.path.join(ROOT, "data", "gate_v2_grid_20270102.json"),
                               encoding="utf-8"))
         selected_passes = [s for fam in ("volume_breakout", "pinbar")
                            for obj in grid["results"][fam].values()
                            for s in obj["selected"] if s["gate_v2"]["passed"]]
         self.assertEqual(len(selected_passes), 10)
-        for s in selected_passes:
+        valid_selected = [s for fam in ("volume_breakout", "pinbar")
+                          for obj in grid["results"][fam].values()
+                          for s in obj.get("passing_selected", [])]
+        rejected_selected = [s for fam in ("volume_breakout", "pinbar")
+                             for obj in grid["results"][fam].values()
+                             for s in obj.get("rejected_luck_selected", [])]
+        self.assertEqual(len(valid_selected), 6)
+        self.assertEqual(len(rejected_selected), 4)
+        self.assertEqual(len(grid["passing_selected"]), 6)
+        self.assertEqual(len(grid["rejected_luck_selected"]), 4)
+        for s in valid_selected:
             self.assertIn("multiple_testing", s)
             self.assertEqual(s["promotion"], gate_v2.FORWARD_PENDING_LABEL)
+            self.assertEqual(s["status"], "PASS")
             self.assertTrue(s["gate_v2"]["passed"])
+        for s in rejected_selected:
+            self.assertEqual(s["status"], gate_v2.REJECTED_LUCK_LABEL)
+            self.assertEqual(s["promotion"], gate_v2.REJECTED_LUCK_LABEL)
+            self.assertFalse(s["eligible_for_promotion"])
+            self.assertIn("rejection", s)
+        # Re-judge rows: 4 sealed Gate V2 rows -> 2 valid + 2 rejected.
         rej = json.load(open(os.path.join(ROOT, "data", "gate_v2_rejudge_20270102.json"),
                              encoding="utf-8"))
         rej_passes = [c for c in rej["candidates"].values()
                       if c["splits"]["sealed"]["gate_v2"]["passed"]]
         self.assertEqual(len(rej_passes), 4)
-        for c in rej_passes:
+        rej_valid = [c for c in rej_passes
+                     if c["splits"]["sealed"].get("status") == "PASS"]
+        rej_rejected = [c for c in rej_passes
+                        if c["splits"]["sealed"].get("status") == gate_v2.REJECTED_LUCK_LABEL]
+        self.assertEqual(len(rej_valid), 2)
+        self.assertEqual(len(rej_rejected), 2)
+        for c in rej_valid:
             self.assertIn("multiple_testing", c["splits"]["sealed"])
             self.assertEqual(c["splits"]["sealed"]["promotion"],
                              gate_v2.FORWARD_PENDING_LABEL)
             self.assertTrue(c["splits"]["sealed"]["gate_v2"]["passed"])
+        for c in rej_rejected:
+            self.assertEqual(c["splits"]["sealed"]["promotion"],
+                             gate_v2.REJECTED_LUCK_LABEL)
+            self.assertFalse(c["splits"]["sealed"]["eligible_for_promotion"])
+        # Rejected rows stay in JSON history and ledger, not in passing lists.
+        self.assertEqual(len(rej["candidates"]), 20)
+        self.assertEqual(len(ledger["tested"]), 34)
 
 
 class ForwardCheckTests(unittest.TestCase):
@@ -164,19 +220,52 @@ class ForwardCheckTests(unittest.TestCase):
         base.update(kw)
         return base
 
+    def holds_luck(self):
+        return {"verdict": "holds vs random", "status": "PASS",
+                "luck_verdict": "holds vs random"}
+
+    def suspect_luck(self):
+        return {"verdict": "REJECTED_LUCK", "status": "REJECTED_LUCK",
+                "luck_verdict": "luck-suspect"}
+
     def test_pending_until_30_forward_trades(self):
-        ft = gate_v2.evaluate_forward(self.passing(trades=29))
+        ft = gate_v2.evaluate_forward(self.passing(trades=29), self.holds_luck())
         self.assertEqual(ft["status"], "pending")
         self.assertFalse(ft["promoted"])
         self.assertEqual(ft["label"], "sealed-block pass, forward test pending")
-        ft30 = gate_v2.evaluate_forward(self.passing(trades=30))
+        ft30 = gate_v2.evaluate_forward(self.passing(trades=30), self.holds_luck())
         self.assertEqual(ft30["status"], "promoted")
         self.assertTrue(ft30["promoted"])
         self.assertEqual(ft30["label"], "PROMOTED")
+        # Without a luck-test result the row cannot be promoted.
+        no_luck = gate_v2.evaluate_forward(self.passing(trades=30))
+        self.assertEqual(no_luck["status"], "pending")
+        self.assertFalse(no_luck["promoted"])
+        self.assertFalse(no_luck["luck_test_passed"])
+
+    def test_luck_suspect_cannot_promote_even_if_forward_passes(self):
+        ft = gate_v2.evaluate_forward(self.passing(trades=30), self.suspect_luck())
+        self.assertEqual(ft["status"], "rejected_luck")
+        self.assertFalse(ft["promoted"])
+        self.assertEqual(ft["label"], gate_v2.REJECTED_LUCK_LABEL)
+        m = self.passing()
+        m["forward"] = self.passing(trades=30)
+        m["luck_test"] = self.suspect_luck()
+        r = gate_v2.evaluate(m)
+        self.assertTrue(r["passed"])  # historical sealed Gate V2 result unchanged
+        self.assertEqual(r["promotion"], gate_v2.REJECTED_LUCK_LABEL)
+        self.assertFalse(r["eligible_for_promotion"])
+        self.assertFalse(r["luck_test_passed"])
+        # The same forward pass with a holds luck test is promoted.
+        m["luck_test"] = self.holds_luck()
+        r2 = gate_v2.evaluate(m)
+        self.assertEqual(r2["promotion"], "PROMOTED")
+        self.assertTrue(r2["eligible_for_promotion"])
 
     def test_forward_fail_keeps_sealed_pass_label(self):
         m = self.passing()
         m["forward"] = self.passing(profit_factor=0.9)
+        m["luck_test"] = self.holds_luck()
         r = gate_v2.evaluate(m)
         self.assertTrue(r["passed"])  # sealed Gate V2 unchanged
         self.assertEqual(r["promotion"], "sealed-block pass, forward test failed")
@@ -188,6 +277,11 @@ class ForwardCheckTests(unittest.TestCase):
         self.assertEqual(gate_v2.THRESHOLDS["min_profit_factor"], 1.2)
         self.assertEqual(gate_v2.THRESHOLDS["max_worst_drawdown_pct"], 25.0)
         self.assertEqual(gate_v2.evaluate(self.passing())["promotion"],
+                         gate_v2.FORWARD_PENDING_LABEL)
+        # Forward pass without luck test stays pending, not PROMOTED.
+        m = self.passing()
+        m["forward"] = self.passing(trades=30)
+        self.assertEqual(gate_v2.evaluate(m)["promotion"],
                          gate_v2.FORWARD_PENDING_LABEL)
         self.assertFalse(gate_v2.evaluate(self.passing(trades=29))["passed"])
 
@@ -220,7 +314,7 @@ class ForwardCheckTests(unittest.TestCase):
             self.assertEqual(fwd["trades"], 30)
             self.assertEqual(fwd["sources"]["paper_trades"], 30)
             self.assertGreater(fwd["profit_factor"], 1.2)
-            ft = gate_v2.evaluate_forward(fwd)
+            ft = gate_v2.evaluate_forward(fwd, self.holds_luck())
             self.assertEqual(ft["status"], "promoted")
             self.assertEqual(ft["label"], "PROMOTED")
             # Wrong session setting does not borrow the Europe bot's trades.

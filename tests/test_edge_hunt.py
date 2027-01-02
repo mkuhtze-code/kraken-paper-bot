@@ -398,12 +398,26 @@ class ReportWorkflowDocsTests(unittest.TestCase):
         self.assertGreaterEqual(latest["settings_tested"], 1)
         self.assertGreaterEqual(len(ledger["tested"]), latest["settings_tested"])
         for entry in ledger["tested"].values():
-            self.assertIn(entry["verdict"], ("PASS", "FAIL"))
+            self.assertIn(entry["verdict"], ("PASS", "FAIL", gate_v2.REJECTED_LUCK_LABEL))
             for key in ("date", "data_window", "pooled_trades", "profit_factor",
                         "net_return_pct", "avg_trade_usd", "worst_drawdown_pct"):
                 self.assertIn(key, entry)
             self.assertEqual(entry["gate_v2"]["thresholds"], gate_v2.THRESHOLDS)
-            self.assertEqual(entry["verdict"] == "PASS", entry["gate_v2"]["passed"])
+            if entry["verdict"] == "FAIL":
+                self.assertFalse(entry["gate_v2"]["passed"])
+            else:
+                # PASS keeps historical Gate V2 result; REJECTED_LUCK also keeps it.
+                self.assertTrue(entry["gate_v2"]["passed"])
+        rejected = [e for e in ledger["tested"].values()
+                    if e["verdict"] == gate_v2.REJECTED_LUCK_LABEL]
+        self.assertTrue(rejected)
+        for e in rejected:
+            self.assertEqual(e["status"], gate_v2.REJECTED_LUCK_LABEL)
+            self.assertEqual(e["promotion"], gate_v2.REJECTED_LUCK_LABEL)
+            self.assertFalse(e["eligible_for_promotion"])
+        self.assertFalse(any(p.get("verdict") == gate_v2.REJECTED_LUCK_LABEL
+                             for p in latest["passes"]))
+        self.assertTrue(latest.get("families_needing_replacement"))
         report = os.path.join(ROOT, latest["latest_report"])
         self.assertTrue(os.path.exists(report))
 

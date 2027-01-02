@@ -44,7 +44,7 @@ class AutoTuneUiAndUnitTests(unittest.TestCase):
         engine = html.index("backtest-engine.js?v=6")
         search = html.index("backtest-search.js?v=4")
         auto = html.index("auto-tune.js?v=4")
-        app = html.index("app.js?v=39")
+        app = html.index("app.js?v=40")
         self.assertLess(engine, search)
         self.assertLess(search, auto)
         self.assertLess(auto, app)

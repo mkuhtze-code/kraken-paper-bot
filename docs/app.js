@@ -689,7 +689,9 @@
       '<span class="hunt-note">' + esc(setLeft) + ' settings left</span></div>' +
       '</div>' +
       '<div class="hunt-passes"><div class="hunt-passes-head">PASSES <span>' + esc(passes.length) + '</span></div>' +
-      rows + '</div>';
+      rows +
+      (Array.isArray(h.families_needing_replacement) && h.families_needing_replacement.length ?
+        '<div class="hunt-more">Needs replacement: ' + esc(h.families_needing_replacement.map(function (x) { return x.family; }).join(', ')) + '</div>' : '') + '</div>';
     var moreLine = $("more-hunt-line");
     if (moreLine && typeof huntShortLine === "function") moreLine.textContent = huntShortLine(h);
   }

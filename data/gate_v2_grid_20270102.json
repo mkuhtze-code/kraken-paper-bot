@@ -252,7 +252,10 @@
        "share_match_or_beat_pf": 0.062,
        "rank_net": 119,
        "rank_pf": 125,
-       "verdict": "luck-suspect"
+       "verdict": "REJECTED_LUCK",
+       "status": "REJECTED_LUCK",
+       "luck_verdict": "luck-suspect",
+       "resolution": "Not worth trying: 33 trades, 5.90% match on net, and the same trades as the trend 20 row because of duplicate trend settings. A new daily family on a longer sample is the only useful path."
       },
       "multiple_testing": {
        "family": "volume_breakout_1d",
@@ -271,13 +274,14 @@
        "min_forward_trades": 30,
        "enabled": true,
        "checked": false,
-       "status": "pending",
+       "status": "rejected_luck",
        "promoted": false,
-       "label": "sealed-block pass, forward test pending",
+       "label": "REJECTED_LUCK",
        "trades": 0,
        "checks": {},
+       "luck_test_passed": false,
        "reasons": [
-        "fewer than 30 forward trades (0)"
+        "luck test is luck-suspect; this row cannot be promoted"
        ],
        "symbols_with_trades": 0,
        "profit_factor": 0.0,
@@ -289,7 +293,21 @@
         "paper_trades": 0
        }
       },
-      "promotion": "sealed-block pass, forward test pending"
+      "promotion": "REJECTED_LUCK",
+      "status": "REJECTED_LUCK",
+      "eligible_for_promotion": false,
+      "rejection": {
+       "status": "REJECTED_LUCK",
+       "reason": "luck-suspect: more than 5% of random trials matched or beat the real result",
+       "real_net_return_pct": 1.69,
+       "real_profit_factor": 1.694,
+       "random_median_net_return_pct": -0.937,
+       "random_median_profit_factor": 0.716,
+       "share_match_or_beat_net": 0.059,
+       "share_match_or_beat_pf": 0.062,
+       "resolution": "Not worth trying: 33 trades, 5.90% match on net, and the same trades as the trend 20 row because of duplicate trend settings. A new daily family on a longer sample is the only useful path."
+      },
+      "luck_verdict": "luck-suspect"
      },
      {
       "params": {
@@ -436,7 +454,10 @@
        "share_match_or_beat_pf": 0.063,
        "rank_net": 120,
        "rank_pf": 127,
-       "verdict": "luck-suspect"
+       "verdict": "REJECTED_LUCK",
+       "status": "REJECTED_LUCK",
+       "luck_verdict": "luck-suspect",
+       "resolution": "Not worth trying: 33 trades, 5.95% match, duplicate of the trend off row. Remove both 1d grid rows."
       },
       "multiple_testing": {
        "family": "volume_breakout_1d",
@@ -455,13 +476,14 @@
        "min_forward_trades": 30,
        "enabled": true,
        "checked": false,
-       "status": "pending",
+       "status": "rejected_luck",
        "promoted": false,
-       "label": "sealed-block pass, forward test pending",
+       "label": "REJECTED_LUCK",
        "trades": 0,
        "checks": {},
+       "luck_test_passed": false,
        "reasons": [
-        "fewer than 30 forward trades (0)"
+        "luck test is luck-suspect; this row cannot be promoted"
        ],
        "symbols_with_trades": 0,
        "profit_factor": 0.0,
@@ -473,7 +495,21 @@
         "paper_trades": 0
        }
       },
-      "promotion": "sealed-block pass, forward test pending"
+      "promotion": "REJECTED_LUCK",
+      "status": "REJECTED_LUCK",
+      "eligible_for_promotion": false,
+      "rejection": {
+       "status": "REJECTED_LUCK",
+       "reason": "luck-suspect: more than 5% of random trials matched or beat the real result",
+       "real_net_return_pct": 1.69,
+       "real_profit_factor": 1.694,
+       "random_median_net_return_pct": -0.902,
+       "random_median_profit_factor": 0.732,
+       "share_match_or_beat_net": 0.0595,
+       "share_match_or_beat_pf": 0.063,
+       "resolution": "Not worth trying: 33 trades, 5.95% match, duplicate of the trend off row. Remove both 1d grid rows."
+      },
+      "luck_verdict": "luck-suspect"
      },
      {
       "params": {
@@ -41784,6 +41820,413 @@
        "median_r": -0.244
       }
      }
+    ],
+    "passing_selected": [],
+    "rejected_luck_selected": [
+     {
+      "params": {
+       "breakout": 35,
+       "exit_ma": 50,
+       "volume_gate": "off",
+       "volume_factor": null,
+       "atr_stop": 3.0,
+       "trend_ma": null
+      },
+      "label": "breakout 35, exit 50, volume off, stop 3.0xATR, trend off",
+      "tune": {
+       "trades": 70,
+       "symbols_with_trades": 7,
+       "trades_per_year": 3.38,
+       "win_rate_pct": 45.71,
+       "avg_win_usd": 480.39,
+       "avg_loss_usd": -77.08,
+       "avg_win_loss_ratio": 6.23,
+       "profit_factor": 5.248,
+       "net_return_pct": 17.78,
+       "worst_drawdown_pct": 19.78,
+       "avg_trade_usd": 177.76,
+       "total_pnl_usd": 12443.27,
+       "median_trade_usd": -24.01,
+       "median_r": -0.204
+      },
+      "prove": {
+       "trades": 41,
+       "symbols_with_trades": 7,
+       "trades_per_year": 3.96,
+       "win_rate_pct": 41.46,
+       "avg_win_usd": 442.91,
+       "avg_loss_usd": -78.97,
+       "avg_win_loss_ratio": 5.61,
+       "profit_factor": 3.973,
+       "net_return_pct": 8.05,
+       "worst_drawdown_pct": 8.15,
+       "avg_trade_usd": 137.42,
+       "total_pnl_usd": 5634.15,
+       "median_trade_usd": -54.05,
+       "median_r": -0.534
+      },
+      "tune_rank": 8,
+      "prove_shape_pass": true,
+      "sealed": {
+       "trades": 33,
+       "symbols_with_trades": 7,
+       "symbols": [
+        "ADA",
+        "BNB",
+        "BTC",
+        "DOGE",
+        "ETH",
+        "SOL",
+        "XRP"
+       ],
+       "trades_per_year": 3.19,
+       "win_rate_pct": 30.3,
+       "avg_win_usd": 288.28,
+       "avg_loss_usd": -74.01,
+       "avg_win_loss_ratio": 3.9,
+       "profit_factor": 1.694,
+       "net_return_pct": 1.69,
+       "worst_drawdown_pct": 8.12,
+       "avg_trade_usd": 35.78,
+       "total_pnl_usd": 1180.65,
+       "median_trade_usd": -56.04,
+       "median_r": -0.571,
+       "symbol_breakdown": {
+        "ADA": {
+         "trades": 4,
+         "win_rate_pct": 0.0,
+         "pnl_usd": -225.49,
+         "avg_trade_usd": -56.37
+        },
+        "BNB": {
+         "trades": 5,
+         "win_rate_pct": 40.0,
+         "pnl_usd": 1201.01,
+         "avg_trade_usd": 240.2
+        },
+        "BTC": {
+         "trades": 6,
+         "win_rate_pct": 33.33,
+         "pnl_usd": 18.38,
+         "avg_trade_usd": 3.06
+        },
+        "DOGE": {
+         "trades": 4,
+         "win_rate_pct": 25.0,
+         "pnl_usd": -161.59,
+         "avg_trade_usd": -40.4
+        },
+        "ETH": {
+         "trades": 5,
+         "win_rate_pct": 40.0,
+         "pnl_usd": 321.95,
+         "avg_trade_usd": 64.39
+        },
+        "SOL": {
+         "trades": 6,
+         "win_rate_pct": 16.67,
+         "pnl_usd": -132.15,
+         "avg_trade_usd": -22.03
+        },
+        "XRP": {
+         "trades": 3,
+         "win_rate_pct": 66.67,
+         "pnl_usd": 158.55,
+         "avg_trade_usd": 52.85
+        }
+       }
+      },
+      "gate_v2": {
+       "passed": true,
+       "checks": {
+        "min_pooled_trades": true,
+        "min_symbols_with_trades": true,
+        "profit_factor_above_1_2": true,
+        "net_return_above_0": true,
+        "avg_trade_above_0": true,
+        "worst_drawdown_under_25": true
+       },
+       "reasons": [],
+       "median_trade_usd": -56.04,
+       "median_note": "readout only; does not decide the pass",
+       "thresholds": {
+        "min_pooled_trades": 30,
+        "min_symbols_with_trades": 2,
+        "min_profit_factor": 1.2,
+        "min_net_return_pct": 0.0,
+        "min_avg_trade_usd": 0.0,
+        "max_worst_drawdown_pct": 25.0
+       }
+      },
+      "luck_test": {
+       "trials": 2000,
+       "real_net_return_pct": 1.69,
+       "real_profit_factor": 1.694,
+       "random_median_net_return_pct": -0.937,
+       "random_median_profit_factor": 0.716,
+       "share_match_or_beat_net": 0.059,
+       "share_match_or_beat_pf": 0.062,
+       "rank_net": 119,
+       "rank_pf": 125,
+       "verdict": "REJECTED_LUCK",
+       "status": "REJECTED_LUCK",
+       "luck_verdict": "luck-suspect",
+       "resolution": "Not worth trying: 33 trades, 5.90% match on net, and the same trades as the trend 20 row because of duplicate trend settings. A new daily family on a longer sample is the only useful path."
+      },
+      "multiple_testing": {
+       "family": "volume_breakout_1d",
+       "tried_settings_in_family": 1440,
+       "raw_chance_luck": 0.062,
+       "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+       "correction": "bonferroni",
+       "adjusted_chance_luck": 1.0,
+       "adjusted_chance_luck_pct": 100.0,
+       "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+       "detail": "Bonferroni: 6.2% raw x 1440, capped at 100%",
+       "fdr_bh_adjusted_chance_luck": 0.082687
+      },
+      "forward_test": {
+       "forward_start": "2026-12-01T00:00:00Z",
+       "min_forward_trades": 30,
+       "enabled": true,
+       "checked": false,
+       "status": "rejected_luck",
+       "promoted": false,
+       "label": "REJECTED_LUCK",
+       "trades": 0,
+       "checks": {},
+       "luck_test_passed": false,
+       "reasons": [
+        "luck test is luck-suspect; this row cannot be promoted"
+       ],
+       "symbols_with_trades": 0,
+       "profit_factor": 0.0,
+       "net_return_pct": 0.0,
+       "avg_trade_usd": 0.0,
+       "worst_drawdown_pct": 0.0,
+       "sources": {
+        "research_trades": 0,
+        "paper_trades": 0
+       }
+      },
+      "promotion": "REJECTED_LUCK",
+      "status": "REJECTED_LUCK",
+      "eligible_for_promotion": false,
+      "rejection": {
+       "status": "REJECTED_LUCK",
+       "reason": "luck-suspect: more than 5% of random trials matched or beat the real result",
+       "real_net_return_pct": 1.69,
+       "real_profit_factor": 1.694,
+       "random_median_net_return_pct": -0.937,
+       "random_median_profit_factor": 0.716,
+       "share_match_or_beat_net": 0.059,
+       "share_match_or_beat_pf": 0.062,
+       "resolution": "Not worth trying: 33 trades, 5.90% match on net, and the same trades as the trend 20 row because of duplicate trend settings. A new daily family on a longer sample is the only useful path."
+      },
+      "luck_verdict": "luck-suspect"
+     },
+     {
+      "params": {
+       "breakout": 35,
+       "exit_ma": 50,
+       "volume_gate": "off",
+       "volume_factor": null,
+       "atr_stop": 3.0,
+       "trend_ma": 20
+      },
+      "label": "breakout 35, exit 50, volume off, stop 3.0xATR, trend 20",
+      "tune": {
+       "trades": 70,
+       "symbols_with_trades": 7,
+       "trades_per_year": 3.38,
+       "win_rate_pct": 45.71,
+       "avg_win_usd": 480.39,
+       "avg_loss_usd": -77.08,
+       "avg_win_loss_ratio": 6.23,
+       "profit_factor": 5.248,
+       "net_return_pct": 17.78,
+       "worst_drawdown_pct": 19.78,
+       "avg_trade_usd": 177.76,
+       "total_pnl_usd": 12443.27,
+       "median_trade_usd": -24.01,
+       "median_r": -0.204
+      },
+      "prove": {
+       "trades": 41,
+       "symbols_with_trades": 7,
+       "trades_per_year": 3.96,
+       "win_rate_pct": 41.46,
+       "avg_win_usd": 442.91,
+       "avg_loss_usd": -78.97,
+       "avg_win_loss_ratio": 5.61,
+       "profit_factor": 3.973,
+       "net_return_pct": 8.05,
+       "worst_drawdown_pct": 8.15,
+       "avg_trade_usd": 137.42,
+       "total_pnl_usd": 5634.15,
+       "median_trade_usd": -54.05,
+       "median_r": -0.534
+      },
+      "tune_rank": 9,
+      "prove_shape_pass": true,
+      "sealed": {
+       "trades": 33,
+       "symbols_with_trades": 7,
+       "symbols": [
+        "ADA",
+        "BNB",
+        "BTC",
+        "DOGE",
+        "ETH",
+        "SOL",
+        "XRP"
+       ],
+       "trades_per_year": 3.19,
+       "win_rate_pct": 30.3,
+       "avg_win_usd": 288.28,
+       "avg_loss_usd": -74.01,
+       "avg_win_loss_ratio": 3.9,
+       "profit_factor": 1.694,
+       "net_return_pct": 1.69,
+       "worst_drawdown_pct": 8.12,
+       "avg_trade_usd": 35.78,
+       "total_pnl_usd": 1180.65,
+       "median_trade_usd": -56.04,
+       "median_r": -0.571,
+       "symbol_breakdown": {
+        "ADA": {
+         "trades": 4,
+         "win_rate_pct": 0.0,
+         "pnl_usd": -225.49,
+         "avg_trade_usd": -56.37
+        },
+        "BNB": {
+         "trades": 5,
+         "win_rate_pct": 40.0,
+         "pnl_usd": 1201.01,
+         "avg_trade_usd": 240.2
+        },
+        "BTC": {
+         "trades": 6,
+         "win_rate_pct": 33.33,
+         "pnl_usd": 18.38,
+         "avg_trade_usd": 3.06
+        },
+        "DOGE": {
+         "trades": 4,
+         "win_rate_pct": 25.0,
+         "pnl_usd": -161.59,
+         "avg_trade_usd": -40.4
+        },
+        "ETH": {
+         "trades": 5,
+         "win_rate_pct": 40.0,
+         "pnl_usd": 321.95,
+         "avg_trade_usd": 64.39
+        },
+        "SOL": {
+         "trades": 6,
+         "win_rate_pct": 16.67,
+         "pnl_usd": -132.15,
+         "avg_trade_usd": -22.03
+        },
+        "XRP": {
+         "trades": 3,
+         "win_rate_pct": 66.67,
+         "pnl_usd": 158.55,
+         "avg_trade_usd": 52.85
+        }
+       }
+      },
+      "gate_v2": {
+       "passed": true,
+       "checks": {
+        "min_pooled_trades": true,
+        "min_symbols_with_trades": true,
+        "profit_factor_above_1_2": true,
+        "net_return_above_0": true,
+        "avg_trade_above_0": true,
+        "worst_drawdown_under_25": true
+       },
+       "reasons": [],
+       "median_trade_usd": -56.04,
+       "median_note": "readout only; does not decide the pass",
+       "thresholds": {
+        "min_pooled_trades": 30,
+        "min_symbols_with_trades": 2,
+        "min_profit_factor": 1.2,
+        "min_net_return_pct": 0.0,
+        "min_avg_trade_usd": 0.0,
+        "max_worst_drawdown_pct": 25.0
+       }
+      },
+      "luck_test": {
+       "trials": 2000,
+       "real_net_return_pct": 1.69,
+       "real_profit_factor": 1.694,
+       "random_median_net_return_pct": -0.902,
+       "random_median_profit_factor": 0.732,
+       "share_match_or_beat_net": 0.0595,
+       "share_match_or_beat_pf": 0.063,
+       "rank_net": 120,
+       "rank_pf": 127,
+       "verdict": "REJECTED_LUCK",
+       "status": "REJECTED_LUCK",
+       "luck_verdict": "luck-suspect",
+       "resolution": "Not worth trying: 33 trades, 5.95% match, duplicate of the trend off row. Remove both 1d grid rows."
+      },
+      "multiple_testing": {
+       "family": "volume_breakout_1d",
+       "tried_settings_in_family": 1440,
+       "raw_chance_luck": 0.063,
+       "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+       "correction": "bonferroni",
+       "adjusted_chance_luck": 1.0,
+       "adjusted_chance_luck_pct": 100.0,
+       "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+       "detail": "Bonferroni: 6.3% raw x 1440, capped at 100%",
+       "fdr_bh_adjusted_chance_luck": 0.082687
+      },
+      "forward_test": {
+       "forward_start": "2026-12-01T00:00:00Z",
+       "min_forward_trades": 30,
+       "enabled": true,
+       "checked": false,
+       "status": "rejected_luck",
+       "promoted": false,
+       "label": "REJECTED_LUCK",
+       "trades": 0,
+       "checks": {},
+       "luck_test_passed": false,
+       "reasons": [
+        "luck test is luck-suspect; this row cannot be promoted"
+       ],
+       "symbols_with_trades": 0,
+       "profit_factor": 0.0,
+       "net_return_pct": 0.0,
+       "avg_trade_usd": 0.0,
+       "worst_drawdown_pct": 0.0,
+       "sources": {
+        "research_trades": 0,
+        "paper_trades": 0
+       }
+      },
+      "promotion": "REJECTED_LUCK",
+      "status": "REJECTED_LUCK",
+      "eligible_for_promotion": false,
+      "rejection": {
+       "status": "REJECTED_LUCK",
+       "reason": "luck-suspect: more than 5% of random trials matched or beat the real result",
+       "real_net_return_pct": 1.69,
+       "real_profit_factor": 1.694,
+       "random_median_net_return_pct": -0.902,
+       "random_median_profit_factor": 0.732,
+       "share_match_or_beat_net": 0.0595,
+       "share_match_or_beat_pf": 0.063,
+       "resolution": "Not worth trying: 33 trades, 5.95% match, duplicate of the trend off row. Remove both 1d grid rows."
+      },
+      "luck_verdict": "luck-suspect"
+     }
     ]
    },
    "4h": {
@@ -41995,7 +42438,9 @@
        "share_match_or_beat_pf": 0.024,
        "rank_net": 30,
        "rank_pf": 49,
-       "verdict": "holds vs random"
+       "verdict": "holds vs random",
+       "status": "PASS",
+       "luck_verdict": "holds vs random"
       },
       "multiple_testing": {
        "family": "volume_breakout_4h",
@@ -42019,6 +42464,7 @@
        "label": "sealed-block pass, forward test pending",
        "trades": 0,
        "checks": {},
+       "luck_test_passed": true,
        "reasons": [
         "fewer than 30 forward trades (0)"
        ],
@@ -42032,7 +42478,10 @@
         "paper_trades": 0
        }
       },
-      "promotion": "sealed-block pass, forward test pending"
+      "promotion": "sealed-block pass, forward test pending",
+      "status": "PASS",
+      "eligible_for_promotion": true,
+      "luck_verdict": "holds vs random"
      },
      {
       "params": {
@@ -42179,7 +42628,9 @@
        "share_match_or_beat_pf": 0.024,
        "rank_net": 26,
        "rank_pf": 49,
-       "verdict": "holds vs random"
+       "verdict": "holds vs random",
+       "status": "PASS",
+       "luck_verdict": "holds vs random"
       },
       "multiple_testing": {
        "family": "volume_breakout_4h",
@@ -42203,6 +42654,7 @@
        "label": "sealed-block pass, forward test pending",
        "trades": 0,
        "checks": {},
+       "luck_test_passed": true,
        "reasons": [
         "fewer than 30 forward trades (0)"
        ],
@@ -42216,7 +42668,10 @@
         "paper_trades": 0
        }
       },
-      "promotion": "sealed-block pass, forward test pending"
+      "promotion": "sealed-block pass, forward test pending",
+      "status": "PASS",
+      "eligible_for_promotion": true,
+      "luck_verdict": "holds vs random"
      },
      {
       "params": {
@@ -42363,7 +42818,9 @@
        "share_match_or_beat_pf": 0.0275,
        "rank_net": 30,
        "rank_pf": 56,
-       "verdict": "holds vs random"
+       "verdict": "holds vs random",
+       "status": "PASS",
+       "luck_verdict": "holds vs random"
       },
       "multiple_testing": {
        "family": "volume_breakout_4h",
@@ -42387,6 +42844,7 @@
        "label": "sealed-block pass, forward test pending",
        "trades": 0,
        "checks": {},
+       "luck_test_passed": true,
        "reasons": [
         "fewer than 30 forward trades (0)"
        ],
@@ -42400,7 +42858,10 @@
         "paper_trades": 0
        }
       },
-      "promotion": "sealed-block pass, forward test pending"
+      "promotion": "sealed-block pass, forward test pending",
+      "status": "PASS",
+      "eligible_for_promotion": true,
+      "luck_verdict": "holds vs random"
      },
      {
       "params": {
@@ -42547,7 +43008,9 @@
        "share_match_or_beat_pf": 0.0185,
        "rank_net": 22,
        "rank_pf": 38,
-       "verdict": "holds vs random"
+       "verdict": "holds vs random",
+       "status": "PASS",
+       "luck_verdict": "holds vs random"
       },
       "multiple_testing": {
        "family": "volume_breakout_4h",
@@ -42571,6 +43034,7 @@
        "label": "sealed-block pass, forward test pending",
        "trades": 0,
        "checks": {},
+       "luck_test_passed": true,
        "reasons": [
         "fewer than 30 forward trades (0)"
        ],
@@ -42584,7 +43048,10 @@
         "paper_trades": 0
        }
       },
-      "promotion": "sealed-block pass, forward test pending"
+      "promotion": "sealed-block pass, forward test pending",
+      "status": "PASS",
+      "eligible_for_promotion": true,
+      "luck_verdict": "holds vs random"
      },
      {
       "params": {
@@ -42731,7 +43198,9 @@
        "share_match_or_beat_pf": 0.0175,
        "rank_net": 20,
        "rank_pf": 36,
-       "verdict": "holds vs random"
+       "verdict": "holds vs random",
+       "status": "PASS",
+       "luck_verdict": "holds vs random"
       },
       "multiple_testing": {
        "family": "volume_breakout_4h",
@@ -42755,6 +43224,7 @@
        "label": "sealed-block pass, forward test pending",
        "trades": 0,
        "checks": {},
+       "luck_test_passed": true,
        "reasons": [
         "fewer than 30 forward trades (0)"
        ],
@@ -42768,7 +43238,10 @@
         "paper_trades": 0
        }
       },
-      "promotion": "sealed-block pass, forward test pending"
+      "promotion": "sealed-block pass, forward test pending",
+      "status": "PASS",
+      "eligible_for_promotion": true,
+      "luck_verdict": "holds vs random"
      }
     ],
     "prove_top": [
@@ -83659,7 +84132,960 @@
        "median_r": -0.493
       }
      }
-    ]
+    ],
+    "passing_selected": [
+     {
+      "params": {
+       "breakout": 100,
+       "exit_ma": 50,
+       "volume_gate": "on",
+       "volume_factor": 2.0,
+       "atr_stop": 3.0,
+       "trend_ma": null
+      },
+      "label": "breakout 100, exit 50, volume on>2.0x20, stop 3.0xATR, trend off",
+      "tune": {
+       "trades": 177,
+       "symbols_with_trades": 7,
+       "trades_per_year": 8.55,
+       "win_rate_pct": 40.68,
+       "avg_win_usd": 440.78,
+       "avg_loss_usd": -99.16,
+       "avg_win_loss_ratio": 4.45,
+       "profit_factor": 3.048,
+       "net_return_pct": 30.46,
+       "worst_drawdown_pct": 19.19,
+       "avg_trade_usd": 120.48,
+       "total_pnl_usd": 21324.28,
+       "median_trade_usd": -55.36,
+       "median_r": -0.485
+      },
+      "prove": {
+       "trades": 96,
+       "symbols_with_trades": 7,
+       "trades_per_year": 9.28,
+       "win_rate_pct": 36.46,
+       "avg_win_usd": 436.55,
+       "avg_loss_usd": -81.2,
+       "avg_win_loss_ratio": 5.38,
+       "profit_factor": 3.085,
+       "net_return_pct": 14.75,
+       "worst_drawdown_pct": 10.74,
+       "avg_trade_usd": 107.57,
+       "total_pnl_usd": 10326.25,
+       "median_trade_usd": -51.1,
+       "median_r": -0.468
+      },
+      "tune_rank": 1,
+      "prove_shape_pass": true,
+      "sealed": {
+       "trades": 80,
+       "symbols_with_trades": 7,
+       "symbols": [
+        "ADA",
+        "BNB",
+        "BTC",
+        "DOGE",
+        "ETH",
+        "SOL",
+        "XRP"
+       ],
+       "trades_per_year": 7.73,
+       "win_rate_pct": 33.75,
+       "avg_win_usd": 240.4,
+       "avg_loss_usd": -80.47,
+       "avg_win_loss_ratio": 2.99,
+       "profit_factor": 1.522,
+       "net_return_pct": 3.18,
+       "worst_drawdown_pct": 12.09,
+       "avg_trade_usd": 27.82,
+       "total_pnl_usd": 2225.99,
+       "median_trade_usd": -59.41,
+       "median_r": -0.597,
+       "symbol_breakdown": {
+        "ADA": {
+         "trades": 10,
+         "win_rate_pct": 40.0,
+         "pnl_usd": -123.49,
+         "avg_trade_usd": -12.35
+        },
+        "BNB": {
+         "trades": 17,
+         "win_rate_pct": 17.65,
+         "pnl_usd": 295.51,
+         "avg_trade_usd": 17.38
+        },
+        "BTC": {
+         "trades": 14,
+         "win_rate_pct": 21.43,
+         "pnl_usd": -164.15,
+         "avg_trade_usd": -11.72
+        },
+        "DOGE": {
+         "trades": 7,
+         "win_rate_pct": 57.14,
+         "pnl_usd": 766.18,
+         "avg_trade_usd": 109.45
+        },
+        "ETH": {
+         "trades": 14,
+         "win_rate_pct": 35.71,
+         "pnl_usd": 469.04,
+         "avg_trade_usd": 33.5
+        },
+        "SOL": {
+         "trades": 9,
+         "win_rate_pct": 55.56,
+         "pnl_usd": 573.58,
+         "avg_trade_usd": 63.73
+        },
+        "XRP": {
+         "trades": 9,
+         "win_rate_pct": 33.33,
+         "pnl_usd": 409.32,
+         "avg_trade_usd": 45.48
+        }
+       }
+      },
+      "gate_v2": {
+       "passed": true,
+       "checks": {
+        "min_pooled_trades": true,
+        "min_symbols_with_trades": true,
+        "profit_factor_above_1_2": true,
+        "net_return_above_0": true,
+        "avg_trade_above_0": true,
+        "worst_drawdown_under_25": true
+       },
+       "reasons": [],
+       "median_trade_usd": -59.41,
+       "median_note": "readout only; does not decide the pass",
+       "thresholds": {
+        "min_pooled_trades": 30,
+        "min_symbols_with_trades": 2,
+        "min_profit_factor": 1.2,
+        "min_net_return_pct": 0.0,
+        "min_avg_trade_usd": 0.0,
+        "max_worst_drawdown_pct": 25.0
+       }
+      },
+      "luck_test": {
+       "trials": 2000,
+       "real_net_return_pct": 3.18,
+       "real_profit_factor": 1.522,
+       "random_median_net_return_pct": -1.603,
+       "random_median_profit_factor": 0.77,
+       "share_match_or_beat_net": 0.0145,
+       "share_match_or_beat_pf": 0.024,
+       "rank_net": 30,
+       "rank_pf": 49,
+       "verdict": "holds vs random",
+       "status": "PASS",
+       "luck_verdict": "holds vs random"
+      },
+      "multiple_testing": {
+       "family": "volume_breakout_4h",
+       "tried_settings_in_family": 1440,
+       "raw_chance_luck": 0.024,
+       "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+       "correction": "bonferroni",
+       "adjusted_chance_luck": 1.0,
+       "adjusted_chance_luck_pct": 100.0,
+       "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+       "detail": "Bonferroni: 2.4% raw x 1440, capped at 100%",
+       "fdr_bh_adjusted_chance_luck": 0.0504
+      },
+      "forward_test": {
+       "forward_start": "2026-12-01T00:00:00Z",
+       "min_forward_trades": 30,
+       "enabled": true,
+       "checked": false,
+       "status": "pending",
+       "promoted": false,
+       "label": "sealed-block pass, forward test pending",
+       "trades": 0,
+       "checks": {},
+       "luck_test_passed": true,
+       "reasons": [
+        "fewer than 30 forward trades (0)"
+       ],
+       "symbols_with_trades": 0,
+       "profit_factor": 0.0,
+       "net_return_pct": 0.0,
+       "avg_trade_usd": 0.0,
+       "worst_drawdown_pct": 0.0,
+       "sources": {
+        "research_trades": 0,
+        "paper_trades": 0
+       }
+      },
+      "promotion": "sealed-block pass, forward test pending",
+      "status": "PASS",
+      "eligible_for_promotion": true,
+      "luck_verdict": "holds vs random"
+     },
+     {
+      "params": {
+       "breakout": 100,
+       "exit_ma": 50,
+       "volume_gate": "on",
+       "volume_factor": 2.0,
+       "atr_stop": 3.0,
+       "trend_ma": 20
+      },
+      "label": "breakout 100, exit 50, volume on>2.0x20, stop 3.0xATR, trend 20",
+      "tune": {
+       "trades": 177,
+       "symbols_with_trades": 7,
+       "trades_per_year": 8.55,
+       "win_rate_pct": 40.68,
+       "avg_win_usd": 440.78,
+       "avg_loss_usd": -99.16,
+       "avg_win_loss_ratio": 4.45,
+       "profit_factor": 3.048,
+       "net_return_pct": 30.46,
+       "worst_drawdown_pct": 19.19,
+       "avg_trade_usd": 120.48,
+       "total_pnl_usd": 21324.28,
+       "median_trade_usd": -55.36,
+       "median_r": -0.485
+      },
+      "prove": {
+       "trades": 96,
+       "symbols_with_trades": 7,
+       "trades_per_year": 9.28,
+       "win_rate_pct": 36.46,
+       "avg_win_usd": 436.55,
+       "avg_loss_usd": -81.2,
+       "avg_win_loss_ratio": 5.38,
+       "profit_factor": 3.085,
+       "net_return_pct": 14.75,
+       "worst_drawdown_pct": 10.74,
+       "avg_trade_usd": 107.57,
+       "total_pnl_usd": 10326.25,
+       "median_trade_usd": -51.1,
+       "median_r": -0.468
+      },
+      "tune_rank": 2,
+      "prove_shape_pass": true,
+      "sealed": {
+       "trades": 80,
+       "symbols_with_trades": 7,
+       "symbols": [
+        "ADA",
+        "BNB",
+        "BTC",
+        "DOGE",
+        "ETH",
+        "SOL",
+        "XRP"
+       ],
+       "trades_per_year": 7.73,
+       "win_rate_pct": 33.75,
+       "avg_win_usd": 240.4,
+       "avg_loss_usd": -80.47,
+       "avg_win_loss_ratio": 2.99,
+       "profit_factor": 1.522,
+       "net_return_pct": 3.18,
+       "worst_drawdown_pct": 12.09,
+       "avg_trade_usd": 27.82,
+       "total_pnl_usd": 2225.99,
+       "median_trade_usd": -59.41,
+       "median_r": -0.597,
+       "symbol_breakdown": {
+        "ADA": {
+         "trades": 10,
+         "win_rate_pct": 40.0,
+         "pnl_usd": -123.49,
+         "avg_trade_usd": -12.35
+        },
+        "BNB": {
+         "trades": 17,
+         "win_rate_pct": 17.65,
+         "pnl_usd": 295.51,
+         "avg_trade_usd": 17.38
+        },
+        "BTC": {
+         "trades": 14,
+         "win_rate_pct": 21.43,
+         "pnl_usd": -164.15,
+         "avg_trade_usd": -11.72
+        },
+        "DOGE": {
+         "trades": 7,
+         "win_rate_pct": 57.14,
+         "pnl_usd": 766.18,
+         "avg_trade_usd": 109.45
+        },
+        "ETH": {
+         "trades": 14,
+         "win_rate_pct": 35.71,
+         "pnl_usd": 469.04,
+         "avg_trade_usd": 33.5
+        },
+        "SOL": {
+         "trades": 9,
+         "win_rate_pct": 55.56,
+         "pnl_usd": 573.58,
+         "avg_trade_usd": 63.73
+        },
+        "XRP": {
+         "trades": 9,
+         "win_rate_pct": 33.33,
+         "pnl_usd": 409.32,
+         "avg_trade_usd": 45.48
+        }
+       }
+      },
+      "gate_v2": {
+       "passed": true,
+       "checks": {
+        "min_pooled_trades": true,
+        "min_symbols_with_trades": true,
+        "profit_factor_above_1_2": true,
+        "net_return_above_0": true,
+        "avg_trade_above_0": true,
+        "worst_drawdown_under_25": true
+       },
+       "reasons": [],
+       "median_trade_usd": -59.41,
+       "median_note": "readout only; does not decide the pass",
+       "thresholds": {
+        "min_pooled_trades": 30,
+        "min_symbols_with_trades": 2,
+        "min_profit_factor": 1.2,
+        "min_net_return_pct": 0.0,
+        "min_avg_trade_usd": 0.0,
+        "max_worst_drawdown_pct": 25.0
+       }
+      },
+      "luck_test": {
+       "trials": 2000,
+       "real_net_return_pct": 3.18,
+       "real_profit_factor": 1.522,
+       "random_median_net_return_pct": -1.428,
+       "random_median_profit_factor": 0.793,
+       "share_match_or_beat_net": 0.0125,
+       "share_match_or_beat_pf": 0.024,
+       "rank_net": 26,
+       "rank_pf": 49,
+       "verdict": "holds vs random",
+       "status": "PASS",
+       "luck_verdict": "holds vs random"
+      },
+      "multiple_testing": {
+       "family": "volume_breakout_4h",
+       "tried_settings_in_family": 1440,
+       "raw_chance_luck": 0.024,
+       "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+       "correction": "bonferroni",
+       "adjusted_chance_luck": 1.0,
+       "adjusted_chance_luck_pct": 100.0,
+       "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+       "detail": "Bonferroni: 2.4% raw x 1440, capped at 100%",
+       "fdr_bh_adjusted_chance_luck": 0.0504
+      },
+      "forward_test": {
+       "forward_start": "2026-12-01T00:00:00Z",
+       "min_forward_trades": 30,
+       "enabled": true,
+       "checked": false,
+       "status": "pending",
+       "promoted": false,
+       "label": "sealed-block pass, forward test pending",
+       "trades": 0,
+       "checks": {},
+       "luck_test_passed": true,
+       "reasons": [
+        "fewer than 30 forward trades (0)"
+       ],
+       "symbols_with_trades": 0,
+       "profit_factor": 0.0,
+       "net_return_pct": 0.0,
+       "avg_trade_usd": 0.0,
+       "worst_drawdown_pct": 0.0,
+       "sources": {
+        "research_trades": 0,
+        "paper_trades": 0
+       }
+      },
+      "promotion": "sealed-block pass, forward test pending",
+      "status": "PASS",
+      "eligible_for_promotion": true,
+      "luck_verdict": "holds vs random"
+     },
+     {
+      "params": {
+       "breakout": 100,
+       "exit_ma": 50,
+       "volume_gate": "on",
+       "volume_factor": 2.0,
+       "atr_stop": 3.0,
+       "trend_ma": 50
+      },
+      "label": "breakout 100, exit 50, volume on>2.0x20, stop 3.0xATR, trend 50",
+      "tune": {
+       "trades": 177,
+       "symbols_with_trades": 7,
+       "trades_per_year": 8.55,
+       "win_rate_pct": 40.68,
+       "avg_win_usd": 440.78,
+       "avg_loss_usd": -99.16,
+       "avg_win_loss_ratio": 4.45,
+       "profit_factor": 3.048,
+       "net_return_pct": 30.46,
+       "worst_drawdown_pct": 19.19,
+       "avg_trade_usd": 120.48,
+       "total_pnl_usd": 21324.28,
+       "median_trade_usd": -55.36,
+       "median_r": -0.485
+      },
+      "prove": {
+       "trades": 96,
+       "symbols_with_trades": 7,
+       "trades_per_year": 9.28,
+       "win_rate_pct": 36.46,
+       "avg_win_usd": 436.55,
+       "avg_loss_usd": -81.2,
+       "avg_win_loss_ratio": 5.38,
+       "profit_factor": 3.085,
+       "net_return_pct": 14.75,
+       "worst_drawdown_pct": 10.74,
+       "avg_trade_usd": 107.57,
+       "total_pnl_usd": 10326.25,
+       "median_trade_usd": -51.1,
+       "median_r": -0.468
+      },
+      "tune_rank": 3,
+      "prove_shape_pass": true,
+      "sealed": {
+       "trades": 80,
+       "symbols_with_trades": 7,
+       "symbols": [
+        "ADA",
+        "BNB",
+        "BTC",
+        "DOGE",
+        "ETH",
+        "SOL",
+        "XRP"
+       ],
+       "trades_per_year": 7.73,
+       "win_rate_pct": 33.75,
+       "avg_win_usd": 240.4,
+       "avg_loss_usd": -80.47,
+       "avg_win_loss_ratio": 2.99,
+       "profit_factor": 1.522,
+       "net_return_pct": 3.18,
+       "worst_drawdown_pct": 12.09,
+       "avg_trade_usd": 27.82,
+       "total_pnl_usd": 2225.99,
+       "median_trade_usd": -59.41,
+       "median_r": -0.597,
+       "symbol_breakdown": {
+        "ADA": {
+         "trades": 10,
+         "win_rate_pct": 40.0,
+         "pnl_usd": -123.49,
+         "avg_trade_usd": -12.35
+        },
+        "BNB": {
+         "trades": 17,
+         "win_rate_pct": 17.65,
+         "pnl_usd": 295.51,
+         "avg_trade_usd": 17.38
+        },
+        "BTC": {
+         "trades": 14,
+         "win_rate_pct": 21.43,
+         "pnl_usd": -164.15,
+         "avg_trade_usd": -11.72
+        },
+        "DOGE": {
+         "trades": 7,
+         "win_rate_pct": 57.14,
+         "pnl_usd": 766.18,
+         "avg_trade_usd": 109.45
+        },
+        "ETH": {
+         "trades": 14,
+         "win_rate_pct": 35.71,
+         "pnl_usd": 469.04,
+         "avg_trade_usd": 33.5
+        },
+        "SOL": {
+         "trades": 9,
+         "win_rate_pct": 55.56,
+         "pnl_usd": 573.58,
+         "avg_trade_usd": 63.73
+        },
+        "XRP": {
+         "trades": 9,
+         "win_rate_pct": 33.33,
+         "pnl_usd": 409.32,
+         "avg_trade_usd": 45.48
+        }
+       }
+      },
+      "gate_v2": {
+       "passed": true,
+       "checks": {
+        "min_pooled_trades": true,
+        "min_symbols_with_trades": true,
+        "profit_factor_above_1_2": true,
+        "net_return_above_0": true,
+        "avg_trade_above_0": true,
+        "worst_drawdown_under_25": true
+       },
+       "reasons": [],
+       "median_trade_usd": -59.41,
+       "median_note": "readout only; does not decide the pass",
+       "thresholds": {
+        "min_pooled_trades": 30,
+        "min_symbols_with_trades": 2,
+        "min_profit_factor": 1.2,
+        "min_net_return_pct": 0.0,
+        "min_avg_trade_usd": 0.0,
+        "max_worst_drawdown_pct": 25.0
+       }
+      },
+      "luck_test": {
+       "trials": 2000,
+       "real_net_return_pct": 3.18,
+       "real_profit_factor": 1.522,
+       "random_median_net_return_pct": -1.524,
+       "random_median_profit_factor": 0.775,
+       "share_match_or_beat_net": 0.0145,
+       "share_match_or_beat_pf": 0.0275,
+       "rank_net": 30,
+       "rank_pf": 56,
+       "verdict": "holds vs random",
+       "status": "PASS",
+       "luck_verdict": "holds vs random"
+      },
+      "multiple_testing": {
+       "family": "volume_breakout_4h",
+       "tried_settings_in_family": 1440,
+       "raw_chance_luck": 0.0275,
+       "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+       "correction": "bonferroni",
+       "adjusted_chance_luck": 1.0,
+       "adjusted_chance_luck_pct": 100.0,
+       "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+       "detail": "Bonferroni: 2.8% raw x 1440, capped at 100%",
+       "fdr_bh_adjusted_chance_luck": 0.051625
+      },
+      "forward_test": {
+       "forward_start": "2026-12-01T00:00:00Z",
+       "min_forward_trades": 30,
+       "enabled": true,
+       "checked": false,
+       "status": "pending",
+       "promoted": false,
+       "label": "sealed-block pass, forward test pending",
+       "trades": 0,
+       "checks": {},
+       "luck_test_passed": true,
+       "reasons": [
+        "fewer than 30 forward trades (0)"
+       ],
+       "symbols_with_trades": 0,
+       "profit_factor": 0.0,
+       "net_return_pct": 0.0,
+       "avg_trade_usd": 0.0,
+       "worst_drawdown_pct": 0.0,
+       "sources": {
+        "research_trades": 0,
+        "paper_trades": 0
+       }
+      },
+      "promotion": "sealed-block pass, forward test pending",
+      "status": "PASS",
+      "eligible_for_promotion": true,
+      "luck_verdict": "holds vs random"
+     },
+     {
+      "params": {
+       "breakout": 100,
+       "exit_ma": 50,
+       "volume_gate": "on",
+       "volume_factor": 2.0,
+       "atr_stop": 3.0,
+       "trend_ma": 100
+      },
+      "label": "breakout 100, exit 50, volume on>2.0x20, stop 3.0xATR, trend 100",
+      "tune": {
+       "trades": 177,
+       "symbols_with_trades": 7,
+       "trades_per_year": 8.55,
+       "win_rate_pct": 40.68,
+       "avg_win_usd": 440.78,
+       "avg_loss_usd": -99.16,
+       "avg_win_loss_ratio": 4.45,
+       "profit_factor": 3.048,
+       "net_return_pct": 30.46,
+       "worst_drawdown_pct": 19.19,
+       "avg_trade_usd": 120.48,
+       "total_pnl_usd": 21324.28,
+       "median_trade_usd": -55.36,
+       "median_r": -0.485
+      },
+      "prove": {
+       "trades": 96,
+       "symbols_with_trades": 7,
+       "trades_per_year": 9.28,
+       "win_rate_pct": 36.46,
+       "avg_win_usd": 436.55,
+       "avg_loss_usd": -81.2,
+       "avg_win_loss_ratio": 5.38,
+       "profit_factor": 3.085,
+       "net_return_pct": 14.75,
+       "worst_drawdown_pct": 10.74,
+       "avg_trade_usd": 107.57,
+       "total_pnl_usd": 10326.25,
+       "median_trade_usd": -51.1,
+       "median_r": -0.468
+      },
+      "tune_rank": 4,
+      "prove_shape_pass": true,
+      "sealed": {
+       "trades": 80,
+       "symbols_with_trades": 7,
+       "symbols": [
+        "ADA",
+        "BNB",
+        "BTC",
+        "DOGE",
+        "ETH",
+        "SOL",
+        "XRP"
+       ],
+       "trades_per_year": 7.73,
+       "win_rate_pct": 33.75,
+       "avg_win_usd": 240.4,
+       "avg_loss_usd": -80.47,
+       "avg_win_loss_ratio": 2.99,
+       "profit_factor": 1.522,
+       "net_return_pct": 3.18,
+       "worst_drawdown_pct": 12.09,
+       "avg_trade_usd": 27.82,
+       "total_pnl_usd": 2225.99,
+       "median_trade_usd": -59.41,
+       "median_r": -0.597,
+       "symbol_breakdown": {
+        "ADA": {
+         "trades": 10,
+         "win_rate_pct": 40.0,
+         "pnl_usd": -123.49,
+         "avg_trade_usd": -12.35
+        },
+        "BNB": {
+         "trades": 17,
+         "win_rate_pct": 17.65,
+         "pnl_usd": 295.51,
+         "avg_trade_usd": 17.38
+        },
+        "BTC": {
+         "trades": 14,
+         "win_rate_pct": 21.43,
+         "pnl_usd": -164.15,
+         "avg_trade_usd": -11.72
+        },
+        "DOGE": {
+         "trades": 7,
+         "win_rate_pct": 57.14,
+         "pnl_usd": 766.18,
+         "avg_trade_usd": 109.45
+        },
+        "ETH": {
+         "trades": 14,
+         "win_rate_pct": 35.71,
+         "pnl_usd": 469.04,
+         "avg_trade_usd": 33.5
+        },
+        "SOL": {
+         "trades": 9,
+         "win_rate_pct": 55.56,
+         "pnl_usd": 573.58,
+         "avg_trade_usd": 63.73
+        },
+        "XRP": {
+         "trades": 9,
+         "win_rate_pct": 33.33,
+         "pnl_usd": 409.32,
+         "avg_trade_usd": 45.48
+        }
+       }
+      },
+      "gate_v2": {
+       "passed": true,
+       "checks": {
+        "min_pooled_trades": true,
+        "min_symbols_with_trades": true,
+        "profit_factor_above_1_2": true,
+        "net_return_above_0": true,
+        "avg_trade_above_0": true,
+        "worst_drawdown_under_25": true
+       },
+       "reasons": [],
+       "median_trade_usd": -59.41,
+       "median_note": "readout only; does not decide the pass",
+       "thresholds": {
+        "min_pooled_trades": 30,
+        "min_symbols_with_trades": 2,
+        "min_profit_factor": 1.2,
+        "min_net_return_pct": 0.0,
+        "min_avg_trade_usd": 0.0,
+        "max_worst_drawdown_pct": 25.0
+       }
+      },
+      "luck_test": {
+       "trials": 2000,
+       "real_net_return_pct": 3.18,
+       "real_profit_factor": 1.522,
+       "random_median_net_return_pct": -1.535,
+       "random_median_profit_factor": 0.778,
+       "share_match_or_beat_net": 0.0105,
+       "share_match_or_beat_pf": 0.0185,
+       "rank_net": 22,
+       "rank_pf": 38,
+       "verdict": "holds vs random",
+       "status": "PASS",
+       "luck_verdict": "holds vs random"
+      },
+      "multiple_testing": {
+       "family": "volume_breakout_4h",
+       "tried_settings_in_family": 1440,
+       "raw_chance_luck": 0.0185,
+       "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+       "correction": "bonferroni",
+       "adjusted_chance_luck": 1.0,
+       "adjusted_chance_luck_pct": 100.0,
+       "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+       "detail": "Bonferroni: 1.8% raw x 1440, capped at 100%",
+       "fdr_bh_adjusted_chance_luck": 0.0504
+      },
+      "forward_test": {
+       "forward_start": "2026-12-01T00:00:00Z",
+       "min_forward_trades": 30,
+       "enabled": true,
+       "checked": false,
+       "status": "pending",
+       "promoted": false,
+       "label": "sealed-block pass, forward test pending",
+       "trades": 0,
+       "checks": {},
+       "luck_test_passed": true,
+       "reasons": [
+        "fewer than 30 forward trades (0)"
+       ],
+       "symbols_with_trades": 0,
+       "profit_factor": 0.0,
+       "net_return_pct": 0.0,
+       "avg_trade_usd": 0.0,
+       "worst_drawdown_pct": 0.0,
+       "sources": {
+        "research_trades": 0,
+        "paper_trades": 0
+       }
+      },
+      "promotion": "sealed-block pass, forward test pending",
+      "status": "PASS",
+      "eligible_for_promotion": true,
+      "luck_verdict": "holds vs random"
+     },
+     {
+      "params": {
+       "breakout": 100,
+       "exit_ma": 50,
+       "volume_gate": "on",
+       "volume_factor": 1.5,
+       "atr_stop": 3.0,
+       "trend_ma": null
+      },
+      "label": "breakout 100, exit 50, volume on>1.5x20, stop 3.0xATR, trend off",
+      "tune": {
+       "trades": 206,
+       "symbols_with_trades": 7,
+       "trades_per_year": 9.95,
+       "win_rate_pct": 37.86,
+       "avg_win_usd": 471.86,
+       "avg_loss_usd": -97.05,
+       "avg_win_loss_ratio": 4.86,
+       "profit_factor": 2.963,
+       "net_return_pct": 34.83,
+       "worst_drawdown_pct": 19.19,
+       "avg_trade_usd": 118.36,
+       "total_pnl_usd": 24382.25,
+       "median_trade_usd": -59.62,
+       "median_r": -0.491
+      },
+      "prove": {
+       "trades": 114,
+       "symbols_with_trades": 7,
+       "trades_per_year": 11.02,
+       "win_rate_pct": 36.84,
+       "avg_win_usd": 400.24,
+       "avg_loss_usd": -84.64,
+       "avg_win_loss_ratio": 4.73,
+       "profit_factor": 2.758,
+       "net_return_pct": 15.31,
+       "worst_drawdown_pct": 10.85,
+       "avg_trade_usd": 94.0,
+       "total_pnl_usd": 10715.68,
+       "median_trade_usd": -53.55,
+       "median_r": -0.48
+      },
+      "tune_rank": 5,
+      "prove_shape_pass": true,
+      "sealed": {
+       "trades": 92,
+       "symbols_with_trades": 7,
+       "symbols": [
+        "ADA",
+        "BNB",
+        "BTC",
+        "DOGE",
+        "ETH",
+        "SOL",
+        "XRP"
+       ],
+       "trades_per_year": 8.89,
+       "win_rate_pct": 33.7,
+       "avg_win_usd": 247.49,
+       "avg_loss_usd": -79.34,
+       "avg_win_loss_ratio": 3.12,
+       "profit_factor": 1.585,
+       "net_return_pct": 4.05,
+       "worst_drawdown_pct": 11.96,
+       "avg_trade_usd": 30.79,
+       "total_pnl_usd": 2832.62,
+       "median_trade_usd": -59.97,
+       "median_r": -0.597,
+       "symbol_breakdown": {
+        "ADA": {
+         "trades": 12,
+         "win_rate_pct": 33.33,
+         "pnl_usd": -46.75,
+         "avg_trade_usd": -3.9
+        },
+        "BNB": {
+         "trades": 19,
+         "win_rate_pct": 21.05,
+         "pnl_usd": 364.46,
+         "avg_trade_usd": 19.18
+        },
+        "BTC": {
+         "trades": 16,
+         "win_rate_pct": 25.0,
+         "pnl_usd": -116.35,
+         "avg_trade_usd": -7.27
+        },
+        "DOGE": {
+         "trades": 8,
+         "win_rate_pct": 50.0,
+         "pnl_usd": 658.52,
+         "avg_trade_usd": 82.32
+        },
+        "ETH": {
+         "trades": 15,
+         "win_rate_pct": 33.33,
+         "pnl_usd": 414.25,
+         "avg_trade_usd": 27.62
+        },
+        "SOL": {
+         "trades": 12,
+         "win_rate_pct": 50.0,
+         "pnl_usd": 622.73,
+         "avg_trade_usd": 51.89
+        },
+        "XRP": {
+         "trades": 10,
+         "win_rate_pct": 40.0,
+         "pnl_usd": 935.75,
+         "avg_trade_usd": 93.57
+        }
+       }
+      },
+      "gate_v2": {
+       "passed": true,
+       "checks": {
+        "min_pooled_trades": true,
+        "min_symbols_with_trades": true,
+        "profit_factor_above_1_2": true,
+        "net_return_above_0": true,
+        "avg_trade_above_0": true,
+        "worst_drawdown_under_25": true
+       },
+       "reasons": [],
+       "median_trade_usd": -59.97,
+       "median_note": "readout only; does not decide the pass",
+       "thresholds": {
+        "min_pooled_trades": 30,
+        "min_symbols_with_trades": 2,
+        "min_profit_factor": 1.2,
+        "min_net_return_pct": 0.0,
+        "min_avg_trade_usd": 0.0,
+        "max_worst_drawdown_pct": 25.0
+       }
+      },
+      "luck_test": {
+       "trials": 2000,
+       "real_net_return_pct": 4.05,
+       "real_profit_factor": 1.585,
+       "random_median_net_return_pct": -1.733,
+       "random_median_profit_factor": 0.789,
+       "share_match_or_beat_net": 0.0095,
+       "share_match_or_beat_pf": 0.0175,
+       "rank_net": 20,
+       "rank_pf": 36,
+       "verdict": "holds vs random",
+       "status": "PASS",
+       "luck_verdict": "holds vs random"
+      },
+      "multiple_testing": {
+       "family": "volume_breakout_4h",
+       "tried_settings_in_family": 1440,
+       "raw_chance_luck": 0.0175,
+       "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+       "correction": "bonferroni",
+       "adjusted_chance_luck": 1.0,
+       "adjusted_chance_luck_pct": 100.0,
+       "line": "tried 1440 settings in this family, chance-adjusted chance this is luck is 100.0%",
+       "detail": "Bonferroni: 1.8% raw x 1440, capped at 100%",
+       "fdr_bh_adjusted_chance_luck": 0.0504
+      },
+      "forward_test": {
+       "forward_start": "2026-12-01T00:00:00Z",
+       "min_forward_trades": 30,
+       "enabled": true,
+       "checked": false,
+       "status": "pending",
+       "promoted": false,
+       "label": "sealed-block pass, forward test pending",
+       "trades": 0,
+       "checks": {},
+       "luck_test_passed": true,
+       "reasons": [
+        "fewer than 30 forward trades (0)"
+       ],
+       "symbols_with_trades": 0,
+       "profit_factor": 0.0,
+       "net_return_pct": 0.0,
+       "avg_trade_usd": 0.0,
+       "worst_drawdown_pct": 0.0,
+       "sources": {
+        "research_trades": 0,
+        "paper_trades": 0
+       }
+      },
+      "promotion": "sealed-block pass, forward test pending",
+      "status": "PASS",
+      "eligible_for_promotion": true,
+      "luck_verdict": "holds vs random"
+     }
+    ],
+    "rejected_luck_selected": []
    }
   },
   "pinbar": {
@@ -83855,7 +85281,10 @@
        "share_match_or_beat_pf": 0.0865,
        "rank_net": 242,
        "rank_pf": 174,
-       "verdict": "luck-suspect"
+       "verdict": "REJECTED_LUCK",
+       "status": "REJECTED_LUCK",
+       "luck_verdict": "luck-suspect",
+       "resolution": "Only a longer sample or a robustness variant with more trades could resolve this; not worth trying on the forward block, which cannot promote a luck-suspect row. The held daily pin bar live bot uses different settings."
       },
       "multiple_testing": {
        "family": "pinbar_1d",
@@ -83874,13 +85303,14 @@
        "min_forward_trades": 30,
        "enabled": true,
        "checked": false,
-       "status": "pending",
+       "status": "rejected_luck",
        "promoted": false,
-       "label": "sealed-block pass, forward test pending",
+       "label": "REJECTED_LUCK",
        "trades": 0,
        "checks": {},
+       "luck_test_passed": false,
        "reasons": [
-        "fewer than 30 forward trades (0)"
+        "luck test is luck-suspect; this row cannot be promoted"
        ],
        "symbols_with_trades": 0,
        "profit_factor": 0.0,
@@ -83892,7 +85322,21 @@
         "paper_trades": 0
        }
       },
-      "promotion": "sealed-block pass, forward test pending"
+      "promotion": "REJECTED_LUCK",
+      "status": "REJECTED_LUCK",
+      "eligible_for_promotion": false,
+      "rejection": {
+       "status": "REJECTED_LUCK",
+       "reason": "luck-suspect: more than 5% of random trials matched or beat the real result",
+       "real_net_return_pct": 3.62,
+       "real_profit_factor": 1.795,
+       "random_median_net_return_pct": -0.194,
+       "random_median_profit_factor": 0.972,
+       "share_match_or_beat_net": 0.1205,
+       "share_match_or_beat_pf": 0.0865,
+       "resolution": "Only a longer sample or a robustness variant with more trades could resolve this; not worth trying on the forward block, which cannot promote a luck-suspect row. The held daily pin bar live bot uses different settings."
+      },
+      "luck_verdict": "luck-suspect"
      },
      {
       "params": {
@@ -84038,7 +85482,10 @@
        "share_match_or_beat_pf": 0.1275,
        "rank_net": 294,
        "rank_pf": 256,
-       "verdict": "luck-suspect"
+       "verdict": "REJECTED_LUCK",
+       "status": "REJECTED_LUCK",
+       "luck_verdict": "luck-suspect",
+       "resolution": "Only a longer sample or a robustness variant with more trades could resolve this; not worth trying on the forward block. Remove this grid variant; keep the held daily pin bar live bot."
       },
       "multiple_testing": {
        "family": "pinbar_1d",
@@ -84057,13 +85504,14 @@
        "min_forward_trades": 30,
        "enabled": true,
        "checked": false,
-       "status": "pending",
+       "status": "rejected_luck",
        "promoted": false,
-       "label": "sealed-block pass, forward test pending",
+       "label": "REJECTED_LUCK",
        "trades": 0,
        "checks": {},
+       "luck_test_passed": false,
        "reasons": [
-        "fewer than 30 forward trades (0)"
+        "luck test is luck-suspect; this row cannot be promoted"
        ],
        "symbols_with_trades": 0,
        "profit_factor": 0.0,
@@ -84075,7 +85523,21 @@
         "paper_trades": 0
        }
       },
-      "promotion": "sealed-block pass, forward test pending"
+      "promotion": "REJECTED_LUCK",
+      "status": "REJECTED_LUCK",
+      "eligible_for_promotion": false,
+      "rejection": {
+       "status": "REJECTED_LUCK",
+       "reason": "luck-suspect: more than 5% of random trials matched or beat the real result",
+       "real_net_return_pct": 3.5,
+       "real_profit_factor": 1.625,
+       "random_median_net_return_pct": -0.038,
+       "random_median_profit_factor": 0.995,
+       "share_match_or_beat_net": 0.1465,
+       "share_match_or_beat_pf": 0.1275,
+       "resolution": "Only a longer sample or a robustness variant with more trades could resolve this; not worth trying on the forward block. Remove this grid variant; keep the held daily pin bar live bot."
+      },
+      "luck_verdict": "luck-suspect"
      }
     ],
     "prove_top": [
@@ -98268,6 +99730,411 @@
        "median_r": -0.137
       }
      }
+    ],
+    "passing_selected": [],
+    "rejected_luck_selected": [
+     {
+      "params": {
+       "pivot_n": 5,
+       "wick_ratio": 3.0,
+       "exit_ma": 50,
+       "stop_atr": 0.5,
+       "trend_ma": 20
+      },
+      "label": "pivot 5, wick 3.0, exit 50, stop low/high -/+ 0.5xATR, trend 20",
+      "tune": {
+       "trades": 108,
+       "symbols_with_trades": 7,
+       "trades_per_year": 5.22,
+       "win_rate_pct": 34.26,
+       "avg_win_usd": 454.64,
+       "avg_loss_usd": -89.83,
+       "avg_win_loss_ratio": 5.06,
+       "profit_factor": 2.637,
+       "net_return_pct": 14.92,
+       "worst_drawdown_pct": 24.13,
+       "avg_trade_usd": 96.7,
+       "total_pnl_usd": 10443.31,
+       "median_trade_usd": -70.44,
+       "median_r": -0.689
+      },
+      "prove": {
+       "trades": 62,
+       "symbols_with_trades": 7,
+       "trades_per_year": 5.99,
+       "win_rate_pct": 19.35,
+       "avg_win_usd": 651.69,
+       "avg_loss_usd": -85.79,
+       "avg_win_loss_ratio": 7.6,
+       "profit_factor": 1.823,
+       "net_return_pct": 5.04,
+       "worst_drawdown_pct": 14.4,
+       "avg_trade_usd": 56.95,
+       "total_pnl_usd": 3530.6,
+       "median_trade_usd": -94.99,
+       "median_r": -1.0
+      },
+      "tune_rank": 15,
+      "prove_shape_pass": true,
+      "sealed": {
+       "trades": 58,
+       "symbols_with_trades": 7,
+       "symbols": [
+        "ADA",
+        "BNB",
+        "BTC",
+        "DOGE",
+        "ETH",
+        "SOL",
+        "XRP"
+       ],
+       "trades_per_year": 5.61,
+       "win_rate_pct": 36.21,
+       "avg_win_usd": 272.28,
+       "avg_loss_usd": -86.09,
+       "avg_win_loss_ratio": 3.16,
+       "profit_factor": 1.795,
+       "net_return_pct": 3.62,
+       "worst_drawdown_pct": 12.42,
+       "avg_trade_usd": 43.66,
+       "total_pnl_usd": 2532.51,
+       "median_trade_usd": -66.46,
+       "median_r": -0.682,
+       "symbol_breakdown": {
+        "ADA": {
+         "trades": 7,
+         "win_rate_pct": 0.0,
+         "pnl_usd": -621.7,
+         "avg_trade_usd": -88.81
+        },
+        "BNB": {
+         "trades": 9,
+         "win_rate_pct": 33.33,
+         "pnl_usd": 1686.71,
+         "avg_trade_usd": 187.41
+        },
+        "BTC": {
+         "trades": 9,
+         "win_rate_pct": 33.33,
+         "pnl_usd": -166.57,
+         "avg_trade_usd": -18.51
+        },
+        "DOGE": {
+         "trades": 4,
+         "win_rate_pct": 50.0,
+         "pnl_usd": 385.39,
+         "avg_trade_usd": 96.35
+        },
+        "ETH": {
+         "trades": 11,
+         "win_rate_pct": 36.36,
+         "pnl_usd": 887.24,
+         "avg_trade_usd": 80.66
+        },
+        "SOL": {
+         "trades": 6,
+         "win_rate_pct": 83.33,
+         "pnl_usd": 424.13,
+         "avg_trade_usd": 70.69
+        },
+        "XRP": {
+         "trades": 12,
+         "win_rate_pct": 33.33,
+         "pnl_usd": -62.69,
+         "avg_trade_usd": -5.22
+        }
+       }
+      },
+      "gate_v2": {
+       "passed": true,
+       "checks": {
+        "min_pooled_trades": true,
+        "min_symbols_with_trades": true,
+        "profit_factor_above_1_2": true,
+        "net_return_above_0": true,
+        "avg_trade_above_0": true,
+        "worst_drawdown_under_25": true
+       },
+       "reasons": [],
+       "median_trade_usd": -66.46,
+       "median_note": "readout only; does not decide the pass",
+       "thresholds": {
+        "min_pooled_trades": 30,
+        "min_symbols_with_trades": 2,
+        "min_profit_factor": 1.2,
+        "min_net_return_pct": 0.0,
+        "min_avg_trade_usd": 0.0,
+        "max_worst_drawdown_pct": 25.0
+       }
+      },
+      "luck_test": {
+       "trials": 2000,
+       "real_net_return_pct": 3.62,
+       "real_profit_factor": 1.795,
+       "random_median_net_return_pct": -0.194,
+       "random_median_profit_factor": 0.972,
+       "share_match_or_beat_net": 0.1205,
+       "share_match_or_beat_pf": 0.0865,
+       "rank_net": 242,
+       "rank_pf": 174,
+       "verdict": "REJECTED_LUCK",
+       "status": "REJECTED_LUCK",
+       "luck_verdict": "luck-suspect",
+       "resolution": "Only a longer sample or a robustness variant with more trades could resolve this; not worth trying on the forward block, which cannot promote a luck-suspect row. The held daily pin bar live bot uses different settings."
+      },
+      "multiple_testing": {
+       "family": "pinbar_1d",
+       "tried_settings_in_family": 481,
+       "raw_chance_luck": 0.1205,
+       "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+       "correction": "bonferroni",
+       "adjusted_chance_luck": 1.0,
+       "adjusted_chance_luck_pct": 100.0,
+       "line": "tried 481 settings in this family, chance-adjusted chance this is luck is 100.0%",
+       "detail": "Bonferroni: 12.0% raw x 481, capped at 100%",
+       "fdr_bh_adjusted_chance_luck": 0.148853
+      },
+      "forward_test": {
+       "forward_start": "2026-12-01T00:00:00Z",
+       "min_forward_trades": 30,
+       "enabled": true,
+       "checked": false,
+       "status": "rejected_luck",
+       "promoted": false,
+       "label": "REJECTED_LUCK",
+       "trades": 0,
+       "checks": {},
+       "luck_test_passed": false,
+       "reasons": [
+        "luck test is luck-suspect; this row cannot be promoted"
+       ],
+       "symbols_with_trades": 0,
+       "profit_factor": 0.0,
+       "net_return_pct": 0.0,
+       "avg_trade_usd": 0.0,
+       "worst_drawdown_pct": 0.0,
+       "sources": {
+        "research_trades": 0,
+        "paper_trades": 0
+       }
+      },
+      "promotion": "REJECTED_LUCK",
+      "status": "REJECTED_LUCK",
+      "eligible_for_promotion": false,
+      "rejection": {
+       "status": "REJECTED_LUCK",
+       "reason": "luck-suspect: more than 5% of random trials matched or beat the real result",
+       "real_net_return_pct": 3.62,
+       "real_profit_factor": 1.795,
+       "random_median_net_return_pct": -0.194,
+       "random_median_profit_factor": 0.972,
+       "share_match_or_beat_net": 0.1205,
+       "share_match_or_beat_pf": 0.0865,
+       "resolution": "Only a longer sample or a robustness variant with more trades could resolve this; not worth trying on the forward block, which cannot promote a luck-suspect row. The held daily pin bar live bot uses different settings."
+      },
+      "luck_verdict": "luck-suspect"
+     },
+     {
+      "params": {
+       "pivot_n": 3,
+       "wick_ratio": 3.0,
+       "exit_ma": 50,
+       "stop_atr": 0.5,
+       "trend_ma": 20
+      },
+      "label": "pivot 3, wick 3.0, exit 50, stop low/high -/+ 0.5xATR, trend 20",
+      "tune": {
+       "trades": 120,
+       "symbols_with_trades": 7,
+       "trades_per_year": 5.8,
+       "win_rate_pct": 33.33,
+       "avg_win_usd": 446.07,
+       "avg_loss_usd": -85.85,
+       "avg_win_loss_ratio": 5.2,
+       "profit_factor": 2.598,
+       "net_return_pct": 15.68,
+       "worst_drawdown_pct": 22.22,
+       "avg_trade_usd": 91.46,
+       "total_pnl_usd": 10975.02,
+       "median_trade_usd": -68.76,
+       "median_r": -0.666
+      },
+      "prove": {
+       "trades": 68,
+       "symbols_with_trades": 7,
+       "trades_per_year": 6.57,
+       "win_rate_pct": 17.65,
+       "avg_win_usd": 650.81,
+       "avg_loss_usd": -84.24,
+       "avg_win_loss_ratio": 7.73,
+       "profit_factor": 1.656,
+       "net_return_pct": 4.42,
+       "worst_drawdown_pct": 14.4,
+       "avg_trade_usd": 45.48,
+       "total_pnl_usd": 3092.46,
+       "median_trade_usd": -94.99,
+       "median_r": -1.0
+      },
+      "tune_rank": 23,
+      "prove_shape_pass": true,
+      "sealed": {
+       "trades": 70,
+       "symbols_with_trades": 7,
+       "symbols": [
+        "ADA",
+        "BNB",
+        "BTC",
+        "DOGE",
+        "ETH",
+        "SOL",
+        "XRP"
+       ],
+       "trades_per_year": 6.77,
+       "win_rate_pct": 32.86,
+       "avg_win_usd": 276.71,
+       "avg_loss_usd": -83.31,
+       "avg_win_loss_ratio": 3.32,
+       "profit_factor": 1.625,
+       "net_return_pct": 3.5,
+       "worst_drawdown_pct": 13.25,
+       "avg_trade_usd": 34.98,
+       "total_pnl_usd": 2448.55,
+       "median_trade_usd": -65.76,
+       "median_r": -0.682,
+       "symbol_breakdown": {
+        "ADA": {
+         "trades": 11,
+         "win_rate_pct": 0.0,
+         "pnl_usd": -924.47,
+         "avg_trade_usd": -84.04
+        },
+        "BNB": {
+         "trades": 10,
+         "win_rate_pct": 30.0,
+         "pnl_usd": 1575.88,
+         "avg_trade_usd": 157.59
+        },
+        "BTC": {
+         "trades": 10,
+         "win_rate_pct": 30.0,
+         "pnl_usd": -212.47,
+         "avg_trade_usd": -21.25
+        },
+        "DOGE": {
+         "trades": 6,
+         "win_rate_pct": 50.0,
+         "pnl_usd": 898.05,
+         "avg_trade_usd": 149.67
+        },
+        "ETH": {
+         "trades": 12,
+         "win_rate_pct": 33.33,
+         "pnl_usd": 777.65,
+         "avg_trade_usd": 64.8
+        },
+        "SOL": {
+         "trades": 8,
+         "win_rate_pct": 62.5,
+         "pnl_usd": 377.79,
+         "avg_trade_usd": 47.22
+        },
+        "XRP": {
+         "trades": 13,
+         "win_rate_pct": 38.46,
+         "pnl_usd": -43.87,
+         "avg_trade_usd": -3.37
+        }
+       }
+      },
+      "gate_v2": {
+       "passed": true,
+       "checks": {
+        "min_pooled_trades": true,
+        "min_symbols_with_trades": true,
+        "profit_factor_above_1_2": true,
+        "net_return_above_0": true,
+        "avg_trade_above_0": true,
+        "worst_drawdown_under_25": true
+       },
+       "reasons": [],
+       "median_trade_usd": -65.76,
+       "median_note": "readout only; does not decide the pass",
+       "thresholds": {
+        "min_pooled_trades": 30,
+        "min_symbols_with_trades": 2,
+        "min_profit_factor": 1.2,
+        "min_net_return_pct": 0.0,
+        "min_avg_trade_usd": 0.0,
+        "max_worst_drawdown_pct": 25.0
+       }
+      },
+      "luck_test": {
+       "trials": 2000,
+       "real_net_return_pct": 3.5,
+       "real_profit_factor": 1.625,
+       "random_median_net_return_pct": -0.038,
+       "random_median_profit_factor": 0.995,
+       "share_match_or_beat_net": 0.1465,
+       "share_match_or_beat_pf": 0.1275,
+       "rank_net": 294,
+       "rank_pf": 256,
+       "verdict": "REJECTED_LUCK",
+       "status": "REJECTED_LUCK",
+       "luck_verdict": "luck-suspect",
+       "resolution": "Only a longer sample or a robustness variant with more trades could resolve this; not worth trying on the forward block. Remove this grid variant; keep the held daily pin bar live bot."
+      },
+      "multiple_testing": {
+       "family": "pinbar_1d",
+       "tried_settings_in_family": 481,
+       "raw_chance_luck": 0.1465,
+       "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+       "correction": "bonferroni",
+       "adjusted_chance_luck": 1.0,
+       "adjusted_chance_luck_pct": 100.0,
+       "line": "tried 481 settings in this family, chance-adjusted chance this is luck is 100.0%",
+       "detail": "Bonferroni: 14.6% raw x 481, capped at 100%",
+       "fdr_bh_adjusted_chance_luck": 0.170917
+      },
+      "forward_test": {
+       "forward_start": "2026-12-01T00:00:00Z",
+       "min_forward_trades": 30,
+       "enabled": true,
+       "checked": false,
+       "status": "rejected_luck",
+       "promoted": false,
+       "label": "REJECTED_LUCK",
+       "trades": 0,
+       "checks": {},
+       "luck_test_passed": false,
+       "reasons": [
+        "luck test is luck-suspect; this row cannot be promoted"
+       ],
+       "symbols_with_trades": 0,
+       "profit_factor": 0.0,
+       "net_return_pct": 0.0,
+       "avg_trade_usd": 0.0,
+       "worst_drawdown_pct": 0.0,
+       "sources": {
+        "research_trades": 0,
+        "paper_trades": 0
+       }
+      },
+      "promotion": "REJECTED_LUCK",
+      "status": "REJECTED_LUCK",
+      "eligible_for_promotion": false,
+      "rejection": {
+       "status": "REJECTED_LUCK",
+       "reason": "luck-suspect: more than 5% of random trials matched or beat the real result",
+       "real_net_return_pct": 3.5,
+       "real_profit_factor": 1.625,
+       "random_median_net_return_pct": -0.038,
+       "random_median_profit_factor": 0.995,
+       "share_match_or_beat_net": 0.1465,
+       "share_match_or_beat_pf": 0.1275,
+       "resolution": "Only a longer sample or a robustness variant with more trades could resolve this; not worth trying on the forward block. Remove this grid variant; keep the held daily pin bar live bot."
+      },
+      "luck_verdict": "luck-suspect"
+     }
     ]
    },
    "4h": {
@@ -98462,7 +100329,9 @@
        "share_match_or_beat_pf": 0.016,
        "rank_net": 48,
        "rank_pf": 33,
-       "verdict": "holds vs random"
+       "verdict": "holds vs random",
+       "status": "PASS",
+       "luck_verdict": "holds vs random"
       },
       "multiple_testing": {
        "family": "pinbar_4h",
@@ -98486,6 +100355,7 @@
        "label": "sealed-block pass, forward test pending",
        "trades": 0,
        "checks": {},
+       "luck_test_passed": true,
        "reasons": [
         "fewer than 30 forward trades (0)"
        ],
@@ -98499,7 +100369,10 @@
         "paper_trades": 0
        }
       },
-      "promotion": "sealed-block pass, forward test pending"
+      "promotion": "sealed-block pass, forward test pending",
+      "status": "PASS",
+      "eligible_for_promotion": true,
+      "luck_verdict": "holds vs random"
      },
      {
       "params": {
@@ -113521,13 +115394,347 @@
        "median_r": -0.165
       }
      }
-    ]
+    ],
+    "passing_selected": [
+     {
+      "params": {
+       "pivot_n": 3,
+       "wick_ratio": 3.0,
+       "exit_ma": 50,
+       "stop_atr": 1.5,
+       "trend_ma": 100
+      },
+      "label": "pivot 3, wick 3.0, exit 50, stop low/high -/+ 1.5xATR, trend 100",
+      "tune": {
+       "trades": 874,
+       "symbols_with_trades": 7,
+       "trades_per_year": 42.21,
+       "win_rate_pct": 27.0,
+       "avg_win_usd": 218.31,
+       "avg_loss_usd": -52.97,
+       "avg_win_loss_ratio": 4.12,
+       "profit_factor": 1.525,
+       "net_return_pct": 25.32,
+       "worst_drawdown_pct": 24.73,
+       "avg_trade_usd": 20.28,
+       "total_pnl_usd": 17726.68,
+       "median_trade_usd": -24.05,
+       "median_r": -0.215
+      },
+      "prove": {
+       "trades": 426,
+       "symbols_with_trades": 7,
+       "trades_per_year": 41.18,
+       "win_rate_pct": 25.12,
+       "avg_win_usd": 182.7,
+       "avg_loss_usd": -47.37,
+       "avg_win_loss_ratio": 3.86,
+       "profit_factor": 1.294,
+       "net_return_pct": 6.34,
+       "worst_drawdown_pct": 18.18,
+       "avg_trade_usd": 10.42,
+       "total_pnl_usd": 4439.68,
+       "median_trade_usd": -23.54,
+       "median_r": -0.236
+      },
+      "tune_rank": 1,
+      "prove_shape_pass": true,
+      "sealed": {
+       "trades": 374,
+       "symbols_with_trades": 7,
+       "symbols": [
+        "ADA",
+        "BNB",
+        "BTC",
+        "DOGE",
+        "ETH",
+        "SOL",
+        "XRP"
+       ],
+       "trades_per_year": 36.15,
+       "win_rate_pct": 28.61,
+       "avg_win_usd": 161.54,
+       "avg_loss_usd": -50.77,
+       "avg_win_loss_ratio": 3.18,
+       "profit_factor": 1.275,
+       "net_return_pct": 5.33,
+       "worst_drawdown_pct": 15.74,
+       "avg_trade_usd": 9.97,
+       "total_pnl_usd": 3727.92,
+       "median_trade_usd": -23.31,
+       "median_r": -0.215,
+       "symbol_breakdown": {
+        "ADA": {
+         "trades": 46,
+         "win_rate_pct": 36.96,
+         "pnl_usd": 1266.32,
+         "avg_trade_usd": 27.53
+        },
+        "BNB": {
+         "trades": 52,
+         "win_rate_pct": 28.85,
+         "pnl_usd": 868.42,
+         "avg_trade_usd": 16.7
+        },
+        "BTC": {
+         "trades": 60,
+         "win_rate_pct": 21.67,
+         "pnl_usd": -105.66,
+         "avg_trade_usd": -1.76
+        },
+        "DOGE": {
+         "trades": 39,
+         "win_rate_pct": 30.77,
+         "pnl_usd": 689.76,
+         "avg_trade_usd": 17.69
+        },
+        "ETH": {
+         "trades": 58,
+         "win_rate_pct": 27.59,
+         "pnl_usd": 401.92,
+         "avg_trade_usd": 6.93
+        },
+        "SOL": {
+         "trades": 63,
+         "win_rate_pct": 28.57,
+         "pnl_usd": -697.7,
+         "avg_trade_usd": -11.07
+        },
+        "XRP": {
+         "trades": 56,
+         "win_rate_pct": 28.57,
+         "pnl_usd": 1304.87,
+         "avg_trade_usd": 23.3
+        }
+       }
+      },
+      "gate_v2": {
+       "passed": true,
+       "checks": {
+        "min_pooled_trades": true,
+        "min_symbols_with_trades": true,
+        "profit_factor_above_1_2": true,
+        "net_return_above_0": true,
+        "avg_trade_above_0": true,
+        "worst_drawdown_under_25": true
+       },
+       "reasons": [],
+       "median_trade_usd": -23.31,
+       "median_note": "readout only; does not decide the pass",
+       "thresholds": {
+        "min_pooled_trades": 30,
+        "min_symbols_with_trades": 2,
+        "min_profit_factor": 1.2,
+        "min_net_return_pct": 0.0,
+        "min_avg_trade_usd": 0.0,
+        "max_worst_drawdown_pct": 25.0
+       }
+      },
+      "luck_test": {
+       "trials": 2000,
+       "real_net_return_pct": 5.33,
+       "real_profit_factor": 1.275,
+       "random_median_net_return_pct": -3.554,
+       "random_median_profit_factor": 0.868,
+       "share_match_or_beat_net": 0.0235,
+       "share_match_or_beat_pf": 0.016,
+       "rank_net": 48,
+       "rank_pf": 33,
+       "verdict": "holds vs random",
+       "status": "PASS",
+       "luck_verdict": "holds vs random"
+      },
+      "multiple_testing": {
+       "family": "pinbar_4h",
+       "tried_settings_in_family": 480,
+       "raw_chance_luck": 0.0235,
+       "raw_chance_definition": "larger of luck-test share matching/beating net return and profit factor",
+       "correction": "bonferroni",
+       "adjusted_chance_luck": 1.0,
+       "adjusted_chance_luck_pct": 100.0,
+       "line": "tried 480 settings in this family, chance-adjusted chance this is luck is 100.0%",
+       "detail": "Bonferroni: 2.4% raw x 480, capped at 100%",
+       "fdr_bh_adjusted_chance_luck": 0.0504
+      },
+      "forward_test": {
+       "forward_start": "2026-12-01T00:00:00Z",
+       "min_forward_trades": 30,
+       "enabled": true,
+       "checked": false,
+       "status": "pending",
+       "promoted": false,
+       "label": "sealed-block pass, forward test pending",
+       "trades": 0,
+       "checks": {},
+       "luck_test_passed": true,
+       "reasons": [
+        "fewer than 30 forward trades (0)"
+       ],
+       "symbols_with_trades": 0,
+       "profit_factor": 0.0,
+       "net_return_pct": 0.0,
+       "avg_trade_usd": 0.0,
+       "worst_drawdown_pct": 0.0,
+       "sources": {
+        "research_trades": 0,
+        "paper_trades": 0
+       }
+      },
+      "promotion": "sealed-block pass, forward test pending",
+      "status": "PASS",
+      "eligible_for_promotion": true,
+      "luck_verdict": "holds vs random"
+     }
+    ],
+    "rejected_luck_selected": []
    }
   }
  },
  "runtime_seconds": 82.9,
  "multiple_testing": {
   "report": "data/multiple_testing_20270102.json",
-  "luck_test_report": "data/luck_test_20270102.json"
- }
+  "luck_test_report": "data/luck_test_20270102.json",
+  "rejected_luck_status": "REJECTED_LUCK"
+ },
+ "passing_selected": [
+  {
+   "family": "volume_breakout",
+   "timeframe": "4h",
+   "params": {
+    "breakout": 100,
+    "exit_ma": 50,
+    "volume_gate": "on",
+    "volume_factor": 2.0,
+    "atr_stop": 3.0,
+    "trend_ma": null
+   },
+   "status": "PASS",
+   "promotion": "sealed-block pass, forward test pending"
+  },
+  {
+   "family": "volume_breakout",
+   "timeframe": "4h",
+   "params": {
+    "breakout": 100,
+    "exit_ma": 50,
+    "volume_gate": "on",
+    "volume_factor": 2.0,
+    "atr_stop": 3.0,
+    "trend_ma": 20
+   },
+   "status": "PASS",
+   "promotion": "sealed-block pass, forward test pending"
+  },
+  {
+   "family": "volume_breakout",
+   "timeframe": "4h",
+   "params": {
+    "breakout": 100,
+    "exit_ma": 50,
+    "volume_gate": "on",
+    "volume_factor": 2.0,
+    "atr_stop": 3.0,
+    "trend_ma": 50
+   },
+   "status": "PASS",
+   "promotion": "sealed-block pass, forward test pending"
+  },
+  {
+   "family": "volume_breakout",
+   "timeframe": "4h",
+   "params": {
+    "breakout": 100,
+    "exit_ma": 50,
+    "volume_gate": "on",
+    "volume_factor": 2.0,
+    "atr_stop": 3.0,
+    "trend_ma": 100
+   },
+   "status": "PASS",
+   "promotion": "sealed-block pass, forward test pending"
+  },
+  {
+   "family": "volume_breakout",
+   "timeframe": "4h",
+   "params": {
+    "breakout": 100,
+    "exit_ma": 50,
+    "volume_gate": "on",
+    "volume_factor": 1.5,
+    "atr_stop": 3.0,
+    "trend_ma": null
+   },
+   "status": "PASS",
+   "promotion": "sealed-block pass, forward test pending"
+  },
+  {
+   "family": "pinbar",
+   "timeframe": "4h",
+   "params": {
+    "pivot_n": 3,
+    "wick_ratio": 3.0,
+    "exit_ma": 50,
+    "stop_atr": 1.5,
+    "trend_ma": 100
+   },
+   "status": "PASS",
+   "promotion": "sealed-block pass, forward test pending"
+  }
+ ],
+ "rejected_luck_selected": [
+  {
+   "family": "volume_breakout",
+   "timeframe": "1d",
+   "params": {
+    "breakout": 35,
+    "exit_ma": 50,
+    "volume_gate": "off",
+    "volume_factor": null,
+    "atr_stop": 3.0,
+    "trend_ma": null
+   },
+   "status": "REJECTED_LUCK",
+   "promotion": "REJECTED_LUCK"
+  },
+  {
+   "family": "volume_breakout",
+   "timeframe": "1d",
+   "params": {
+    "breakout": 35,
+    "exit_ma": 50,
+    "volume_gate": "off",
+    "volume_factor": null,
+    "atr_stop": 3.0,
+    "trend_ma": 20
+   },
+   "status": "REJECTED_LUCK",
+   "promotion": "REJECTED_LUCK"
+  },
+  {
+   "family": "pinbar",
+   "timeframe": "1d",
+   "params": {
+    "pivot_n": 5,
+    "wick_ratio": 3.0,
+    "exit_ma": 50,
+    "stop_atr": 0.5,
+    "trend_ma": 20
+   },
+   "status": "REJECTED_LUCK",
+   "promotion": "REJECTED_LUCK"
+  },
+  {
+   "family": "pinbar",
+   "timeframe": "1d",
+   "params": {
+    "pivot_n": 3,
+    "wick_ratio": 3.0,
+    "exit_ma": 50,
+    "stop_atr": 0.5,
+    "trend_ma": 20
+   },
+   "status": "REJECTED_LUCK",
+   "promotion": "REJECTED_LUCK"
+  }
+ ]
 }

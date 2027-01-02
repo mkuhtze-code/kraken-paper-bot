@@ -354,7 +354,9 @@ def summarize(real_net, real_pf, trial_results):
     share_pf = beat_pf / n if n else 0.0
     rank_net = 1 + sum(1 for x in nets if x > real_net)
     rank_pf = 1 + sum(1 for x in pfs if x > real_pf)
-    verdict = "luck-suspect" if (share_net > LUCK_SHARE_LIMIT or share_pf > LUCK_SHARE_LIMIT) else "holds vs random"
+    suspect = share_net > LUCK_SHARE_LIMIT or share_pf > LUCK_SHARE_LIMIT
+    luck_verdict = "luck-suspect" if suspect else "holds vs random"
+    verdict = "REJECTED_LUCK" if suspect else luck_verdict
     return {
         "trials": n,
         "real_net_return_pct": round(real_net, 3),
@@ -368,7 +370,21 @@ def summarize(real_net, real_pf, trial_results):
         "rank_net": rank_net, "rank_pf": rank_pf,
         "luck_share_limit": LUCK_SHARE_LIMIT,
         "verdict": verdict,
+        "luck_verdict": luck_verdict,
+        "status": verdict,
     }
+
+
+REJECTION_RESOLUTIONS = {
+    "rejudge_vol_breakout_55_1d": "Not worth trying as-is: 32 trades, and 16.15% of random paths match it. A forward result cannot clear a luck-suspect flag. Use the 4h volume breakout that held, or test a new daily family on a longer sample.",
+    "rejudge_daily_20_10_sma": "Not worth forwarding: only 4.40% match on net and 5.15% on PF, but 75 trades is thin and the family has no other valid pass. A longer sample or a new bounded daily breakout family is worth trying; this exact setting is not.",
+    "ledger_vol_b55_exit20_atr1": "Not worth trying: 34 trades, 18.10% of random paths match, and 100% after multiple-testing correction. Remove b55 from the daily volatility breakout family; keep the b20 passes.",
+    "ledger_vol_b55_exit20_atr05": "Not worth trying: 34 trades, 18.90% of random paths match, and 100% after correction. Remove b55; keep the b20 passes.",
+    "grid_volume_breakout_1d_breakout 35, exit 50, volume off, stop 3.0xATR, trend off": "Not worth trying: 33 trades, 5.90% match on net, and the same trades as the trend 20 row because of duplicate trend settings. A new daily family on a longer sample is the only useful path.",
+    "grid_volume_breakout_1d_breakout 35, exit 50, volume off, stop 3.0xATR, trend 20": "Not worth trying: 33 trades, 5.95% match, duplicate of the trend off row. Remove both 1d grid rows.",
+    "grid_pinbar_1d_pivot 5, wick 3.0, exit 50, stop low/high -/+ 0.5xATR, trend 20": "Only a longer sample or a robustness variant with more trades could resolve this; not worth trying on the forward block, which cannot promote a luck-suspect row. The held daily pin bar live bot uses different settings.",
+    "grid_pinbar_1d_pivot 3, wick 3.0, exit 50, stop low/high -/+ 0.5xATR, trend 20": "Only a longer sample or a robustness variant with more trades could resolve this; not worth trying on the forward block. Remove this grid variant; keep the held daily pin bar live bot.",
+}
 
 
 def build_settings():
@@ -523,6 +539,8 @@ def main(argv=None):
         specs = trade_specs_from_real(trades, bars, bounds, par.SLIP)
         trial_results = run_trials(specs, bars, trials=args.trials, seed=args.seed + idx)
         summary = summarize(s["real"]["net_return_pct"], s["real"]["profit_factor"], trial_results)
+        if summary.get("verdict") == "REJECTED_LUCK":
+            summary["resolution"] = REJECTION_RESOLUTIONS.get(s["id"], "Not worth trying as-is; replace the family.")
         summary.update({
             "id": s["id"], "family": s["family"], "timeframe": s["timeframe"],
             "source": s["source"], "label": s["label"], "params": s["params"],

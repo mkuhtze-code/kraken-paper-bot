@@ -60,10 +60,14 @@ hunt keeps looking without depending on any one family.
    metrics and the Gate V2 checks/reasons plus a `PASS` or `FAIL` verdict.
    Each entry also gets `forward_test` and `promotion`; a sealed-block pass
    adds `sealed-block pass, forward test pending` until the forward-only block
-   from 2026-12-01 has at least 30 trades there and it holds on that block.
-   Paper live results count toward the forward check. Passes also carry the
-   multiple-testing line "tried N settings in this family, chance-adjusted
-   chance this is luck is X" and the luck-test fields.
+   from 2026-12-01 has at least 30 trades there and it holds on that block and
+   on the luck test. Paper live results count toward the forward check. Passes
+   also carry the multiple-testing line "tried N settings in this family,
+   chance-adjusted chance this is luck is X" and the luck-test fields. A
+   luck-suspect row gets `status`/`verdict`/`promotion` = `REJECTED_LUCK`,
+   leaves the passing lists and cannot be promoted even if forward passes; it
+   stays in the ledger as history. Families with no valid pass left are
+   marked `needs_replacement` in the registry with a replacement idea.
 7. **Report and page data.** The runner writes `docs/EDGE_HUNT/<date>.md`,
    `data/edge_hunt/latest.json` and the copy at
    `docs/data/edge_hunt/latest.json`. The dashboard "HUNT" card reads the
@@ -125,12 +129,13 @@ A `PASS` in the ledger is a research result on the sealed block only. It keeps
 its sealed `PASS` label and adds **sealed-block pass, forward test pending**.
 It is not a live change and it does not automatically create or edit a bot.
 
-A setting is only **PROMOTED** when it holds on the forward-only block from
-2026-12-01 00:00 UTC onward once it has at least 30 forward trades there; the
-same Gate V2 thresholds apply and paper live results count toward the forward
-trades. The forward block is never used for tuning or selection. Until then
-every existing pass stays pending, and no existing pass is relabelled as
-passed on the forward block.
+A setting is only **PROMOTED** when it holds on the luck test and on the
+forward-only block from 2026-12-01 00:00 UTC onward once it has at least 30
+forward trades there; the same Gate V2 thresholds apply and paper live results
+count toward the forward trades. The forward block is never used for tuning or
+selection. A luck-suspect row is `REJECTED_LUCK` and cannot be promoted even
+if it later passes forward. Until then every valid pass stays pending, and no
+pass is relabelled as passed on the forward block.
 
 To enter the rule library / paper-bot process:
 
@@ -144,9 +149,10 @@ To enter the rule library / paper-bot process:
    changes live rules, profiles, config or state.
 3. A single sealed-block pass is still only one sample. Check the luck test
    and the multiple-testing line first; a pass can be luck-suspect or hit the
-   100% Bonferroni cap. Prefer a repeatable edge, paper-only observation beside
-   existing bots, a forward-block PROMOTED result, and no increase in risk or
-   live trading without the owner's say.
+   100% Bonferroni cap. A luck-suspect row is `REJECTED_LUCK`, is not a pass
+   and cannot be promoted. Prefer a repeatable edge, paper-only observation
+   beside existing bots, a forward-block PROMOTED result, and no increase in
+   risk or live trading without the owner's say.
 
 ## Running locally
 

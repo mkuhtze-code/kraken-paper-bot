@@ -33,6 +33,7 @@ FORWARD_MIN_TRADES = 30
 FORWARD_PENDING_LABEL = "sealed-block pass, forward test pending"
 FORWARD_PROMOTED_LABEL = "PROMOTED"
 FORWARD_FAILED_LABEL = "sealed-block pass, forward test failed"
+REJECTED_LUCK_LABEL = "REJECTED_LUCK"
 
 THRESHOLDS = {
     "min_pooled_trades": MIN_POOLED_TRADES,
@@ -101,14 +102,49 @@ def _evaluate_sealed(metrics):
     }
 
 
-def evaluate_forward(forward_metrics):
+def luck_blocks_promotion(luck_test):
+    """True when a luck test says this row is luck-suspect or rejected."""
+    if not isinstance(luck_test, dict):
+        return False
+    if luck_test.get("status") == REJECTED_LUCK_LABEL:
+        return True
+    if luck_test.get("verdict") in (REJECTED_LUCK_LABEL, "luck-suspect"):
+        return True
+    if luck_test.get("luck_verdict") == "luck-suspect":
+        return True
+    if luck_test.get("verdict") == "holds vs random":
+        return False
+    if luck_test.get("status") in ("HOLDS", "holds vs random"):
+        return False
+    return False
+
+
+def luck_passes(luck_test):
+    """True only when a luck-test result is present and holds vs random."""
+    if not isinstance(luck_test, dict) or luck_blocks_promotion(luck_test):
+        return False
+    if luck_test.get("luck_verdict") == "holds vs random":
+        return True
+    if luck_test.get("verdict") in ("holds vs random", "PASS", "HOLDS"):
+        return True
+    if luck_test.get("status") in ("PASS", "HOLDS", "holds vs random"):
+        return True
+    return False
+
+
+def evaluate_forward(forward_metrics, luck_test=None):
     """Forward-block promotion check. Thresholds are Gate V2, unchanged.
 
-    A sealed-block pass is PROMOTED only when it holds on the forward block
-    (2026-12-01 onward) with at least 30 forward trades. Paper live results may
-    be counted in the forward metrics. With fewer than 30 trades the status is
-    pending and the pass keeps its sealed label plus the pending label.
+    A sealed-block pass is PROMOTED only when it holds on the luck test and on
+    the forward block (2026-12-01 onward) with at least 30 forward trades.
+    Paper live results may be counted in the forward metrics. A luck-suspect
+    row can never be promoted, even if it later passes the forward block. With
+    fewer than 30 trades the status is pending and the pass keeps its sealed
+    label plus the pending label.
     """
+    if luck_test is None and isinstance(forward_metrics, dict):
+        luck_test = forward_metrics.get("luck_test")
+    blocked = luck_blocks_promotion(luck_test)
     out = {
         "forward_start": FORWARD_START_ISO,
         "min_forward_trades": FORWARD_MIN_TRADES,
@@ -119,18 +155,32 @@ def evaluate_forward(forward_metrics):
         "label": FORWARD_PENDING_LABEL,
         "trades": 0,
         "checks": {},
+        "luck_test_passed": luck_passes(luck_test),
         "reasons": ["fewer than %d forward trades (0)" % FORWARD_MIN_TRADES],
     }
+    if isinstance(forward_metrics, dict):
+        trades = int(forward_metrics.get("trades") or 0)
+        out["trades"] = trades
+        out["symbols_with_trades"] = forward_metrics.get("symbols_with_trades")
+        out["profit_factor"] = forward_metrics.get("profit_factor")
+        out["net_return_pct"] = forward_metrics.get("net_return_pct")
+        out["avg_trade_usd"] = forward_metrics.get("avg_trade_usd")
+        out["worst_drawdown_pct"] = forward_metrics.get("worst_drawdown_pct")
+        out["sources"] = forward_metrics.get("sources")
+    if blocked:
+        out["checked"] = bool(out["trades"] >= FORWARD_MIN_TRADES)
+        out["status"] = "rejected_luck"
+        out["promoted"] = False
+        out["label"] = REJECTED_LUCK_LABEL
+        out["reasons"] = ["luck test is luck-suspect; this row cannot be promoted"]
+        return out
+    if not luck_passes(luck_test):
+        out["luck_test_passed"] = False
+        out["reasons"] = ["luck test result required before promotion"]
+        return out
     if not forward_metrics:
         return out
     trades = int(forward_metrics.get("trades") or 0)
-    out["trades"] = trades
-    out["symbols_with_trades"] = forward_metrics.get("symbols_with_trades")
-    out["profit_factor"] = forward_metrics.get("profit_factor")
-    out["net_return_pct"] = forward_metrics.get("net_return_pct")
-    out["avg_trade_usd"] = forward_metrics.get("avg_trade_usd")
-    out["worst_drawdown_pct"] = forward_metrics.get("worst_drawdown_pct")
-    out["sources"] = forward_metrics.get("sources")
     if trades < FORWARD_MIN_TRADES:
         out["reasons"] = ["fewer than %d forward trades (%d)" % (FORWARD_MIN_TRADES, trades)]
         return out
@@ -160,12 +210,20 @@ def evaluate(metrics):
     paper live trades) for the promotion check. It never changes "passed".
     """
     res = _evaluate_sealed(metrics)
-    ft = evaluate_forward(metrics.get("forward"))
+    luck = metrics.get("luck_test")
+    blocked = (luck_blocks_promotion(luck)
+               or metrics.get("status") == REJECTED_LUCK_LABEL
+               or metrics.get("verdict") == REJECTED_LUCK_LABEL)
+    ft = evaluate_forward(metrics.get("forward"), luck)
     res["forward_test"] = ft
-    if res["passed"]:
-        res["promotion"] = ft["label"]
-    else:
+    res["luck_test_passed"] = not blocked
+    res["eligible_for_promotion"] = bool(res["passed"] and not blocked)
+    if not res["passed"]:
         res["promotion"] = "not promoted"
+    elif blocked:
+        res["promotion"] = REJECTED_LUCK_LABEL
+    else:
+        res["promotion"] = ft["label"]
     return res
 
 

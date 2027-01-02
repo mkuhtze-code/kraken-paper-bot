@@ -324,6 +324,32 @@ def untested_family_ids(registry, ledger):
     return out
 
 
+def needs_replacement_families(registry):
+    """Families flagged in the registry as needing a replacement pass or family."""
+    out = []
+    seen = set()
+    for item in registry.get("needs_replacement") or []:
+        if not isinstance(item, dict) or not item.get("family"):
+            continue
+        entry = dict(item)
+        entry.setdefault("status", "needs_replacement")
+        out.append(entry)
+        seen.add(entry["family"])
+    for fam in registry.get("families") or []:
+        if not fam.get("needs_replacement"):
+            continue
+        if fam.get("id") in seen:
+            continue
+        out.append({
+            "family": fam.get("id"), "status": fam.get("status") or "needs_replacement",
+            "reason": fam.get("replacement_reason"),
+            "replacement_family": fam.get("replacement_family"),
+            "replacement_idea": fam.get("replacement_idea"),
+        })
+        seen.add(fam.get("id"))
+    return out
+
+
 # ---------------------------------------------------------------------------
 # Data cache (loaded once per run)
 # ---------------------------------------------------------------------------
@@ -1006,6 +1032,11 @@ def make_entry(fam, settings, metrics, now_iso, date_str, forward_metrics=None):
     if forward_metrics is not None:
         eval_metrics["forward"] = forward_metrics
     gate = gate_v2.evaluate(eval_metrics)
+    rejected = (metrics.get("status") == gate_v2.REJECTED_LUCK_LABEL
+                or metrics.get("verdict") == gate_v2.REJECTED_LUCK_LABEL
+                or gate.get("promotion") == gate_v2.REJECTED_LUCK_LABEL)
+    verdict = (gate_v2.REJECTED_LUCK_LABEL if rejected
+               else ("PASS" if gate["passed"] else "FAIL"))
     entry = {
         "family": fam["id"],
         "family_label": fam.get("label", fam["id"]),
@@ -1024,8 +1055,15 @@ def make_entry(fam, settings, metrics, now_iso, date_str, forward_metrics=None):
         "gate_v2": gate,
         "forward_test": gate.get("forward_test"),
         "promotion": gate.get("promotion"),
-        "verdict": "PASS" if gate["passed"] else "FAIL",
+        "status": verdict,
+        "eligible_for_promotion": gate.get("eligible_for_promotion"),
+        "verdict": verdict,
     }
+    if rejected:
+        entry["rejection"] = metrics.get("rejection") or {
+            "status": gate_v2.REJECTED_LUCK_LABEL,
+            "reason": "luck-suspect: cannot be promoted",
+        }
     return entry
 
 
@@ -1053,9 +1091,13 @@ def _compact_pass(entry):
         },
         "forward_test": entry.get("forward_test"),
         "promotion": entry.get("promotion") or gate_v2.FORWARD_PENDING_LABEL,
+        "status": entry.get("status") or entry.get("verdict"),
+        "eligible_for_promotion": entry.get("eligible_for_promotion"),
         "luck_test": entry.get("luck_test"),
         "multiple_testing": entry.get("multiple_testing"),
     }
+    if entry.get("rejection"):
+        out["rejection"] = entry.get("rejection")
     return out
 
 
@@ -1065,10 +1107,16 @@ def build_latest(registry, ledger, rows, now_iso, date_str, report_rel):
     pending = pending_settings(registry, ledger)
     tested_keys = len(ledger.get("tested") or {})
     passes = [_compact_pass(e) for e in (ledger.get("tested") or {}).values()
-              if e.get("verdict") == "PASS"]
+              if e.get("verdict") == "PASS"
+              and e.get("status") != gate_v2.REJECTED_LUCK_LABEL
+              and e.get("promotion") != gate_v2.REJECTED_LUCK_LABEL]
     passes.sort(key=lambda x: (str(x.get("date") or ""), str(x.get("family")), str(x.get("setting_key"))))
+    rejected_luck = [e for e in (ledger.get("tested") or {}).values()
+                     if e.get("verdict") == gate_v2.REJECTED_LUCK_LABEL]
+    repl = needs_replacement_families(registry)
     un_fams = untested_family_ids(registry, ledger)
     run_passed = sum(1 for r in rows if r.get("verdict") == "PASS")
+    run_rejected = sum(1 for r in rows if r.get("verdict") == gate_v2.REJECTED_LUCK_LABEL)
     return {
         "generated_at": now_iso,
         "last_run": now_iso,
@@ -1090,12 +1138,17 @@ def build_latest(registry, ledger, rows, now_iso, date_str, report_rel):
         "untested_total": len(pending),
         "pass_count": len(passes),
         "passes": passes,
+        "rejected_luck_count": len(rejected_luck),
+        "rejected_luck": rejected_luck,
+        "families_needing_replacement": repl,
+        "families_needing_replacement_count": len(repl),
         "latest_run": {
             "date": date_str,
             "generated_at": now_iso,
             "tested": len(rows),
             "passed": run_passed,
-            "failed": len(rows) - run_passed,
+            "rejected_luck": run_rejected,
+            "failed": len(rows) - run_passed - run_rejected,
         },
         "gate_v2": dict(gate_v2.THRESHOLDS),
         "gate_source": GATE_SOURCE,
@@ -1105,7 +1158,8 @@ def build_latest(registry, ledger, rows, now_iso, date_str, report_rel):
             "pending_label": gate_v2.FORWARD_PENDING_LABEL,
             "promoted_label": gate_v2.FORWARD_PROMOTED_LABEL,
             "paper_live_results_count": True,
-            "note": "Forward-only block 2026-12-01 onward; never used for tuning or selection.",
+            "luck_test_required": True,
+            "note": "Forward-only block 2026-12-01 onward; never used for tuning or selection. A setting is only PROMOTED if it holds on the luck test and on the forward block; luck-suspect rows are REJECTED_LUCK.",
         },
     }
 
@@ -1134,9 +1188,15 @@ def write_report(rows, ledger, registry, date_str, report_dir=REPORT_DIR,
     total_settings = sum(1 for _ in all_settings(registry))
     pending = pending_settings(registry, ledger)
     un_fams = untested_family_ids(registry, ledger)
-    passes = [e for e in (ledger.get("tested") or {}).values() if e.get("verdict") == "PASS"]
+    passes = [e for e in (ledger.get("tested") or {}).values()
+              if e.get("verdict") == "PASS"
+              and e.get("status") != gate_v2.REJECTED_LUCK_LABEL
+              and e.get("promotion") != gate_v2.REJECTED_LUCK_LABEL]
+    rejected_luck_rows = [e for e in (ledger.get("tested") or {}).values()
+                          if e.get("verdict") == gate_v2.REJECTED_LUCK_LABEL]
     run_passes = [r for r in rows if r.get("verdict") == "PASS"]
-    run_fails = [r for r in rows if r.get("verdict") != "PASS"]
+    run_rejected = [r for r in rows if r.get("verdict") == gate_v2.REJECTED_LUCK_LABEL]
+    run_fails = [r for r in rows if r.get("verdict") not in ("PASS", gate_v2.REJECTED_LUCK_LABEL)]
     lines = []
     lines.append("# EDGE HUNT report — %s" % date_str)
     lines.append("")
@@ -1149,7 +1209,12 @@ def write_report(rows, ledger, registry, date_str, report_dir=REPORT_DIR,
         utc_iso(SEALED[0]), utc_iso(SEALED[1])))
     lines.append("- Costs: 0.10%% fee per fill + measured symbol slippage; 0.03%%/day short borrow where a short is held; next-open fills.")
     lines.append("- Registry: %d families, %d bounded settings." % (len(registry["families"]), total_settings))
-    lines.append("- Tested this run: %d (%d passed, %d failed)." % (len(rows), len(run_passes), len(run_fails)))
+    if run_rejected:
+        lines.append("- Tested this run: %d (%d passed, %d REJECTED_LUCK, %d failed)." % (
+            len(rows), len(run_passes), len(run_rejected), len(run_fails)))
+    else:
+        lines.append("- Tested this run: %d (%d passed, %d failed)." % (
+            len(rows), len(run_passes), len(run_fails)))
     lines.append("- Ledger total tested: %d of %d settings. Untested remaining: %d settings across %d families." % (
         len(ledger.get("tested") or {}), total_settings, len(pending), len(un_fams)))
     if run_info and run_info.get("elapsed_seconds") is not None:
@@ -1199,6 +1264,18 @@ def write_report(rows, ledger, registry, date_str, report_dir=REPORT_DIR,
             lines.append("  - Why: %s" % (reasons or "Gate V2 failed."))
     else:
         lines.append("None.")
+    if run_rejected:
+        lines.append("")
+        lines.append("## Rejected luck this run (not passes)")
+        lines.append("")
+        for r in run_rejected:
+            lt = r.get("luck_test") or {}
+            lines.append("- **%s** — `%s` — status REJECTED_LUCK. Luck test: real net %s%%, random median %s%%, share match/beat net %s%%, PF %s%%." % (
+                r.get("family_label") or r.get("family"), settings_text(r.get("settings")),
+                fmt_num(lt.get("real_net_return_pct"), 2),
+                fmt_num(lt.get("random_median_net_return_pct"), 2),
+                fmt_num(100.0 * float(lt.get("share_match_or_beat_net") or 0.0), 1),
+                fmt_num(100.0 * float(lt.get("share_match_or_beat_pf") or 0.0), 1)))
     lines.append("")
     lines.append("## All-time passes in the ledger")
     lines.append("")
@@ -1225,6 +1302,18 @@ def write_report(rows, ledger, registry, date_str, report_dir=REPORT_DIR,
     else:
         lines.append("No pass in the ledger so far.")
     lines.append("")
+    if rejected_luck_rows:
+        lines.append("## Rejected luck (history, not passes)")
+        lines.append("")
+        for r in sorted(rejected_luck_rows, key=lambda x: str(x.get("setting_key") or "")):
+            lt = r.get("luck_test") or {}
+            lines.append("- **%s** — `%s` — status REJECTED_LUCK. Luck test: real net %s%%, random median %s%%, share match/beat net %s%%, PF %s%%." % (
+                r.get("family_label") or r.get("family"), settings_text(r.get("settings")),
+                fmt_num(lt.get("real_net_return_pct"), 2),
+                fmt_num(lt.get("random_median_net_return_pct"), 2),
+                fmt_num(100.0 * float(lt.get("share_match_or_beat_net") or 0.0), 1),
+                fmt_num(100.0 * float(lt.get("share_match_or_beat_pf") or 0.0), 1)))
+        lines.append("")
     lines.append("## Still untested (next chunks)")
     lines.append("")
     if pending:
@@ -1241,7 +1330,7 @@ def write_report(rows, ledger, registry, date_str, report_dir=REPORT_DIR,
     lines.append("")
     lines.append("## Notes")
     lines.append("")
-    lines.append("- A pass is a research result under Gate V2 on the sealed block only. It keeps its label and adds: `%s` until the forward block has at least %d trades. It is only PROMOTED when it also holds on the forward block (2026-12-01 onward); paper live results count." % (gate_v2.FORWARD_PENDING_LABEL, gate_v2.FORWARD_MIN_TRADES))
+    lines.append("- A pass is a research result under Gate V2 on the sealed block only. It keeps its label and adds: `%s` until the forward block has at least %d trades. It is only PROMOTED when it holds on the luck test and on the forward block (2026-12-01 onward); paper live results count. A luck-suspect row is REJECTED_LUCK and can never be promoted." % (gate_v2.FORWARD_PENDING_LABEL, gate_v2.FORWARD_MIN_TRADES))
     lines.append("- No existing pass is relabelled as passed on the forward block. Gate V2 thresholds are unchanged.")
     lines.append("- The ledger (`data/edge_hunt/ledger.json`) is the memory of the hunt: a tested family/setting is skipped on later runs.")
     lines.append("- To promote a pass, the owner must say so explicitly; only then does it enter the rule library / paper-bot process. See `docs/EDGE_HUNT.md`.")

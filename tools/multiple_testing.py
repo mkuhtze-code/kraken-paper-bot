@@ -176,21 +176,63 @@ def _mt_block(group, tried, luck, extra_note=None):
     }
 
 
-def _forward_for_ledger(e):
+def _is_luck_suspect(lt):
+    return (lt.get("verdict") in ("luck-suspect", "REJECTED_LUCK")
+            or lt.get("status") == "REJECTED_LUCK"
+            or lt.get("luck_verdict") == "luck-suspect")
+
+
+def _looks_luck_brief(lt):
+    out = _luck_brief(lt)
+    out["status"] = "REJECTED_LUCK" if _is_luck_suspect(lt) else "PASS"
+    out["luck_verdict"] = "luck-suspect" if _is_luck_suspect(lt) else "holds vs random"
+    if lt.get("resolution"):
+        out["resolution"] = lt["resolution"]
+    return out
+
+
+def _forward_for_ledger(e, lt):
     fwd = edge_hunt.forward_metrics_for_setting(
         e.get("family"), e.get("settings") or {}, cache=None)
-    ft = gate_v2.evaluate_forward(fwd)
-    return ft
+    return gate_v2.evaluate_forward(fwd, lt)
 
 
-def _forward_for_rejudge():
+def _forward_for_rejudge(lt):
     fwd = edge_hunt.forward_metrics_for_setting(
         "pinbar_level_daily", {"profile": "crypto-pinbar"}, cache=None)
-    return gate_v2.evaluate_forward(fwd)
+    return gate_v2.evaluate_forward(fwd, lt)
 
 
-def _forward_pending(group):
-    return gate_v2.evaluate_forward(edge_hunt._false_start_metrics())
+def _forward_pending(group, lt):
+    return gate_v2.evaluate_forward(edge_hunt._false_start_metrics(), lt)
+
+
+def _rejection_block(lt):
+    return {
+        "status": gate_v2.REJECTED_LUCK_LABEL,
+        "reason": "luck-suspect: more than 5% of random trials matched or beat the real result",
+        "real_net_return_pct": lt.get("real_net_return_pct"),
+        "real_profit_factor": lt.get("real_profit_factor"),
+        "random_median_net_return_pct": lt.get("random_median_net_return_pct"),
+        "random_median_profit_factor": lt.get("random_median_profit_factor"),
+        "share_match_or_beat_net": lt.get("share_match_or_beat_net"),
+        "share_match_or_beat_pf": lt.get("share_match_or_beat_pf"),
+        "resolution": lt.get("resolution"),
+    }
+
+
+def _status_fields(lt, ft):
+    suspect = _is_luck_suspect(lt)
+    out = {
+        "status": gate_v2.REJECTED_LUCK_LABEL if suspect else "PASS",
+        "promotion": gate_v2.REJECTED_LUCK_LABEL if suspect else ft["label"],
+        "eligible_for_promotion": not suspect,
+        "luck_test": _looks_luck_brief(lt),
+        "forward_test": ft,
+    }
+    if suspect:
+        out["rejection"] = _rejection_block(lt)
+    return out
 
 
 def build(luck_path=LUCK_PATH, ledger_path=LEDGER_PATH, grid_path=GRID_PATH,
@@ -202,9 +244,9 @@ def build(luck_path=LUCK_PATH, ledger_path=LEDGER_PATH, grid_path=GRID_PATH,
 
     ledger = json.load(open(ledger_path, encoding="utf-8"))
     updates = []
-    # Ledger passes (7).
+    # Ledger rows that passed Gate V2 (accepted or already REJECTED_LUCK).
     for key, e in (ledger.get("tested") or {}).items():
-        if e.get("verdict") != "PASS":
+        if e.get("verdict") not in ("PASS", gate_v2.REJECTED_LUCK_LABEL):
             continue
         fam = e.get("family")
         settings = e.get("settings") or {}
@@ -223,14 +265,18 @@ def build(luck_path=LUCK_PATH, ledger_path=LEDGER_PATH, grid_path=GRID_PATH,
         lt = luck_by_id[lid]
         tried = tried_by_family.get(group, 1)
         mt = _mt_block(group, tried, lt)
-        ft = _forward_for_ledger(e)
+        ft = _forward_for_ledger(e, lt)
+        fields = _status_fields(lt, ft)
         updates.append({
             "target": "ledger", "key": key, "id": lid, "group": group,
-            "tried": tried, "luck_test": _luck_brief(lt), "multiple_testing": mt,
-            "forward_test": ft, "promotion": ft["label"],
+            "tried": tried, "luck_test": fields["luck_test"],
+            "multiple_testing": mt, "forward_test": ft,
+            "status": fields["status"], "promotion": fields["promotion"],
+            "eligible_for_promotion": fields["eligible_for_promotion"],
+            **({"rejection": fields["rejection"]} if "rejection" in fields else {}),
         })
 
-    # Grid selected passes (10).
+    # Grid selected rows that passed sealed Gate V2 (accepted or rejected).
     grid = json.load(open(grid_path, encoding="utf-8"))
     grid_results = []
     for fam in ("volume_breakout", "pinbar"):
@@ -249,17 +295,21 @@ def build(luck_path=LUCK_PATH, ledger_path=LEDGER_PATH, grid_path=GRID_PATH,
                 group = _pass_family_group(fam, tf)
                 tried = tried_by_family.get(group, 1)
                 mt = _mt_block(group, tried, match)
-                ft = _forward_pending(group)
+                ft = _forward_pending(group, match)
+                fields = _status_fields(match, ft)
                 item = {
                     "target": "grid", "family": fam, "timeframe": tf, "index": idx,
                     "id": match["id"], "group": group, "tried": tried,
-                    "luck_test": _luck_brief(match), "multiple_testing": mt,
-                    "forward_test": ft, "promotion": ft["label"],
+                    "luck_test": fields["luck_test"], "multiple_testing": mt,
+                    "forward_test": ft, "status": fields["status"],
+                    "promotion": fields["promotion"],
+                    "eligible_for_promotion": fields["eligible_for_promotion"],
+                    **({"rejection": fields["rejection"]} if "rejection" in fields else {}),
                 }
                 updates.append(item)
                 grid_results.append(item)
 
-    # Re-judge passes from docs/GATE_V2_RESULTS.md Part 2 (all 4 Gate V2 passes).
+    # Re-judge rows that passed sealed Gate V2.
     rej = json.load(open(rejudge_path, encoding="utf-8"))
     rej_items = []
     for cid, cand in (rej.get("candidates") or {}).items():
@@ -271,22 +321,26 @@ def build(luck_path=LUCK_PATH, ledger_path=LEDGER_PATH, grid_path=GRID_PATH,
         lt = luck_by_id[lid]
         if cid == "pinbar_1d":
             group = "pinbar_1d"
-            ft = _forward_for_rejudge()
+            ft = _forward_for_rejudge(lt)
             note = "Pinbar 1d family = 480 grid settings + 1 re-judge pinbar_1d candidate"
         elif cid.startswith("vol_breakout_"):
             group = "volume_breakout_%s" % cand.get("timeframe")
-            ft = _forward_pending(group)
+            ft = _forward_pending(group, lt)
             note = None
         else:
             group = "daily_20_10"
-            ft = _forward_pending(group)
+            ft = _forward_pending(group, lt)
             note = "daily_20_10 family = re-judge SMA and Donchian candidates (2)"
         tried = tried_by_family.get(group, 1)
         mt = _mt_block(group, tried, lt, note)
+        fields = _status_fields(lt, ft)
         item = {
             "target": "rejudge", "key": cid, "id": lid,
-            "group": group, "tried": tried, "luck_test": _luck_brief(lt),
-            "multiple_testing": mt, "forward_test": ft, "promotion": ft["label"],
+            "group": group, "tried": tried, "luck_test": fields["luck_test"],
+            "multiple_testing": mt, "forward_test": ft, "status": fields["status"],
+            "promotion": fields["promotion"],
+            "eligible_for_promotion": fields["eligible_for_promotion"],
+            **({"rejection": fields["rejection"]} if "rejection" in fields else {}),
         }
         updates.append(item)
         rej_items.append(item)
@@ -298,35 +352,52 @@ def build(luck_path=LUCK_PATH, ledger_path=LEDGER_PATH, grid_path=GRID_PATH,
     for u, q in zip(updates, bh):
         u["multiple_testing"]["fdr_bh_adjusted_chance_luck"] = round(q, 6)
 
+    valid = [u for u in updates if u["status"] == "PASS"]
+    rejected = [u for u in updates if u["status"] == gate_v2.REJECTED_LUCK_LABEL]
     return {
         "generated_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "method": "Count all settings tried per family across Edge Hunt ledger, 3,840 grid, "
                   "20 re-judge candidates and genetic research loop variant counts. "
                   "Adjust each pass with Bonferroni: adjusted = min(1, raw_chance x tried), "
                   "where raw_chance is the larger luck-test share matching/beating real net return or PF. "
+                  "Luck-suspect rows get status REJECTED_LUCK, leave every passing list and cannot be promoted. "
                   "BH FDR is included as a readout only.",
         "correction": "bonferroni",
         "counts": counts,
-        "passes": updates,
-        "grid_passes": grid_results,
-        "rejudge_pass": rej_item,
-        "rejudge_passes": rej_items,
+        "passes": valid,
+        "rejected_luck": rejected,
+        "grid_passes": [u for u in grid_results if u["status"] == "PASS"],
+        "grid_rejected_luck": [u for u in grid_results if u["status"] == gate_v2.REJECTED_LUCK_LABEL],
+        "rejudge_pass": next((u for u in rej_items if u["status"] == "PASS"), None),
+        "rejudge_passes": [u for u in rej_items if u["status"] == "PASS"],
+        "rejudge_rejected_luck": [u for u in rej_items if u["status"] == gate_v2.REJECTED_LUCK_LABEL],
         "_ledger": ledger,
         "_grid": grid,
         "_rejudge": rej,
+        "_updates": updates,
     }
 
 
 def _apply(report):
     ledger = report["_ledger"]
-    for u in report["passes"]:
-        f = {k: u[k] for k in ("luck_test", "multiple_testing", "forward_test", "promotion")}
+    updates = report["_updates"]
+    for u in updates:
+        f = {"luck_test": u["luck_test"], "multiple_testing": u["multiple_testing"],
+             "forward_test": u["forward_test"], "promotion": u["promotion"],
+             "status": u["status"], "eligible_for_promotion": u["eligible_for_promotion"]}
+        if u.get("rejection"):
+            f["rejection"] = u["rejection"]
         if u["target"] == "ledger":
             e = ledger["tested"][u["key"]]
             e.update(f)
+            if u["status"] == gate_v2.REJECTED_LUCK_LABEL:
+                e["verdict"] = gate_v2.REJECTED_LUCK_LABEL
+            elif e.get("verdict") == gate_v2.REJECTED_LUCK_LABEL:
+                e["verdict"] = "PASS"
         elif u["target"] == "rejudge":
             s = report["_rejudge"]["candidates"][u["key"]]["splits"]["sealed"]
             s.update(f)
+            report["_rejudge"]["candidates"][u["key"]]["status"] = u["status"]
     ledger["multiple_testing_applied_at"] = report["generated_at"]
     ledger["forward_policy"] = {
         "start": gate_v2.FORWARD_START_ISO,
@@ -334,36 +405,84 @@ def _apply(report):
         "pending_label": gate_v2.FORWARD_PENDING_LABEL,
         "promoted_label": gate_v2.FORWARD_PROMOTED_LABEL,
         "paper_live_results_count": True,
+        "luck_test_required": True,
+        "note": "A setting is only PROMOTED if it holds on the luck test and on the forward block; luck-suspect rows are REJECTED_LUCK.",
     }
-    # Keep PASS entries compact and ordered in latest JSON (both copies).
-    by_key = {u["key"]: u for u in report["passes"] if u["target"] == "ledger"}
+    # Rebuild latest pass list from ledger; rejected rows leave every passing list.
+    ledger_passes = [e for e in (ledger.get("tested") or {}).values()
+                     if e.get("verdict") == "PASS"
+                     and e.get("status") != gate_v2.REJECTED_LUCK_LABEL
+                     and e.get("promotion") != gate_v2.REJECTED_LUCK_LABEL]
+    ledger_passes.sort(key=lambda x: (str(x.get("date") or ""), str(x.get("family")), str(x.get("setting_key"))))
+    compact_passes = [edge_hunt._compact_pass(e) for e in ledger_passes]
+    rejected_entries = [e for e in (ledger.get("tested") or {}).values()
+                        if e.get("verdict") == gate_v2.REJECTED_LUCK_LABEL]
+    rejected_compact = []
+    for e in rejected_entries:
+        rejected_compact.append({
+            "family": e.get("family"), "family_label": e.get("family_label"),
+            "settings": e.get("settings") or {}, "setting_key": e.get("setting_key"),
+            "status": gate_v2.REJECTED_LUCK_LABEL, "verdict": e.get("verdict"),
+            "luck_test": e.get("luck_test"), "rejection": e.get("rejection"),
+            "promotion": e.get("promotion"),
+        })
+    try:
+        reg = edge_hunt.load_registry()
+        repl = edge_hunt.needs_replacement_families(reg)
+    except Exception:
+        repl = []
     for path in (LATEST_PATH, PAGE_LATEST_PATH):
         if not os.path.exists(path):
             continue
         latest = json.load(open(path, encoding="utf-8"))
-        for p in latest.get("passes") or []:
-            u = by_key.get(p.get("setting_key"))
-            if u:
-                for k in ("luck_test", "multiple_testing", "forward_test", "promotion"):
-                    p[k] = u[k]
+        latest["passes"] = compact_passes
+        latest["pass_count"] = len(compact_passes)
+        latest["rejected_luck"] = rejected_compact
+        latest["rejected_luck_count"] = len(rejected_compact)
+        latest["families_needing_replacement"] = repl
+        latest["families_needing_replacement_count"] = len(repl)
         latest["forward_policy"] = ledger["forward_policy"]
         latest["multiple_testing_report"] = "data/multiple_testing_20270102.json"
         latest["luck_test_report"] = "data/luck_test_20270102.json"
         latest["luck_test_doc"] = "docs/LUCK_TEST.md"
         _write_json(path, latest)
 
-    # Grid selected pass rows: add fields, never change their sealed verdicts.
-    for u in report["passes"]:
+    # Grid selected rows: add status/rejection fields; keep sealed Gate V2 history.
+    for u in updates:
         if u["target"] != "grid":
             continue
         obj = report["_grid"]["results"][u["family"]][u["timeframe"]]
         s = obj["selected"][u["index"]]
-        for k in ("luck_test", "multiple_testing", "forward_test", "promotion"):
+        for k in ("luck_test", "multiple_testing", "forward_test", "promotion",
+                  "status", "eligible_for_promotion"):
             s[k] = u[k]
+        s["luck_verdict"] = u["luck_test"]["luck_verdict"]
+        if u.get("rejection"):
+            s["rejection"] = u["rejection"]
+    for fam in ("volume_breakout", "pinbar"):
+        for tf, obj in (report["_grid"]["results"].get(fam) or {}).items():
+            passed = [s for s in (obj.get("selected") or [])
+                      if (s.get("gate_v2") or {}).get("passed")]
+            obj["passing_selected"] = [s for s in passed if s.get("status") == "PASS"]
+            obj["rejected_luck_selected"] = [s for s in passed if s.get("status") == gate_v2.REJECTED_LUCK_LABEL]
     report["_grid"]["multiple_testing"] = {
         "report": "data/multiple_testing_20270102.json",
         "luck_test_report": "data/luck_test_20270102.json",
+        "rejected_luck_status": gate_v2.REJECTED_LUCK_LABEL,
     }
+    # Keep all 10 selected rows in JSON history, but expose valid/rejected lists.
+    all_sel = []
+    for fam in ("volume_breakout", "pinbar"):
+        for tf, obj in (report["_grid"]["results"].get(fam) or {}).items():
+            for s in obj.get("selected") or []:
+                if (s.get("gate_v2") or {}).get("passed"):
+                    all_sel.append({
+                        "family": fam, "timeframe": tf, "params": s.get("params"),
+                        "status": s.get("status"),
+                        "promotion": s.get("promotion"),
+                    })
+    report["_grid"]["passing_selected"] = [x for x in all_sel if x.get("status") == "PASS"]
+    report["_grid"]["rejected_luck_selected"] = [x for x in all_sel if x.get("status") == gate_v2.REJECTED_LUCK_LABEL]
     _write_json(GRID_PATH, report["_grid"], indent=1)
     _write_json(REJUDGE_PATH, report["_rejudge"], indent=1)
     _write_json(LEDGER_PATH, ledger)

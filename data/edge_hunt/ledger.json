@@ -827,7 +827,9 @@
         "share_match_or_beat_pf": 0.004,
         "rank_net": 9,
         "rank_pf": 9,
-        "verdict": "holds vs random"
+        "verdict": "holds vs random",
+        "status": "PASS",
+        "luck_verdict": "holds vs random"
       },
       "multiple_testing": {
         "family": "session_filtered_1h_entry",
@@ -851,6 +853,7 @@
         "label": "sealed-block pass, forward test pending",
         "trades": 0,
         "checks": {},
+        "luck_test_passed": true,
         "reasons": [
           "fewer than 30 forward trades (0)"
         ],
@@ -864,7 +867,9 @@
           "paper_trades": 0
         }
       },
-      "promotion": "sealed-block pass, forward test pending"
+      "promotion": "sealed-block pass, forward test pending",
+      "status": "PASS",
+      "eligible_for_promotion": true
     },
     "session_filtered_1h_entry::{\"session\":\"asia_00_08\"}": {
       "family": "session_filtered_1h_entry",
@@ -956,7 +961,9 @@
         "share_match_or_beat_pf": 0.002,
         "rank_net": 5,
         "rank_pf": 5,
-        "verdict": "holds vs random"
+        "verdict": "holds vs random",
+        "status": "PASS",
+        "luck_verdict": "holds vs random"
       },
       "multiple_testing": {
         "family": "session_filtered_1h_entry",
@@ -980,6 +987,7 @@
         "label": "sealed-block pass, forward test pending",
         "trades": 0,
         "checks": {},
+        "luck_test_passed": true,
         "reasons": [
           "fewer than 30 forward trades (0)"
         ],
@@ -993,7 +1001,9 @@
           "paper_trades": 0
         }
       },
-      "promotion": "sealed-block pass, forward test pending"
+      "promotion": "sealed-block pass, forward test pending",
+      "status": "PASS",
+      "eligible_for_promotion": true
     },
     "session_filtered_1h_entry::{\"session\":\"europe_08_16\"}": {
       "family": "session_filtered_1h_entry",
@@ -1085,7 +1095,9 @@
         "share_match_or_beat_pf": 0.0,
         "rank_net": 1,
         "rank_pf": 1,
-        "verdict": "holds vs random"
+        "verdict": "holds vs random",
+        "status": "PASS",
+        "luck_verdict": "holds vs random"
       },
       "multiple_testing": {
         "family": "session_filtered_1h_entry",
@@ -1109,6 +1121,7 @@
         "label": "sealed-block pass, forward test pending",
         "trades": 0,
         "checks": {},
+        "luck_test_passed": true,
         "reasons": [
           "fewer than 30 forward trades (0)"
         ],
@@ -1122,7 +1135,9 @@
           "paper_trades": 0
         }
       },
-      "promotion": "sealed-block pass, forward test pending"
+      "promotion": "sealed-block pass, forward test pending",
+      "status": "PASS",
+      "eligible_for_promotion": true
     },
     "session_filtered_1h_entry::{\"session\":\"us_16_24\"}": {
       "family": "session_filtered_1h_entry",
@@ -2596,7 +2611,9 @@
         "share_match_or_beat_pf": 0.0265,
         "rank_net": 70,
         "rank_pf": 54,
-        "verdict": "holds vs random"
+        "verdict": "holds vs random",
+        "status": "PASS",
+        "luck_verdict": "holds vs random"
       },
       "multiple_testing": {
         "family": "volatility_scaled_breakout",
@@ -2620,6 +2637,7 @@
         "label": "sealed-block pass, forward test pending",
         "trades": 0,
         "checks": {},
+        "luck_test_passed": true,
         "reasons": [
           "fewer than 30 forward trades (0)"
         ],
@@ -2633,7 +2651,9 @@
           "paper_trades": 0
         }
       },
-      "promotion": "sealed-block pass, forward test pending"
+      "promotion": "sealed-block pass, forward test pending",
+      "status": "PASS",
+      "eligible_for_promotion": true
     },
     "volatility_scaled_breakout::{\"breakout\":20,\"exit_ma\":50,\"sizing\":\"atr05\"}": {
       "family": "volatility_scaled_breakout",
@@ -2733,7 +2753,9 @@
         "share_match_or_beat_pf": 0.027,
         "rank_net": 60,
         "rank_pf": 55,
-        "verdict": "holds vs random"
+        "verdict": "holds vs random",
+        "status": "PASS",
+        "luck_verdict": "holds vs random"
       },
       "multiple_testing": {
         "family": "volatility_scaled_breakout",
@@ -2757,6 +2779,7 @@
         "label": "sealed-block pass, forward test pending",
         "trades": 0,
         "checks": {},
+        "luck_test_passed": true,
         "reasons": [
           "fewer than 30 forward trades (0)"
         ],
@@ -2770,7 +2793,9 @@
           "paper_trades": 0
         }
       },
-      "promotion": "sealed-block pass, forward test pending"
+      "promotion": "sealed-block pass, forward test pending",
+      "status": "PASS",
+      "eligible_for_promotion": true
     },
     "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":20,\"sizing\":\"raw\"}": {
       "family": "volatility_scaled_breakout",
@@ -2953,7 +2978,7 @@
           "max_worst_drawdown_pct": 25.0
         }
       },
-      "verdict": "PASS",
+      "verdict": "REJECTED_LUCK",
       "luck_test": {
         "trials": 2000,
         "real_net_return_pct": 1.36,
@@ -2964,7 +2989,10 @@
         "share_match_or_beat_pf": 0.1735,
         "rank_net": 363,
         "rank_pf": 348,
-        "verdict": "luck-suspect"
+        "verdict": "REJECTED_LUCK",
+        "status": "REJECTED_LUCK",
+        "luck_verdict": "luck-suspect",
+        "resolution": "Not worth trying: 34 trades, 18.10% of random paths match, and 100% after multiple-testing correction. Remove b55 from the daily volatility breakout family; keep the b20 passes."
       },
       "multiple_testing": {
         "family": "volatility_scaled_breakout",
@@ -2983,13 +3011,14 @@
         "min_forward_trades": 30,
         "enabled": true,
         "checked": false,
-        "status": "pending",
+        "status": "rejected_luck",
         "promoted": false,
-        "label": "sealed-block pass, forward test pending",
+        "label": "REJECTED_LUCK",
         "trades": 0,
         "checks": {},
+        "luck_test_passed": false,
         "reasons": [
-          "fewer than 30 forward trades (0)"
+          "luck test is luck-suspect; this row cannot be promoted"
         ],
         "symbols_with_trades": 0,
         "profit_factor": 0.0,
@@ -3001,7 +3030,20 @@
           "paper_trades": 0
         }
       },
-      "promotion": "sealed-block pass, forward test pending"
+      "promotion": "REJECTED_LUCK",
+      "status": "REJECTED_LUCK",
+      "eligible_for_promotion": false,
+      "rejection": {
+        "status": "REJECTED_LUCK",
+        "reason": "luck-suspect: more than 5% of random trials matched or beat the real result",
+        "real_net_return_pct": 1.36,
+        "real_profit_factor": 1.273,
+        "random_median_net_return_pct": -1.416,
+        "random_median_profit_factor": 0.778,
+        "share_match_or_beat_net": 0.181,
+        "share_match_or_beat_pf": 0.1735,
+        "resolution": "Not worth trying: 34 trades, 18.10% of random paths match, and 100% after multiple-testing correction. Remove b55 from the daily volatility breakout family; keep the b20 passes."
+      }
     },
     "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":20,\"sizing\":\"atr05\"}": {
       "family": "volatility_scaled_breakout",
@@ -3090,7 +3132,7 @@
           "max_worst_drawdown_pct": 25.0
         }
       },
-      "verdict": "PASS",
+      "verdict": "REJECTED_LUCK",
       "luck_test": {
         "trials": 2000,
         "real_net_return_pct": 0.7,
@@ -3101,7 +3143,10 @@
         "share_match_or_beat_pf": 0.187,
         "rank_net": 379,
         "rank_pf": 375,
-        "verdict": "luck-suspect"
+        "verdict": "REJECTED_LUCK",
+        "status": "REJECTED_LUCK",
+        "luck_verdict": "luck-suspect",
+        "resolution": "Not worth trying: 34 trades, 18.90% of random paths match, and 100% after correction. Remove b55; keep the b20 passes."
       },
       "multiple_testing": {
         "family": "volatility_scaled_breakout",
@@ -3120,13 +3165,14 @@
         "min_forward_trades": 30,
         "enabled": true,
         "checked": false,
-        "status": "pending",
+        "status": "rejected_luck",
         "promoted": false,
-        "label": "sealed-block pass, forward test pending",
+        "label": "REJECTED_LUCK",
         "trades": 0,
         "checks": {},
+        "luck_test_passed": false,
         "reasons": [
-          "fewer than 30 forward trades (0)"
+          "luck test is luck-suspect; this row cannot be promoted"
         ],
         "symbols_with_trades": 0,
         "profit_factor": 0.0,
@@ -3138,7 +3184,20 @@
           "paper_trades": 0
         }
       },
-      "promotion": "sealed-block pass, forward test pending"
+      "promotion": "REJECTED_LUCK",
+      "status": "REJECTED_LUCK",
+      "eligible_for_promotion": false,
+      "rejection": {
+        "status": "REJECTED_LUCK",
+        "reason": "luck-suspect: more than 5% of random trials matched or beat the real result",
+        "real_net_return_pct": 0.7,
+        "real_profit_factor": 1.282,
+        "random_median_net_return_pct": -0.694,
+        "random_median_profit_factor": 0.785,
+        "share_match_or_beat_net": 0.189,
+        "share_match_or_beat_pf": 0.187,
+        "resolution": "Not worth trying: 34 trades, 18.90% of random paths match, and 100% after correction. Remove b55; keep the b20 passes."
+      }
     },
     "volatility_scaled_breakout::{\"breakout\":55,\"exit_ma\":50,\"sizing\":\"raw\"}": {
       "family": "volatility_scaled_breakout",
@@ -3468,12 +3527,14 @@
       "elapsed_seconds": 28.7
     }
   ],
-  "multiple_testing_applied_at": "2027-01-02T16:27:58Z",
+  "multiple_testing_applied_at": "2027-01-02T16:40:22Z",
   "forward_policy": {
     "start": "2026-12-01T00:00:00Z",
     "min_trades": 30,
     "pending_label": "sealed-block pass, forward test pending",
     "promoted_label": "PROMOTED",
-    "paper_live_results_count": true
+    "paper_live_results_count": true,
+    "luck_test_required": true,
+    "note": "A setting is only PROMOTED if it holds on the luck test and on the forward block; luck-suspect rows are REJECTED_LUCK."
   }
 }
