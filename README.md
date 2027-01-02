@@ -371,10 +371,15 @@ Five numbers (plus ATR 14): **100, 5, 20, 3, 1.5**.
 - **3x or more:** the bot page shows a plain warning banner naming the
   leverage, the move that reaches liquidation, the funding cost and the risk
   setting. The home card also tags the bot with its leverage.
-- **Calculator block on the bot page** (`bot-calc`): entry, stop price, range
-  and stop distance, money at risk, position size, margin, leverage used,
-  liquidation price and distance to it, round-trip fee in dollars and funding
-  per day. The backtest sizes trades the same way.
+- **Calculator block on the bot page** (`bot-calc`): it leads with the worst
+  case in dollars and percent ("If the stop is hit you lose $X (Y% of your $Z)"),
+  shows the build (position size x stop distance, plus round-trip fee and
+  slippage), and keeps the per-coin move as a small detail line ("stop move on
+  1 BTC: $X (Y%)"). When the leverage ceiling cuts the size below the risk
+  setting it says so in plain words. Below that: entry, stop price, position
+  size, margin, leverage used, liquidation price and distance to it, round-trip
+  fee in dollars and funding per day. Position cards use the same wording. The
+  backtest sizes trades the same way.
 
 ### Worked example: $500 own money at 50x
 

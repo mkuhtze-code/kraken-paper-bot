@@ -8,6 +8,10 @@
     if (n === null || n === undefined || !isFinite(Number(n))) return '\u2014';
     return '$' + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
+  function moneyWhole(n) {
+    if (n === null || n === undefined || !isFinite(Number(n))) return '\u2014';
+    return '$' + Math.round(Number(n)).toLocaleString('en-US');
+  }
   function moneySigned(n) {
     if (n === null || n === undefined || !isFinite(Number(n))) return '\u2014';
     var v = Number(n);
@@ -31,6 +35,9 @@
     return Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
   }
   function setText(id, text) { var el = $(id); if (el) el.textContent = text; }
+  function trimLev(value) {
+    return Number(value || 1).toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+  }
 
   function readInputs() {
     var mode = $('calc-stop-mode') ? $('calc-stop-mode').value : 'price';
@@ -70,7 +77,13 @@
       : '');
     var cap = $('out-cap');
     if (res.cap_bound) {
-      cap.textContent = 'Cap bound: ' + res.cap_bound + '. Size shown is what the account can take.';
+      var capText = 'Size limited by ' + res.cap_bound + '.';
+      if (/leverage|margin/i.test(res.cap_bound) && res.ok && res.risk_planned > 0) {
+        var actualRiskPct = res.balance ? res.stop_loss_usd / res.balance * 100 : 0;
+        capText = 'At ' + trimLev(res.leverage_used) + 'x leverage the largest position is ' + money(res.notional) +
+          ', so this trade risks ' + pctText(actualRiskPct) + ' of equity. Your setting is ' + pctText(res.risk_pct) + '.';
+      }
+      cap.textContent = capText;
       cap.classList.remove('hidden');
     } else {
       cap.textContent = '';
@@ -91,9 +104,10 @@
     setText('out-notional-sub', 'entry fill ' + priceText(res.entry_fill) + ' incl. slippage');
     setText('out-margin', money(res.margin));
     setText('out-margin-sub', 'leverage used ' + Number(res.leverage_used).toFixed(2).replace(/\.00$/, '') + 'x');
-    setText('out-risk', money(res.stop_loss_usd));
-    setText('out-risk-sub', Number(res.risk_pct_used).toFixed(2).replace(/\.00$/, '') + '% of ' + money(res.balance) +
-      ' target · fees + slippage in');
+    var actualRiskPct = res.balance ? res.stop_loss_usd / res.balance * 100 : 0;
+    setText('out-risk', money(res.stop_loss_usd) + ' (' + pctText(actualRiskPct) + ' of your ' + moneyWhole(res.balance) + ')');
+    setText('out-risk-sub', 'Fees and slippage included · stop move on 1 ' + res.market + ': ' +
+      priceText(res.stop_distance) + ' (' + pctText(res.stop_distance_pct) + ')');
     if (res.take_profit) {
       setText('out-tp', moneySigned(res.take_profit_usd));
       setText('out-tp-sub', (res.take_profit_pct >= 0 ? '+' : '') + pctText(res.take_profit_pct) + ' of account net · ' +

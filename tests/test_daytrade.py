@@ -1227,10 +1227,13 @@ class DaytradePageTests(unittest.TestCase):
             self.assertIn('id="' + i + '"', html)
         self.assertIn("Loss calculator", html)
         self.assertIn("renderCalculator", js)
-        for text in ("Entry price", "Stop price", "Range and stop distance", "Money at risk", "Position size",
+        for text in ("Entry price", "Stop price", "If the stop is hit you lose", "stop move on 1 ",
+                     "Position size", "round-trip fee and slippage", "largest position", "Your setting is",
                      "Margin used", "Leverage used", "Liquidation price (paper est.)", "Distance to liquidation",
                      "Round-trip fee", "Funding (paper est.)", "NEXT TRADE EXAMPLE", "OPEN POSITION", "Trade skipped"):
             self.assertIn(text, js)
+        self.assertNotIn("Range and stop distance", js)
+        self.assertNotIn("Risk at stop", js)
         self.assertIn("1.6x liquidation gap", html)
         self.assertIn("1.5 x ATR(14) or the swing beyond the entry", html)
 

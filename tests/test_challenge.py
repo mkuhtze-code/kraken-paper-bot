@@ -245,7 +245,7 @@ class ChallengeRunTests(unittest.TestCase):
         html = open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8").read()
         js = open(os.path.join(ROOT, "docs", "app.js"), encoding="utf-8").read()
         css = open(os.path.join(ROOT, "docs", "style.css"), encoding="utf-8").read()
-        for token in ('id="challenge-card"', "app.js?v=32", "style.css?v=24"):
+        for token in ('id="challenge-card"', "app.js?v=33", "style.css?v=25"):
             self.assertIn(token, html)
         for token in ("function renderChallengeCard(", "renderChallengeCard(d);", "Needed per day from here",
                       "Still needed", "Days left", "Target", "Equity", "Down "):

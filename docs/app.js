@@ -752,6 +752,37 @@
     }).join("");
   }
 
+  function trimLev(value) {
+    return Number(value || 1).toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1");
+  }
+  function baseCoin(pair) {
+    return String(pair || "").split("/")[0] || "coin";
+  }
+  function riskSettingSentence(c) {
+    return c.risk_mode === "usd" ? usd(c.risk_setting) : (Number(c.risk_setting || 0) * 100).toFixed(2) + "%";
+  }
+  function stopLossSentence(c, equity) {
+    return "If the stop is hit you lose " + usd(c.risk_amount) + " (" + Number(c.risk_pct || 0).toFixed(2) + "% of your " + usd(equity, 0) + ")";
+  }
+  function stopBuildSentence(c, market) {
+    var base = baseCoin(c.pair);
+    var move = Number(c.stop_distance || 0);
+    var sizeMove = Number(c.qty || 0) * move;
+    return "Position size " + qty(c.qty) + " " + base + " x stop distance " + price(move, market) + " = " + usd(sizeMove) +
+      ", + " + usd(c.round_trip_fee) + " round-trip fee and slippage = " + usd(c.risk_amount);
+  }
+  function stopMoveDetail(c, market) {
+    return "stop move on 1 " + baseCoin(c.pair) + ": " + price(c.stop_distance, market) + " (" +
+      (c.stop_distance_pct == null ? "\u2014" : Number(c.stop_distance_pct).toFixed(2) + "%") + ")";
+  }
+  function cappedLeverageNote(c) {
+    if (c.risk_planned == null || c.risk_amount == null) return "";
+    var planned = Number(c.risk_planned), actual = Number(c.risk_amount);
+    if (!isFinite(planned) || !isFinite(actual) || actual >= planned - 0.005) return "";
+    return "At " + trimLev(c.leverage_used) + "x leverage the largest position is " + usd(c.notional) +
+      ", so this trade risks " + Number(c.risk_pct || 0).toFixed(2) + "% of equity. Your setting is " + riskSettingSentence(c) + ".";
+  }
+
   function renderCalculator(b) {
     var box = $("bot-calc");
     if (!box) { return; }
@@ -774,7 +805,6 @@
       blame = '<p class="reason">Example: this is what the calculator gives if the next ' + (isShort ? "short" : "long") +
         ' signal fires at the current price. It is not an order.</p>';
     }
-    var riskSet = c.risk_mode === "usd" ? usd(c.risk_setting) + " per trade" : (Number(c.risk_setting || 0) * 100).toFixed(2) + "% of equity per trade";
     var cst = b.settings || {};
     var cm = cst.maker_fee_pct == null ? 0.10 : cst.maker_fee_pct;
     var ct = cst.taker_fee_pct == null ? 0.10 : cst.taker_fee_pct;
@@ -787,12 +817,15 @@
         '<div class="kv dist"><span>Distance to liquidation</span><b>' + (c.liq_distance_pct == null ? "\u2014" : Number(c.liq_distance_pct).toFixed(2) + "%") +
         (c.liq_gap ? " (" + Number(c.liq_gap).toFixed(1) + "x the stop distance)" : "") + '</b></div>';
     }
-    box.innerHTML = '<article class="pos">' + head + blame +
+    var worst = '<div class="calc-worst"><span class="calc-worst-label">Worst case if the stop is hit</span><b>' +
+      stopLossSentence(c, b.equity) + '</b></div>';
+    var build = '<p class="calc-build">' + esc(stopBuildSentence(c, b.market)) + '</p>';
+    var detail = '<p class="calc-detail">' + esc(stopMoveDetail(c, b.market)) + '</p>';
+    var capNoteText = cappedLeverageNote(c);
+    var capNote = capNoteText ? '<p class="calc-cap-note">' + esc(capNoteText) + '</p>' : "";
+    box.innerHTML = '<article class="pos">' + head + blame + worst + build + detail + capNote +
       '<div class="kv"><span>Entry price</span><b>' + price(c.entry, b.market) + '</b></div>' +
       '<div class="kv stop"><span>Stop price</span><b>' + price(c.stop, b.market) + '</b></div>' +
-      '<div class="kv"><span>Range and stop distance</span><b>' + price(c.stop_distance, b.market) + ' (' +
-      (c.stop_distance_pct == null ? "\u2014" : Number(c.stop_distance_pct).toFixed(2) + "%") + ')</b></div>' +
-      '<div class="kv"><span>Money at risk</span><b>' + usd(c.risk_amount) + ' (' + Number(c.risk_pct || 0).toFixed(2) + '% of equity) \u00b7 setting: ' + riskSet + '</b></div>' +
       '<div class="kv"><span>Position size</span><b>' + qty(c.qty) + ' (' + usd(c.notional) + ')</b></div>' +
       '<div class="kv"><span>Margin used</span><b>' + usd(c.margin) + '</b></div>' +
       '<div class="kv"><span>Leverage used</span><b>' + Number(c.leverage_used || 1) + 'x (set ' + Number(c.leverage_set || 1) + 'x, ceiling ' + Number(c.leverage_max || 5) + 'x)</b></div>' +
@@ -1256,9 +1289,21 @@
         liqRows = '<div class="kv stop"><span>Liquidation price (paper est.)</span><b>' + price(p.liquidation_price, b.market) + "</b></div>" +
           '<div class="kv dist"><span>Distance to liquidation</span><b>' + Number(p.distance_to_liquidation_pct).toFixed(2) + "%</b></div>";
       }
+      var pStopMove = Math.abs(Number(p.entry_price || 0) - Number(p.stop_price || 0));
+      var pRiskAmount = p.risk_amount != null ? Number(p.risk_amount) : Number(p.qty || 0) * pStopMove + Number(p.round_trip_fee || 0);
+      var pRiskPct = p.risk_pct != null ? Number(p.risk_pct) : (b.equity ? pRiskAmount / Number(b.equity) * 100 : 0);
+      var pCalc = { pair: p.pair, qty: p.qty, stop_distance: pStopMove,
+        stop_distance_pct: p.stop_distance_pct == null ? (Number(p.entry_price) ? pStopMove / Number(p.entry_price) * 100 : null) : p.stop_distance_pct,
+        risk_amount: pRiskAmount, risk_pct: pRiskPct, risk_planned: p.risk_planned, risk_mode: p.risk_mode,
+        risk_setting: p.risk_setting, leverage_used: p.leverage, notional: p.notional, round_trip_fee: p.round_trip_fee };
+      var pCap = cappedLeverageNote(pCalc);
       return '<article class="pos">' +
         '<div class="pos-head"><span class="pos-pair">' + esc(p.pair) + (isShort ? ' <span class="tag sell">SHORT</span>' : "") + '</span>' +
         '<span class="pos-pnl ' + tone(p.unrealized_pnl) + '">' + signedUsd(p.unrealized_pnl) + " (" + pct(p.unrealized_pnl_pct) + ")</span></div>" +
+        '<div class="calc-worst"><span class="calc-worst-label">Worst case if the stop is hit</span><b>' + stopLossSentence(pCalc, b.equity) + '</b></div>' +
+        '<p class="calc-build">' + esc(stopBuildSentence(pCalc, b.market)) + '</p>' +
+        '<p class="calc-detail">' + esc(stopMoveDetail(pCalc, b.market)) + '</p>' +
+        (pCap ? '<p class="calc-cap-note">' + esc(pCap) + '</p>' : "") +
         '<div class="kv"><span>Leverage</span><b>' + Number(p.leverage || 1) + "x</b></div>" +
         '<div class="kv"><span>Position size</span><b>' + usd(p.notional) + "</b></div>" +
         '<div class="kv"><span>Margin used</span><b>' + usd(p.margin_used) + "</b></div>" +
@@ -1269,11 +1314,10 @@
           ? "maker entry (" + Number(st.maker_fee_pct == null ? 0.10 : st.maker_fee_pct).toFixed(2) + "%)"
           : "taker entry (" + Number(st.taker_fee_pct == null ? 0.10 : st.taker_fee_pct).toFixed(2) + "%)") + "</b></div>" +
         '<div class="kv stop"><span>Hard stop</span><b>' + price(p.stop_price, b.market) + "</b></div>" +
-        '<div class="kv dist"><span>Distance to stop</span><b>' + Number(p.distance_to_stop_pct).toFixed(2) + "%</b></div>" +
+        '<div class="kv dist"><span>Distance from last price to stop</span><b>' + Number(p.distance_to_stop_pct).toFixed(2) + "%</b></div>" +
         '<div class="kv"><span>Last price</span><b>' + price(p.last_price, b.market) + "</b></div>" +
         '<div class="kv"><span>' + (isShort ? "Sold short at" : "Bought at") + '</span><b>' + price(p.entry_price, b.market) + "</b></div>" +
         '<div class="kv"><span>Amount</span><b>' + qty(p.qty) + " (" + usd(p.notional) + ")</b></div>" +
-        '<div class="kv"><span>Risk at stop</span><b>' + usd(p.risk_amount) + " (" + Number(p.risk_pct).toFixed(2) + "% of equity)</b></div>" +
         '<div class="kv"><span>Opened</span><b>' + shortTime(p.entry_time) + "</b></div>" +
         '<p class="reason"><b>Why ' + (isShort ? "shorted" : "bought") + ':</b> ' + esc(p.entry_reason) + "</p></article>";
     }).join("") : '<div class="empty">No open position. The bot is waiting for a signal that meets all its rules.</div>');

@@ -561,13 +561,19 @@ profile on Binance spot is in `docs/PAPER_TEST_MEDIAN_DAY.md`:
   leverage, the move that reaches liquidation, the funding cost per $1,000
   borrowed per day, and the risk setting. The home card tags the bot with its
   leverage.
-- **Calculator block on the bot page** (`bot-calc`): entry, stop price, range
-  and stop distance (price and %), money at risk (and the setting), position
-  size (qty and dollars), margin, leverage used (set and ceiling), liquidation
-  price and distance to it (and the gap in multiples of the stop distance), the
-  round-trip fee in dollars, and the funding estimate per day. With an open
-  position it shows that position; for a flat day trading bot it shows the
-  next-trade example from the latest market check.
+- **Calculator block on the bot page** (`bot-calc`): it leads with the worst
+  case in dollars and percent ("If the stop is hit you lose $X (Y% of your $Z)"),
+  then the build (position size x stop distance, plus round-trip fee and
+  slippage), then the per-coin stop move as a small detail line ("stop move on
+  1 BTC: $X (Y%)"). When the leverage ceiling cuts the size below the risk
+  setting it says so in plain words ("At 1x leverage the largest position is
+  $X, so this trade risks Y% of equity. Your setting is Z%."). Below that:
+  entry, stop price, position size (qty and dollars), margin, leverage used (set
+  and ceiling), liquidation price and distance to it (and the gap in multiples
+  of the stop distance), the round-trip fee in dollars, and the funding
+  estimate per day. With an open position it shows that position; for a flat
+  day trading bot it shows the next-trade example from the latest market check.
+  Position cards use the same worst-case and stop-move wording.
 
 #### The owner's worked example (plain words)
 

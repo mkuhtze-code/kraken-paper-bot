@@ -238,6 +238,11 @@ class PageTests(unittest.TestCase):
         self.assertIn("overflow-x: hidden", css)
         self.assertIn("loss-calculator.js", html)
         self.assertIn("calculator.js", html)
+        with open(os.path.join(ROOT, "docs", "calculator.js"), encoding="utf-8") as fh:
+            calc_js = fh.read()
+        self.assertIn("If the stop is hit you lose", html)
+        self.assertIn("largest position", calc_js)
+        self.assertIn("Your setting is", calc_js)
         self.assertIn('href="calculator.html"', index)
         self.assertIn('aria-label="Position calculator"', index)
         # The page maths is the shared core used by the backtester.
