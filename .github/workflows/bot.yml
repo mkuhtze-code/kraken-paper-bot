@@ -81,10 +81,10 @@ jobs:
       - name: Paper check
         env:
           AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          MODE: ${{ github.event.inputs.mode }}
+          BOT: ${{ github.event.inputs.bot }}
+          REASON: ${{ github.event.inputs.reason }}
         run: |
-          MODE="${{ github.event.inputs.mode }}"
-          BOT="${{ github.event.inputs.bot }}"
-          REASON="${{ github.event.inputs.reason }}"
           if [ -z "$REASON" ]; then REASON="Paused by owner from GitHub Actions"; fi
           if [ "$MODE" = "pause" ]; then
             if [ -n "$BOT" ]; then
