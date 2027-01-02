@@ -4,7 +4,7 @@
  "mode": "paper",
  "created_at": "2027-01-01T19:50:46Z",
  "starting_balance": 50.0,
- "cash": -0.000296059113160467,
+ "cash": -0.0003480902359741198,
  "positions": {
   "BTC/USD": {
    "pair": "BTC/USD",
@@ -24,7 +24,7 @@
    "risk_pct_of_equity": 0.8890379785662839,
    "equity_at_entry": 50.0,
    "entry_reason": "Trend down: close 47,032.12 is below the 10-bar average 47,230.72; fresh 3-bar lower low (fell below the 47,103.57 low of the last 3 candles); 10-bar average is falling. SHORT signal.",
-   "last_price": 46882.11,
+   "last_price": 46820.86,
    "leverage": 1.0,
    "leverage_set": 1.0,
    "leverage_max": 1.0,
@@ -43,8 +43,8 @@
    "funding_paid": 0.0,
    "funding_ts": 1798865146,
    "borrow_rate_daily": 0.0003,
-   "borrow_paid": 0.0004682801053228755,
-   "borrow_ts": 1798867846,
+   "borrow_paid": 0.0005203112281365283,
+   "borrow_ts": 1798868146,
    "fee_mode": "taker",
    "capped_by_leverage": true,
    "liq_capped": false,
@@ -116,6 +116,12 @@
      "ts": 1798867846,
      "price": 46882.11,
      "unrealized_pnl": 0.18
+    },
+    {
+     "t": "2027-01-02T05:35:46Z",
+     "ts": 1798868146,
+     "price": 46820.86,
+     "unrealized_pnl": 0.25
     }
    ]
   }
@@ -850,19 +856,25 @@
    "ts": 1798867846,
    "e": 50.13,
    "c": -0.0
+  },
+  {
+   "t": "2027-01-02T05:35:46Z",
+   "ts": 1798868146,
+   "e": 50.19,
+   "c": -0.0
   }
  ],
  "fees_paid": 0.049949877901106735,
  "funding_paid": 0.0,
  "realized_pnl": 0.0,
- "peak_equity": 50.1298805882003,
+ "peak_equity": 50.19485094457749,
  "max_drawdown_pct": 0.20723657547566712,
  "last_processed_candle": {
   "BTC/USD": 1798866900
  },
  "market": {
   "BTC/USD": {
-   "price": 46882.11,
+   "price": 46820.86,
    "candle_time": "2027-01-02T05:15:00Z",
    "close": 46864.71,
    "timeframe": "15m",
@@ -872,7 +884,7 @@
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
-   "as_of": "2027-01-02T05:30:46Z",
+   "as_of": "2027-01-02T05:35:46Z",
    "allow_shorts": true,
    "prior_low": 46925.32,
    "below_ma": true,
@@ -887,8 +899,8 @@
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T05:30:46Z",
-  "ts": 1798867846,
+  "time": "2027-01-02T05:35:46Z",
+  "ts": 1798868146,
   "ok": true,
   "errors": []
  },
@@ -1526,6 +1538,11 @@
     "t": "2027-01-02T05:30:46Z",
     "ts": 1798867846,
     "p": 46882.11
+   },
+   {
+    "t": "2027-01-02T05:35:46Z",
+    "ts": 1798868146,
+    "p": 46820.86
    }
   ]
  },
@@ -1561,7 +1578,7 @@
    "new": 40.0
   }
  ],
- "borrow_paid": 0.0004682801053228755,
+ "borrow_paid": 0.0005203112281365283,
  "stop_kind": "",
  "stop_reason": "",
  "stopped_at": "",
