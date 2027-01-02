@@ -1,0 +1,58 @@
+name: heartbeat
+
+# Every 15 minutes: check the newest successful bot check. Send one alert if
+# nothing has succeeded for 45 minutes, stay quiet until recovery, and repeat
+# only after 6 hours of silence. Uses NOTIFY_WEBHOOK_URL (optional: without it
+# the check runs and logs a skip).
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: paper-bot-heartbeat
+  cancel-in-progress: false
+
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Heartbeat check
+        env:
+          NOTIFY_WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}
+        run: python3 tools/heartbeat.py
+      - name: Commit heartbeat and alert state
+        run: |
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          if [ -f data/heartbeat.json ]; then git add data/heartbeat.json; fi
+          if [ -f data/alerts.json ]; then git add data/alerts.json; fi
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "bot: heartbeat $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:main; then
+              echo "Pushed."
+              exit 0
+            fi
+            echo "Push rejected, rebasing on the remote and retrying..."
+            git pull --rebase --autostash origin main || true
+            sleep 3
+          done
+          echo "Could not push after 5 tries."
+          exit 1
