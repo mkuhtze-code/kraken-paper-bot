@@ -85,9 +85,11 @@ jobs:
         run: |
           set -euo pipefail
           SETTINGS="${BACKTEST_SETTINGS:-{}}"
-          if [ -z "$SETTINGS" ]; then SETTINGS="{}"; fi
+          if [ -z "$SETTINGS" ] || [ "$SETTINGS" = "null" ]; then SETTINGS="{}"; fi
           SPLIT="${BACKTEST_SPLIT:-false}"
+          if [ -z "$SPLIT" ] || [ "$SPLIT" = "null" ]; then SPLIT="false"; fi
           NAME="${BACKTEST_REQUEST_NAME:-request}"
+          if [ -z "$NAME" ] || [ "$NAME" = "null" ]; then NAME="request"; fi
           ARGS=()
           if [ "$SPLIT" = "true" ]; then ARGS+=(--split); fi
           if [ "$SETTINGS" != "{}" ] || [ "$SPLIT" = "true" ]; then
