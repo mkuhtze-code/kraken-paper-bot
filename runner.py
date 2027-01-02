@@ -27,6 +27,7 @@ import sys
 import time
 
 import ai as ai_module
+import brain as brain_module
 import config
 import challenge as challenge_module
 import daytrade
@@ -88,6 +89,9 @@ class Paths:
 
     def bot_paused(self, bid):
         return os.path.join(self.bot_dir(bid), "PAUSED")
+
+    def bot_brain_log(self, bid):
+        return os.path.join(self.bot_dir(bid), "brain_log.jsonl")
 
 
 def utcnow():
@@ -2062,6 +2066,14 @@ def tick_bot(bot, paths, now, ts, sources, ai_client=None, news_opener=None, glo
         # Check the scorecard rules again after marks and any trade this tick.
         if _try_auto_pause(bot, state, now, ts, prices, rec, paths):
             return rec.records
+        # --- Brain engine step 1: shadow mode only --------------------------
+        # Pure read-only evaluation. The only write is the separate per-bot
+        # brain_log.jsonl. Never raises into the tick and never changes state,
+        # config, positions, trades or the existing bot log.
+        try:
+            brain_module.shadow_run(bot, paths, state, rec.records, now, prices=prices)
+        except Exception:  # noqa: BLE001 - shadow must not affect the live paper tick
+            pass
         rec.add("ALL", "system", "DONE",
                 f"Check finished. Equity ${equity:,.2f} (cash ${state['cash']:,.2f}, positions ${ledger.position_value(state, prices):,.2f}). "
                 f"Open positions: {len(state['positions'])}. API errors: {len(errors)}.")
@@ -2650,6 +2662,7 @@ def bot_snapshot(bot, paths, now):
         "open_positions": positions, "recent_trades": recent_trades,         "market_checks": market_checks, "curve": curve,
         "price_history": price_history,
         "auto_tune": bot.get("auto_tune"),
+        "brain": brain_module.snapshot(bot, paths),
         "stats": {"closed_trades": len(trades), "wins": wins, "losses": len(trades) - wins,
                   "win_rate_pct": (wins / len(trades) * 100.0) if trades else None},
         "manual_stats": manual_stats, "manual_open": bool(manual_positions),

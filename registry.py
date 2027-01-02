@@ -86,6 +86,7 @@ from zoneinfo import ZoneInfo
 
 import config
 import daytrade
+import brain as brain_module
 import strategies
 from strategies import StrategyError
 from config import (ALLOWED_TIMEFRAMES, BOTS_DIR, DEFAULT_TIMEFRAME, LEVERAGE_CAP_DEFAULT, LEVERAGE_DEFAULT,
@@ -503,6 +504,11 @@ def normalise_bot(raw, index=0):
                     continue
                 if num == num:
                     rule_settings[key] = int(num) if num.is_integer() else num
+    try:
+        brain_cfg = brain_module.normalise_brain(raw.get("brain"), {"id": bid, "strategy": strategy})
+    except brain_module.BrainConfigError as exc:
+        raise RegistryError(f"bot {bid}: {exc}")
+    bot["brain"] = brain_cfg
     if rule_settings:
         # entry_mode/exit_mode are aliases kept under their strategy schema names.
         if "entry_mode" in rule_settings:
@@ -581,6 +587,7 @@ def save_registry(doc, path=REGISTRY_PATH):
             entry["auto_tune"] = bot["auto_tune"]
         if isinstance(bot.get("rule_settings"), dict) and bot["rule_settings"]:
             entry.update(bot["rule_settings"])
+        entry["brain"] = brain_module.normalise_brain(bot.get("brain"), bot)
         clean["bots"].append(entry)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:

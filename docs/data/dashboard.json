@@ -1,6 +1,6 @@
 {
- "generated_at": "2027-01-02T12:20:48Z",
- "heartbeat_ts": 1798892448,
+ "generated_at": "2027-01-02T12:22:56Z",
+ "heartbeat_ts": 1798892576,
  "paper_only": true,
  "last_gap": {
   "start": "2027-01-02T10:00:48Z",
@@ -1734,8 +1734,8 @@
    "e": 10050.1
   },
   {
-   "ts": 1798892448,
-   "t": "2027-01-02T12:20:48Z",
+   "ts": 1798892576,
+   "t": "2027-01-02T12:22:56Z",
    "e": 10049.99
   }
  ],
@@ -7067,8 +7067,8 @@
      "e": 50.1
     },
     {
-     "t": "2027-01-02T12:20:48Z",
-     "ts": 1798892448,
+     "t": "2027-01-02T12:22:56Z",
+     "ts": 1798892576,
      "e": 49.99
     }
    ],
@@ -7998,6 +7998,43 @@
     "action": "failed",
     "summary": "The search did not finish (Cannot read properties of null (reading 'calcTrade')), so your values were used.",
     "verdict": "error"
+   },
+   "brain": {
+    "mode": "shadow",
+    "shadow_only": true,
+    "guard": {
+     "daily_loss_pct": 0.04,
+     "losing_streak": 2,
+     "drawdown_pct": 0.1,
+     "resume_drawdown_pct": 0.05,
+     "allowed_hours_utc": "00:00-24:00"
+    },
+    "trade_manager": {
+     "break_even_after_r": null,
+     "trail_atr": null,
+     "partial_at_r": null,
+     "take_recorded_target": false
+    },
+    "allowed_manager_rules": [],
+    "decisions": [
+     {
+      "bot": "challenge-50-to-1000",
+      "inputs": {
+       "day": "2027-01-02",
+       "last_loss_date": "2027-01-02",
+       "losing_streak": 2,
+       "threshold": 2
+      },
+      "key": "challenge-50-to-1000:GUARD_LOSING_STREAK:2027-01-02:2",
+      "mode": "shadow",
+      "reason": "2 closed losses in a row reached the threshold of 2. Would pause new entries for the rest of 2027-01-02 UTC and resume at 00:00 UTC next day.",
+      "rule": "GUARD_LOSING_STREAK",
+      "time": "2027-01-02T12:22:56Z",
+      "would_do": "PAUSE_NEW_ENTRIES"
+     }
+    ],
+    "decision_count": 1,
+    "log_file": "data/bots/challenge-50-to-1000/brain_log.jsonl"
    },
    "stats": {
     "closed_trades": 2,
@@ -10073,8 +10110,8 @@
      "c": 10000.0
     },
     {
-     "t": "2027-01-02T12:20:48Z",
-     "ts": 1798892448,
+     "t": "2027-01-02T12:22:56Z",
+     "ts": 1798892576,
      "e": 10000.0
     }
    ],
@@ -11565,6 +11602,29 @@
     ]
    },
    "auto_tune": null,
+   "brain": {
+    "mode": "shadow",
+    "shadow_only": true,
+    "guard": {
+     "daily_loss_pct": 0.03,
+     "losing_streak": 3,
+     "drawdown_pct": 0.1,
+     "resume_drawdown_pct": 0.05,
+     "allowed_hours_utc": "00:00-24:00"
+    },
+    "trade_manager": {
+     "break_even_after_r": 1.0,
+     "trail_atr": null,
+     "partial_at_r": null,
+     "take_recorded_target": false
+    },
+    "allowed_manager_rules": [
+     "break_even_after_r"
+    ],
+    "decisions": [],
+    "decision_count": 0,
+    "log_file": "data/bots/pinbar-level-1d/brain_log.jsonl"
+   },
    "stats": {
     "closed_trades": 0,
     "wins": 0,

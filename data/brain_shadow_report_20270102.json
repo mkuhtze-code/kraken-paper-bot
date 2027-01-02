@@ -1,0 +1,140 @@
+{
+  "generated_at": "2027-01-02T12:22:56Z",
+  "paper_only": true,
+  "shadow_only": true,
+  "source": "data/bots.json + data/bots/<id>/state.json + log.jsonl",
+  "caveat": "Stored history is very short (challenge: 2 closed shorts + 1 open long; pinbar: 0 trades). The replay is honest about what would have happened on these records only; it is not a Gate V2 test and makes no profit claim.",
+  "totals": {
+    "entries_seen": 3,
+    "entries_would_block": 1,
+    "stops_would_move": 0,
+    "trades_would_manage": 0,
+    "closed_trades_seen": 2,
+    "open_positions_seen": 1
+  },
+  "bots": [
+    {
+      "bot_id": "challenge-50-to-1000",
+      "name": "Challenge 50 to 1000",
+      "strategy": "trend",
+      "timeframe": "4h",
+      "brain": {
+        "mode": "shadow",
+        "guard": {
+          "daily_loss_pct": 0.04,
+          "losing_streak": 2,
+          "drawdown_pct": 0.1,
+          "resume_drawdown_pct": 0.05,
+          "allowed_hours_utc": "00:00-24:00"
+        },
+        "trade_manager": {
+          "break_even_after_r": null,
+          "trail_atr": null,
+          "partial_at_r": null,
+          "take_recorded_target": false
+        }
+      },
+      "allowed_manager_rules": [],
+      "closed_trades_in_state": 2,
+      "entries_in_log": 3,
+      "open_positions": [
+        {
+          "pair": "BTC/USD",
+          "side": "long",
+          "entry_price": 47001.4300006,
+          "stop_price": 46678.152857742854,
+          "mark": 47140.51,
+          "r_distance": 323.277143,
+          "favourable_r": 6.562728,
+          "plus_1r_price": 47324.707143,
+          "break_even_price": 47095.432861,
+          "allowed_rules": [],
+          "matched_decision": false,
+          "would_do": [],
+          "note": "No approved managed exit for this bot; position is NOT managed in shadow."
+        }
+      ],
+      "would_block_entries": [
+        {
+          "time": "2027-01-02T09:15:47Z",
+          "pair": "BTC/USD",
+          "side": "long",
+          "kind": "filled",
+          "price": 47001.4300006,
+          "guard_rules": [
+            "GUARD_LOSING_STREAK"
+          ],
+          "numbers": {
+            "GUARD_LOSING_STREAK": {
+              "day": "2027-01-02",
+              "losing_streak": 2,
+              "threshold": 2,
+              "last_loss_date": "2027-01-02"
+            }
+          }
+        }
+      ],
+      "entry_orders_shadow": {
+        "entries_seen": 3,
+        "would_block": 1,
+        "would_allow": 2
+      },
+      "would_manage_trades": 0,
+      "stops_would_move": 0,
+      "current_guard_triggers": [
+        {
+          "rule": "GUARD_LOSING_STREAK",
+          "would_do": "PAUSE_NEW_ENTRIES",
+          "inputs": {
+            "day": "2027-01-02",
+            "losing_streak": 2,
+            "threshold": 2,
+            "last_loss_date": "2027-01-02"
+          },
+          "reason": "2 closed losses in a row reached the threshold of 2. Would pause new entries for the rest of 2027-01-02 UTC and resume at 00:00 UTC next day."
+        }
+      ],
+      "history_too_short": true,
+      "history_note": "Only 2 closed trade(s) and 3 stored entry(ies): too short to judge the rule; no statistical conclusion. This is a replay of what the shadow brain would have done on this small history."
+    },
+    {
+      "bot_id": "pinbar-level-1d",
+      "name": "Pin Bar Level 1d",
+      "strategy": "pinbar",
+      "timeframe": "1d",
+      "brain": {
+        "mode": "shadow",
+        "guard": {
+          "daily_loss_pct": 0.03,
+          "losing_streak": 3,
+          "drawdown_pct": 0.1,
+          "resume_drawdown_pct": 0.05,
+          "allowed_hours_utc": "00:00-24:00"
+        },
+        "trade_manager": {
+          "break_even_after_r": 1.0,
+          "trail_atr": null,
+          "partial_at_r": null,
+          "take_recorded_target": false
+        }
+      },
+      "allowed_manager_rules": [
+        "break_even_after_r"
+      ],
+      "closed_trades_in_state": 0,
+      "entries_in_log": 0,
+      "open_positions": [],
+      "would_block_entries": [],
+      "entry_orders_shadow": {
+        "entries_seen": 0,
+        "would_block": 0,
+        "would_allow": 0
+      },
+      "would_manage_trades": 0,
+      "stops_would_move": 0,
+      "current_guard_triggers": [],
+      "history_too_short": true,
+      "history_note": "Only 0 closed trade(s) and 0 stored entry(ies): too short to judge the rule; no statistical conclusion. This is a replay of what the shadow brain would have done on this small history."
+    }
+  ]
+}

@@ -53,7 +53,23 @@
    },
    "restart_token": "2027-01-02T09:54:32.794Z-852144",
    "quiet_last": true,
-   "equity_kill_pct": 0.2
+   "equity_kill_pct": 0.2,
+   "brain": {
+    "mode": "shadow",
+    "guard": {
+     "daily_loss_pct": 0.04,
+     "losing_streak": 2,
+     "drawdown_pct": 0.1,
+     "resume_drawdown_pct": 0.05,
+     "allowed_hours_utc": "00:00-24:00"
+    },
+    "trade_manager": {
+     "break_even_after_r": null,
+     "trail_atr": null,
+     "partial_at_r": null,
+     "take_recorded_target": false
+    }
+   }
   },
   {
    "id": "pinbar-level-1d",
@@ -88,7 +104,23 @@
    "exit_ma": 20,
    "stop_atr": 0.25,
    "atr_period": 14,
-   "note": "Gate V2 pass (docs/GATE_V2.md, docs/GATE_V2_RESULTS.md): daily pin bar at a level across BTC, ETH, SOL, XRP, BNB, DOGE and ADA. Sealed unseen pooled: 91 trades, 7 symbols, profit factor 2.307, net return +8.37%, average trade +$64.36, worst drawdown 9.60%, win rate 33.0%, 8.80 trades/year; median trade -$44.13 is a readout only. Binance spot 0.10% taker per fill, measured slippage, next-open fills, 1% risk, 1x leverage, long and short (paper short borrow 0.03%/day). $10,000 of the $50,000 pool."
+   "note": "Gate V2 pass (docs/GATE_V2.md, docs/GATE_V2_RESULTS.md): daily pin bar at a level across BTC, ETH, SOL, XRP, BNB, DOGE and ADA. Sealed unseen pooled: 91 trades, 7 symbols, profit factor 2.307, net return +8.37%, average trade +$64.36, worst drawdown 9.60%, win rate 33.0%, 8.80 trades/year; median trade -$44.13 is a readout only. Binance spot 0.10% taker per fill, measured slippage, next-open fills, 1% risk, 1x leverage, long and short (paper short borrow 0.03%/day). $10,000 of the $50,000 pool.",
+   "brain": {
+    "mode": "shadow",
+    "guard": {
+     "daily_loss_pct": 0.03,
+     "losing_streak": 3,
+     "drawdown_pct": 0.1,
+     "resume_drawdown_pct": 0.05,
+     "allowed_hours_utc": "00:00-24:00"
+    },
+    "trade_manager": {
+     "break_even_after_r": 1.0,
+     "trail_atr": null,
+     "partial_at_r": null,
+     "take_recorded_target": false
+    }
+   }
   }
  ]
 }

@@ -2233,6 +2233,46 @@
     if (lastData && currentAssetBot) renderAsset(currentAssetBot, lastData);
   }
 
+  function renderBrain(b) {
+    var box = $("bot-brain-body");
+    var modeEl = $("bot-brain-mode");
+    if (!box) return;
+    var br = b.brain || {};
+    var mode = String(br.mode || "shadow").toUpperCase();
+    if (modeEl) {
+      modeEl.textContent = mode + (br.shadow_only ? " \u00b7 read-only" : "");
+      modeEl.className = "tag " + (mode === "ON" ? "buy" : mode === "OFF" ? "end" : "info");
+    }
+    var g = br.guard || {};
+    var tm = br.trade_manager || {};
+    var allowed = br.allowed_manager_rules || [];
+    var fp = function (v) { var n = Number(v); return isFinite(n) ? (n * 100).toFixed(2) + "%" : "\u2014"; };
+    var tmText = allowed.length
+      ? "ON: " + allowed.map(function (k) { return k === "break_even_after_r" ? "break-even after +" + Number(tm.break_even_after_r) + "R" : k; }).join(", ") + ". All other managed exits are OFF."
+      : "All managed exits are OFF: no managed exit has Gate V2 evidence for this bot's rule and timeframe.";
+    var html = '<div class="kv"><span>Mode</span><b>' + esc(mode) + (br.shadow_only ? " (shadow: writes decisions only, changes nothing)" : "") + "</b></div>" +
+      '<p class="reason"><b>Guard:</b> pause new entries at daily loss ' + fp(g.daily_loss_pct) +
+      " \u00b7 losing streak " + esc(g.losing_streak) + " losses \u00b7 drawdown from equity high " + fp(g.drawdown_pct) +
+      " (resume at " + fp(g.resume_drawdown_pct) + " or less) \u00b7 allowed hours " + esc(g.allowed_hours_utc) + " UTC.</p>" +
+      '<p class="reason"><b>Trade manager:</b> ' + esc(tmText) + "</p>";
+    var decs = br.decisions || [];
+    html += '<div class="brain-decisions">' + (decs.length ? decs.map(function (x) {
+      var inp = x.inputs || {};
+      var bits = [];
+      Object.keys(inp).slice(0, 6).forEach(function (k) {
+        var v = inp[k];
+        if (v == null || typeof v === "object") return;
+        bits.push(k + "=" + (typeof v === "number" ? Number(v).toFixed(Math.abs(v) < 10 && Math.abs(v) > 0 ? 4 : 2) : String(v)));
+      });
+      return '<div class="log-entry"><div class="meta">' +
+        esc(String(x.time || "").replace("T", " ").replace("Z", " UTC")) + " \u00b7 " +
+        '<span class="tag info">' + esc(x.rule || "RULE") + "</span> \u00b7 " +
+        '<span class="brain-do">' + esc(x.would_do || "") + "</span></div>" +
+        '<div class="txt">' + esc(x.reason || "") + (bits.length ? '<br><span class="muted">' + esc(bits.join(" \u00b7 ")) + "</span>" : "") + "</div></div>";
+    }).join("") : '<div class="brain-empty">No shadow decisions yet. The brain checks guard limits and open trades on each tick and writes would-do decisions to the bot brain log.</div>') + "</div>";
+    box.innerHTML = html;
+  }
+
   function renderBot(d, bid) {
     var b = (d.bots || []).filter(function (x) { return x.id === bid; })[0];
     if (!b) {
@@ -2334,6 +2374,7 @@
     var noteEl = $("bot-note");
     if (noteEl) { noteEl.textContent = b.note || ""; }
     renderScorecard(b);
+    renderBrain(b);
     renderCalculator(b);
     renderPoolSlice(b);
     renderManual(b);

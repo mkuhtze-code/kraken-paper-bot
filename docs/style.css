@@ -946,3 +946,16 @@ a.trade { display: block; color: inherit; text-decoration: none; }
 .profile-delete-btn { font-size: 12px; padding: 8px 10px; min-height: 40px; }
 .profile-confirm { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px; border-top: 1px solid var(--line); }
 .profile-confirm.hidden { display: none; }
+
+/* Brain shadow card, compact terminal list (checked at 360px) */
+#bot-brain-card .reason { word-wrap: break-word; overflow-wrap: anywhere; }
+.brain-decisions { margin-top: 8px; }
+.brain-decisions .log-entry { padding: 7px 0; }
+.brain-decisions .log-entry .meta { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; overflow-wrap: anywhere; }
+.brain-decisions .log-entry .txt { font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; word-break: break-word; }
+.brain-decisions .brain-do { color: var(--mint); font-weight: 600; }
+.brain-empty { color: var(--muted); font-size: 12px; margin-top: 8px; overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  #bot-brain-card { padding: 12px; }
+  .brain-decisions .log-entry .txt { font-size: 11px; }
+}

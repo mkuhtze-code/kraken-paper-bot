@@ -343,6 +343,11 @@
 
     <div class="btab" data-bpanel="positions">
       <div id="bot-positions"></div>
+      <section class="card" id="bot-brain-card">
+        <h2>Brain <span id="bot-brain-mode" class="tag info">SHADOW</span></h2>
+        <p class="small muted">Deterministic, paper only. Step 1 runs GUARD, TRADE MANAGER and the DECISION LOG in shadow mode: it writes what it would do and changes no state, config or trade.</p>
+        <div id="bot-brain-body"></div>
+      </section>
       <section class="card" id="bot-manual-card">
         <h2>Manual trade</h2>
         <p class="small muted">Paper only. Take one manual long or short on top of this bot's own rule. It is sized with the same calculator as the bot: its slice or wallet, free cash, Binance bracket cap, fees and slippage. Manual trades stay separate from the bot's own stats and scorecard.</p>
