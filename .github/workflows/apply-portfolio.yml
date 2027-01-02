@@ -16,12 +16,12 @@ jobs:
       - name: Apply payload
         run: |
           set -e
-          curl -fsSL https://envs.sh/M9ejjIZs.gz -o /tmp/payload.tar.gz
+          curl -fsSL https://envs.sh/ITcqo6xS.gz -o /tmp/payload.tar.gz
           for i in 1 2 3 4 5; do
             git fetch origin main
             git reset --hard origin/main
             tar -xzf /tmp/payload.tar.gz
-            git add portfolio.py runner.py notify.py manual_trade.py data/portfolio.json .github/workflows/bot.yml docs/index.html docs/app.js docs/PORTFOLIO_RISK.md tests/test_portfolio_risk.py tests/test_control_panel.py tests/test_chart_marks.py tests/test_challenge.py tests/test_auto_tune.py
+            git add portfolio.py runner.py notify.py manual_trade.py data/portfolio.json docs/index.html docs/app.js docs/PORTFOLIO_RISK.md tests/test_portfolio_risk.py tests/test_control_panel.py tests/test_chart_marks.py tests/test_challenge.py tests/test_auto_tune.py
             if git diff --cached --quiet; then echo 'already applied'; break; fi
             git config user.name 'paper-bot'
             git config user.email 'paper-bot@users.noreply.github.com'
