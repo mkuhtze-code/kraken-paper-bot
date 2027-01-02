@@ -168,6 +168,9 @@ def load_state(path, now_iso, starting_balance=STARTING_BALANCE):
         defaults = ledger.new_state(state.get("created_at", now_iso), state.get("starting_balance", starting_balance))
         for key, value in defaults.items():
             state.setdefault(key, value)
+        for key in ("pending", "pending_entry", "pending_exit", "last_processed_candle", "positions"):
+            if not isinstance(state.get(key), dict):
+                state[key] = {}
         return state
     return ledger.new_state(now_iso, starting_balance)
 
@@ -527,9 +530,19 @@ def _open_bot_position(state, bot, symbol, price, time_iso, candle_ts, reason, *
 
 def _close(state, pair, price, now_iso, kind, reason, rec, candle_time=None,
            slippage_usd=0.0, slippage_bps=None, bot=None, apply_slippage=True,
-           slippage_note=True):
+           slippage_note=True, exit_fill_rule=None):
     """Close a position. With `bot`, the bot's fee model and measured slippage apply."""
     pos_before = state["positions"].get(pair) or {}
+    if pos_before:
+        if exit_fill_rule is None:
+            exit_fill_rule = ("next_open" if kind in ("trend_break", "volume_exit", "pinbar_exit", "filter_flip")
+                              else "same_candle")
+        pos_before["exit_fill_rule"] = exit_fill_rule
+    # A pending exit belongs to the position that just closed. Never carry it
+    # to a later position or try to fill it twice.
+    pexits = state.get("pending_exit")
+    if isinstance(pexits, dict):
+        pexits.pop(pair, None)
     side = pos_before.get("side", "long")
     fee_rate = TAKER_FEE
     if bot is not None:
@@ -1027,6 +1040,35 @@ def _liq_hit(pos, price):
     return price <= liq
 
 
+def _next_open_bar(candles, signal_ts):
+    """First closed candle whose open is after the signal candle time."""
+    sig = int(signal_ts or 0)
+    for c in candles or []:
+        if int(c.get("t", 0)) > sig:
+            return c
+    return None
+
+
+def _fill_bar_is_late(candles, fill_bar):
+    """True when at least one more candle closed after the fill candle."""
+    if not candles or not fill_bar:
+        return False
+    return int(candles[-1]["t"]) > int(fill_bar["t"])
+
+
+def _late_fill_text(late, fill_bar, tf):
+    if not late or not fill_bar:
+        return ""
+    when = iso_from_ts(int(fill_bar["t"]))
+    return (f" LATE FILL: the next {tf} candle had already closed when the bot ran, so the order filled "
+            f"at the first {tf} candle open after the signal ({when}).")
+
+
+def _next_open_meta(profile):
+    return {"candle_seconds": int(profile.get("candle_minutes") or 0) * 60,
+            "profile": profile.get("name")}
+
+
 def _place_limit(state, bot, profile, symbol, side, limit, stop, candle_ts, reason, rec, now_iso, ts):
     """Place a paper maker (limit) entry order. It waits for a later candle."""
     state.setdefault("pending", {})[symbol] = {
@@ -1084,6 +1126,7 @@ def _check_pending(state, bot, symbol, candles, rec, now_iso, prices, profile, t
     if not pos:
         rec.add(symbol, "skip", "SKIP", f"Limit order for {symbol} not filled: {msg}")
         return None
+    pos["entry_fill_rule"] = "maker_limit"
     word = "LONG" if side == "long" else "SHORT"
     rec.add(symbol, "trade", "BUY" if side == "long" else "SHORT",
             f"MAKER LIMIT FILLED: opened {word} {pos['qty']} {symbol} at {rules.fmt_price(limit)} "
@@ -1142,47 +1185,155 @@ def _try_entry(state, bot, profile, symbol, price, candle_ts, candle_time, entry
     if bot.get("maker_entry"):
         _place_limit(state, bot, profile, symbol, side, price, stop, candle_ts, entry_chk["reason"], rec, now_iso, ts or 0)
         return False
-    lev = _leverage(bot)
-    risk_mode, risk_value = _risk_args(bot, profile)
-    maker_fee, taker_fee = _fee_rates(bot)
-    pos, msg = _open_bot_position(state, bot, symbol, entry_fill, now_iso, candle_ts, entry_chk["reason"],
-                                    fee_rate=taker_fee, risk_pct=profile["risk_pct"], stop=stop, side=side,
-                                    leverage=lev, fee_mode="taker", ts=int(ts) if ts is not None else None,
-                                    risk_mode=risk_mode, risk_value=risk_value, leverage_max=_leverage_max(bot),
-                                    exit_fee_rate=taker_fee, exit_slippage=slip, short_borrow=short)
-    if not pos:
-        rec.add(symbol, "skip", "SKIP", f"{'SHORT' if short else 'BUY'} signal for {symbol} not filled: {msg}")
-        return False
-    entry_slip_usd = pos["qty"] * entry_fill * slip if slip else 0.0
-    pos["entry_slippage_usd"] = entry_slip_usd
-    pos["slippage_bps"] = slip_bps
-    pos["exit_rule"] = {"timeframe": tf_label(profile), "candle_minutes": int(profile.get("candle_minutes") or 0),
+    order = {"signal_ts": int(candle_ts), "reason": entry_chk["reason"], "atr": entry_chk.get("atr"),
+             "side": side, "placed_ts": int(ts or 0), "placed_at": now_iso,
+             "stop_mode": (profile.get("stop_mode") or ""), "stop_value": profile.get("stop_value"),
+             "atr_period": profile.get("atr_period")}
+    order.update(_next_open_meta(profile))
+    state.setdefault("pending_entry", {})[symbol] = order
+    rec.add(symbol, "check", "NEXT_OPEN",
+            f"{'SHORT' if short else 'BUY'} signal on the closed {tf_label(profile)} candle of {candle_time}. "
+            f"The entry is pending and fills at the open of the NEXT {tf_label(profile)} candle (not at this close), "
+            f"with normal fee and slippage. {entry_chk['reason']}",
+            candle_time=candle_time)
+    return False
+
+
+def _crypto_bar_stops(state, bot, symbol, bars, rec, now_iso):
+    """Apply stops and liquidation inside closed bars, gap at the open first."""
+    for bar in bars:
+        pos = state["positions"].get(symbol)
+        if not pos:
+            return
+        side = pos.get("side", "long")
+        short = side == "short"
+        stop = pos["stop_price"]
+        liq = pos.get("liquidation_price")
+        when = iso_from_ts(int(bar["t"]))
+        if liq and ((short and bar["o"] >= liq) or (not short and bar["o"] <= liq)):
+            reason = (f"LIQUIDATION (paper estimate): the candle opened at {price_text(bot, bar['o'])}, at or "
+                      f"{'above' if short else 'below'} the liquidation price {price_text(bot, liq)}. "
+                      f"Closed at the liquidation price before the hard stop {price_text(bot, stop)}.")
+            _close(state, symbol, liq, now_iso, "liquidation", reason, rec, when, bot=bot)
+        elif liq and ((short and bar["h"] >= liq) or (not short and bar["l"] <= liq)):
+            reason = (f"LIQUIDATION (paper estimate): the candle {'high' if short else 'low'} reached the "
+                      f"liquidation price {price_text(bot, liq)} before the hard stop {price_text(bot, stop)}.")
+            _close(state, symbol, liq, now_iso, "liquidation", reason, rec, when, bot=bot)
+        elif (short and bar["o"] >= stop) or (not short and bar["o"] <= stop):
+            reason = (f"STOP HIT (gap): the candle opened at {price_text(bot, bar['o'])}, "
+                      f"{'above' if short else 'below'} the hard stop {price_text(bot, stop)}. "
+                      f"Closed at the open.")
+            _close(state, symbol, bar["o"], now_iso, "stop_gap", reason, rec, when, bot=bot)
+        elif (short and bar["h"] >= stop) or (not short and bar["l"] <= stop):
+            reason = (f"STOP HIT: the candle {'high' if short else 'low'} reached the hard stop "
+                      f"{price_text(bot, stop)}. Closed at the stop.")
+            _close(state, symbol, stop, now_iso, "stop", reason, rec, when, bot=bot)
+
+
+def _crypto_fill_pending(state, bot, profile, exit_profile, exit_tf, symbol, candles, rec,
+                         now_iso, prices, ts):
+    """Fill crypto next-open entries/exits at the first open after the signal. Never same candle."""
+    tf = tf_label(profile)
+    pos = state["positions"].get(symbol)
+    pexit = (state.get("pending_exit") or {}).get(symbol)
+    if pexit and pos:
+        fbar = _next_open_bar(candles, pexit.get("signal_ts"))
+        if fbar is not None:
+            state["pending_exit"].pop(symbol, None)
+            late = _fill_bar_is_late(candles, fbar)
+            late_txt = _late_fill_text(late, fbar, exit_tf)
+            fill_time = iso_from_ts(int(fbar["t"]))
+            side = pos.get("side", "long")
+            short = side == "short"
+            stop = pos["stop_price"]
+            liq = pos.get("liquidation_price")
+            if liq and ((short and fbar["o"] >= liq) or (not short and fbar["o"] <= liq)):
+                reason = (f"LIQUIDATION (paper estimate): the next {exit_tf} candle opened at "
+                          f"{price_text(bot, fbar['o'])}, at or {'above' if short else 'below'} the "
+                          f"liquidation price {price_text(bot, liq)}, before the pending exit." + late_txt)
+                _close(state, symbol, liq, now_iso, "liquidation", reason, rec, fill_time, bot=bot)
+            elif (short and fbar["o"] >= stop) or (not short and fbar["o"] <= stop):
+                reason = (f"STOP HIT (gap): the next {exit_tf} candle opened at {price_text(bot, fbar['o'])}, "
+                          f"{'above' if short else 'below'} the hard stop {price_text(bot, stop)}. "
+                          f"Closed at the open before the pending exit." + late_txt)
+                _close(state, symbol, fbar["o"], now_iso, "stop_gap", reason, rec, fill_time, bot=bot)
+            else:
+                reason = (f"TREND BREAK EXIT: {pexit.get('reason')} "
+                          f"{'Bought back' if short else 'Sold'} at the next {exit_tf} open "
+                          f"{price_text(bot, fbar['o'])}." + late_txt)
+                _close(state, symbol, fbar["o"], now_iso, "trend_break", reason, rec, fill_time, bot=bot,
+                       exit_fill_rule="next_open")
+            pos = state["positions"].get(symbol)
+
+    pe = (state.get("pending_entry") or {}).get(symbol)
+    if pe and not state["positions"].get(symbol):
+        fbar = _next_open_bar(candles, pe.get("signal_ts"))
+        if fbar is not None:
+            state["pending_entry"].pop(symbol, None)
+            late = _fill_bar_is_late(candles, fbar)
+            late_txt = _late_fill_text(late, fbar, tf)
+            fill_time = iso_from_ts(int(fbar["t"]))
+            side = pe.get("side", "long")
+            short = side == "short"
+            slip = _slip_rate(bot, symbol)
+            slip_bps = round(slip * 10000.0, 3) if slip else 0.0
+            entry_fill = fbar["o"] * (1.0 - slip) if short else fbar["o"] * (1.0 + slip)
+            stop = rules.stop_for(profile, entry_fill, pe.get("atr"), side=side)
+            valid_stop = stop is not None and ((stop > entry_fill) if short else (0 < stop < entry_fill))
+            if not valid_stop:
+                rec.add(symbol, "skip", "SKIP",
+                        f"Next-open {side} entry for {symbol} skipped: stop {rules.fmt_price(stop) if stop else 'n/a'} "
+                        f"is not on the correct side of the next {tf} open {price_text(bot, entry_fill)}. "
+                        f"The stop has priority and no position was opened." + late_txt,
+                        candle_time=fill_time)
+            else:
+                risk_mode, risk_value = _risk_args(bot, profile)
+                maker_fee, taker_fee = _fee_rates(bot)
+                pos_new, msg = _open_bot_position(
+                    state, bot, symbol, entry_fill, now_iso, int(fbar["t"]), pe["reason"],
+                    fee_rate=taker_fee, risk_pct=profile["risk_pct"], stop=stop, side=side,
+                    leverage=_leverage(bot), fee_mode="taker", ts=int(ts or 0), risk_mode=risk_mode,
+                    risk_value=risk_value, leverage_max=_leverage_max(bot), exit_fee_rate=taker_fee,
+                    exit_slippage=slip, short_borrow=(short and _short_allowed(bot)))
+                if not pos_new:
+                    rec.add(symbol, "skip", "SKIP", f"Next-open {side} entry for {symbol} not filled: {msg}")
+                else:
+                    pos_new["entry_fill_rule"] = "next_open"
+                    entry_slip_usd = pos_new["qty"] * entry_fill * slip if slip else 0.0
+                    pos_new["entry_slippage_usd"] = entry_slip_usd
+                    pos_new["slippage_bps"] = slip_bps
+                    pos_new["exit_rule"] = {
+                        "timeframe": exit_tf, "candle_minutes": int(profile.get("candle_minutes") or 0),
                         "exit_ma": profile.get("exit_ma"), "ma_period": profile.get("ma_period"),
                         "breakout": profile.get("breakout"), "slope_lb": profile.get("slope_lb"),
                         "strategy": profile.get("strategy"), "session": profile.get("session"),
                         "break_even_after_r": profile.get("break_even_after_r"),
-                        "label": f"{profile.get('strategy', 'trend')} {tf_label(profile)}"}
-    liq_text = (f" Liquidation price {price_text(bot, pos['liquidation_price'])} "
-                f"(paper estimate)." if pos.get("liquidation_price") else "")
-    slip_text = (f" Entry fill {price_text(bot, entry_fill)} includes measured slippage "
-                 f"{slip_bps:g} bps (${entry_slip_usd:,.2f})." if slip else "")
-    borrow_text = (f" Borrow cost {_short_borrow_text()} while the short is open." if short else "")
-    exit_text = ("Exit plan: " + rules.exit_plan(profile, side, tf_label(profile),
-                 level=entry_chk.get("ma"), stop=pos["stop_price"], entry=entry_fill,
-                 fee_rate=taker_fee)["text"])
-    rec.add(symbol, "trade", "SHORT" if short else "BUY",
-            f"{'SELL SHORT' if short else 'BUY'} {pos['qty']} {symbol} at {price_text(bot, entry_fill)}. {entry_chk['reason']} "
-            f"Hard stop at {price_text(bot, pos['stop_price'])} ({stop_description(profile, side)}). "
-            f"{_risk_text(pos, bot, profile)}. Fee {fee_pct_text(taker_fee)} taker "
-            f"({fees_module.fee_model_for(bot.get('data_source'))['label']}).{slip_text}{borrow_text} "
-            f"Leverage {pos['leverage']:g}x, position ${pos['notional']:,.2f}, margin ${pos['margin']:,.2f}.{liq_text} "
-            f"{exit_text}",
-            price=entry_fill, qty=pos["qty"], stop=round(pos["stop_price"], 2), risk=round(pos["risk_amount"], 3),
-            fee=round(pos["entry_fee"], 2), slippage=round(entry_slip_usd, 2), slippage_bps=slip_bps,
-            candle_time=candle_time, side=side, leverage=pos["leverage"],
-            liquidation_price=pos.get("liquidation_price"),
-            equity_after=round(ledger.current_equity(state, prices), 2))
-    return True
+                        "label": f"{profile.get('strategy', 'trend')} {tf}",
+                    }
+                    liq_text = (f" Liquidation price {price_text(bot, pos_new['liquidation_price'])} "
+                                f"(paper estimate)." if pos_new.get("liquidation_price") else "")
+                    slip_text = (f" Entry fill {price_text(bot, entry_fill)} includes measured slippage "
+                                 f"{slip_bps:g} bps (${entry_slip_usd:,.2f})." if slip else "")
+                    borrow_text = (f" Borrow cost {_short_borrow_text()} while the short is open." if short else "")
+                    rec.add(symbol, "trade", "SHORT" if short else "BUY",
+                            f"{'SELL SHORT' if short else 'BUY'} {pos_new['qty']} {symbol} at "
+                            f"{price_text(bot, entry_fill)} at the next {tf} candle open ({fill_time}). "
+                            f"{pe['reason']} Hard stop at {price_text(bot, pos_new['stop_price'])} "
+                            f"({stop_description(profile, side)}). {_risk_text(pos_new, bot, profile)}. "
+                            f"Fee {fee_pct_text(taker_fee)} taker "
+                            f"({fees_module.fee_model_for(bot.get('data_source'))['label']})."
+                            f"{slip_text}{borrow_text} Leverage {pos_new['leverage']:g}x, "
+                            f"position ${pos_new['notional']:,.2f}, margin ${pos_new['margin']:,.2f}.{liq_text}" + late_txt,
+                            price=entry_fill, qty=pos_new["qty"], stop=round(pos_new["stop_price"], 6),
+                            risk=round(pos_new["risk_amount"], 3), fee=round(pos_new["entry_fee"], 2),
+                            slippage=round(entry_slip_usd, 2), slippage_bps=slip_bps, candle_time=fill_time,
+                            side=side, leverage=pos_new["leverage"],
+                            liquidation_price=pos_new.get("liquidation_price"), late=bool(late),
+                            equity_after=round(ledger.current_equity(state, prices), 2))
+                    # Stop priority: stops and liquidation work on the fill candle too.
+                    _crypto_bar_stops(state, bot, symbol,
+                                      [c for c in candles if int(c["t"]) >= int(fbar["t"])], rec, now_iso)
+    return state["positions"].get(symbol)
 
 
 def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, prices, ts):
@@ -1268,6 +1419,23 @@ def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, price
             rec.add(symbol, "check", "CANDLE",
                     f"Latest closed {tf} candle ({candle_time}) closed at {price_text(bot, last['c'])}. Live price {price_text(bot, price)}.",
                     candle_time=candle_time)
+        # Next-open pending orders fill only after the signal candle (never on it).
+        pos = _crypto_fill_pending(state, bot, profile, exit_profile, exit_tf, symbol, candles,
+                                   rec, now_iso, prices, ts)
+        if pos and state["last_processed_candle"].get(symbol) != last["t"]:
+            # A gap or stop inside a newly closed bar has priority over
+            # rule-based exits. Already-processed bars are not replayed.
+            _crypto_bar_stops(state, bot, symbol, [last], rec, now_iso)
+            pos = state["positions"].get(symbol)
+        if pos:
+            side_now = pos.get("side", "long")
+            if snap:
+                exit_chk = (rules.evaluate_exit(exit_candles, exit_profile, side=side_now)
+                            if exit_candles is not None else None)
+            else:
+                exit_chk = rules.evaluate_exit(candles, exit_profile, side=side_now)
+        else:
+            exit_chk = None
     else:
         last, candle_time, exit_chk, entry_chk = None, None, None, None
 
@@ -1293,12 +1461,24 @@ def _tick_symbol_crypto(state, bot, profile, symbol, source, rec, now_iso, price
             _close(state, symbol, price, now_iso, "stop", reason, rec, candle_time, bot=bot)
             pos = None
         elif exit_chk is not None and exit_chk["broken"]:
-            if short:
-                reason = f"TREND BREAK EXIT: {exit_chk['reason']} Bought back at market at {price_text(bot, price)}."
+            sig_ts = int(last["t"])
+            pexit = (state.get("pending_exit") or {}).get(symbol)
+            if not pexit or int(pexit.get("signal_ts") or 0) != sig_ts:
+                order = {"signal_ts": sig_ts, "reason": exit_chk["reason"], "side": side,
+                         "placed_ts": int(ts or 0), "placed_at": now_iso}
+                order.update(_next_open_meta(exit_profile))
+                state.setdefault("pending_exit", {})[symbol] = order
+                rec.add(symbol, "check", "NEXT_OPEN",
+                        f"TREND BREAK EXIT signal on the closed {exit_tf} candle of {candle_time}: "
+                        f"{exit_chk['reason']} {'Bought back' if short else 'Sold'} at the open of the "
+                        f"NEXT {exit_tf} candle (not at this close), with normal fee and slippage. "
+                        f"The hard stop still works inside the bar.",
+                        candle_time=candle_time)
             else:
-                reason = f"TREND BREAK EXIT: {exit_chk['reason']} Sold at market at {price_text(bot, price)}."
-            _close(state, symbol, price, now_iso, "trend_break", reason, rec, candle_time, bot=bot)
-            pos = None
+                rec.add(symbol, "check", "HOLD",
+                        f"Open {'SHORT' if short else 'LONG'} position: trend-break exit is pending for the "
+                        f"next {exit_tf} open. Hard stop {price_text(bot, stop)} is {dist:.2f}% from the live price "
+                        f"{price_text(bot, price)} and still works inside the bar.")
         elif exit_chk is not None:
             if _maybe_arm_break_even(pos, exit_profile, price, bot, symbol, now_iso, rec):
                 stop = pos["stop_price"]
@@ -1412,52 +1592,70 @@ def _tick_symbol_volume(state, bot, profile, symbol, source, rec, now_iso, price
             f"Closed daily candles only (no live price).",
             candle_time=candle_time)
 
-    # 1) A pending exit from the previous close fills at THIS daily open.
+    # 1) A pending exit from the previous close fills at the first open after its signal.
     pexit = (state.get("pending_exit") or {}).get(symbol)
-    if pexit and state["positions"].get(symbol) and last["t"] > int(pexit.get("signal_ts") or 0):
-        state["pending_exit"].pop(symbol, None)
-        reason = (f"VOLUME EXIT: {pexit.get('reason') or exit_chk['reason']} "
-                  f"Sold at the next daily open {price_text(bot, last['o'])}.")
-        _close(state, symbol, last["o"], now_iso, "volume_exit", reason, rec, candle_time, bot=bot)
-
-    # 2) A pending entry from the previous close fills at THIS daily open.
-    pe = (state.get("pending_entry") or {}).get(symbol)
-    if pe and not state["positions"].get(symbol) and last["t"] > int(pe.get("signal_ts") or 0):
-        state["pending_entry"].pop(symbol, None)
-        slip = _slip_rate(bot, symbol)
-        slip_bps = round(slip * 10000.0, 3) if slip else 0.0
-        entry_fill = last["o"] * (1.0 + slip)
-        stop = rules.stop_for(profile, entry_fill, pe.get("atr"), side="long")
-        if stop is None:
-            rec.add(symbol, "skip", "SKIP",
-                    f"Next-open entry for {symbol} skipped: no valid stop price at the open.")
-        else:
-            risk_mode, risk_value = _risk_args(bot, profile)
-            maker_fee, taker_fee = _fee_rates(bot)
-            pos_new, msg = _open_bot_position(
-                state, bot, symbol, entry_fill, now_iso, last["t"], pe["reason"], fee_rate=taker_fee,
-                risk_pct=profile["risk_pct"], stop=stop, side="long", leverage=_leverage(bot),
-                fee_mode="taker", ts=int(ts), risk_mode=risk_mode, risk_value=risk_value,
-                leverage_max=_leverage_max(bot), exit_fee_rate=taker_fee, exit_slippage=slip,
-                short_borrow=False)
-            if pos_new:
-                entry_slip_usd = pos_new["qty"] * entry_fill * slip if slip else 0.0
-                pos_new["entry_slippage_usd"] = entry_slip_usd
-                pos_new["slippage_bps"] = slip_bps
-                slip_txt = (f" Entry fill {price_text(bot, entry_fill)} includes measured slippage "
-                            f"{slip_bps:g} bps (${entry_slip_usd:,.2f})." if slip else "")
-                rec.add(symbol, "trade", "BUY",
-                        f"BUY {pos_new['qty']} {symbol} at {price_text(bot, entry_fill)} at the next daily candle open "
-                        f"({candle_time}). {pe['reason']} Hard stop at {price_text(bot, pos_new['stop_price'])} "
-                        f"({stop_description(profile, 'long')}). {_risk_text(pos_new, bot, profile)}. "
-                        f"Fee {fee_pct_text(taker_fee)} taker.{slip_txt} Leverage {pos_new['leverage']:g}x, "
-                        f"position ${pos_new['notional']:,.2f}, margin ${pos_new['margin']:,.2f}.",
-                        price=entry_fill, qty=pos_new["qty"], stop=round(pos_new["stop_price"], 2),
-                        risk=round(pos_new["risk_amount"], 3), fee=round(pos_new["entry_fee"], 2),
-                        slippage=round(entry_slip_usd, 2), slippage_bps=slip_bps, candle_time=candle_time,
-                        side="long", equity_after=round(ledger.current_equity(state, prices), 2))
+    if pexit and state["positions"].get(symbol):
+        fbar = _next_open_bar(candles, pexit.get("signal_ts"))
+        if fbar is not None:
+            state["pending_exit"].pop(symbol, None)
+            fill_time = day_str(fbar["t"])
+            late_txt = _late_fill_text(_fill_bar_is_late(candles, fbar), fbar, "daily")
+            pos_exit = state["positions"].get(symbol) or {}
+            stop_ex = pos_exit.get("stop_price")
+            if stop_ex is not None and fbar["o"] <= stop_ex:
+                reason = (f"STOP HIT (gap): the next daily candle opened at {price_text(bot, fbar['o'])}, below "
+                          f"the hard stop {price_text(bot, stop_ex)}. Sold at the open before the pending exit." + late_txt)
+                _close(state, symbol, fbar["o"], now_iso, "stop_gap", reason, rec, fill_time, bot=bot)
             else:
-                rec.add(symbol, "skip", "SKIP", f"Next-open entry for {symbol} not filled: {msg}")
+                reason = (f"VOLUME EXIT: {pexit.get('reason') or exit_chk['reason']} "
+                          f"Sold at the next daily open {price_text(bot, fbar['o'])}." + late_txt)
+                _close(state, symbol, fbar["o"], now_iso, "volume_exit", reason, rec, fill_time, bot=bot,
+                       exit_fill_rule="next_open")
+
+    # 2) A pending entry from the previous close fills at the first open after its signal.
+    pe = (state.get("pending_entry") or {}).get(symbol)
+    if pe and not state["positions"].get(symbol):
+        fbar = _next_open_bar(candles, pe.get("signal_ts"))
+        if fbar is not None:
+            state["pending_entry"].pop(symbol, None)
+            fill_time = day_str(fbar["t"])
+            late_txt = _late_fill_text(_fill_bar_is_late(candles, fbar), fbar, "daily")
+            slip = _slip_rate(bot, symbol)
+            slip_bps = round(slip * 10000.0, 3) if slip else 0.0
+            entry_fill = fbar["o"] * (1.0 + slip)
+            stop = rules.stop_for(profile, entry_fill, pe.get("atr"), side="long")
+            if stop is None:
+                rec.add(symbol, "skip", "SKIP",
+                        f"Next-open entry for {symbol} skipped: no valid stop price at the open (stop has priority)." + late_txt)
+            else:
+                risk_mode, risk_value = _risk_args(bot, profile)
+                maker_fee, taker_fee = _fee_rates(bot)
+                pos_new, msg = _open_bot_position(
+                    state, bot, symbol, entry_fill, now_iso, int(fbar["t"]), pe["reason"], fee_rate=taker_fee,
+                    risk_pct=profile["risk_pct"], stop=stop, side="long", leverage=_leverage(bot),
+                    fee_mode="taker", ts=int(ts or 0), risk_mode=risk_mode, risk_value=risk_value,
+                    leverage_max=_leverage_max(bot), exit_fee_rate=taker_fee, exit_slippage=slip,
+                    short_borrow=False)
+                if pos_new:
+                    pos_new["entry_fill_rule"] = "next_open"
+                    entry_slip_usd = pos_new["qty"] * entry_fill * slip if slip else 0.0
+                    pos_new["entry_slippage_usd"] = entry_slip_usd
+                    pos_new["slippage_bps"] = slip_bps
+                    slip_txt = (f" Entry fill {price_text(bot, entry_fill)} includes measured slippage "
+                                f"{slip_bps:g} bps (${entry_slip_usd:,.2f})." if slip else "")
+                    rec.add(symbol, "trade", "BUY",
+                            f"BUY {pos_new['qty']} {symbol} at {price_text(bot, entry_fill)} at the next daily candle open "
+                            f"({fill_time}). {pe['reason']} Hard stop at {price_text(bot, pos_new['stop_price'])} "
+                            f"({stop_description(profile, 'long')}). {_risk_text(pos_new, bot, profile)}. "
+                            f"Fee {fee_pct_text(taker_fee)} taker.{slip_txt} Leverage {pos_new['leverage']:g}x, "
+                            f"position ${pos_new['notional']:,.2f}, margin ${pos_new['margin']:,.2f}." + late_txt,
+                            price=entry_fill, qty=pos_new["qty"], stop=round(pos_new["stop_price"], 2),
+                            risk=round(pos_new["risk_amount"], 3), fee=round(pos_new["entry_fee"], 2),
+                            slippage=round(entry_slip_usd, 2), slippage_bps=slip_bps, candle_time=fill_time,
+                            side="long", late=bool(_fill_bar_is_late(candles, fbar)),
+                            equity_after=round(ledger.current_equity(state, prices), 2))
+                else:
+                    rec.add(symbol, "skip", "SKIP", f"Next-open entry for {symbol} not filled: {msg}" + late_txt)
 
     # 3) Stop and exit-signal checks on this closed daily candle.
     exit_queued = False
@@ -1475,8 +1673,10 @@ def _tick_symbol_volume(state, bot, profile, symbol, source, rec, now_iso, price
             _close(state, symbol, stop, now_iso, "stop", reason, rec, candle_time, bot=bot)
             pos = None
         elif exit_chk["broken"]:
-            state.setdefault("pending_exit", {})[symbol] = {
-                "signal_ts": int(last["t"]), "reason": exit_chk["reason"]}
+            order = {"signal_ts": int(last["t"]), "reason": exit_chk["reason"], "side": "long",
+                     "placed_ts": int(ts or 0), "placed_at": now_iso}
+            order.update(_next_open_meta(profile))
+            state.setdefault("pending_exit", {})[symbol] = order
             exit_queued = True
             rec.add(symbol, "check", "NEXT_OPEN",
                     f"VOLUME EXIT signal on the daily close of {candle_time}: {exit_chk['reason']} "
@@ -1511,8 +1711,10 @@ def _tick_symbol_volume(state, bot, profile, symbol, source, rec, now_iso, price
         rec.add(symbol, "skip", "SKIP",
                 f"BUY signal ignored: this bot's drawdown has reached the {dd_limit:g}% kill switch.")
         return
-    state.setdefault("pending_entry", {})[symbol] = {
-        "signal_ts": int(last["t"]), "reason": entry_chk["reason"], "atr": entry_chk.get("atr"), "side": "long"}
+    order = {"signal_ts": int(last["t"]), "reason": entry_chk["reason"], "atr": entry_chk.get("atr"),
+             "side": "long", "placed_ts": int(ts or 0), "placed_at": now_iso}
+    order.update(_next_open_meta(profile))
+    state.setdefault("pending_entry", {})[symbol] = order
     rec.add(symbol, "check", "NEXT_OPEN",
             f"BUY signal on the daily close of {candle_time}. The entry fills at the open of the NEXT daily candle "
             f"(not at this close), with normal fee and slippage. {entry_chk['reason']}", candle_time=candle_time)
@@ -1568,61 +1770,82 @@ def _tick_symbol_pinbar(state, bot, profile, symbol, source, rec, now_iso, price
             f"open {price_text(bot, last['o'])}, high {price_text(bot, last['h'])}, low {price_text(bot, last['l'])}. "
             f"Closed {tf} candles only (no live price for the rule).", candle_time=candle_time)
 
-    # 1) A pending exit from the previous close fills at this candle's open.
+    # 1) A pending exit from the previous close fills at the first open after its signal.
     pexit = (state.get("pending_exit") or {}).get(symbol)
-    if pexit and state["positions"].get(symbol) and last["t"] > int(pexit.get("signal_ts") or 0):
-        state["pending_exit"].pop(symbol, None)
-        reason = (f"PIN BAR EXIT: {pexit.get('reason')} Closed at the next {tf} open "
-                  f"{price_text(bot, last['o'])}.")
-        _close(state, symbol, last["o"], now_iso, "pinbar_exit", reason, rec, candle_time, bot=bot)
-
-    # 2) A pending entry from the previous close fills at this candle's open.
-    pe = (state.get("pending_entry") or {}).get(symbol)
-    if pe and not state["positions"].get(symbol) and last["t"] > int(pe.get("signal_ts") or 0):
-        state["pending_entry"].pop(symbol, None)
-        side = pe.get("side", "long")
-        short = side == "short"
-        slip = _slip_rate(bot, symbol)
-        slip_bps = round(slip * 10000.0, 3) if slip else 0.0
-        entry_fill = last["o"] * (1.0 - slip) if short else last["o"] * (1.0 + slip)
-        stop = float(pe.get("stop"))
-        valid_stop = (stop > entry_fill) if short else (stop < entry_fill and stop > 0)
-        if not valid_stop:
-            rec.add(symbol, "skip", "SKIP",
-                    f"Next-open pin bar entry for {symbol} skipped: stop {rules.fmt_price(stop)} is not on the "
-                    f"correct side of the open {price_text(bot, entry_fill)}.")
-        else:
-            risk_mode, risk_value = _risk_args(bot, profile)
-            maker_fee, taker_fee = _fee_rates(bot)
-            pos_new, msg = _open_bot_position(
-                state, bot, symbol, entry_fill, now_iso, last["t"], pe["reason"], fee_rate=taker_fee,
-                risk_pct=profile["risk_pct"], stop=stop, side=side, leverage=_leverage(bot),
-                fee_mode="taker", ts=int(ts), risk_mode=risk_mode, risk_value=risk_value,
-                leverage_max=_leverage_max(bot), exit_fee_rate=taker_fee, exit_slippage=slip,
-                short_borrow=(short and allow_shorts))
-            if pos_new:
-                entry_slip_usd = pos_new["qty"] * entry_fill * slip if slip else 0.0
-                pos_new["entry_slippage_usd"] = entry_slip_usd
-                pos_new["slippage_bps"] = slip_bps
-                slip_txt = (f" Entry fill {price_text(bot, entry_fill)} includes measured slippage "
-                            f"{slip_bps:g} bps (${entry_slip_usd:,.2f})." if slip else "")
-                pos_new["exit_rule"] = {"timeframe": tf, "candle_minutes": tf_min,
-                                        "exit_ma": profile.get("exit_ma"), "strategy": profile.get("strategy"),
-                                        "label": f"pinbar {tf}"}
-                rec.add(symbol, "trade", "BUY" if side == "long" else "SHORT",
-                        f"{'BUY' if side == 'long' else 'SHORT'} {pos_new['qty']} {symbol} at "
-                        f"{price_text(bot, entry_fill)} at the next {tf} candle open ({candle_time}). "
-                        f"{pe['reason']} Hard stop at {price_text(bot, pos_new['stop_price'])} "
-                        f"({float(profile.get('stop_atr', 0.25)):g} x ATR beyond the pin extreme). "
-                        f"{_risk_text(pos_new, bot, profile)}. Fee {fee_pct_text(taker_fee)} taker.{slip_txt} "
-                        f"Leverage {pos_new['leverage']:g}x, position ${pos_new['notional']:,.2f}, "
-                        f"margin ${pos_new['margin']:,.2f}.",
-                        price=entry_fill, qty=pos_new["qty"], stop=round(pos_new["stop_price"], 6),
-                        risk=round(pos_new["risk_amount"], 3), fee=round(pos_new["entry_fee"], 2),
-                        slippage=round(entry_slip_usd, 2), slippage_bps=slip_bps, candle_time=candle_time,
-                        side=side, equity_after=round(ledger.current_equity(state, prices), 2))
+    if pexit and state["positions"].get(symbol):
+        fbar = _next_open_bar(candles, pexit.get("signal_ts"))
+        if fbar is not None:
+            state["pending_exit"].pop(symbol, None)
+            fill_time = day_str(fbar["t"]) if tf == "1d" else iso_from_ts(int(fbar["t"]))
+            late_txt = _late_fill_text(_fill_bar_is_late(candles, fbar), fbar, tf)
+            pos_exit = state["positions"].get(symbol) or {}
+            short_ex = pos_exit.get("side") == "short"
+            stop_ex = pos_exit.get("stop_price")
+            if stop_ex is not None and ((short_ex and fbar["o"] >= stop_ex) or (not short_ex and fbar["o"] <= stop_ex)):
+                reason = (f"STOP HIT (gap): the next {tf} candle opened at {price_text(bot, fbar['o'])}, "
+                          f"{'above' if short_ex else 'below'} the hard stop {price_text(bot, stop_ex)}. "
+                          f"Closed at the open before the pending exit." + late_txt)
+                _close(state, symbol, fbar["o"], now_iso, "stop_gap", reason, rec, fill_time, bot=bot)
             else:
-                rec.add(symbol, "skip", "SKIP", f"Next-open pin bar entry for {symbol} not filled: {msg}")
+                reason = (f"PIN BAR EXIT: {pexit.get('reason')} Closed at the next {tf} open "
+                          f"{price_text(bot, fbar['o'])}." + late_txt)
+                _close(state, symbol, fbar["o"], now_iso, "pinbar_exit", reason, rec, fill_time, bot=bot,
+                       exit_fill_rule="next_open")
+
+    # 2) A pending entry from the previous close fills at the first open after its signal.
+    pe = (state.get("pending_entry") or {}).get(symbol)
+    if pe and not state["positions"].get(symbol):
+        fbar = _next_open_bar(candles, pe.get("signal_ts"))
+        if fbar is not None:
+            state["pending_entry"].pop(symbol, None)
+            fill_time = day_str(fbar["t"]) if tf == "1d" else iso_from_ts(int(fbar["t"]))
+            late = _fill_bar_is_late(candles, fbar)
+            late_txt = _late_fill_text(late, fbar, tf)
+            side = pe.get("side", "long")
+            short = side == "short"
+            slip = _slip_rate(bot, symbol)
+            slip_bps = round(slip * 10000.0, 3) if slip else 0.0
+            entry_fill = fbar["o"] * (1.0 - slip) if short else fbar["o"] * (1.0 + slip)
+            stop = float(pe.get("stop"))
+            valid_stop = (stop > entry_fill) if short else (stop < entry_fill and stop > 0)
+            if not valid_stop:
+                rec.add(symbol, "skip", "SKIP",
+                        f"Next-open pin bar entry for {symbol} skipped: stop {rules.fmt_price(stop)} is not on the "
+                        f"correct side of the open {price_text(bot, entry_fill)} (stop has priority)." + late_txt)
+            else:
+                risk_mode, risk_value = _risk_args(bot, profile)
+                maker_fee, taker_fee = _fee_rates(bot)
+                pos_new, msg = _open_bot_position(
+                    state, bot, symbol, entry_fill, now_iso, int(fbar["t"]), pe["reason"], fee_rate=taker_fee,
+                    risk_pct=profile["risk_pct"], stop=stop, side=side, leverage=_leverage(bot),
+                    fee_mode="taker", ts=int(ts or 0), risk_mode=risk_mode, risk_value=risk_value,
+                    leverage_max=_leverage_max(bot), exit_fee_rate=taker_fee, exit_slippage=slip,
+                    short_borrow=(short and allow_shorts))
+                if pos_new:
+                    pos_new["entry_fill_rule"] = "next_open"
+                    entry_slip_usd = pos_new["qty"] * entry_fill * slip if slip else 0.0
+                    pos_new["entry_slippage_usd"] = entry_slip_usd
+                    pos_new["slippage_bps"] = slip_bps
+                    slip_txt = (f" Entry fill {price_text(bot, entry_fill)} includes measured slippage "
+                                f"{slip_bps:g} bps (${entry_slip_usd:,.2f})." if slip else "")
+                    pos_new["exit_rule"] = {"timeframe": tf, "candle_minutes": tf_min,
+                                            "exit_ma": profile.get("exit_ma"), "strategy": profile.get("strategy"),
+                                            "label": f"pinbar {tf}"}
+                    rec.add(symbol, "trade", "BUY" if side == "long" else "SHORT",
+                            f"{'BUY' if side == 'long' else 'SHORT'} {pos_new['qty']} {symbol} at "
+                            f"{price_text(bot, entry_fill)} at the next {tf} candle open ({fill_time}). "
+                            f"{pe['reason']} Hard stop at {price_text(bot, pos_new['stop_price'])} "
+                            f"({float(profile.get('stop_atr', 0.25)):g} x ATR beyond the pin extreme). "
+                            f"{_risk_text(pos_new, bot, profile)}. Fee {fee_pct_text(taker_fee)} taker.{slip_txt} "
+                            f"Leverage {pos_new['leverage']:g}x, position ${pos_new['notional']:,.2f}, "
+                            f"margin ${pos_new['margin']:,.2f}." + late_txt,
+                            price=entry_fill, qty=pos_new["qty"], stop=round(pos_new["stop_price"], 6),
+                            risk=round(pos_new["risk_amount"], 3), fee=round(pos_new["entry_fee"], 2),
+                            slippage=round(entry_slip_usd, 2), slippage_bps=slip_bps, candle_time=fill_time,
+                            side=side, late=bool(late),
+                            equity_after=round(ledger.current_equity(state, prices), 2))
+                else:
+                    rec.add(symbol, "skip", "SKIP", f"Next-open pin bar entry for {symbol} not filled: {msg}" + late_txt)
 
     # 3) Stop and exit-signal checks on this closed candle.
     exit_queued = False
@@ -1647,8 +1870,10 @@ def _tick_symbol_pinbar(state, bot, profile, symbol, source, rec, now_iso, price
             broken = exit_chk["broken_short"] if short else exit_chk["broken_long"]
             if broken:
                 er = exit_chk["short_reason"] if short else exit_chk["long_reason"]
-                state.setdefault("pending_exit", {})[symbol] = {
-                    "signal_ts": int(last["t"]), "reason": er}
+                order = {"signal_ts": int(last["t"]), "reason": er, "side": side,
+                         "placed_ts": int(ts or 0), "placed_at": now_iso}
+                order.update(_next_open_meta(profile))
+                state.setdefault("pending_exit", {})[symbol] = order
                 exit_queued = True
                 rec.add(symbol, "check", "NEXT_OPEN",
                         f"PIN BAR EXIT signal on the {tf} close of {candle_time}: {er} "
@@ -1694,9 +1919,11 @@ def _tick_symbol_pinbar(state, bot, profile, symbol, source, rec, now_iso, price
         rec.add(symbol, "skip", "SKIP",
                 f"Pin bar signal ignored: this bot's drawdown has reached the {dd_limit:g}% kill switch.")
         return
-    state.setdefault("pending_entry", {})[symbol] = {
-        "signal_ts": int(last["t"]), "reason": entry_chk["reason"], "atr": entry_chk.get("atr"),
-        "side": side, "stop": entry_chk.get("stop"), "level": entry_chk.get("level")}
+    order = {"signal_ts": int(last["t"]), "reason": entry_chk["reason"], "atr": entry_chk.get("atr"),
+             "side": side, "stop": entry_chk.get("stop"), "level": entry_chk.get("level"),
+             "placed_ts": int(ts or 0), "placed_at": now_iso}
+    order.update(_next_open_meta(profile))
+    state.setdefault("pending_entry", {})[symbol] = order
     rec.add(symbol, "check", "NEXT_OPEN",
             f"{'SHORT' if side == 'short' else 'BUY'} pin bar signal on the {tf} close of {candle_time}. "
             f"The entry fills at the open of the NEXT {tf} candle (not at this close), with normal fee and "
@@ -1745,48 +1972,78 @@ def _tick_symbol_daily(state, bot, profile, symbol, source, rec, now_iso, prices
             f"Open {price_text(bot, last['o'])}, high {price_text(bot, last['h'])}, low {price_text(bot, last['l'])}.",
             candle_time=candle_time)
 
-    # Pending daily entry from the previous day's signal: fill at THIS day's open
+    # Pending daily rule exit fills at the first open after its signal candle.
+    pexit = (state.get("pending_exit") or {}).get(symbol)
+    if pexit and state["positions"].get(symbol):
+        fbar = _next_open_bar(candles, pexit.get("signal_ts"))
+        if fbar is not None:
+            state["pending_exit"].pop(symbol, None)
+            fill_time = day_str(fbar["t"])
+            late_txt = _late_fill_text(_fill_bar_is_late(candles, fbar), fbar, "daily")
+            pos_exit = state["positions"].get(symbol) or {}
+            short_ex = pos_exit.get("side") == "short"
+            stop_ex = pos_exit.get("stop_price")
+            if stop_ex is not None and ((short_ex and fbar["o"] >= stop_ex) or (not short_ex and fbar["o"] <= stop_ex)):
+                reason = (f"STOP HIT (gap): the daily candle opened at {price_text(bot, fbar['o'])}, "
+                          f"{'above' if short_ex else 'below'} the hard stop {price_text(bot, stop_ex)}. "
+                          f"Closed at the open before the pending exit." + late_txt)
+                _close(state, symbol, fbar["o"], now_iso, "stop_gap", reason, rec, fill_time, bot=bot)
+            else:
+                reason = (f"TREND BREAK EXIT: {pexit.get('reason')} "
+                          f"{'Bought back' if short_ex else 'Sold'} at the next daily open "
+                          f"{price_text(bot, fbar['o'])}." + late_txt)
+                _close(state, symbol, fbar["o"], now_iso, "trend_break", reason, rec, fill_time, bot=bot,
+                       exit_fill_rule="next_open")
+
+    # Pending daily entry from the previous day's signal: fill at the first open after the signal
     # (the next candle open), with the normal fee and measured slippage.
     pe = (state.get("pending_entry") or {}).get(symbol)
-    if pe and not state["positions"].get(symbol) and last["t"] > int(pe["signal_ts"]):
-        state["pending_entry"].pop(symbol, None)
-        side = pe.get("side", "long")
-        short = side == "short"
-        slip = _slip_rate(bot, symbol)
-        slip_bps = round(slip * 10000.0, 3) if slip else 0.0
-        entry_fill = last["o"] * (1.0 - slip) if short else last["o"] * (1.0 + slip)
-        stop = rules.stop_for(profile, entry_fill, pe.get("atr"), side=side)
-        if stop is None:
-            rec.add(symbol, "skip", "SKIP",
-                    f"Next-open entry for {symbol} skipped: no valid stop price at the open.")
-        else:
-            risk_mode, risk_value = _risk_args(bot, profile)
-            maker_fee, taker_fee = _fee_rates(bot)
-            pos_new, msg = _open_bot_position(
-                state, bot, symbol, entry_fill, now_iso, last["t"], pe["reason"], fee_rate=taker_fee,
-                risk_pct=profile["risk_pct"], stop=stop, side=side, leverage=_leverage(bot),
-                fee_mode="taker", ts=int(ts), risk_mode=risk_mode, risk_value=risk_value,
-                leverage_max=_leverage_max(bot), exit_fee_rate=taker_fee, exit_slippage=slip,
-                short_borrow=short)
-            if pos_new:
-                entry_slip_usd = pos_new["qty"] * entry_fill * slip if slip else 0.0
-                pos_new["entry_slippage_usd"] = entry_slip_usd
-                pos_new["slippage_bps"] = slip_bps
-                slip_txt = (f" Entry fill {price_text(bot, entry_fill)} includes measured slippage "
-                            f"{slip_bps:g} bps (${entry_slip_usd:,.2f})." if slip else "")
-                borrow_txt = (f" Borrow cost {_short_borrow_text()} while the short is open." if short else "")
-                rec.add(symbol, "trade", "SHORT" if short else "BUY",
-                        f"{'SELL SHORT' if short else 'BUY'} {pos_new['qty']} {symbol} at {price_text(bot, entry_fill)} at the next daily candle open "
-                        f"({candle_time}). {pe['reason']} Hard stop at {price_text(bot, pos_new['stop_price'])} "
-                        f"({stop_description(profile, side)}). {_risk_text(pos_new, bot, profile)}. "
-                        f"Fee {fee_pct_text(taker_fee)} taker.{slip_txt}{borrow_txt} Leverage {pos_new['leverage']:g}x, "
-                        f"position ${pos_new['notional']:,.2f}, margin ${pos_new['margin']:,.2f}.",
-                        price=entry_fill, qty=pos_new["qty"], stop=round(pos_new["stop_price"], 2),
-                        risk=round(pos_new["risk_amount"], 3), fee=round(pos_new["entry_fee"], 2),
-                        slippage=round(entry_slip_usd, 2), slippage_bps=slip_bps, candle_time=candle_time,
-                        side=side, equity_after=round(ledger.current_equity(state, prices), 2))
+    if pe and not state["positions"].get(symbol):
+        fbar = _next_open_bar(candles, pe.get("signal_ts"))
+        if fbar is not None:
+            state["pending_entry"].pop(symbol, None)
+            fill_time = day_str(fbar["t"])
+            late = _fill_bar_is_late(candles, fbar)
+            late_txt = _late_fill_text(late, fbar, "daily")
+            side = pe.get("side", "long")
+            short = side == "short"
+            slip = _slip_rate(bot, symbol)
+            slip_bps = round(slip * 10000.0, 3) if slip else 0.0
+            entry_fill = fbar["o"] * (1.0 - slip) if short else fbar["o"] * (1.0 + slip)
+            stop = rules.stop_for(profile, entry_fill, pe.get("atr"), side=side)
+            if stop is None or (short and stop <= entry_fill) or (not short and stop >= entry_fill):
+                rec.add(symbol, "skip", "SKIP",
+                        f"Next-open entry for {symbol} skipped: no valid stop price at the open (stop has priority)." + late_txt)
             else:
-                rec.add(symbol, "skip", "SKIP", f"Next-open entry for {symbol} not filled: {msg}")
+                risk_mode, risk_value = _risk_args(bot, profile)
+                maker_fee, taker_fee = _fee_rates(bot)
+                pos_new, msg = _open_bot_position(
+                    state, bot, symbol, entry_fill, now_iso, int(fbar["t"]), pe["reason"], fee_rate=taker_fee,
+                    risk_pct=profile["risk_pct"], stop=stop, side=side, leverage=_leverage(bot),
+                    fee_mode="taker", ts=int(ts or 0), risk_mode=risk_mode, risk_value=risk_value,
+                    leverage_max=_leverage_max(bot), exit_fee_rate=taker_fee, exit_slippage=slip,
+                    short_borrow=short)
+                if pos_new:
+                    pos_new["entry_fill_rule"] = "next_open"
+                    entry_slip_usd = pos_new["qty"] * entry_fill * slip if slip else 0.0
+                    pos_new["entry_slippage_usd"] = entry_slip_usd
+                    pos_new["slippage_bps"] = slip_bps
+                    slip_txt = (f" Entry fill {price_text(bot, entry_fill)} includes measured slippage "
+                                f"{slip_bps:g} bps (${entry_slip_usd:,.2f})." if slip else "")
+                    borrow_txt = (f" Borrow cost {_short_borrow_text()} while the short is open." if short else "")
+                    rec.add(symbol, "trade", "SHORT" if short else "BUY",
+                            f"{'SELL SHORT' if short else 'BUY'} {pos_new['qty']} {symbol} at {price_text(bot, entry_fill)} at the next daily candle open "
+                            f"({fill_time}). {pe['reason']} Hard stop at {price_text(bot, pos_new['stop_price'])} "
+                            f"({stop_description(profile, side)}). {_risk_text(pos_new, bot, profile)}. "
+                            f"Fee {fee_pct_text(taker_fee)} taker.{slip_txt}{borrow_txt} Leverage {pos_new['leverage']:g}x, "
+                            f"position ${pos_new['notional']:,.2f}, margin ${pos_new['margin']:,.2f}." + late_txt,
+                            price=entry_fill, qty=pos_new["qty"], stop=round(pos_new["stop_price"], 2),
+                            risk=round(pos_new["risk_amount"], 3), fee=round(pos_new["entry_fee"], 2),
+                            slippage=round(entry_slip_usd, 2), slippage_bps=slip_bps, candle_time=fill_time,
+                            side=side, late=bool(late),
+                            equity_after=round(ledger.current_equity(state, prices), 2))
+                else:
+                    rec.add(symbol, "skip", "SKIP", f"Next-open entry for {symbol} not filled: {msg}" + late_txt)
 
     if not state["positions"].get(symbol):
         _check_pending(state, bot, symbol, candles, rec, now_iso, prices, profile, ts)
@@ -1817,9 +2074,15 @@ def _tick_symbol_daily(state, bot, profile, symbol, source, rec, now_iso, prices
             _close(state, symbol, stop, now_iso, "stop", reason, rec, candle_time, bot=bot)
             pos = None
         elif exit_chk["broken"]:
-            reason = f"TREND BREAK EXIT: {exit_chk['reason']} {'Bought back' if short else 'Sold'} at the daily close {price_text(bot, price)}."
-            _close(state, symbol, price, now_iso, "trend_break", reason, rec, candle_time, bot=bot)
-            pos = None
+            order = {"signal_ts": int(last["t"]), "reason": exit_chk["reason"], "side": side,
+                     "placed_ts": int(ts or 0), "placed_at": now_iso}
+            order.update(_next_open_meta(profile))
+            state.setdefault("pending_exit", {})[symbol] = order
+            rec.add(symbol, "check", "NEXT_OPEN",
+                    f"TREND BREAK EXIT signal on the daily close of {candle_time}: {exit_chk['reason']} "
+                    f"{'Bought back' if short else 'Sold'} at the open of the NEXT daily candle (not at this close), "
+                    f"with normal fee and slippage. The hard stop still works inside the bar.",
+                    candle_time=candle_time)
         else:
             dist = ((stop - price) if short else (price - stop)) / price * 100.0 if price > 0 else 0.0
             if short:
@@ -1852,12 +2115,111 @@ def _tick_symbol_daily(state, bot, profile, symbol, source, rec, now_iso, prices
                 f"{'SHORT' if entry_chk.get('side') == 'short' else 'BUY'} signal ignored: this bot's drawdown has reached the {dd_limit:g}% kill switch.")
         return
     entry_side = entry_chk.get("side") or "long"
-    state.setdefault("pending_entry", {})[symbol] = {
-        "signal_ts": int(last["t"]), "reason": entry_chk["reason"], "atr": entry_chk.get("atr"), "side": entry_side}
+    order = {"signal_ts": int(last["t"]), "reason": entry_chk["reason"], "atr": entry_chk.get("atr"),
+             "side": entry_side, "placed_ts": int(ts or 0), "placed_at": now_iso}
+    order.update(_next_open_meta(profile))
+    state.setdefault("pending_entry", {})[symbol] = order
     rec.add(symbol, "check", "NEXT_OPEN",
             f"{'SHORT' if entry_side == 'short' else 'BUY'} signal on the daily close of {candle_time}. The entry fills at the open of the NEXT daily candle "
             f"(not at this close), with normal fee and slippage. {entry_chk['reason']}",
             candle_time=candle_time)
+
+
+def _day_fill_pending(state, bot, profile, symbol, c15, dparams, rec, now_iso, prices, ts):
+    """Fill day-trading next-open entries/exits at the first 15m open after the signal."""
+    pos = state["positions"].get(symbol)
+    pexit = (state.get("pending_exit") or {}).get(symbol)
+    if pexit and pos:
+        fbar = _next_open_bar(c15, pexit.get("signal_ts"))
+        if fbar is not None:
+            state["pending_exit"].pop(symbol, None)
+            fill_time = iso_from_ts(int(fbar["t"]))
+            late_txt = _late_fill_text(_fill_bar_is_late(c15, fbar), fbar, "15m")
+            side = pos.get("side", "long")
+            short = side == "short"
+            stop = pos["stop_price"]
+            liq = pos.get("liquidation_price")
+            if liq and ((short and fbar["o"] >= liq) or (not short and fbar["o"] <= liq)):
+                reason = (f"LIQUIDATION (paper estimate): the next 15m candle opened at {price_text(bot, fbar['o'])}, "
+                          f"at or {'above' if short else 'below'} the liquidation price {price_text(bot, liq)}, "
+                          f"before the pending exit." + late_txt)
+                _close(state, symbol, liq, now_iso, "liquidation", reason, rec, fill_time, bot=bot)
+            elif (short and fbar["o"] >= stop) or (not short and fbar["o"] <= stop):
+                reason = (f"STOP HIT (gap): the next 15m candle opened at {price_text(bot, fbar['o'])}, "
+                          f"{'above' if short else 'below'} the hard stop {price_text(bot, stop)}. "
+                          f"Closed at the open before the pending exit." + late_txt)
+                _close(state, symbol, fbar["o"], now_iso, "stop_gap", reason, rec, fill_time, bot=bot)
+            else:
+                reason = (f"4h FILTER FLIP EXIT: {pexit.get('reason')} Closed the {side} at the next 15m open "
+                          f"{price_text(bot, fbar['o'])}." + late_txt)
+                _close(state, symbol, fbar["o"], now_iso, "filter_flip", reason, rec, fill_time, bot=bot,
+                       exit_fill_rule="next_open")
+            pos = state["positions"].get(symbol)
+
+    pe = (state.get("pending_entry") or {}).get(symbol)
+    if pe and not state["positions"].get(symbol):
+        fbar = _next_open_bar(c15, pe.get("signal_ts"))
+        if fbar is not None:
+            state["pending_entry"].pop(symbol, None)
+            fill_time = iso_from_ts(int(fbar["t"]))
+            late = _fill_bar_is_late(c15, fbar)
+            late_txt = _late_fill_text(late, fbar, "15m")
+            side = pe.get("side", "long")
+            short = side == "short"
+            slip = _slip_rate(bot, symbol)
+            slip_bps = round(slip * 10000.0, 3) if slip else 0.0
+            entry_fill = fbar["o"] * (1.0 - slip) if short else fbar["o"] * (1.0 + slip)
+            stop = daytrade.stop_for_signal(side, entry_fill, pe.get("trigger") or {},
+                                           stop_atr=float(pe.get("stop_atr") or dparams["stop_atr"]))
+            valid_stop = stop is not None and ((stop > entry_fill) if short else (0 < stop < entry_fill))
+            if not valid_stop:
+                rec.add(symbol, "skip", "SKIP",
+                        f"Next-open {side} day trade for {symbol} skipped: no valid stop price at the "
+                        f"next 15m open {price_text(bot, entry_fill)} (stop has priority)." + late_txt,
+                        candle_time=fill_time)
+            else:
+                risk_mode, risk_value = _risk_args(bot, profile)
+                maker_fee, taker_fee = _fee_rates(bot)
+                pos_new, msg = _open_bot_position(
+                    state, bot, symbol, entry_fill, now_iso, int(fbar["t"]), pe.get("reason", ""),
+                    fee_rate=taker_fee, risk_pct=profile["risk_pct"], stop=stop, side=side,
+                    leverage=_leverage(bot), fee_mode="taker", ts=int(ts or 0), risk_mode=risk_mode,
+                    risk_value=risk_value, leverage_max=_leverage_max(bot), exit_fee_rate=taker_fee,
+                    exit_slippage=slip, short_borrow=(short and _short_allowed(bot)))
+                if not pos_new:
+                    rec.add(symbol, "skip", "SKIP", f"Next-open day trade for {symbol} not filled: {msg}" + late_txt)
+                else:
+                    pos_new["entry_fill_rule"] = "next_open"
+                    pos_new["exit_rule"] = {"timeframe": "15m", "candle_minutes": 15, "strategy": "daytrade",
+                                            "label": "daytrade 15m", "exit_ma": dparams.get("filter_ma")}
+                    entry_slip_usd = pos_new["qty"] * entry_fill * slip if slip else 0.0
+                    pos_new["entry_slippage_usd"] = entry_slip_usd
+                    pos_new["slippage_bps"] = slip_bps
+                    word = "BUY (LONG)" if side == "long" else "SELL SHORT"
+                    liq_txt = (f" Liquidation price {price_text(bot, pos_new['liquidation_price'])} (paper estimate, "
+                               f"{pos_new.get('liq_distance_pct', 0):.2f}% from entry, "
+                               f"{pos_new.get('liq_gap') or 0:.1f}x the stop distance)."
+                               if pos_new.get("liquidation_price") else "")
+                    stop_kind = (f"the trade's range: {dparams['stop_atr']:g} x ATR({dparams['atr_period']}) or the "
+                                 f"pullback swing, whichever is further")
+                    slip_txt = (f" Entry fill {price_text(bot, entry_fill)} includes measured slippage "
+                                f"{slip_bps:g} bps (${entry_slip_usd:,.2f})." if slip else "")
+                    rec.add(symbol, "trade", "BUY" if side == "long" else "SHORT",
+                            f"{word} {pos_new['qty']} {symbol} at {price_text(bot, entry_fill)} at the next 15m candle open "
+                            f"({fill_time}). {pe.get('reason', '')} Hard stop at {price_text(bot, pos_new['stop_price'])} "
+                            f"({stop_kind}; stop distance {pos_new.get('stop_distance_pct', 0):.2f}%). "
+                            f"{_risk_text(pos_new, bot, profile)}. Leverage {pos_new['leverage']:g}x, "
+                            f"position ${pos_new['notional']:,.2f}, margin ${pos_new['margin']:,.2f}.{liq_txt}{slip_txt} "
+                            f"Exit on the hard stop or when the 4h filter flips." + late_txt,
+                            price=entry_fill, qty=pos_new["qty"], stop=round(pos_new["stop_price"], 6),
+                            risk=round(pos_new["risk_amount"], 3), fee=round(pos_new["entry_fee"], 2),
+                            slippage=round(entry_slip_usd, 2), slippage_bps=slip_bps, candle_time=fill_time,
+                            side=side, leverage=pos_new["leverage"], late=bool(late),
+                            liquidation_price=pos_new.get("liquidation_price"),
+                            equity_after=round(ledger.current_equity(state, prices), 2))
+                    _crypto_bar_stops(state, bot, symbol,
+                                      [c for c in c15 if int(c["t"]) >= int(fbar["t"])], rec, now_iso)
+    return state["positions"].get(symbol)
 
 
 def _tick_symbol_day(state, bot, profile, symbol, source, rec, now_iso, prices, ts):
@@ -1908,7 +2270,8 @@ def _tick_symbol_day(state, bot, profile, symbol, source, rec, now_iso, prices, 
     # 1) a waiting maker limit order gets filled or cancelled
     if not state["positions"].get(symbol):
         _check_pending(state, bot, symbol, c15, rec, now_iso, prices, profile, ts)
-    pos = state["positions"].get(symbol)
+    # Next-open pending entry/exit fills at the first 15m open after its signal.
+    pos = _day_fill_pending(state, bot, profile, symbol, c15, dparams, rec, now_iso, prices, ts)
 
     # 2) manage an open position: liquidation first, then stop, then 4h filter flip
     if pos:
@@ -1928,8 +2291,22 @@ def _tick_symbol_day(state, bot, profile, symbol, source, rec, now_iso, prices, 
             _close(state, symbol, price, now_iso, "stop", reason, rec, candle_time, bot=bot)
         elif daytrade.exit_broken(side, c4h, dparams["filter_ma"], dparams["filter_slope_lb"]):
             flt_now = daytrade.filter_side(c4h, dparams["filter_ma"], dparams["filter_slope_lb"])
-            reason = f"4h FILTER FLIP EXIT: {flt_now['reason']} Closed the {side} at market {price_text(bot, price)}."
-            _close(state, symbol, price, now_iso, "filter_flip", reason, rec, candle_time, bot=bot)
+            sig_ts = int(last["t"])
+            pexit = (state.get("pending_exit") or {}).get(symbol)
+            if not pexit or int(pexit.get("signal_ts") or 0) != sig_ts:
+                order = {"signal_ts": sig_ts, "reason": flt_now["reason"], "side": side,
+                         "placed_ts": int(ts or 0), "placed_at": now_iso}
+                order.update(_next_open_meta(profile))
+                state.setdefault("pending_exit", {})[symbol] = order
+                rec.add(symbol, "check", "NEXT_OPEN",
+                        f"4h FILTER FLIP EXIT signal on the closed 15m candle of {candle_time}: {flt_now['reason']} "
+                        f"Closed the {side} at the open of the NEXT 15m candle (not at this close), with normal "
+                        f"fee and slippage. The hard stop still works inside the bar.",
+                        candle_time=candle_time)
+            else:
+                rec.add(symbol, "check", "HOLD",
+                        f"Open {side.upper()} position: the 4h filter flip exit is pending for the next 15m open. "
+                        f"Hard stop {price_text(bot, stop)} still works inside the bar.")
         else:
             dist = ((price - stop) / price * 100.0) if long_side else ((stop - price) / price * 100.0)
             liq_txt = ""
@@ -2019,44 +2396,19 @@ def _tick_symbol_day(state, bot, profile, symbol, source, rec, now_iso, prices, 
             return
         _place_limit(state, bot, profile, symbol, side, limit, stop, last["t"], reason, rec, now_iso, ts)
         return
-    entry_fill = price * (1.0 + slip) if side == "long" else price * (1.0 - slip)
-    stop = daytrade.stop_for_signal(side, entry_fill, entry_chk["trigger"], stop_atr=dparams["stop_atr"])
+    stop = daytrade.stop_for_signal(side, price, entry_chk["trigger"], stop_atr=dparams["stop_atr"])
     if stop is None:
         rec.add(symbol, "skip", "SKIP", f"{side.upper()} signal ignored: no valid stop price could be set at {price_text(bot, price)}.")
         return
-    risk_mode, risk_value = _risk_args(bot, profile)
-    maker_fee, taker_fee = _fee_rates(bot)
-    pos, msg = _open_bot_position(state, bot, symbol, entry_fill, now_iso, last["t"], reason,
-                                    risk_pct=profile["risk_pct"], stop=stop, side=side,
-                                    leverage=_leverage(bot), fee_mode="taker", ts=int(ts),
-                                    risk_mode=risk_mode, risk_value=risk_value, fee_rate=taker_fee,
-                                    leverage_max=_leverage_max(bot), exit_slippage=slip,
-                                    exit_fee_rate=taker_fee)
-    if not pos:
-        rec.add(symbol, "skip", "SKIP", f"{side.upper()} signal for {symbol} not filled: {msg}")
-        return
-    entry_slip_usd = pos["qty"] * entry_fill * slip if slip else 0.0
-    pos["entry_slippage_usd"] = entry_slip_usd
-    pos["slippage_bps"] = slip_bps
-    word = "BUY (LONG)" if side == "long" else "SELL SHORT"
-    liq_txt = (f" Liquidation price {price_text(bot, pos['liquidation_price'])} (paper estimate, "
-               f"{pos.get('liq_distance_pct', 0):.2f}% from entry, {pos.get('liq_gap') or 0:.1f}x the stop distance)."
-               if pos.get("liquidation_price") else "")
-    stop_kind = (f"the trade's range: {dparams['stop_atr']:g} x ATR({dparams['atr_period']}) or the pullback swing, whichever is further")
-    slip_txt = (f" Entry fill {price_text(bot, entry_fill)} includes measured slippage {slip_bps:g} bps (${entry_slip_usd:,.2f})."
-                if slip else "")
-    rec.add(symbol, "trade", "BUY" if side == "long" else "SHORT",
-            f"{word} {pos['qty']} {symbol} at {price_text(bot, entry_fill)}. {reason} "
-            f"Hard stop at {price_text(bot, pos['stop_price'])} ({stop_kind}; "
-            f"stop distance {pos.get('stop_distance_pct', 0):.2f}%). "
-            f"{_risk_text(pos, bot, profile)}. "
-            f"Leverage {pos['leverage']:g}x (max {_leverage_max(bot):g}x), position ${pos['notional']:,.2f}, margin ${pos['margin']:,.2f}.{liq_txt}{slip_txt} "
-            f"Exit on the hard stop or when the 4h filter flips.",
-            price=entry_fill, qty=pos["qty"], stop=round(pos["stop_price"], 6), risk=round(pos["risk_amount"], 3),
-            fee=round(pos["entry_fee"], 2), slippage=round(entry_slip_usd, 2), slippage_bps=slip_bps,
-            candle_time=candle_time, side=side, leverage=pos["leverage"],
-            liquidation_price=pos.get("liquidation_price"),
-            equity_after=round(ledger.current_equity(state, prices), 2))
+    order = {"signal_ts": int(last["t"]), "reason": reason, "side": side,
+             "placed_ts": int(ts or 0), "placed_at": now_iso, "trigger": entry_chk.get("trigger"),
+             "atr": entry_chk.get("atr"), "stop_atr": dparams["stop_atr"], "atr_period": dparams["atr_period"]}
+    order.update(_next_open_meta(profile))
+    state.setdefault("pending_entry", {})[symbol] = order
+    rec.add(symbol, "check", "NEXT_OPEN",
+            f"{'SHORT' if side == 'short' else 'BUY'} day-trade signal on the closed 15m candle of {candle_time}. "
+            f"The entry is pending and fills at the open of the NEXT 15m candle (not at this close), with normal "
+            f"fee and slippage. {reason}", candle_time=candle_time)
 
 
 def update_news(bot, profile, paths, now, ts, rec, ai_client=None, opener=None):
@@ -2732,7 +3084,24 @@ def bot_snapshot(bot, paths, now):
     maker = bool(bot.get("maker_entry"))
     strategy = profile.get("strategy", "trend")
     short_allowed = strategy == "daytrade" or _short_allowed(bot)
-    pending_orders = [dict(order, pair=sym) for sym, order in (state.get("pending") or {}).items()]
+    pending_orders = []
+    for sym, order in (state.get("pending") or {}).items():
+        item = dict(order, pair=sym, order_type="maker_limit", kind="entry",
+                    fill_rule=f"limit fill within {order.get('expires_candles')} candles")
+        pending_orders.append(item)
+    for sym, order in (state.get("pending_entry") or {}).items():
+        item = dict(order, pair=sym, order_type="next_open_entry", kind="entry", fill_rule="fills at next open")
+        if order.get("signal_ts") is not None:
+            item["signal_time"] = iso_from_ts(int(order["signal_ts"]))
+        pending_orders.append(item)
+    for sym, order in (state.get("pending_exit") or {}).items():
+        pos = state["positions"].get(sym) or {}
+        item = dict(order, pair=sym, order_type="next_open_exit", kind="exit",
+                    side=order.get("side") or pos.get("side", "long"),
+                    fill_rule="fills at next open")
+        if order.get("signal_ts") is not None:
+            item["signal_time"] = iso_from_ts(int(order["signal_ts"]))
+        pending_orders.append(item)
     lev_max_bot = _leverage_max(bot)
     risk_mode, risk_value = _risk_args(bot, profile)
     planned, risk_note = ledger.risk_amount_for(equity, risk_mode, risk_value)
@@ -2958,7 +3327,7 @@ def bot_snapshot(bot, paths, now):
         "fee_model": f"{fee_pct_text(maker_fee)} maker / {fee_pct_text(taker_fee)} taker",
         "fee_model_label": fee_model["label"],
         "fee_source": fee_model["source"],
-        "fill_rule": "Entries fill at the next candle open after the signal candle, with slippage and gap rules.",
+        "fill_rule": "Entries and rule-based exits fill at the next candle open after the signal candle (fills at next open), with slippage and gap rules. Stops and liquidation still work inside the bar.",
         "slippage_model": (f"measured per-symbol $10k p90 slippage per fill ({', '.join(f'{k} {v:g} bps' for k, v in SLIPPAGE_BY_SYMBOL_BPS.items())})"
                            if slip_mode == "measured"
                            else f"{SLIPPAGE * 10000:.2f} bps per fill"),

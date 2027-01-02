@@ -177,11 +177,24 @@ class RunnerGuardIntegrationTests(unittest.TestCase):
         k.candles_by = {s: tr.uptrend4h() for s in symbols}
         return {"kraken": k}
 
+    def _fill_next_4h(self, sources):
+        """Advance every crypto symbol by one closed 4h candle so pending entries fill."""
+        k = sources["kraken"]
+        for sym in list(k.candles_by):
+            bars = list(k.candles_by[sym])
+            k.candles_by[sym] = bars + [tr.next_4h_bar(bars[-1])]
+            k.prices[sym] = k.candles_by[sym][-1]["c"]
+        return sources
+
     def test_crypto_limit_blocks_fourth_entry_and_shows_it_on_dashboard(self):
         paths, bots = self._paths([("bot-btc", "BTC/USD"), ("bot-eth", "ETH/USD"),
                                    ("bot-xrp", "XRP/USD"), ("bot-sol", "SOL/USD")])
-        recs = runner.run_once(sources=self._source(["BTC/USD", "ETH/USD", "XRP/USD", "SOL/USD"]),
-                               paths=paths, now=NOW, news_opener=tr.OfflineNews())
+        sources = self._source(["BTC/USD", "ETH/USD", "XRP/USD", "SOL/USD"])
+        recs = runner.run_once(sources=sources, paths=paths, now=NOW, news_opener=tr.OfflineNews())
+        # Signals queue next-open entries; the guard runs when the orders fill at the next 4h open.
+        self._fill_next_4h(sources)
+        recs = recs + runner.run_once(sources=sources, paths=paths, now=NOW + dt.timedelta(hours=4),
+                                      news_opener=tr.OfflineNews())
         states = {b["id"]: json.load(open(paths.bot_state(b["id"]))) for b in bots}
         opened = [bid for bid, st in states.items() if st["positions"]]
         self.assertEqual(len(opened), 3)
@@ -212,8 +225,11 @@ class RunnerGuardIntegrationTests(unittest.TestCase):
         paths, bots = self._paths([("bot-btc", "BTC/USD"), ("bot-eth", "ETH/USD"),
                                    ("bot-xrp", "XRP/USD")])
         before = {}
-        recs = runner.run_once(sources=self._source(["BTC/USD", "ETH/USD", "XRP/USD"]),
-                               paths=paths, now=NOW, news_opener=tr.OfflineNews())
+        sources = self._source(["BTC/USD", "ETH/USD", "XRP/USD"])
+        recs = runner.run_once(sources=sources, paths=paths, now=NOW, news_opener=tr.OfflineNews())
+        self._fill_next_4h(sources)
+        recs = recs + runner.run_once(sources=sources, paths=paths, now=NOW + dt.timedelta(hours=4),
+                                      news_opener=tr.OfflineNews())
         self.assertFalse([r for r in recs if r.get("action") == "POOL_BLOCK"])
         for b in bots:
             st = json.load(open(paths.bot_state(b["id"])))
@@ -228,8 +244,12 @@ class RunnerGuardIntegrationTests(unittest.TestCase):
         pdoc = portfolio.default_state()
         pdoc = portfolio.update_limits(pdoc, max_pool_risk=0.05, max_gross=40)  # $25 risk allowed
         portfolio.save_state(pdoc, paths.portfolio, now=NOW)
-        recs = runner.run_once(sources=self._source(["BTC/USD"]), paths=paths, now=NOW,
+        sources = self._source(["BTC/USD"])
+        recs = runner.run_once(sources=sources, paths=paths, now=NOW,
                                news_opener=tr.OfflineNews())
+        self._fill_next_4h(sources)
+        recs = recs + runner.run_once(sources=sources, paths=paths, now=NOW + dt.timedelta(hours=4),
+                                      news_opener=tr.OfflineNews())
         blocks = [r for r in recs if r.get("action") == "POOL_BLOCK"]
         self.assertEqual(len(blocks), 1)
         self.assertIn("max pool risk", blocks[0]["reason"])
@@ -242,7 +262,11 @@ class RunnerGuardIntegrationTests(unittest.TestCase):
         paths_ok = tr.make_paths(tmp_ok, [tr.bot("bot-btc", "crypto", "BTC/USD", "kraken", "crypto-btceth-v2")])
         pool.save_pool({"version": 1, "total": 50000.0, "allocations": {"bot-btc": 10000.0}}, paths_ok.pool)
         portfolio.save_state(portfolio.default_state(), paths_ok.portfolio, now=NOW)
-        runner.run_once(sources=self._source(["BTC/USD"]), paths=paths_ok, now=NOW,
+        sources_ok = self._source(["BTC/USD"])
+        runner.run_once(sources=sources_ok, paths=paths_ok, now=NOW,
+                        news_opener=tr.OfflineNews())
+        self._fill_next_4h(sources_ok)
+        runner.run_once(sources=sources_ok, paths=paths_ok, now=NOW + dt.timedelta(hours=4),
                         news_opener=tr.OfflineNews())
         st = json.load(open(paths_ok.bot_state("bot-btc")))
         self.assertEqual(len(st["positions"]), 1)
@@ -255,8 +279,12 @@ class RunnerGuardIntegrationTests(unittest.TestCase):
         pdoc2 = portfolio.default_state()
         pdoc2 = portfolio.update_limits(pdoc2, max_gross=1.0)  # $500 gross allowed
         portfolio.save_state(pdoc2, paths2.portfolio, now=NOW)
-        recs2 = runner.run_once(sources=self._source(["BTC/USD"]), paths=paths2, now=NOW,
+        sources2 = self._source(["BTC/USD"])
+        recs2 = runner.run_once(sources=sources2, paths=paths2, now=NOW,
                                 news_opener=tr.OfflineNews())
+        self._fill_next_4h(sources2)
+        recs2 = recs2 + runner.run_once(sources=sources2, paths=paths2, now=NOW + dt.timedelta(hours=4),
+                                        news_opener=tr.OfflineNews())
         blocks2 = [r for r in recs2 if r.get("action") == "POOL_BLOCK"]
         self.assertEqual(len(blocks2), 1)
         self.assertIn("max gross", blocks2[0]["reason"])

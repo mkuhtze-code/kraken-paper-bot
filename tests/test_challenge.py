@@ -50,6 +50,14 @@ def trend_candles(n=131, step=1.0, end_ts=None):
     return bars
 
 
+def next_hour_bar(prev, close=None):
+    """One more closed 1h candle after `prev`. Next-open entries fill at its open."""
+    o = prev["c"]
+    c = o + 1.0 if close is None else close
+    return {"t": prev["t"] + 3600, "o": o, "h": max(o, c) + 0.5, "l": min(o, c) - 0.7,
+            "c": c, "v": 1.0}
+
+
 class FakeBinance:
     name = "binance"
 
@@ -234,6 +242,7 @@ class ChallengeRunTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             paths = runner.Paths(tmp)
             save_registry(paths, bot)
+            bars = FakeBinance().bars
             recs = runner.tick_bot(bot, paths, NOW_UTC, TS, {"binance": FakeBinance()})
             start = next(r for r in recs if r["action"] == "START")
             self.assertIn("Binance spot Regular User: 0.10% maker / 0.10% taker", start["reason"])
@@ -243,6 +252,17 @@ class ChallengeRunTests(unittest.TestCase):
             self.assertIn("Break-even after +1R", start["reason"])
             signals = [r for r in recs if r["action"] == "SIGNAL"]
             self.assertEqual({r["pair"] for r in signals}, set(bot["symbols"]))
+            # Signal candles only queue next-open pending entries.
+            with open(paths.bot_state(BOT_ID), encoding="utf-8") as fh:
+                pending_state = json.load(fh)
+            self.assertEqual(pending_state["positions"], {})
+            self.assertIn("BTC/USD", pending_state["pending_entry"])
+            self.assertFalse(any(r["action"] == "BUY" for r in recs))
+            # Next closed 1h candle opens: entries fill at its open.
+            bars2 = list(bars) + [next_hour_bar(bars[-1], close=bars[-1]["c"] + 1.0)]
+            recs2 = runner.tick_bot(bot, paths, NOW_UTC + dt.timedelta(hours=1), TS + 3600,
+                                    {"binance": FakeBinance(bars=bars2, price_now=bars2[-1]["c"])})
+            recs = recs + recs2
             buy = next(r for r in recs if r["action"] == "BUY")
             self.assertIn("setting: 5% per trade", buy["reason"])
             self.assertIn("Binance spot Regular User", buy["reason"])
@@ -280,8 +300,10 @@ class ChallengeRunTests(unittest.TestCase):
             entry = {"ok": True, "atr": 1.0, "reason": "test entry signal"}
             opened = runner._try_entry(state, bot, profile, "BTC/USD", 50.0, 123, runner.iso(NOW_UTC),
                                        entry, rec2, runner.iso(NOW_UTC), {"BTC/USD": 50.0}, False, TS)
-            self.assertTrue(opened)
-            self.assertIn("BTC/USD", state["positions"])
+            # The signal queues a next-open order; it does not fill on this candle.
+            self.assertFalse(opened)
+            self.assertIn("BTC/USD", state["pending_entry"])
+            self.assertNotIn("BTC/USD", state["positions"])
             self.assertFalse(any("kill switch" in r["reason"] for r in rec2.records))
 
     def test_restart_keeps_5x_5pct_and_sizes_new_trade_at_5x_5pct(self):
@@ -302,6 +324,10 @@ class ChallengeRunTests(unittest.TestCase):
             start = next(r for r in recs if r["action"] == "START")
             self.assertIn("Leverage: 5x", start["reason"])
             self.assertIn("Risk per trade: 5% of equity", start["reason"])
+            bars = FakeBinance().bars
+            bars2 = list(bars) + [next_hour_bar(bars[-1], close=bars[-1]["c"] + 1.0)]
+            runner.tick_bot(bot, paths, NOW_UTC + dt.timedelta(hours=1), TS + 3600,
+                            {"binance": FakeBinance(bars=bars2, price_now=bars2[-1]["c"])})
             with open(paths.bot_state(BOT_ID), encoding="utf-8") as fh:
                 saved = json.load(fh)
             self.assertEqual(saved["config"]["leverage"], 5)
@@ -343,7 +369,13 @@ class ChallengeRunTests(unittest.TestCase):
             save_registry(paths, bot)
             recs = runner.tick_bot(bot, paths, now, int(now.timestamp()),
                                    {"binance": FakeBinance(bars=bars)})
-            self.assertTrue(any(r["action"] == "BUY" for r in recs))
+            self.assertTrue(any(r["action"] == "NEXT_OPEN" for r in recs))
+            self.assertFalse(any(r["action"] == "BUY" for r in recs))
+            bars2 = list(bars) + [next_hour_bar(bars[-1], close=bars[-1]["c"] + 1.0)]
+            later = now + dt.timedelta(hours=1)
+            recs2 = runner.tick_bot(bot, paths, later, int(later.timestamp()),
+                                    {"binance": FakeBinance(bars=bars2, price_now=bars2[-1]["c"])})
+            self.assertTrue(any(r["action"] == "BUY" for r in recs2))
             with open(paths.bot_state(BOT_ID), encoding="utf-8") as fh:
                 state = json.load(fh)
             self.assertTrue(state["market"]["BTC/USD"]["in_session"])

@@ -49,10 +49,21 @@ class PoolTests(unittest.TestCase):
         k.candles_by = {"BTC/USD": tr.uptrend4h()}
         return {"kraken": k}
 
+    def _advance_and_fill(self, sources, paths):
+        k = sources["kraken"]
+        for sym in list(k.candles_by):
+            bars = list(k.candles_by[sym])
+            k.candles_by[sym] = bars + [tr.next_4h_bar(bars[-1])]
+            k.prices[sym] = k.candles_by[sym][-1]["c"]
+        return runner.run_once(sources=sources, paths=paths, now=NOW + dt.timedelta(hours=4),
+                               news_opener=tr.OfflineNews())
+
     def test_two_bots_draw_from_one_pool_and_totals_add_to_50000(self):
         bots = [open_btc_bot("bot-one"), open_btc_bot("bot-two")]
         paths = make_pool_paths(self.tmp, bots, {"bot-one": 5000.0, "bot-two": 7000.0})
-        runner.run_once(sources=self._source(), paths=paths, now=NOW, news_opener=tr.OfflineNews())
+        sources = self._source()
+        runner.run_once(sources=sources, paths=paths, now=NOW, news_opener=tr.OfflineNews())
+        self._advance_and_fill(sources, paths)
         reg = registry.load_registry(paths.registry)
         d = runner.build_dashboard(reg, paths, NOW)
         p = d["pool"]
@@ -92,7 +103,9 @@ class PoolTests(unittest.TestCase):
     def test_bot_blocked_by_slice_sits_idle(self):
         bots = [open_btc_bot("bot-one"), open_btc_bot("bot-empty")]
         paths = make_pool_paths(self.tmp, bots, {"bot-one": 5000.0, "bot-empty": 0.0})
-        recs = runner.run_once(sources=self._source(), paths=paths, now=NOW, news_opener=tr.OfflineNews())
+        sources = self._source()
+        recs = runner.run_once(sources=sources, paths=paths, now=NOW, news_opener=tr.OfflineNews())
+        recs = recs + self._advance_and_fill(sources, paths)
         s_empty = json.load(open(paths.bot_state("bot-empty")))
         self.assertEqual(s_empty["positions"], {})
         refusals = [r for r in recs if r["bot"] == "bot-empty" and "pool slice" in r["reason"].lower()]

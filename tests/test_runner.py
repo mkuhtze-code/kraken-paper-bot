@@ -45,6 +45,14 @@ def daily_bars(closes, last_day=dt.date(2026, 12, 28)):
     return out
 
 
+def next_4h_bar(prev, close=None, open_=None, high=None, low=None):
+    """One more 4h candle after `prev`. Crypto entries now fill at this bar's open."""
+    c = prev["c"] if close is None else close
+    o = prev["c"] if open_ is None else open_
+    return {"t": prev["t"] + 4 * 3600, "o": o, "h": (max(o, c) + 0.5 if high is None else high),
+            "l": (min(o, c) - 0.5 if low is None else low), "c": c, "v": 1.0}
+
+
 def next_daily_bar(prev, close=None, open_=None, high=None, low=None):
     """One more daily candle after `prev`. Entries now fill at this bar's open."""
     c = prev["c"] if close is None else close
@@ -175,6 +183,12 @@ class IsolationTests(RunnerTestCase):
         k.prices = {"BTC/USD": 230.0, "ETH/USD": 230.0, "XRP/USD": 0.50}
         k.candles_by = {"BTC/USD": uptrend4h(), "ETH/USD": downtrend4h(), "XRP/USD": downtrend4h()}
         recs = self.run_bots(paths, {"kraken": k})
+        # Signal candles queue next-open entries; the next 4h candle fills them.
+        for sym in ("BTC/USD", "XRP/USD"):
+            bars = list(k.candles_by[sym])
+            k.candles_by[sym] = bars + [next_4h_bar(bars[-1])]
+            k.prices[sym] = k.candles_by[sym][-1]["c"]
+        self.run_bots(paths, {"kraken": k}, now=NOW + dt.timedelta(hours=4))
 
         s1 = json.load(open(paths.bot_state("crypto-btc-eth")))
         s2 = json.load(open(paths.bot_state("crypto-xrp")))
@@ -192,7 +206,7 @@ class IsolationTests(RunnerTestCase):
         self.assertTrue(all(r["bot"] == "crypto-xrp" for r in l2))
         self.assertEqual({r["bot"] for r in recs}, {"crypto-btc-eth", "crypto-xrp"})
         # each bot's equity curve is its own
-        self.assertEqual(len(s2["equity_curve"]), 1)
+        self.assertGreaterEqual(len(s2["equity_curve"]), 1)
         self.assertEqual(s2["equity_curve"][0]["e"], 10000.0)
         self.assertNotEqual(s1["equity_curve"][-1]["e"], s2["equity_curve"][-1]["e"])
 
@@ -220,6 +234,10 @@ class IsolationTests(RunnerTestCase):
         k.candles_by = {"BTC/USD": uptrend4h(), "XRP/USD": uptrend4h()}
         k.fail = {"BTC/USD"}
         self.run_bots(paths, {"kraken": k})
+        bars = list(k.candles_by["XRP/USD"])
+        k.candles_by["XRP/USD"] = bars + [next_4h_bar(bars[-1])]
+        k.prices["XRP/USD"] = k.candles_by["XRP/USD"][-1]["c"]
+        self.run_bots(paths, {"kraken": k}, now=NOW + dt.timedelta(hours=4))
         s1 = json.load(open(paths.bot_state("crypto-btc-eth")))
         s2 = json.load(open(paths.bot_state("crypto-xrp")))
         self.assertFalse(s1["last_check"]["ok"])          # bot 1 saw API errors
@@ -247,14 +265,27 @@ class PauseTests(RunnerTestCase):
         s2 = json.load(open(paths.bot_state("crypto-xrp")))
         self.assertEqual(s1["positions"], {})
         self.assertTrue(s1["paused"])
+        # XRP queued its entry on the signal candle; fill at the next 4h open.
+        self.assertIn("XRP/USD", s2["pending_entry"])
+        bars = list(k.candles_by["XRP/USD"])
+        k.candles_by["XRP/USD"] = bars + [next_4h_bar(bars[-1])]
+        k.prices["XRP/USD"] = k.candles_by["XRP/USD"][-1]["c"]
+        self.run_bots(paths, {"kraken": k}, now=NOW + dt.timedelta(hours=4))
+        s2 = json.load(open(paths.bot_state("crypto-xrp")))
         self.assertIn("XRP/USD", s2["positions"])
         self.assertFalse(s2["paused"])
         actions = [r["action"] for r in read_jsonl(paths.bot_log("crypto-btc-eth"))]
         self.assertIn("PAUSED", actions)
         self.assertNotIn("BUY", actions)
-        # resume and confirm the bot trades again
-        runner.set_pause(paths, False, bot_id="crypto-btc-eth", now=NOW)
-        self.run_bots(paths, {"kraken": k})
+        # Resume: the bot signals on a closed candle, then fills at the next open.
+        runner.set_pause(paths, False, bot_id="crypto-btc-eth", now=NOW + dt.timedelta(hours=4))
+        self.run_bots(paths, {"kraken": k}, now=NOW + dt.timedelta(hours=4))
+        s1 = json.load(open(paths.bot_state("crypto-btc-eth")))
+        self.assertIn("BTC/USD", s1["pending_entry"])
+        nb = k.candles_by["BTC/USD"]
+        k.candles_by["BTC/USD"] = nb + [next_4h_bar(nb[-1])]
+        k.prices["BTC/USD"] = k.candles_by["BTC/USD"][-1]["c"]
+        self.run_bots(paths, {"kraken": k}, now=NOW + dt.timedelta(hours=8))
         s1 = json.load(open(paths.bot_state("crypto-btc-eth")))
         self.assertIn("BTC/USD", s1["positions"])
 
@@ -271,6 +302,11 @@ class PauseTests(RunnerTestCase):
         self.assertEqual(d["total"]["open_positions"], 0)
         runner.set_pause(paths, False, now=NOW)
         self.run_bots(paths, {"kraken": k})
+        self.assertIn("BTC/USD", json.load(open(paths.bot_state("crypto-btc-eth")))["pending_entry"])
+        nb = k.candles_by["BTC/USD"]
+        k.candles_by["BTC/USD"] = nb + [next_4h_bar(nb[-1])]
+        k.prices["BTC/USD"] = k.candles_by["BTC/USD"][-1]["c"]
+        self.run_bots(paths, {"kraken": k}, now=NOW + dt.timedelta(hours=4))
         self.assertIn("BTC/USD", json.load(open(paths.bot_state("crypto-btc-eth")))["positions"])
 
 
@@ -289,7 +325,11 @@ class RiskTests(RunnerTestCase):
         y.daily_by = {"NVDA": daily_bars([100.0 + i for i in range(1, 71)]),
                       "EUR/USD": daily_bars([1.00 + i * 0.004 for i in range(1, 71)])}
         self.run_bots(paths, {"kraken": k, "yahoo": y})
-        # Stock and forex signals now fill at the NEXT daily candle open.
+        # Crypto, stock and forex signals now fill at the NEXT candle open.
+        for sym in ("BTC/USD", "XRP/USD"):
+            bars = list(k.candles_by[sym])
+            k.candles_by[sym] = bars + [next_4h_bar(bars[-1])]
+            k.prices[sym] = k.candles_by[sym][-1]["c"]
         for sym in ("NVDA", "EUR/USD"):
             bars = list(y.daily_by[sym])
             y.daily_by[sym] = bars + [next_daily_bar(bars[-1], close=bars[-1]["c"] * 1.01)]
@@ -333,6 +373,12 @@ class RiskTests(RunnerTestCase):
         s2 = json.load(open(paths.bot_state("crypto-xrp")))
         self.assertEqual(s1["positions"], {})
         self.assertTrue(any("kill switch" in r["reason"] for r in read_jsonl(paths.bot_log("crypto-btc-eth"))))
+        self.assertIn("XRP/USD", s2["pending_entry"])
+        bars = list(k.candles_by["XRP/USD"])
+        k.candles_by["XRP/USD"] = bars + [next_4h_bar(bars[-1])]
+        k.prices["XRP/USD"] = k.candles_by["XRP/USD"][-1]["c"]
+        self.run_bots(paths, {"kraken": k}, now=NOW + dt.timedelta(hours=4))
+        s2 = json.load(open(paths.bot_state("crypto-xrp")))
         self.assertIn("XRP/USD", s2["positions"])
 
 
@@ -344,29 +390,36 @@ class CandleTests(RunnerTestCase):
         k.candles_by = {"BTC/USD": uptrend4h()}
         self.run_bots(paths, {"kraken": k})
         s = json.load(open(paths.bot_state("crypto-btc-eth")))
-        self.assertEqual(len(s["positions"]), 1)
-        qty = s["positions"]["BTC/USD"]["qty"]
-        cash = s["cash"]
+        # The signal candle only queues the entry: no self-candle fill.
+        self.assertEqual(s["positions"], {})
+        self.assertIn("BTC/USD", s["pending_entry"])
         logs = read_jsonl(paths.bot_log("crypto-btc-eth"))
-        self.assertEqual(sum(1 for r in logs if r["action"] == "BUY"), 1)
-        # rerun at the same candle (and an overlapping run at the same moment)
+        self.assertEqual(sum(1 for r in logs if r["action"] == "BUY"), 0)
+        # rerun at the same candle (and an overlapping run at the same moment): no fill, no duplicate
         self.run_bots(paths, {"kraken": k})
         self.run_bots(paths, {"kraken": k})
         s = json.load(open(paths.bot_state("crypto-btc-eth")))
-        self.assertEqual(s["positions"]["BTC/USD"]["qty"], qty)
-        self.assertEqual(s["cash"], cash)
-        logs = read_jsonl(paths.bot_log("crypto-btc-eth"))
-        self.assertEqual(sum(1 for r in logs if r["action"] == "BUY"), 1)
-        self.assertTrue(any("No new closed 4h candle" in r["reason"] for r in logs))
-        # a new candle arrives: the bot may add one more trade (still max one per pair)
+        self.assertEqual(s["positions"], {})
+        self.assertEqual(list(s["pending_entry"]), ["BTC/USD"])
+        self.assertEqual(sum(1 for r in read_jsonl(paths.bot_log("crypto-btc-eth")) if r["action"] == "BUY"), 0)
+        # a new candle arrives: the pending entry fills at its open, once.
         new_candle = list(k.candles_by["BTC/USD"]) + [{"t": uptrend4h()[-1]["t"] + 4 * 3600, "o": 230.5, "h": 232.0, "l": 230.0, "c": 231.5, "v": 1.0}]
         k.candles_by["BTC/USD"] = new_candle
         k.prices["BTC/USD"] = 231.5
-        self.run_bots(paths, {"kraken": k})
+        self.run_bots(paths, {"kraken": k}, now=NOW + dt.timedelta(hours=4))
         s = json.load(open(paths.bot_state("crypto-btc-eth")))
         self.assertEqual(len(s["positions"]), 1)
+        qty = s["positions"]["BTC/USD"]["qty"]
+        cash = s["cash"]
+        self.assertAlmostEqual(s["positions"]["BTC/USD"]["entry_price"], 230.5 * (1.0 + 0.30 / 10000.0), places=6)
         logs = read_jsonl(paths.bot_log("crypto-btc-eth"))
         self.assertEqual(sum(1 for r in logs if r["action"] == "BUY"), 1)
+        self.assertTrue(any("No new closed 4h candle" in r["reason"] for r in logs))
+        self.run_bots(paths, {"kraken": k}, now=NOW + dt.timedelta(hours=4))
+        s = json.load(open(paths.bot_state("crypto-btc-eth")))
+        self.assertEqual(s["positions"]["BTC/USD"]["qty"], qty)
+        self.assertEqual(s["cash"], cash)
+        self.assertEqual(sum(1 for r in read_jsonl(paths.bot_log("crypto-btc-eth")) if r["action"] == "BUY"), 1)
 
     def test_trade_is_logged_once_per_candle(self):
         paths = make_paths(self.tmp, [bot("crypto-btc-eth", "crypto", "BTC/USD", "kraken", "crypto-btceth-v2")])
@@ -379,10 +432,17 @@ class CandleTests(RunnerTestCase):
         k.prices["BTC/USD"] = 100.8
         self.run_bots(paths, {"kraken": k})
         self.run_bots(paths, {"kraken": k})
+        self.assertEqual([r for r in read_jsonl(paths.bot_log("crypto-btc-eth")) if r["action"] == "BUY"], [])
+        # Next closed candle: fill at its open, not at the signal close.
+        nxt = next_4h_bar(breakout[-1], open_=100.8, close=101.0)
+        k.candles_by["BTC/USD"] = breakout + [nxt]
+        k.prices["BTC/USD"] = nxt["c"]
+        self.run_bots(paths, {"kraken": k}, now=NOW + dt.timedelta(hours=4))
+        self.run_bots(paths, {"kraken": k}, now=NOW + dt.timedelta(hours=4))
         logs = read_jsonl(paths.bot_log("crypto-btc-eth"))
         buys = [r for r in logs if r["action"] == "BUY"]
         self.assertEqual(len(buys), 1)
-        self.assertEqual(buys[0]["candle_time"], runner.iso_from_ts(flat[-1]["t"] + 4 * 3600))
+        self.assertEqual(buys[0]["candle_time"], runner.iso_from_ts(nxt["t"]))
 
 
 class DailyTests(RunnerTestCase):
@@ -433,7 +493,7 @@ class DailyTests(RunnerTestCase):
         self.assertAlmostEqual(s["trades"][-1]["exit_price"], stop * 0.95, places=2)
         self.assertTrue(any(r["action"] == "SELL" and "gap" in r["reason"] for r in read_jsonl(paths.bot_log("stock-nvda"))))
 
-    def test_stock_trend_break_exit_at_the_daily_close(self):
+    def test_stock_trend_break_exit_fills_at_the_next_daily_open(self):
         paths = self._paths()
         y = FakeYahoo()
         # long flat stretch, then two up days: price sits just above the 50-bar average,
@@ -448,15 +508,25 @@ class DailyTests(RunnerTestCase):
         self.assertIn("NVDA", s.get("pending_entry") or {})
         bars = list(y.daily_by["NVDA"])
         close = 99.5
-        # Next daily candle: entry fills at its open (102.0) and the same bar's
-        # close breaks the 50-bar average, so it exits at the close.
+        # Next daily candle: entry fills at its open (102.0); its close breaks the
+        # 50-bar average, so the exit is queued for the NEXT daily open.
         bars.append({"t": bars[-1]["t"] + 86400, "o": 102.0, "h": 102.0, "l": close - 0.1, "c": close, "v": 1.0})
         y.daily_by["NVDA"] = bars
         self.run_bots(paths, {"yahoo": y}, now=NOW + dt.timedelta(days=1))
         s = json.load(open(paths.bot_state("stock-nvda")))
+        self.assertIn("NVDA", s["positions"])
+        self.assertIn("NVDA", s.get("pending_exit") or {})
+        self.assertEqual(s["trades"], [])
+        # Next daily open fills the rule-based exit, never on the signal close.
+        exit_open = 99.0
+        bars.append({"t": bars[-1]["t"] + 86400, "o": exit_open, "h": 100.5, "l": exit_open - 0.5, "c": 100.0, "v": 1.0})
+        y.daily_by["NVDA"] = bars
+        self.run_bots(paths, {"yahoo": y}, now=NOW + dt.timedelta(days=2))
+        s = json.load(open(paths.bot_state("stock-nvda")))
         self.assertNotIn("NVDA", s["positions"])
         self.assertEqual(s["trades"][-1]["exit_kind"], "trend_break")
         self.assertAlmostEqual(s["trades"][-1]["entry_price"], 102.0, places=9)
+        self.assertAlmostEqual(s["trades"][-1]["exit_price"], exit_open, places=9)
 
     def test_forex_bot_uses_its_own_profile_and_reports_no_dollar_sign(self):
         paths = make_paths(self.tmp, [bot("forex-eurusd", "forex", "EUR/USD", "yahoo", "forex")])
@@ -700,6 +770,12 @@ class NewsAndAITests(RunnerTestCase):
                     os.environ.pop("AI_API_KEY", None)
                 self.run_bots(paths, {"kraken": k}, ai_client=FakeAI() if use_news else None,
                               opener=RssOpener(["XRP crashes: warning of total collapse", "XRP panic selling"]) if use_news else OfflineNews())
+                bars = list(k.candles_by["XRP/USD"])
+                k.candles_by["XRP/USD"] = bars + [next_4h_bar(bars[-1])]
+                k.prices["XRP/USD"] = k.candles_by["XRP/USD"][-1]["c"]
+                self.run_bots(paths, {"kraken": k}, now=NOW + dt.timedelta(hours=4),
+                              ai_client=FakeAI() if use_news else None,
+                              opener=RssOpener(["XRP crashes: warning of total collapse", "XRP panic selling"]) if use_news else OfflineNews())
             s = json.load(open(paths.bot_state("crypto-xrp")))
             results.append((list(s["positions"].keys()), {k2: (v["qty"], v["stop_price"]) for k2, v in s["positions"].items()}, s["cash"]))
         self.assertEqual(results[0], results[1])
@@ -719,7 +795,11 @@ class DashboardTests(RunnerTestCase):
         y = FakeYahoo()
         y.daily_by = {"NVDA": daily_bars([100.0 + i for i in range(1, 71)])}
         self.run_bots(paths, {"kraken": k, "yahoo": y}, opener=RssOpener(["NVDA beats estimates again", "XRP jumps"]))
-        # Stock entry fills on the next daily candle open.
+        # Crypto entries fill on the next 4h candle open; stock fills on the next daily candle open.
+        for sym in ("BTC/USD", "ETH/USD", "XRP/USD"):
+            bars = list(k.candles_by[sym])
+            k.candles_by[sym] = bars + [next_4h_bar(bars[-1])]
+            k.prices[sym] = k.candles_by[sym][-1]["c"]
         bars = list(y.daily_by["NVDA"])
         y.daily_by["NVDA"] = bars + [next_daily_bar(bars[-1], close=bars[-1]["c"] * 1.01)]
         self.run_bots(paths, {"kraken": k, "yahoo": y}, now=NOW + dt.timedelta(days=1),

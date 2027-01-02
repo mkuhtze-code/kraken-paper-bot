@@ -150,6 +150,13 @@ class ShortRunnerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             p = self._paths(tmp, bot)
             recs = runner.tick_bot(bot, p, now, ts, {"binance": f})
+            self.assertFalse(any(r.get("action") == "SHORT" for r in recs))
+            # Next closed 15m candle opens: the short pending order fills at its open.
+            nxt = {"t": ts, "o": 145.5, "h": 146.0, "l": 144.5, "c": 145.0, "v": 1.0}
+            f.bars = f.bars + [nxt]
+            f.price_now = 145.0
+            recs = recs + runner.tick_bot(bot, p, now + dt.timedelta(minutes=15), ts + 900,
+                                          {"binance": f})
             opens = [r for r in recs if r.get("action") == "SHORT"]
             self.assertEqual(len(opens), 1, [r.get("action") for r in recs])
             self.assertIn("SELL SHORT", opens[0]["reason"])

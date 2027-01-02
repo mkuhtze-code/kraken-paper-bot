@@ -336,7 +336,8 @@
           '<div class="sc-meta">PF ' + esc(pfValue(s.profit_factor_display != null ? s.profit_factor_display : s.profit_factor)) +
           ' \u00b7 ' + esc(s.trades == null ? 0 : s.trades) + ' trades \u00b7 DD -' + Number(s.max_drawdown_pct || 0).toFixed(2) + '% \u00b7 ' +
           Number(s.days_without_trade || 0).toFixed(1) + 'd no trade</div>' +
-          '<div class="sc-reason">' + esc(s.reason || "") + '</div></a>';
+          '<div class="sc-reason">' + esc(s.reason || "") + '</div>' +
+          (s.fill_rule_note ? '<div class="sc-reason muted">' + esc(s.fill_rule_note) + '</div>' : "") + '</a>';
       }).join("") + '</div>' : '<div class="empty">No scorecards yet. They fill in on the next tick.</div>';
     }
     var rulesBox = $("scorecard-rules");
@@ -389,7 +390,8 @@
       '<div><span class="label">Days without a closed trade</span><b>' + Number(s.days_without_trade || 0).toFixed(1) + '</b></div>' +
       '</div>' +
       '<p class="reason small">' + (ap.exempt ? "<b>Exempt from auto-pause:</b> this bot is part of a running pre-registered fixed test. " + esc(ap.note || "") :
-        (ap.would_pause ? "<b>Auto-pause rule met:</b> " + esc(ap.reason || "") : "No auto-pause rule is met now.")) + '</p>';
+        (ap.would_pause ? "<b>Auto-pause rule met:</b> " + esc(ap.reason || "") : "No auto-pause rule is met now.")) + '</p>' +
+      (s.fill_rule_note ? '<p class="reason small fill-rule-note">' + esc(s.fill_rule_note) + '</p>' : "");
   }
 
   var MINT = "#2fe3a0", RED = "#ff5c5c";
@@ -2777,6 +2779,19 @@
     renderAsset(b, d);
 
     var pending = (b.pending_orders || []).map(function (o) {
+      if (o.order_type === "next_open_entry" || o.order_type === "next_open_exit") {
+        var isExit = o.order_type === "next_open_exit";
+        var sideWord = o.side === "short" ? "SHORT" : "LONG";
+        return '<article class="pos"><div class="pos-head"><span class="pos-pair">' + esc(o.pair) +
+          ' <span class="tag info">' + (isExit ? "EXIT PENDING" : "NEXT OPEN PENDING") + '</span></span></div>' +
+          '<div class="kv"><span>Pending order</span><b>' + (isExit ? "Close " : (o.side === "short" ? "SELL SHORT " : "BUY ")) + sideWord + "</b></div>" +
+          (o.stop != null && !isExit ? '<div class="kv"><span>Hard stop if filled</span><b>' + price(o.stop, b.market) + "</b></div>" : "") +
+          '<div class="kv"><span>Fill rule</span><b>fills at next open</b></div>' +
+          '<p class="reason">Recorded in the state file: fills at next open (the first ' + esc(b.timeframe || "") +
+          ' candle open after the signal candle ' + esc(shortTime(o.signal_time || o.placed_at)) +
+          "), with normal fee and slippage. It never fills on the signal candle and is filled only once. " +
+          esc(o.reason || "") + "</p></article>";
+      }
       return '<article class="pos"><div class="pos-head"><span class="pos-pair">' + esc(o.pair) + ' <span class="tag info">LIMIT WAITING</span></span></div>' +
         '<div class="kv"><span>Maker limit order</span><b>' + (o.side === "short" ? "SELL SHORT at " : "BUY at ") + price(o.limit, b.market) + "</b></div>" +
         '<div class="kv"><span>Hard stop if filled</span><b>' + price(o.stop, b.market) + "</b></div>" +

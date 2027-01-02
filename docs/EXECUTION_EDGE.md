@@ -242,3 +242,15 @@ python3 tools/execution_edge_report.py     # writes data/execution/results.json 
 ```
 
 The manual-only workflow **execution-edge** (`.github/workflows/execution.yml`) runs the same two commands and commits the compact summaries, results and this report. It never changes a live bot.
+
+## Live paper fill rule (next-open fills)
+
+The live paper bots now fill the way the backtest fills. A signal that appears on a closed candle does not trade at that candle's close. It becomes a pending order and fills at the open of the next candle. That next open is the fill price, plus the usual paper fee and measured slippage, for both entries and rule-based exits. The signal candle itself is never used as a fill candle.
+
+Stops and liquidation are unchanged and still work inside the bar. A stop can fill mid-candle, and a gap through a stop still fills at the stop or the gap price under the existing rules. When a pending entry meets a stop on the same fill candle, the stop has priority: a gap through the stop skips the entry, and a stop hit after entry still closes the position on that candle. The bot never opens and closes on a candle in a way the backtest engine cannot also do.
+
+Pending orders are saved in each bot's state file (`pending_entry` / `pending_exit`), so a workflow restart does not lose or duplicate them. The positions view lists each one with a "fills at next open" line. If the bot misses a tick and the next candle has already closed when it runs, the order fills at the first candle open after the signal and the log marks it `LATE FILL`. One signal fills at most once. Maker limit orders and the paper policy, bot rules, fees and pool guard are unchanged.
+
+Each bot scorecard has a comparison line: trades closed since this change count as **next-open fills**, while older trades keep their old same-candle label, so old and new results are not mixed without a note.
+
+This matches the backtest engine (`bt_engine`, and the JavaScript engine in `docs/backtest-engine.js`) because both wait for a closed candle to produce a signal and then execute at the next candle's open with the same fee and slippage model. Live results are no longer flattered by an impossible fill at the signal candle's close.

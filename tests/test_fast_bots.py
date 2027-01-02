@@ -209,25 +209,33 @@ class FastBotRunnerTests(unittest.TestCase):
         k.prices = {"XRP/USD": bars[-1]["c"]}
         self.run_once(paths, k)
         s = json.load(open(paths.bot_state("crypto-xrp-15m")))
-        self.assertIn("XRP/USD", s["positions"])
+        # The signal candle only queues the entry: no self-candle fill.
+        self.assertEqual(s["positions"], {})
+        self.assertIn("XRP/USD", s["pending_entry"])
         self.assertEqual(s["timeframe"], "15m")
         self.assertEqual(s["last_processed_candle"]["XRP/USD"], bars[-1]["t"])
+        # The next closed 15m candle fills the entry at its open.
+        fill_bar = next_bar_15m(bars[-1], bars[-1]["c"] + 0.5)
+        bars_fill = list(bars) + [fill_bar]
+        k.candles_by["XRP/USD"] = bars_fill
+        k.prices["XRP/USD"] = fill_bar["c"]
+        self.run_once(paths, k, now=NOW + dt.timedelta(minutes=15))
+        s = json.load(open(paths.bot_state("crypto-xrp-15m")))
+        self.assertIn("XRP/USD", s["positions"])
         pos = s["positions"]["XRP/USD"]
-        self.assertEqual(pos["entry_candle"], bars[-1]["t"])
-        # The stop and the size come from the 15m ATR, with the 1% risk cap kept.
+        self.assertEqual(pos["entry_candle"], fill_bar["t"])
+        # The stop and the size come from the 15m ATR at the signal, with the 1% risk cap kept.
         p = profiles.get_profile("crypto", "crypto", "15m")
         atr15 = rules.atr(bars, p["atr_period"])
-        # Entries now fill at the next candle open (live price at the first tick
-        # after the close) with measured XRP slippage 1.55 bps on the entry fill.
         slip = 1.55 / 10000.0
-        entry_fill = bars[-1]["c"] * (1.0 + slip)
+        entry_fill = fill_bar["o"] * (1.0 + slip)
         self.assertAlmostEqual(pos["entry_price"], entry_fill, places=9)
         self.assertAlmostEqual(pos["entry_slippage_usd"], pos["qty"] * entry_fill * slip, places=9)
         self.assertAlmostEqual(pos["stop_price"], entry_fill - p["stop_value"] * atr15, places=9)
         self.assertLessEqual(pos["risk_pct_of_equity"], 1.0 + 1e-9)
         self.assertGreater(pos["risk_pct_of_equity"], 0.90)
         # Reruns on the same closed 15m candle (a late burst of ticks) do nothing.
-        later = NOW + dt.timedelta(minutes=3)
+        later = NOW + dt.timedelta(minutes=18)
         self.run_once(paths, k, now=later)
         self.run_once(paths, k, now=later + dt.timedelta(minutes=2))
         s2 = json.load(open(paths.bot_state("crypto-xrp-15m")))
@@ -242,19 +250,28 @@ class FastBotRunnerTests(unittest.TestCase):
         s3 = json.load(open(paths.bot_state("crypto-xrp-15m")))
         self.assertNotIn("XRP/USD", s3["positions"])
         self.assertEqual(s3["trades"][-1]["exit_kind"], "stop")
-        k.prices["XRP/USD"] = bars[-1]["c"]
+        k.prices["XRP/USD"] = fill_bar["c"]
         self.run_once(paths, k, now=later + dt.timedelta(minutes=5))
         logs = read_jsonl(paths.bot_log("crypto-xrp-15m"))
         self.assertEqual(sum(1 for r in logs if r["action"] == "BUY"), 1)
-        # A new closed 15m candle with the trend still up can trade again.
-        bars2 = list(bars) + [next_bar_15m(bars[-1], bars[-1]["c"] + 1.0)]
+        # A new closed 15m candle queues the next signal; the one after that fills it.
+        sig_bar = next_bar_15m(fill_bar, fill_bar["c"] + 1.0)
+        bars2 = list(bars_fill) + [sig_bar]
         k.candles_by["XRP/USD"] = bars2
-        k.prices["XRP/USD"] = bars2[-1]["c"]
+        k.prices["XRP/USD"] = sig_bar["c"]
         self.run_once(paths, k, now=later + dt.timedelta(minutes=16))
         s4 = json.load(open(paths.bot_state("crypto-xrp-15m")))
-        self.assertIn("XRP/USD", s4["positions"])
-        self.assertEqual(s4["positions"]["XRP/USD"]["entry_candle"], bars2[-1]["t"])
-        self.assertEqual(s4["last_processed_candle"]["XRP/USD"], bars2[-1]["t"])
+        self.assertEqual(s4["positions"], {})
+        self.assertIn("XRP/USD", s4["pending_entry"])
+        fill_bar2 = next_bar_15m(sig_bar, sig_bar["c"] + 0.5)
+        bars3 = bars2 + [fill_bar2]
+        k.candles_by["XRP/USD"] = bars3
+        k.prices["XRP/USD"] = fill_bar2["c"]
+        self.run_once(paths, k, now=later + dt.timedelta(minutes=31))
+        s5 = json.load(open(paths.bot_state("crypto-xrp-15m")))
+        self.assertIn("XRP/USD", s5["positions"])
+        self.assertEqual(s5["positions"]["XRP/USD"]["entry_candle"], fill_bar2["t"])
+        self.assertEqual(s5["last_processed_candle"]["XRP/USD"], fill_bar2["t"])
         logs = read_jsonl(paths.bot_log("crypto-xrp-15m"))
         self.assertEqual(sum(1 for r in logs if r["action"] == "BUY"), 2)
 
@@ -382,7 +399,8 @@ class ScheduleGuardTests(unittest.TestCase):
         self.assertFalse(any(r["action"] in ("SIGNAL", "CANDLE", "BUY") for r in idle))
         s2 = json.load(open(paths.bot_state("crypto-xrp-15m")))
         self.assertEqual(s2["last_processed_candle"]["XRP/USD"], flat[-1]["t"])
-        # The next 15m candle closes. The very next 5-minute tick must process it.
+        # The next 15m candle closes. The very next 5-minute tick must process it,
+        # but the signal only queues a pending entry for the following open.
         new_bar = {"t": flat[-1]["t"] + STEP_15M, "o": 100.0, "h": 101.2, "l": 100.0, "c": 101.0, "v": 1.0}
         bars2 = list(flat) + [new_bar]
         k.candles_by["XRP/USD"] = bars2
@@ -392,11 +410,24 @@ class ScheduleGuardTests(unittest.TestCase):
                         news_opener=OfflineNews())
         s3 = json.load(open(paths.bot_state("crypto-xrp-15m")))
         self.assertEqual(s3["last_processed_candle"]["XRP/USD"], new_bar["t"])
-        self.assertIn("XRP/USD", s3["positions"])
-        self.assertEqual(s3["positions"]["XRP/USD"]["entry_candle"], new_bar["t"])
+        self.assertEqual(s3["positions"], {})
+        self.assertIn("XRP/USD", s3["pending_entry"])
         fresh = read_jsonl(log_path)[before2:]
         self.assertTrue(any(r["action"] == "CANDLE" and r.get("candle_time") for r in fresh))
-        self.assertTrue(any(r["action"] == "BUY" for r in fresh))
+        self.assertTrue(any(r["action"] == "NEXT_OPEN" for r in fresh))
+        # The following 15m candle opens and the pending entry fills at its open.
+        fill_bar = next_bar_15m(new_bar, new_bar["c"] + 0.5)
+        bars3 = bars2 + [fill_bar]
+        k.candles_by["XRP/USD"] = bars3
+        k.prices["XRP/USD"] = fill_bar["c"]
+        before3 = len(read_jsonl(log_path))
+        runner.run_once(sources={"kraken": k}, paths=paths, now=NOW + dt.timedelta(minutes=25),
+                        news_opener=OfflineNews())
+        s4 = json.load(open(paths.bot_state("crypto-xrp-15m")))
+        self.assertIn("XRP/USD", s4["positions"])
+        self.assertEqual(s4["positions"]["XRP/USD"]["entry_candle"], fill_bar["t"])
+        fresh2 = read_jsonl(log_path)[before3:]
+        self.assertTrue(any(r["action"] == "BUY" for r in fresh2))
 
 
 class GapTests(unittest.TestCase):
@@ -442,12 +473,22 @@ class GapTests(unittest.TestCase):
         self.assertIn("asleep from", gap_logs[0]["reason"])
         self.assertIn("180 minutes", gap_logs[0]["reason"])
         self.assertIn("did not catch up missed trades", gap_logs[0]["reason"])
-        # Only one entry, on the newest closed candle. The 12 missed candles were never replayed.
+        # Only one entry signal, on the newest closed candle. The 12 missed candles were never replayed.
+        buys = [r for r in logs if r["action"] == "BUY"]
+        self.assertEqual(len(buys), 0)
+        self.assertIn("XRP/USD", s["pending_entry"])
+        self.assertEqual(s["last_processed_candle"]["XRP/USD"], after[-1]["t"])
+        # The next candle fills that pending entry at its open.
+        fill_bar = next_bar_15m(after[-1], after[-1]["c"] + 0.5)
+        k.candles_by = {"XRP/USD": list(after) + [fill_bar]}
+        k.prices = {"XRP/USD": fill_bar["c"]}
+        self.run_once(paths, k, now=later + dt.timedelta(minutes=15))
+        s2 = json.load(open(paths.bot_state("crypto-xrp-15m")))
+        logs = read_jsonl(paths.bot_log("crypto-xrp-15m"))
         buys = [r for r in logs if r["action"] == "BUY"]
         self.assertEqual(len(buys), 1)
-        self.assertEqual(buys[0].get("candle_time"), runner.iso_from_ts(after[-1]["t"]))
-        self.assertEqual(s["last_processed_candle"]["XRP/USD"], after[-1]["t"])
-        self.assertEqual(s["positions"]["XRP/USD"]["entry_candle"], after[-1]["t"])
+        self.assertEqual(buys[0].get("candle_time"), runner.iso_from_ts(fill_bar["t"]))
+        self.assertEqual(s2["positions"]["XRP/USD"]["entry_candle"], fill_bar["t"])
         # The dashboard carries the gap for the home page and the bot page.
         doc = json.load(open(paths.dashboard))
         self.assertEqual(doc["last_gap"]["minutes"], 180)

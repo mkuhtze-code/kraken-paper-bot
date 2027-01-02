@@ -82,6 +82,14 @@ def long_15m():
     return bars
 
 
+def next_15m_bar(prev, open_=None, high=None, low=None, close=None):
+    """One more 15m candle after `prev`. Next-open orders fill at this bar's open."""
+    o = prev["c"] if open_ is None else open_
+    c = o if close is None else close
+    return bar(prev["t"] + 900, o, (max(o, c) + 0.5 if high is None else high),
+               (min(o, c) - 0.5 if low is None else low), c)
+
+
 def short_15m():
     """Flat 15m bars, a 3-candle bounce, then a close below the 20-bar low."""
     bars = flat_15m(50, base=99.0)
@@ -603,9 +611,19 @@ class DaytradeRunnerTests(unittest.TestCase):
         bars = long_15m()
         src = FakeDaySource(bars, rising_4h(), price=bars[-1]["c"])
         self.run_once(paths, src)
+        s0 = load_state(paths)
+        self.assertEqual(s0["positions"], {})
+        self.assertIn("BTC/USD", s0["pending_entry"])
+        # Next closed 15m open fills the entry at that open.
+        nxt = next_15m_bar(bars[-1], open_=bars[-1]["c"], close=bars[-1]["c"] + 0.4)
+        bars2 = bars + [nxt]
+        self.run_once(paths, FakeDaySource(bars2, rising_4h(), price=nxt["c"]),
+                      now=NOW + dt.timedelta(minutes=15))
         s = load_state(paths)
         pos = s["positions"]["BTC/USD"]
         self.assertEqual(pos["side"], "long")
+        self.assertEqual(pos["entry_candle"], nxt["t"])
+        self.assertAlmostEqual(pos["entry_price"], nxt["o"] * (1.0 + 0.30 / 10000.0), places=6)
         self.assertEqual(pos["leverage"], 2.0)
         self.assertAlmostEqual(pos["margin"], pos["notional"] / 2, places=6)
         self.assertAlmostEqual(pos["liquidation_price"], pos["entry_price"] * 0.504, places=6)
@@ -619,7 +637,7 @@ class DaytradeRunnerTests(unittest.TestCase):
         self.assertIn("4h filter UP", buy[0]["reason"])
         self.assertTrue(any("15m entries with a 4h trend filter; long AND short" in r["reason"] for r in logs))
         # Second run on the same closed 15m candle does nothing.
-        self.run_once(paths, FakeDaySource(bars, rising_4h(), price=bars[-1]["c"]), now=NOW + dt.timedelta(minutes=3))
+        self.run_once(paths, FakeDaySource(bars2, rising_4h(), price=nxt["c"]), now=NOW + dt.timedelta(minutes=18))
         s2 = load_state(paths)
         self.assertEqual(s2["positions"]["BTC/USD"]["qty"], pos["qty"])
         self.assertEqual(sum(1 for r in read_log(paths) if r["kind"] == "trade" and r["action"] == "BUY"), 1)
@@ -629,6 +647,11 @@ class DaytradeRunnerTests(unittest.TestCase):
         bars = short_15m()
         src = FakeDaySource(bars, falling_4h(), price=bars[-1]["c"])
         self.run_once(paths, src)
+        self.assertEqual(load_state(paths)["positions"], {})
+        nxt = next_15m_bar(bars[-1], open_=bars[-1]["c"], close=bars[-1]["c"] - 0.4)
+        bars2 = bars + [nxt]
+        self.run_once(paths, FakeDaySource(bars2, falling_4h(), price=nxt["c"]),
+                      now=NOW + dt.timedelta(minutes=15))
         s = load_state(paths)
         pos = s["positions"]["BTC/USD"]
         self.assertEqual(pos["side"], "short")
@@ -656,6 +679,10 @@ class DaytradeRunnerTests(unittest.TestCase):
         paths = make_paths(self.tmp, [day_bot(leverage=5, leverage_max=50)])
         bars = wide_15m()
         self.run_once(paths, FakeDaySource(bars, rising_4h(), price=bars[-1]["c"]))
+        nxt = next_15m_bar(bars[-1], open_=bars[-1]["c"], close=bars[-1]["c"] + 0.4)
+        bars2 = bars + [nxt]
+        self.run_once(paths, FakeDaySource(bars2, rising_4h(), price=nxt["c"]),
+                      now=NOW + dt.timedelta(minutes=15))
         s = load_state(paths)
         pos = s["positions"]["BTC/USD"]
         liq = pos["liquidation_price"]
@@ -665,8 +692,8 @@ class DaytradeRunnerTests(unittest.TestCase):
         self.assertLess(liq, pos["stop_price"])
         self.assertGreaterEqual(pos["liq_gap"], 1.6 - 1e-9)
         # A price gap straight through the liquidation price is still logged as a LIQUIDATION.
-        later = NOW + dt.timedelta(minutes=3)
-        self.run_once(paths, FakeDaySource(bars, rising_4h(), price=liq * 0.99), now=later)
+        later = NOW + dt.timedelta(minutes=18)
+        self.run_once(paths, FakeDaySource(bars2, rising_4h(), price=liq * 0.99), now=later)
         s2 = load_state(paths)
         self.assertEqual(s2["positions"], {})
         trade = s2["trades"][-1]
@@ -687,9 +714,13 @@ class DaytradeRunnerTests(unittest.TestCase):
         paths = make_paths(self.tmp, [day_bot(leverage=2)])
         bars = long_15m()
         self.run_once(paths, FakeDaySource(bars, rising_4h(), price=bars[-1]["c"]))
+        nxt = next_15m_bar(bars[-1], open_=bars[-1]["c"], close=bars[-1]["c"] + 0.4)
+        bars2 = bars + [nxt]
+        self.run_once(paths, FakeDaySource(bars2, rising_4h(), price=nxt["c"]),
+                      now=NOW + dt.timedelta(minutes=15))
         pos = load_state(paths)["positions"]["BTC/USD"]
-        self.run_once(paths, FakeDaySource(bars, rising_4h(), price=pos["stop_price"] * 0.999),
-                      now=NOW + dt.timedelta(minutes=3))
+        self.run_once(paths, FakeDaySource(bars2, rising_4h(), price=pos["stop_price"] * 0.999),
+                      now=NOW + dt.timedelta(minutes=18))
         s2 = load_state(paths)
         self.assertEqual(s2["trades"][-1]["exit_kind"], "stop")
         self.assertFalse(any(r["action"] == "LIQUIDATION" for r in read_log(paths)))
@@ -698,12 +729,26 @@ class DaytradeRunnerTests(unittest.TestCase):
         paths = make_paths(self.tmp, [day_bot(leverage=2)])
         bars = long_15m()
         self.run_once(paths, FakeDaySource(bars, rising_4h(), price=bars[-1]["c"]))
+        nxt = next_15m_bar(bars[-1], open_=bars[-1]["c"], close=bars[-1]["c"] + 0.4)
+        bars2 = bars + [nxt]
+        self.run_once(paths, FakeDaySource(bars2, rising_4h(), price=nxt["c"]),
+                      now=NOW + dt.timedelta(minutes=15))
         self.assertIn("BTC/USD", load_state(paths)["positions"])
-        self.run_once(paths, FakeDaySource(bars, falling_4h(), price=bars[-1]["c"]),
-                      now=NOW + dt.timedelta(minutes=3))
+        # Filter flip on a closed candle queues a next-open exit, not a same-candle close.
+        self.run_once(paths, FakeDaySource(bars2, falling_4h(), price=nxt["c"]),
+                      now=NOW + dt.timedelta(minutes=18))
+        s1 = load_state(paths)
+        self.assertIn("BTC/USD", s1["positions"])
+        self.assertIn("BTC/USD", s1["pending_exit"])
+        exit_bar = next_15m_bar(bars2[-1], open_=bars2[-1]["c"], close=bars2[-1]["c"] - 0.2)
+        bars3 = bars2 + [exit_bar]
+        self.run_once(paths, FakeDaySource(bars3, falling_4h(), price=exit_bar["c"]),
+                      now=NOW + dt.timedelta(minutes=33))
         s2 = load_state(paths)
         self.assertEqual(s2["positions"], {})
         self.assertEqual(s2["trades"][-1]["exit_kind"], "filter_flip")
+        self.assertAlmostEqual(s2["trades"][-1]["exit_price"],
+                               exit_bar["o"] * (1.0 - 0.30 / 10000.0), places=6)
         self.assertIn("4h FILTER FLIP EXIT", s2["trades"][-1]["exit_reason"])
 
     def test_maker_limit_fills_only_if_a_later_candle_trades_through_it(self):
@@ -764,8 +809,11 @@ class DaytradeRunnerTests(unittest.TestCase):
         paths = make_paths(self.tmp, [day_bot(leverage=2)])
         bars = long_15m()
         self.run_once(paths, FakeDaySource(bars, rising_4h(), price=bars[-1]["c"]))
+        nxt = next_15m_bar(bars[-1], open_=bars[-1]["c"], close=bars[-1]["c"])
+        self.run_once(paths, FakeDaySource(bars + [nxt], rising_4h(), price=nxt["c"]),
+                      now=NOW + dt.timedelta(minutes=15))
         bot = registry.normalise_bot(day_bot(leverage=2))
-        snap = runner.bot_snapshot(bot, paths, NOW)
+        snap = runner.bot_snapshot(bot, paths, NOW + dt.timedelta(minutes=15))
         self.assertEqual(snap["strategy"], "daytrade")
         self.assertTrue(snap["short_allowed"])
         self.assertEqual(snap["leverage"], 2)
@@ -822,6 +870,9 @@ class DaytradeRunnerTests(unittest.TestCase):
         paths = make_paths(self.tmp, [day_bot(risk_mode="usd", risk_value=250, leverage_max=50)])
         bars = long_15m()
         self.run_once(paths, FakeDaySource(bars, rising_4h(), price=bars[-1]["c"]))
+        nxt = next_15m_bar(bars[-1], open_=bars[-1]["c"], close=bars[-1]["c"] + 0.4)
+        self.run_once(paths, FakeDaySource(bars + [nxt], rising_4h(), price=nxt["c"]),
+                      now=NOW + dt.timedelta(minutes=15))
         pos = load_state(paths)["positions"]["BTC/USD"]
         self.assertAlmostEqual(pos["risk_amount"], 250.0, delta=2.0)
         self.assertEqual(pos["risk_mode"], "usd")
@@ -848,12 +899,18 @@ class DaytradeRunnerTests(unittest.TestCase):
         self.assertEqual(load_state(paths)["positions"], {})
         logs = read_log(paths)
         self.assertTrue(any("1 of 2" in r["reason"] for r in logs))
-        # Second close beyond 101.6: enter on this close.
+        # Second close beyond 101.6: queues the entry for the next 15m open.
         b2 = b1 + [bar(sig + 1800, 101.8, 102.2, 101.7, 102.1)]
         self.run_once(paths, FakeDaySource(b2, rising_4h(), price=102.1), now=NOW + dt.timedelta(minutes=6))
+        s_conf = load_state(paths)
+        self.assertEqual(s_conf["positions"], {})
+        self.assertIn("BTC/USD", s_conf["pending_entry"])
+        # Next 15m open fills the entry at 102.1 plus measured BTC 0.30 bps entry slippage.
+        nxt = next_15m_bar(b2[-1], open_=102.1, close=102.3)
+        self.run_once(paths, FakeDaySource(b2 + [nxt], rising_4h(), price=102.3),
+                      now=NOW + dt.timedelta(minutes=21))
         s = load_state(paths)
         self.assertIn("BTC/USD", s["positions"])
-        # Live price 102.1 at the first tick after the close, plus measured BTC 0.30 bps entry slippage.
         self.assertAlmostEqual(s["positions"]["BTC/USD"]["entry_price"], 102.1 * (1.0 + 0.30 / 10000.0), places=6)
         buys = [r for r in read_log(paths) if r["kind"] == "trade" and r["action"] == "BUY"]
         self.assertEqual(len(buys), 1)
@@ -875,8 +932,11 @@ class DaytradeRunnerTests(unittest.TestCase):
         paths = make_paths(self.tmp, [day_bot(risk_mode="usd", risk_value=250, leverage_max=50)])
         bars = long_15m()
         self.run_once(paths, FakeDaySource(bars, rising_4h(), price=bars[-1]["c"]))
+        nxt = next_15m_bar(bars[-1], open_=bars[-1]["c"], close=bars[-1]["c"] + 0.4)
+        self.run_once(paths, FakeDaySource(bars + [nxt], rising_4h(), price=nxt["c"]),
+                      now=NOW + dt.timedelta(minutes=15))
         bot = registry.normalise_bot(day_bot(risk_mode="usd", risk_value=250, leverage_max=50))
-        snap = runner.bot_snapshot(bot, paths, NOW)
+        snap = runner.bot_snapshot(bot, paths, NOW + dt.timedelta(minutes=15))
         self.assertEqual(snap["leverage_max"], 50)
         self.assertEqual(snap["risk_mode"], "usd")
         self.assertAlmostEqual(snap["risk_value"], 250.0)

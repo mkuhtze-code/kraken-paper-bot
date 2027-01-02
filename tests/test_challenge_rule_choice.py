@@ -89,6 +89,14 @@ class ChallengeRuleRunnerTests(unittest.TestCase):
         paths = self._run(bot)
         recs = runner.tick_bot(bot, paths, NOW, TS, {"binance": src})
         saved = json.load(open(paths.bot_state(BOT_ID), encoding="utf-8"))
+        self.assertEqual(saved["positions"], {})
+        self.assertIn("BTC/USD", saved["pending_entry"])
+        # Next closed 1h candle opens: the pending entry fills at its open.
+        nxt = {"t": TS, "o": 230.0, "h": 231.5, "l": 229.8, "c": 231.0, "v": 1.0}
+        src.bars = src.bars + [nxt]
+        src.price_now = 231.0
+        recs = recs + runner.tick_bot(bot, paths, NOW + dt.timedelta(hours=1), TS + 3600, {"binance": src})
+        saved = json.load(open(paths.bot_state(BOT_ID), encoding="utf-8"))
         pos = saved["positions"]["BTC/USD"]
         self.assertEqual(pos["side"], "long")
         self.assertEqual(pos["exit_rule"]["timeframe"], "1h")
@@ -113,12 +121,17 @@ class ChallengeRuleRunnerTests(unittest.TestCase):
         src = FakeSource()
         paths = self._run(bot)
         runner.tick_bot(bot, paths, NOW, TS, {"binance": src})
+        nxt = {"t": TS, "o": 230.0, "h": 231.5, "l": 229.8, "c": 231.0, "v": 1.0}
+        src.bars = src.bars + [nxt]
+        src.price_now = 231.0
+        runner.tick_bot(bot, paths, NOW + dt.timedelta(hours=1), TS + 3600, {"binance": src})
         saved = json.load(open(paths.bot_state(BOT_ID), encoding="utf-8"))
         pos = saved["positions"]["BTC/USD"]
         entry = pos["entry_price"]
         r_dist = abs(entry - pos["stop_price"])
         src.price_now = entry + r_dist + 0.05
-        recs = runner.tick_bot(bot, paths, NOW + dt.timedelta(minutes=5), TS + 300, {"binance": src})
+        recs = runner.tick_bot(bot, paths, NOW + dt.timedelta(hours=1, minutes=5), TS + 3900,
+                               {"binance": src})
         saved = json.load(open(paths.bot_state(BOT_ID), encoding="utf-8"))
         pos = saved["positions"]["BTC/USD"]
         self.assertTrue(pos.get("break_even_armed"))
@@ -158,9 +171,20 @@ class ChallengeRuleRunnerTests(unittest.TestCase):
         paths = self._run(bot, state)
         runner.tick_bot(bot, paths, NOW + dt.timedelta(hours=1), TS + 3600, {"binance": src2})
         saved = json.load(open(paths.bot_state(BOT_ID), encoding="utf-8"))
+        # The close below the average queues a next-open exit; the position stays open.
+        self.assertIn("BTC/USD", saved["positions"])
+        self.assertIn("BTC/USD", saved["pending_exit"])
+        self.assertEqual(saved["trades"], [])
+        # Next closed 1h candle opens: the rule-based exit fills at that open.
+        exit_bar = {"t": last_t + 3600, "o": 150.0, "h": 151.0, "l": 149.5, "c": 150.5, "v": 1.0}
+        src2.bars = bars + [exit_bar]
+        src2.price_now = 150.5
+        runner.tick_bot(bot, paths, NOW + dt.timedelta(hours=2), TS + 7200, {"binance": src2})
+        saved = json.load(open(paths.bot_state(BOT_ID), encoding="utf-8"))
         self.assertNotIn("BTC/USD", saved["positions"])
         trade = next(t for t in reversed(saved["trades"]) if t["pair"] == "BTC/USD")
         self.assertEqual(trade["exit_kind"], "trend_break")
+        self.assertEqual(trade["exit_fill_rule"], "next_open")
         self.assertIn("100-bar average", trade["exit_reason"])
 
     def test_kill_floor_at_40_stops_and_marks_dead_then_stays_stopped(self):

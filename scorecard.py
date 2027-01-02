@@ -28,6 +28,7 @@ DRAWDOWN_LIMIT_PCT = float(config.MAX_TOTAL_DRAWDOWN_PCT)  # existing 25% kill l
 LOSS_CAP_NEAR_PCT = 90.0          # loss cap used at or above 90% -> auto-pause
 MIN_TRADES_FOR_RETURN = 10        # negative return after at least 10 closed trades -> auto-pause
 NO_TRADE_DAYS = 14.0              # no closed trade for 14 days while enabled -> auto-pause
+NEXT_OPEN_FILL_SINCE = "2027-01-02T00:00:00Z"  # live fill rule change: entries/exits fill at next candle open
 
 # Grade bars. The whole curve and all closed trades count, never one best trade.
 STRONG_MIN_TRADES = 10
@@ -163,6 +164,33 @@ def metrics(bot, state, equity, now):
         fees += float(pos.get("entry_fee", 0.0) or 0.0)
         slippage += float(pos.get("entry_slippage_usd", 0.0) or 0.0)
 
+    # Fill-rule comparison: new trades are labelled next-open by the live runner.
+    # Trades without a label fall back to the change timestamp so old and new
+    # fills are never mixed silently.
+    cutoff_dt = _parse_iso(NEXT_OPEN_FILL_SINCE)
+    cutoff_ts = int(cutoff_dt.timestamp()) if cutoff_dt is not None else 0
+    next_open_fills = 0
+    same_candle_fills = 0
+    for t in trades:
+        entry_rule = str(t.get("entry_fill_rule") or "")
+        exit_rule = str(t.get("exit_fill_rule") or "")
+        if entry_rule == "next_open" or exit_rule == "next_open":
+            next_open_fills += 1
+        elif entry_rule in ("same_candle", "maker_limit") or exit_rule == "same_candle":
+            same_candle_fills += 1
+        else:
+            when = _parse_iso(t.get("exit_time"))
+            when_ts = int(when.timestamp()) if when is not None else 0
+            if when_ts >= cutoff_ts:
+                next_open_fills += 1
+            else:
+                same_candle_fills += 1
+    fill_rule_note = (
+        f"Fill-rule comparison: {next_open_fills} of {len(trades)} closed trade(s) count as next-open fills "
+        f"(entries and rule-based exits fill at the next candle open since {NEXT_OPEN_FILL_SINCE}); "
+        f"{same_candle_fills} older trade(s) filled in the same tick at the signal candle close. "
+        f"Do not compare old and new fills without this note.")
+
     last_exit_ts = None
     for t in trades:
         when = _parse_iso(t.get("exit_time"))
@@ -194,6 +222,10 @@ def metrics(bot, state, equity, now):
         "slippage_usd": _round(slippage),
         "slippage_pct_of_start": _round((slippage / start_equity * 100.0) if start_equity > 0 else 0.0),
         "days_without_trade": _round(days_without_trade, 2),
+        "next_open_fills": next_open_fills,
+        "same_candle_fills": same_candle_fills,
+        "fill_rule_since": NEXT_OPEN_FILL_SINCE,
+        "fill_rule_note": fill_rule_note,
     }
 
 
