@@ -1,6 +1,6 @@
 {
- "generated_at": "2027-01-02T17:50:47Z",
- "heartbeat_ts": 1798912247,
+ "generated_at": "2027-01-02T17:55:47Z",
+ "heartbeat_ts": 1798912547,
  "paper_only": true,
  "last_gap": null,
  "global_paused": false,
@@ -30,8 +30,8 @@
    "run_started_at": "2027-01-02T15:30:32Z",
    "run_start_equity": 100.0,
    "elapsed_days": 0.1,
-   "equity": 93.9,
-   "return_pct": -6.1,
+   "equity": 94.87,
+   "return_pct": -5.13,
    "profit_factor": null,
    "profit_factor_display": "n/a",
    "win_rate_pct": null,
@@ -198,8 +198,8 @@
    "reset_by": ""
   },
   "blocked_entries": [],
-  "last_checked_at": "2027-01-02T17:50:47Z",
-  "generated_at": "2027-01-02T17:50:47Z"
+  "last_checked_at": "2027-01-02T17:55:47Z",
+  "generated_at": "2027-01-02T17:55:47Z"
  },
  "saved_profiles": [
   {
@@ -765,11 +765,11 @@
  ],
  "total": {
   "starting": 10100.0,
-  "equity": 10093.9,
-  "pnl": -6.1,
-  "pnl_pct": -0.060396039603963995,
-  "today_pnl": -6.1,
-  "today_pnl_pct": -0.060396039603960394,
+  "equity": 10094.87,
+  "pnl": -5.13,
+  "pnl_pct": -0.050792079207912864,
+  "today_pnl": -5.13,
+  "today_pnl_pct": -0.05079207920792079,
   "bots": 2,
   "bots_on": 2,
   "open_positions": 2,
@@ -780,7 +780,7 @@
   "pool_free_cash": 40000.0,
   "pool_invariant_ok": true,
   "pool_member_equity": 10000.0,
-  "challenge_equity": 93.9
+  "challenge_equity": 94.87
  },
  "curve": [
   {
@@ -1322,6 +1322,11 @@
    "ts": 1798912247,
    "t": "2027-01-02T17:50:47Z",
    "e": 10093.9
+  },
+  {
+   "ts": 1798912547,
+   "t": "2027-01-02T17:55:47Z",
+   "e": 10094.87
   }
  ],
  "feed": [
@@ -1342,8 +1347,8 @@
    "exit_price": null,
    "exit_time": null,
    "exit_kind": null,
-   "pnl": -3.63,
-   "pnl_pct": -9.687755394480009,
+   "pnl": -2.8,
+   "pnl_pct": -7.480932761147484,
    "fees": 0.19,
    "manual": false,
    "entry_reason": "Trend down: close 57.05 is below the 100-bar average 59.73; fresh 55-bar lower low (fell below the 57.15 low of the last 55 candles); 100-bar average is falling. SHORT signal.",
@@ -1522,9 +1527,15 @@
      "ts": 1798912247,
      "price": 57.74,
      "unrealized_pnl": -3.63
+    },
+    {
+     "t": "2027-01-02T17:55:47Z",
+     "ts": 1798912547,
+     "price": 57.49,
+     "unrealized_pnl": -2.8
     }
    ],
-   "sort_ts": 1798912247
+   "sort_ts": 1798912547
   },
   {
    "key": "active|challenge-50-to-1000|ETH/USD",
@@ -1543,8 +1554,8 @@
    "exit_price": null,
    "exit_time": null,
    "exit_kind": null,
-   "pnl": -2.09,
-   "pnl_pct": -6.103926036930654,
+   "pnl": -1.95,
+   "pnl_pct": -5.688325771845987,
    "fees": 0.17,
    "manual": false,
    "entry_reason": "Trend down: close 1,505.94 is below the 100-bar average 1,579.84; fresh 55-bar lower low (fell below the 1,513.61 low of the last 55 candles); 100-bar average is falling. SHORT signal.",
@@ -1723,9 +1734,15 @@
      "ts": 1798912247,
      "price": 1510.03,
      "unrealized_pnl": -2.09
+    },
+    {
+     "t": "2027-01-02T17:55:47Z",
+     "ts": 1798912547,
+     "price": 1508.79,
+     "unrealized_pnl": -1.95
     }
    ],
-   "sort_ts": 1798912247
+   "sort_ts": 1798912547
   }
  ],
  "bots": [
@@ -2601,15 +2618,15 @@
    "pool_total": 50000.0,
    "pool_allocated": 10000.0,
    "slice_lost": false,
-   "slice_equity": 93.9,
+   "slice_equity": 94.87,
    "slice_cash": 27.89,
-   "carried_pnl": -6.1,
-   "raw_equity": 93.9,
+   "carried_pnl": -5.13,
+   "raw_equity": 94.87,
    "raw_cash": 27.89,
    "legacy_starting_balance": 100.0,
    "risk_mode": "pct",
    "risk_value": 0.05,
-   "risk_note": "5% of equity $93.90 = $4.70",
+   "risk_note": "5% of equity $94.87 = $4.74",
    "aggressiveness": null,
    "drawdown_pause_pct": 25.0,
    "day_entry": "current",
@@ -2617,7 +2634,7 @@
    "liq_gap": 1.6,
    "leverage": 5.0,
    "leverage_max": 5.0,
-   "leverage_warning": "WARNING: this bot can use up to 5x leverage (set to 5x now). A 20.0% move against the position reaches the liquidation price at 5x and can lose the margin in that position. Funding is charged on the borrowed part (paper estimate 8% a year, about $0.22 per $1,000 borrowed per day). Risk per trade is 5% of equity $93.90 = $4.70; that only holds if the stop fills. Gaps and fast moves can lose more.",
+   "leverage_warning": "WARNING: this bot can use up to 5x leverage (set to 5x now). A 20.0% move against the position reaches the liquidation price at 5x and can lose the margin in that position. Funding is charged on the borrowed part (paper estimate 8% a year, about $0.22 per $1,000 borrowed per day). Risk per trade is 5% of equity $94.87 = $4.74; that only holds if the stop fills. Gaps and fast moves can lose more.",
    "maker_entry": false,
    "entry_mode": "taker",
    "entry_mode_label": "taker entry (market at the next candle open, 0.10% fee)",
@@ -2648,7 +2665,7 @@
    "run_ends_at": null,
    "run_ends_ts": null,
    "time_left_seconds": null,
-   "loss_cap_used_usd": 6.1,
+   "loss_cap_used_usd": 5.13,
    "loss_cap_remaining_usd": null,
    "pending_orders": [],
    "funding_paid": 0.01,
@@ -2662,8 +2679,8 @@
     "run_started_at": "2027-01-02T15:30:32Z",
     "run_start_equity": 100.0,
     "elapsed_days": 0.1,
-    "equity": 93.9,
-    "return_pct": -6.1,
+    "equity": 94.87,
+    "return_pct": -5.13,
     "profit_factor": null,
     "profit_factor_display": "n/a",
     "win_rate_pct": null,
@@ -2700,23 +2717,23 @@
     "timezone": "Pacific/Auckland",
     "start_balance": 100.0,
     "target": 1000.0,
-    "equity": 93.9,
-    "pnl": -6.1,
-    "pnl_pct": -6.0972,
+    "equity": 94.87,
+    "pnl": -5.13,
+    "pnl_pct": -5.1284,
     "down": true,
     "reached": false,
     "days_total": 30,
     "days_done": 0,
     "days_left": 30,
-    "needed_usd": 906.1,
-    "needed_pct": 964.9313,
-    "per_day_pct": 8.2042,
+    "needed_usd": 905.13,
+    "needed_pct": 954.0559,
+    "per_day_pct": 8.1672,
     "bot_id": "challenge-50-to-1000",
     "bot_name": "Challenge 100 to 1000",
     "rule_line": "1h breakout across BTC, ETH, XRP and SOL, Europe session 08:00-16:00 UTC, 3 x ATR(14) stop, break-even after +1R",
     "floor": 40.0,
-    "distance_to_floor_usd": 53.9,
-    "distance_to_floor_pct": 57.4,
+    "distance_to_floor_usd": 54.87,
+    "distance_to_floor_pct": 57.84,
     "trades": 0,
     "wins": 0,
     "win_rate_pct": null,
@@ -2734,12 +2751,12 @@
    "profile": "crypto-session-1h",
    "profile_label": "crypto session-filtered 1h entry: closed 1h candles, close above 100-bar average, 55-bar high, slope 5, exit below 100-bar average, 3 x ATR(14) stop, break-even after +1R, Europe session 08:00-16:00 UTC on the signal close. Auto-tuned: fast avg 100, lookback 55, slope lookback 5, exit avg 100, stop 3 x ATR, ATR period 14, entry breakout",
    "starting_balance": 100.0,
-   "equity": 93.9,
+   "equity": 94.87,
    "cash": 27.89,
-   "pnl": -6.1,
-   "pnl_pct": -6.097231540288817,
-   "today_pnl": -6.1,
-   "today_pnl_pct": -6.097231540288817,
+   "pnl": -5.13,
+   "pnl_pct": -5.12836980870668,
+   "today_pnl": -5.13,
+   "today_pnl_pct": -5.12836980870668,
    "fees_paid": 0.36,
    "peak_equity": 102.3,
    "max_drawdown_pct": 8.209920516493458,
@@ -2747,8 +2764,8 @@
    "entries_blocked_by_drawdown": false,
    "rules_version": 2,
    "last_check": {
-    "time": "2027-01-02T17:50:47Z",
-    "ts": 1798912247,
+    "time": "2027-01-02T17:55:47Z",
+    "ts": 1798912547,
     "ok": true,
     "errors": []
    },
@@ -2767,20 +2784,20 @@
      "entry_candle": 1798898400,
      "stop_price": 1532.2238195357143,
      "take_profit": null,
-     "last_price": 1510.03,
+     "last_price": 1508.79,
      "leverage": 5.0,
      "notional": 171.3,
      "margin_used": 34.26,
      "market_value": 171.3,
-     "unrealized_pnl": -2.09,
-     "unrealized_pnl_pct": -6.103926036930654,
-     "distance_to_stop_pct": 1.4697601726928793,
-     "distance_to_stop_usd": 22.19,
+     "unrealized_pnl": -1.95,
+     "unrealized_pnl_pct": -5.688325771845987,
+     "distance_to_stop_pct": 1.553153158207192,
+     "distance_to_stop_usd": 23.43,
      "stop_distance_pct": 2.708487994851297,
      "liquidation_price": 1784.2144538789998,
-     "distance_to_liquidation_pct": 18.157550106885285,
+     "distance_to_liquidation_pct": 18.25465796293718,
      "distance_to_liquidation_pct_entry": 19.599999999999994,
-     "distance_to_liquidation_usd": 274.18,
+     "distance_to_liquidation_usd": 275.42,
      "liq_before_stop": false,
      "liq_gap": 7.236509830303341,
      "bracket_capped": false,
@@ -3026,6 +3043,12 @@
        "ts": 1798912247,
        "price": 1510.03,
        "unrealized_pnl": -2.09
+      },
+      {
+       "t": "2027-01-02T17:55:47Z",
+       "ts": 1798912547,
+       "price": 1508.79,
+       "unrealized_pnl": -1.95
       }
      ]
     },
@@ -3039,20 +3062,20 @@
      "entry_candle": 1798898400,
      "stop_price": 58.02895077142857,
      "take_profit": null,
-     "last_price": 57.74,
+     "last_price": 57.49,
      "leverage": 5.0,
      "notional": 187.39,
      "margin_used": 37.48,
      "market_value": 187.39,
-     "unrealized_pnl": -3.63,
-     "unrealized_pnl_pct": -9.687755394480009,
-     "distance_to_stop_pct": 0.500434311445388,
-     "distance_to_stop_usd": 0.29,
+     "unrealized_pnl": -2.8,
+     "unrealized_pnl_pct": -7.480932761147484,
+     "distance_to_stop_pct": 0.937468727480548,
+     "distance_to_stop_usd": 0.54,
      "stop_distance_pct": 2.4476815607419655,
      "liquidation_price": 67.687814029,
-     "distance_to_liquidation_pct": 17.22863531174228,
+     "distance_to_liquidation_pct": 17.738413687597827,
      "distance_to_liquidation_pct_entry": 19.5,
-     "distance_to_liquidation_usd": 9.95,
+     "distance_to_liquidation_usd": 10.2,
      "liq_before_stop": false,
      "liq_gap": 7.966722596908793,
      "bracket_capped": false,
@@ -3298,6 +3321,12 @@
        "ts": 1798912247,
        "price": 57.74,
        "unrealized_pnl": -3.63
+      },
+      {
+       "t": "2027-01-02T17:55:47Z",
+       "ts": 1798912547,
+       "price": 57.49,
+       "unrealized_pnl": -2.8
       }
      ]
     }
@@ -3305,7 +3334,7 @@
    "recent_trades": [],
    "market_checks": [
     {
-     "price": 47277.02,
+     "price": 47228.92,
      "candle_time": "2027-01-02T16:00:00Z",
      "close": 46740.74,
      "timeframe": "1h",
@@ -3315,7 +3344,7 @@
      "above_ma": false,
      "fresh_high": false,
      "ma_rising": false,
-     "as_of": "2027-01-02T17:50:47Z",
+     "as_of": "2027-01-02T17:55:47Z",
      "session": "europe_08_16",
      "session_window_utc": "08:00-16:00 UTC",
      "in_session": false,
@@ -3324,24 +3353,24 @@
       "side": "short",
       "timeframe": "1h",
       "level": 48824.3041,
-      "stop": 48375.249285714286,
-      "entry": 47277.02,
+      "stop": 48327.14928571429,
+      "entry": 47228.92,
       "exit_ma": 100,
       "fee_rate": 0.001,
       "take_profit_r": 0.0,
       "break_even": true,
       "trail_atr": 0.0,
-      "break_even_price": 47182.465959999994,
+      "break_even_price": 47134.462159999995,
       "exit_rule": "exits if a 1h candle closes above 48,824",
-      "stop_line": "stop at 48,375",
-      "trailing_line": "stop moves to 47,182 once the gain covers fees",
+      "stop_line": "stop at 48,327",
+      "trailing_line": "stop moves to 47,134 once the gain covers fees",
       "take_profit_line": "",
       "lines": [
        "exits if a 1h candle closes above 48,824",
-       "stop at 48,375",
-       "stop moves to 47,182 once the gain covers fees"
+       "stop at 48,327",
+       "stop moves to 47,134 once the gain covers fees"
       ],
-      "text": "exits if a 1h candle closes above 48,824; stop at 48,375; stop moves to 47,182 once the gain covers fees."
+      "text": "exits if a 1h candle closes above 48,824; stop at 48,327; stop moves to 47,134 once the gain covers fees."
      },
      "allow_shorts": true,
      "prior_low": 46100.01,
@@ -3355,7 +3384,7 @@
      "pair": "BTC/USD"
     },
     {
-     "price": 1510.03,
+     "price": 1508.79,
      "candle_time": "2027-01-02T16:00:00Z",
      "close": 1491.96,
      "timeframe": "1h",
@@ -3365,7 +3394,7 @@
      "above_ma": false,
      "fresh_high": false,
      "ma_rising": false,
-     "as_of": "2027-01-02T17:50:47Z",
+     "as_of": "2027-01-02T17:55:47Z",
      "session": "europe_08_16",
      "session_window_utc": "08:00-16:00 UTC",
      "in_session": false,
@@ -3405,7 +3434,7 @@
      "pair": "ETH/USD"
     },
     {
-     "price": 0.7182,
+     "price": 0.7174,
      "candle_time": "2027-01-02T16:00:00Z",
      "close": 0.7091,
      "timeframe": "1h",
@@ -3415,7 +3444,7 @@
      "above_ma": false,
      "fresh_high": false,
      "ma_rising": false,
-     "as_of": "2027-01-02T17:50:47Z",
+     "as_of": "2027-01-02T17:55:47Z",
      "session": "europe_08_16",
      "session_window_utc": "08:00-16:00 UTC",
      "in_session": false,
@@ -3424,24 +3453,24 @@
       "side": "short",
       "timeframe": "1h",
       "level": 0.744767,
-      "stop": 0.7342071428571428,
-      "entry": 0.7182,
+      "stop": 0.7334071428571429,
+      "entry": 0.7174,
       "exit_ma": 100,
       "fee_rate": 0.001,
       "take_profit_r": 0.0,
       "break_even": true,
       "trail_atr": 0.0,
-      "break_even_price": 0.7167636,
+      "break_even_price": 0.7159652000000001,
       "exit_rule": "exits if a 1h candle closes above 0.744767",
-      "stop_line": "stop at 0.734207",
-      "trailing_line": "stop moves to 0.716764 once the gain covers fees",
+      "stop_line": "stop at 0.733407",
+      "trailing_line": "stop moves to 0.715965 once the gain covers fees",
       "take_profit_line": "",
       "lines": [
        "exits if a 1h candle closes above 0.744767",
-       "stop at 0.734207",
-       "stop moves to 0.716764 once the gain covers fees"
+       "stop at 0.733407",
+       "stop moves to 0.715965 once the gain covers fees"
       ],
-      "text": "exits if a 1h candle closes above 0.744767; stop at 0.734207; stop moves to 0.716764 once the gain covers fees."
+      "text": "exits if a 1h candle closes above 0.744767; stop at 0.733407; stop moves to 0.715965 once the gain covers fees."
      },
      "allow_shorts": true,
      "prior_low": 0.7045,
@@ -3455,7 +3484,7 @@
      "pair": "XRP/USD"
     },
     {
-     "price": 57.74,
+     "price": 57.49,
      "candle_time": "2027-01-02T16:00:00Z",
      "close": 56.72,
      "timeframe": "1h",
@@ -3465,7 +3494,7 @@
      "above_ma": false,
      "fresh_high": false,
      "ma_rising": false,
-     "as_of": "2027-01-02T17:50:47Z",
+     "as_of": "2027-01-02T17:55:47Z",
      "session": "europe_08_16",
      "session_window_utc": "08:00-16:00 UTC",
      "in_session": false,
@@ -3650,6 +3679,11 @@
      "t": "2027-01-02T17:50:47Z",
      "ts": 1798912247,
      "e": 93.9
+    },
+    {
+     "t": "2027-01-02T17:55:47Z",
+     "ts": 1798912547,
+     "e": 94.87
     }
    ],
    "price_history": {
@@ -3798,6 +3832,11 @@
       "t": "2027-01-02T17:50:47Z",
       "ts": 1798912247,
       "p": 47277.02
+     },
+     {
+      "t": "2027-01-02T17:55:47Z",
+      "ts": 1798912547,
+      "p": 47228.92
      }
     ],
     "ETH/USD": [
@@ -3945,6 +3984,11 @@
       "t": "2027-01-02T17:50:47Z",
       "ts": 1798912247,
       "p": 1510.03
+     },
+     {
+      "t": "2027-01-02T17:55:47Z",
+      "ts": 1798912547,
+      "p": 1508.79
      }
     ],
     "XRP/USD": [
@@ -4092,6 +4136,11 @@
       "t": "2027-01-02T17:50:47Z",
       "ts": 1798912247,
       "p": 0.7182
+     },
+     {
+      "t": "2027-01-02T17:55:47Z",
+      "ts": 1798912547,
+      "p": 0.7174
      }
     ],
     "SOL/USD": [
@@ -4239,6 +4288,11 @@
       "t": "2027-01-02T17:50:47Z",
       "ts": 1798912247,
       "p": 57.74
+     },
+     {
+      "t": "2027-01-02T17:55:47Z",
+      "ts": 1798912547,
+      "p": 57.49
      }
     ]
    },
@@ -4412,8 +4466,8 @@
    },
    "recent_log": [
     {
-     "ts": "2027-01-02T17:46:10Z",
-     "run": "2027-01-02T17:46:10Z",
+     "ts": "2027-01-02T17:50:47Z",
+     "run": "2027-01-02T17:50:47Z",
      "bot": "challenge-50-to-1000",
      "pair": "NEWS",
      "kind": "ai",
@@ -4421,17 +4475,17 @@
      "reason": "AI notes are off: no AI_API_KEY is set. Raw headlines are shown with no summary."
     },
     {
-     "ts": "2027-01-02T17:50:47Z",
-     "run": "2027-01-02T17:50:47Z",
+     "ts": "2027-01-02T17:55:47Z",
+     "run": "2027-01-02T17:55:47Z",
      "bot": "challenge-50-to-1000",
      "pair": "ALL",
      "kind": "system",
      "action": "START",
-     "reason": "Paper check started 2027-01-02T17:50:47Z UTC. PAPER ONLY: no real orders, no keys. Bot: Challenge 100 to 1000 (challenge-50-to-1000). Market: crypto. Symbols: BTC/USD, ETH/USD, XRP/USD, SOL/USD. Data source: binance. Timeframe: 1h closed candles. Strategy: trend (long AND short (shorts labelled; borrow cost 0.03% of the short notional per day (10.95% a year; paper assumption))). Leverage: 5x (paper, bot ceiling 5x, hard max 50x). Risk per trade: 5% of equity (5% of equity $95.96 = $4.80). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.10% fee. Day entry rule: current. Day exit rule: filter_flip. Run: no time limit, no loss cap. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker for data_source binance (Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: crypto session-filtered 1h entry: closed 1h candles, close above 100-bar average, 55-bar high, slope 5, exit below 100-bar average, 3 x ATR(14) stop, break-even after +1R, Europe session 08:00-16:00 UTC on the signal close. Auto-tuned: fast avg 100, lookback 55, slope lookback 5, exit avg 100, stop 3 x ATR, ATR period 14, entry breakout. The stop distance comes from each trade's own range (3 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Session filter: europe_08_16 on the closed signal bar close (08:00-16:00 UTC). Break-even after +1R: stop moves to cover both fees. Slippage mode: measured. Entries fill at the next candle open after the signal candle."
+     "reason": "Paper check started 2027-01-02T17:55:47Z UTC. PAPER ONLY: no real orders, no keys. Bot: Challenge 100 to 1000 (challenge-50-to-1000). Market: crypto. Symbols: BTC/USD, ETH/USD, XRP/USD, SOL/USD. Data source: binance. Timeframe: 1h closed candles. Strategy: trend (long AND short (shorts labelled; borrow cost 0.03% of the short notional per day (10.95% a year; paper assumption))). Leverage: 5x (paper, bot ceiling 5x, hard max 50x). Risk per trade: 5% of equity (5% of equity $93.90 = $4.70). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.10% fee. Day entry rule: current. Day exit rule: filter_flip. Run: no time limit, no loss cap. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker for data_source binance (Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: crypto session-filtered 1h entry: closed 1h candles, close above 100-bar average, 55-bar high, slope 5, exit below 100-bar average, 3 x ATR(14) stop, break-even after +1R, Europe session 08:00-16:00 UTC on the signal close. Auto-tuned: fast avg 100, lookback 55, slope lookback 5, exit avg 100, stop 3 x ATR, ATR period 14, entry breakout. The stop distance comes from each trade's own range (3 x ATR(14) of the signal timeframe or the swing beyond the entry, whichever is further); size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Session filter: europe_08_16 on the closed signal bar close (08:00-16:00 UTC). Break-even after +1R: stop moves to cover both fees. Slippage mode: measured. Entries fill at the next candle open after the signal candle."
     },
     {
-     "ts": "2027-01-02T17:50:47Z",
-     "run": "2027-01-02T17:50:47Z",
+     "ts": "2027-01-02T17:55:47Z",
+     "run": "2027-01-02T17:55:47Z",
      "bot": "challenge-50-to-1000",
      "pair": "BTC/USD",
      "kind": "skip",
@@ -4439,17 +4493,17 @@
      "reason": "No new closed 1h candle since the last check (last closed: 2027-01-02T16:00:00Z). Exits still run; entry waits for the next closed 1h candle."
     },
     {
-     "ts": "2027-01-02T17:50:47Z",
-     "run": "2027-01-02T17:50:47Z",
+     "ts": "2027-01-02T17:55:47Z",
+     "run": "2027-01-02T17:55:47Z",
      "bot": "challenge-50-to-1000",
      "pair": "ETH/USD",
      "kind": "check",
      "action": "HOLD",
-     "reason": "Open SHORT position: 0.1148243 ETH/USD sold short at $1,491.82. Hard stop $1,532.22 is 1.47% above the live price $1,510.03. Trend intact: close 1,491.96 is below the 100-bar average 1,578.74. Exit plan: exits if a 1h candle closes above 1,579; stop at 1,532; stop moves to 1,489 once the gain covers fees. Watching 10-bar average $1,578.74 on the live price $1,510.03. No exit."
+     "reason": "Open SHORT position: 0.1148243 ETH/USD sold short at $1,491.82. Hard stop $1,532.22 is 1.55% above the live price $1,508.79. Trend intact: close 1,491.96 is below the 100-bar average 1,578.74. Exit plan: exits if a 1h candle closes above 1,579; stop at 1,532; stop moves to 1,489 once the gain covers fees. Watching 10-bar average $1,578.74 on the live price $1,508.79. No exit."
     },
     {
-     "ts": "2027-01-02T17:50:47Z",
-     "run": "2027-01-02T17:50:47Z",
+     "ts": "2027-01-02T17:55:47Z",
+     "run": "2027-01-02T17:55:47Z",
      "bot": "challenge-50-to-1000",
      "pair": "ETH/USD",
      "kind": "skip",
@@ -4457,8 +4511,8 @@
      "reason": "No new closed 1h candle since the last check (last closed: 2027-01-02T16:00:00Z). Exits still run; entry waits for the next closed 1h candle."
     },
     {
-     "ts": "2027-01-02T17:50:47Z",
-     "run": "2027-01-02T17:50:47Z",
+     "ts": "2027-01-02T17:55:47Z",
+     "run": "2027-01-02T17:55:47Z",
      "bot": "challenge-50-to-1000",
      "pair": "XRP/USD",
      "kind": "skip",
@@ -4466,17 +4520,17 @@
      "reason": "No new closed 1h candle since the last check (last closed: 2027-01-02T16:00:00Z). Exits still run; entry waits for the next closed 1h candle."
     },
     {
-     "ts": "2027-01-02T17:50:47Z",
-     "run": "2027-01-02T17:50:47Z",
+     "ts": "2027-01-02T17:55:47Z",
+     "run": "2027-01-02T17:55:47Z",
      "bot": "challenge-50-to-1000",
      "pair": "SOL/USD",
      "kind": "check",
      "action": "HOLD",
-     "reason": "Open SHORT position: 3.30828644 SOL/USD sold short at $56.64. Hard stop $58.03 is 0.50% above the live price $57.74. Trend intact: close 56.72 is below the 100-bar average 59.68. Exit plan: exits if a 1h candle closes above 59.68; stop at 58.03; stop moves to 56.53 once the gain covers fees. Watching 10-bar average $59.68 on the live price $57.74. No exit."
+     "reason": "Open SHORT position: 3.30828644 SOL/USD sold short at $56.64. Hard stop $58.03 is 0.94% above the live price $57.49. Trend intact: close 56.72 is below the 100-bar average 59.68. Exit plan: exits if a 1h candle closes above 59.68; stop at 58.03; stop moves to 56.53 once the gain covers fees. Watching 10-bar average $59.68 on the live price $57.49. No exit."
     },
     {
-     "ts": "2027-01-02T17:50:47Z",
-     "run": "2027-01-02T17:50:47Z",
+     "ts": "2027-01-02T17:55:47Z",
+     "run": "2027-01-02T17:55:47Z",
      "bot": "challenge-50-to-1000",
      "pair": "SOL/USD",
      "kind": "skip",
@@ -4484,17 +4538,17 @@
      "reason": "No new closed 1h candle since the last check (last closed: 2027-01-02T16:00:00Z). Exits still run; entry waits for the next closed 1h candle."
     },
     {
-     "ts": "2027-01-02T17:50:47Z",
-     "run": "2027-01-02T17:50:47Z",
+     "ts": "2027-01-02T17:55:47Z",
+     "run": "2027-01-02T17:55:47Z",
      "bot": "challenge-50-to-1000",
      "pair": "ALL",
      "kind": "system",
      "action": "DONE",
-     "reason": "Check finished. Equity $93.90 (cash $27.89, positions $66.02). Open positions: 2. API errors: 0."
+     "reason": "Check finished. Equity $94.87 (cash $27.89, positions $66.98). Open positions: 2. API errors: 0."
     },
     {
-     "ts": "2027-01-02T17:50:47Z",
-     "run": "2027-01-02T17:50:47Z",
+     "ts": "2027-01-02T17:55:47Z",
+     "run": "2027-01-02T17:55:47Z",
      "bot": "challenge-50-to-1000",
      "pair": "NEWS",
      "kind": "ai",
@@ -5818,8 +5872,8 @@
    "entries_blocked_by_drawdown": false,
    "rules_version": 2,
    "last_check": {
-    "time": "2027-01-02T17:50:47Z",
-    "ts": 1798912247,
+    "time": "2027-01-02T17:55:47Z",
+    "ts": 1798912547,
     "ok": true,
     "errors": []
    },
@@ -5840,7 +5894,7 @@
      "trend_ma": 47377.536,
      "exit_ma": 47377.536,
      "level": null,
-     "as_of": "2027-01-02T17:50:47Z",
+     "as_of": "2027-01-02T17:55:47Z",
      "long_ok": false,
      "short_ok": false,
      "pair": "BTC/USD",
@@ -5879,7 +5933,7 @@
      "trend_ma": 1519.144,
      "exit_ma": 1519.144,
      "level": null,
-     "as_of": "2027-01-02T17:50:47Z",
+     "as_of": "2027-01-02T17:55:47Z",
      "long_ok": false,
      "short_ok": false,
      "pair": "ETH/USD",
@@ -5918,7 +5972,7 @@
      "trend_ma": 58.722500000000004,
      "exit_ma": 58.722500000000004,
      "level": null,
-     "as_of": "2027-01-02T17:50:47Z",
+     "as_of": "2027-01-02T17:55:47Z",
      "long_ok": false,
      "short_ok": false,
      "pair": "SOL/USD",
@@ -5957,7 +6011,7 @@
      "trend_ma": 0.769775,
      "exit_ma": 0.769775,
      "level": null,
-     "as_of": "2027-01-02T17:50:47Z",
+     "as_of": "2027-01-02T17:55:47Z",
      "long_ok": false,
      "short_ok": false,
      "pair": "XRP/USD",
@@ -5996,7 +6050,7 @@
      "trend_ma": 452.34,
      "exit_ma": 452.34,
      "level": null,
-     "as_of": "2027-01-02T17:50:47Z",
+     "as_of": "2027-01-02T17:55:47Z",
      "long_ok": false,
      "short_ok": false,
      "pair": "BNB/USD",
@@ -6035,7 +6089,7 @@
      "trend_ma": 0.0475885,
      "exit_ma": 0.0475885,
      "level": null,
-     "as_of": "2027-01-02T17:50:47Z",
+     "as_of": "2027-01-02T17:55:47Z",
      "long_ok": false,
      "short_ok": false,
      "pair": "DOGE/USD",
@@ -6074,7 +6128,7 @@
      "trend_ma": 0.126155,
      "exit_ma": 0.126155,
      "level": null,
-     "as_of": "2027-01-02T17:50:47Z",
+     "as_of": "2027-01-02T17:55:47Z",
      "long_ok": false,
      "short_ok": false,
      "pair": "ADA/USD",
@@ -6750,6 +6804,12 @@
     {
      "t": "2027-01-02T17:50:47Z",
      "ts": 1798912247,
+     "e": 10000.0,
+     "c": 10000.0
+    },
+    {
+     "t": "2027-01-02T17:55:47Z",
+     "ts": 1798912547,
      "e": 10000.0
     }
    ],
@@ -7294,6 +7354,11 @@
       "t": "2027-01-02T17:50:47Z",
       "ts": 1798912247,
       "p": 47381.01
+     },
+     {
+      "t": "2027-01-02T17:55:47Z",
+      "ts": 1798912547,
+      "p": 47381.01
      }
     ],
     "ETH/USD": [
@@ -7835,6 +7900,11 @@
      {
       "t": "2027-01-02T17:50:47Z",
       "ts": 1798912247,
+      "p": 1550.28
+     },
+     {
+      "t": "2027-01-02T17:55:47Z",
+      "ts": 1798912547,
       "p": 1550.28
      }
     ],
@@ -8378,6 +8448,11 @@
       "t": "2027-01-02T17:50:47Z",
       "ts": 1798912247,
       "p": 58.63
+     },
+     {
+      "t": "2027-01-02T17:55:47Z",
+      "ts": 1798912547,
+      "p": 58.63
      }
     ],
     "XRP/USD": [
@@ -8919,6 +8994,11 @@
      {
       "t": "2027-01-02T17:50:47Z",
       "ts": 1798912247,
+      "p": 0.7298
+     },
+     {
+      "t": "2027-01-02T17:55:47Z",
+      "ts": 1798912547,
       "p": 0.7298
      }
     ],
@@ -9462,6 +9542,11 @@
       "t": "2027-01-02T17:50:47Z",
       "ts": 1798912247,
       "p": 449.7
+     },
+     {
+      "t": "2027-01-02T17:55:47Z",
+      "ts": 1798912547,
+      "p": 449.7
      }
     ],
     "DOGE/USD": [
@@ -10003,6 +10088,11 @@
      {
       "t": "2027-01-02T17:50:47Z",
       "ts": 1798912247,
+      "p": 0.04401
+     },
+     {
+      "t": "2027-01-02T17:55:47Z",
+      "ts": 1798912547,
       "p": 0.04401
      }
     ],
@@ -10546,6 +10636,11 @@
       "t": "2027-01-02T17:50:47Z",
       "ts": 1798912247,
       "p": 0.1225
+     },
+     {
+      "t": "2027-01-02T17:55:47Z",
+      "ts": 1798912547,
+      "p": 0.1225
      }
     ]
    },
@@ -10596,103 +10691,103 @@
    "manual_result": null,
    "news": [
     {
-     "title": "Opinion: Bitcoin Won\u2019t \u201cEver Hit an All-Time High Again,\u201d per Jason Calacanis. Strategy Holders Have the Most at Stake - Yahoo Finance",
-     "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxPU0plRmFpZzlPLTlFUDlaQmVJa003VnZlZkg1U0QxVElrZzdiYW52algyQnRFNG5rMS1oOGdPTEhoampmV2IzVkpxczBxZVFMMFRuMWYwaDhKOVI3LUxOUUd6M1o2bzBZTkc3TGJKM1BDTWQ1bUZaSHZUTnhJZ2ZpZV85T05lS1RPQ1c0R0VGaGQtWXRuZ0E?oc=5",
-     "published": "Fri, 01 Jan 2027 14:21:17 GMT",
+     "title": "Bitcoin Price Prediction: Rally Hits Exhaustion Phase as BTC Rejects Move Above $50K - Yahoo! Finance Canada",
+     "link": "https://news.google.com/rss/articles/CBMijAFBVV95cUxPYWgzMjk5RjBsSkJPMEQ1c0l0X2ptWDgydFROWXh1UldLZllCeTJ0V2hUVm5WeHdWSjRYOXVWMUJKV0UwcmpqS29ENjg1MjJRNldvOGZLWEhNS0l4OFJWVGlZVTFDUFRmR1NpVm5zREFteGZoQ3pZWk9tMW5wbnU3SFlJLVI5M1FTSFpGeA?oc=5",
+     "published": "Tue, 29 Dec 2026 19:33:05 GMT",
+     "source": "Yahoo! Finance Canada",
+     "matched": "BTC/USD",
+     "first_seen": "2027-01-02T17:55:47Z"
+    },
+    {
+     "title": "Bitcoin Price Prediction: Rally Hits Exhaustion Phase as BTC Rejects Move Above $50K - FXEmpire",
+     "link": "https://news.google.com/rss/articles/CBMizgFBVV95cUxQLXIwMk9TWHJCaHFYVmdiRkRKUnFIUUJpQ2tWbWVwLWJfSk43SWZhN1JUMUpBdWw5R2Z4VjE4MFVwQ1MyZFdZSnRvUDFuQ3d6RG5YcmhnVFVlZGk0VVhGa1FacVVSRjVSNUdoUEwwMTRuUThSaElGV1h5bnQ1SENUNVZjQWdvc0U2MjJpbXBXUEVIV2liQ2xZVFo1cmlIbWF3R0xWU01XWDc3TzhXTXJFajU0OGhGcFE0dWdfanEtZFN3LXVJc0xKc0xtaGpYQQ?oc=5",
+     "published": "Wed, 30 Dec 2026 03:33:00 GMT",
+     "source": "FXEmpire",
+     "matched": "BTC/USD",
+     "first_seen": "2027-01-02T17:55:47Z"
+    },
+    {
+     "title": "Short Sellers Target ASST, MSTR, IBIT \u2013 But Bitcoin\u2019s Rebound In December Has Complicated The Trade - Yahoo Finance",
+     "link": "https://news.google.com/rss/articles/CBMimwFBVV95cUxPWDl0WGROWmpvSkE4ajFjM1pWUVVGVGVsMjU0WkVrWXBwdVloOUtmbUpvU25EWlpqUnBWdnFlVHJqeUtNTHVHaERPTGw3LVRmdHZNUzdxS0lsU3E3eHI2SmtkdHZ4aEFlbEl2a0wwWnZGQjlNbmxzTmUzTHZhMnpqX3h6VXZiYy1objVVbndMTlZ4bFBSVzh3aS1DWQ?oc=5",
+     "published": "Mon, 28 Dec 2026 04:41:00 GMT",
      "source": "Yahoo Finance",
      "matched": "BTC/USD",
-     "first_seen": "2027-01-02T17:30:48Z"
+     "first_seen": "2027-01-02T17:55:47Z"
     },
     {
-     "title": "Bitcoin wallet idle since 2011 moves 119.5 BTC, sends 28.3 BTC to Cumberland DRW - PrimeXBT",
-     "link": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxQVjR3SURZT0NkNTJVazNKdmdwaEhxREY5RjB6eERoUm9wSzFsSU1ZYnVralpfUnVfMmplbXFPa21ONDVEbFVXLTh6QnNCQnNjRTR0alowSjNEWUZHVEl1UWJGY3dpalNGY2luSGZpU1NXdFZ5UElMdGNVSUxpbzZMd3FpOE02LWRCaG9fQlpydzA0Z09DajBRWGFnOTdsNy1kQ2RfRThWc1A?oc=5",
-     "published": "Tue, 29 Dec 2026 14:02:17 GMT",
-     "source": "PrimeXBT",
-     "matched": "BTC/USD",
-     "first_seen": "2027-01-02T17:30:48Z"
-    },
-    {
-     "title": "Could the US-Iran Conflict Trigger a Deeper Bitcoin Selloff? - Yahoo Finance",
-     "link": "https://news.google.com/rss/articles/CBMimwFBVV95cUxQMlp0MUh4dno5NzBhNjM5QVNvc1BBQ0JRLU5CRFJON3F1M0QyN2M1LXVTMF9JbHk2anZuWW1YbWtZOXBkSkxiNVFFVGl4enRrR2t2aGJOV0lsWHBuQTBQb3dCQkhpZjBucnF2ZjNHNEtvMzlWRURWYXhhSXFHelYtWC1uV2pCWks2VWRhYXd0RUNHOV91T2sxYlpLdw?oc=5",
-     "published": "Sat, 02 Jan 2027 17:02:48 GMT",
-     "source": "Yahoo Finance",
-     "matched": "BTC/USD",
-     "first_seen": "2027-01-02T17:30:48Z"
-    },
-    {
-     "title": "Ethereum (ETH) to $900 or $18,000? Analysts Share Wildly Different 2027 ETH Targets - CryptoRank",
-     "link": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPSzVEajFKd3lBVDBWN09qWmYxV1JUeVVPcTJmV245OWl6SGtMR0hPR0dzRFFUa2VmVDdaZlpxNHBjdjJOSW15RVJrLXd2djJxNGxhSk1GdWU0OGxfMUFaaURCQVVDQXVQNnBGNHRsaVNVbFhsaDFNNnh2UE9zNG92Rm85YkwtVVl4eEh5YVhDRGNvTHpxV2pkdGZoc24wamlEbWdEaW95aDBhQTM1SDFoQ0ZTOWlhQQ?oc=5",
-     "published": "Fri, 01 Jan 2027 19:20:03 GMT",
-     "source": "CryptoRank",
-     "matched": "ETH/USD",
-     "first_seen": "2027-01-02T17:30:48Z"
-    },
-    {
-     "title": "ETHUSD: Understanding What Really Moves Ethereum's Price for CRYPTO:ETHUSD by BrightRally_Research - TradingView",
-     "link": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxOV1Nxb1BsdnZtY3VqR0V2cVZZWEdZR0VDZktZMi1IMFpnWUhCQnBPVVJBN25qbTU2b1FfQU1BOWlpZVFZYXM0emVKcUVvelRXZFFLS05qdmZucC1BcmNTZTZDYzd6Z2s4aHBzNDBrVnZJaEI2R3Z6ZnZOeldZWWNEVHRLcExJX3VPU0NfcHR6NmtlVGJGYWFRdFc0dmpoZEZ6bllFUzhEcnJLUQ?oc=5",
-     "published": "Sat, 02 Jan 2027 17:05:26 GMT",
-     "source": "TradingView",
-     "matched": "ETH/USD",
-     "first_seen": "2027-01-02T17:30:48Z"
-    },
-    {
-     "title": "XRP Is Down 80% From Its Peak. Claude Identifies Its Biggest Long-Term Risk - 24/7 Wall St.",
-     "link": "https://news.google.com/rss/articles/CBMizAFBVV95cUxPcExaMmk4TWdrNkpFOXphWC0takhsS0xWNlVHbzZOUkxiRklicTk1eFpHRURmWG5sMmFOV0N2eUlMeHAzNUtudEUtNThSVnBYQnlxdGlMOS1LRDBaRVhNTmRPMS1qU0hhOHV1WkJyeW1WUzhENk9MZmdYSnBSeUJSS0Y3dXc0bjJhdVVaVzZRTWZjSUxMUERDRXJvWXA3R1Fwa0RCckVwU00wMGs2M0ZmTEtWVGZYdVVZUWNxR1haUkIxOERQZWNHOThBTVE?oc=5",
-     "published": "Sat, 02 Jan 2027 17:11:00 GMT",
+     "title": "Why Has TRON Held Up Better Than Ethereum During the Crypto Selloff? - 24/7 Wall St.",
+     "link": "https://news.google.com/rss/articles/CBMixAFBVV95cUxOZUNmOTNYX1QtQXJmVzdHcElSZ1J2YjA3dVgzSlJWUXBKT1dUaW9KTmIzUVM4YkdwQWp4VFpBTnkwdVQ4RVNnYkJEY2tvRkJMTk9LbVdIQkRudHhTVl92cWlPaXp3SWstZzB3eVBDUVNvTWVxblRlVFpoeEYwWmpfakNvWDNvMGFYbXAtRnQ0ME91RWFCTWZKRklmRkgxY0dYZkhUSmljSWkyb0Vmb2cyOGdYUnM4QlFGOFNPakIya2IyNDJU?oc=5",
+     "published": "Sat, 02 Jan 2027 17:38:00 GMT",
      "source": "24/7 Wall St.",
-     "matched": "XRP/USD",
-     "first_seen": "2027-01-02T17:30:48Z"
+     "matched": "ETH/USD",
+     "first_seen": "2027-01-02T17:55:47Z"
     },
     {
-     "title": "XRP [Ripple] Price News: What Happened Every Time XRP Crashed Like This Before - CryptoRank",
-     "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPNXdvY0I5VDRfRDVvd3VZc0RfV3hrR2F1Ni1MRG5UcUZ0VUNETnphWkg5QjVWQnZwNl82TGdHMWtGWFVidkhpWUF2NF9NZ2RrVjB3azRQTmhtdFk3bUtkSWdGazc0TmhKQmVXeXJkc2hDT3VOdXF3amMwdnJSODFiSjdkZ3lOV1FXSFRNWi12RzQ4eHRObU0yZmM0ZkFxVlRyUnFuNmtaY2F2NGhYTlN1bXNwVQ?oc=5",
-     "published": "Sat, 02 Jan 2027 09:08:03 GMT",
+     "title": "Ethereum Lost 46% in 2026: Can ETH Double Its Price This Year? - CryptoRank",
+     "link": "https://news.google.com/rss/articles/CBMingFBVV95cUxQTG40WlJxRFZnc1ZyV3IxQU1KLXdudUw4bVRLaG1LYk13TU5vNFlXN3NCT0dVelRGZUJHaEt4QTZjTUpCTzFiR1hhaVhZOVhXSk94QXBJZ0F4X1RPTE5sSjE3NUdFNTlNeVFLWk1TVWFFem9CQWJOZ0FQdnBLVlVkVVhxYTYzVy1uYmxVOGh6UGlndlBzSVNVQ0FEYVJkUQ?oc=5",
+     "published": "Sat, 02 Jan 2027 17:55:39 GMT",
      "source": "CryptoRank",
-     "matched": "XRP/USD",
-     "first_seen": "2027-01-02T17:30:48Z"
+     "matched": "ETH/USD",
+     "first_seen": "2027-01-02T17:55:47Z"
     },
     {
-     "title": "Ripple Releases 300 Million XRP Every Month: Is It Weighing on the Price? - Coinpaper",
-     "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxNNkM4ZXk3MDd1TXQya00ybGMyNUFlWmdUWEprY3gtcGdKWnZKYlZBYm1XdE9HSVk2TkQtc1RQS1lGaURxUEp1MW84WENoTkR5S1hidjQ1OU5qLXpOdmFCWmJnMld0SVAwM2FPbERCSmRuc2dHWjBNemhKOEZLTlRzazVza3lUQ1owcTdoWHVMbGw2cG9DTmo5NThVckxnaElU?oc=5",
-     "published": "Sat, 02 Jan 2027 15:08:30 GMT",
-     "source": "Coinpaper",
-     "matched": "XRP/USD",
-     "first_seen": "2027-01-02T17:30:48Z"
+     "title": "BlazeStake Staked SOL Price (BSOL/USD) Today | Live Price, Market Cap & Chart - Binance",
+     "link": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9tSW5kMm5rSjNfLWt4dDhBWlBRX292U2hVWXY2Vm1mdFJHOEY0c0FKRFZTdUhEcDFMQUVFdkVsbkltNDM2ZXc5dVRmbGprSXJyMXpuUkU1NE1JWWJ1NXdwQ3pubHI?oc=5",
+     "published": "Tue, 29 Dec 2026 02:15:00 GMT",
+     "source": "Binance",
+     "matched": "SOL/USD",
+     "first_seen": "2027-01-02T17:55:47Z"
     },
     {
-     "title": "Could Ripple Fund Its Entire Business Without Selling XRP? - Coinpaper",
-     "link": "https://news.google.com/rss/articles/CBMijgFBVV95cUxPNWhDdEp1SWVGZURWMlVjNVpQYkhhUV91RU05LVhmWS1sbUc0cC12aVprOEpQcENkVkdDN0JQOU04Rjd1RjFKR3AtSElmLVZTSjFXS1lQekdjRVlCaXJnak5LMVhQdVh6ZTFDaF9DcEhNdmhuY3dSYXBaaHo3THNzSTMwa2h4VDNLUjZvOW93?oc=5",
-     "published": "Sat, 02 Jan 2027 15:03:30 GMT",
-     "source": "Coinpaper",
-     "matched": "XRP/USD",
-     "first_seen": "2027-01-02T17:30:48Z"
+     "title": "SOL Perp - OG Prediction Markets",
+     "link": "https://news.google.com/rss/articles/CBMiQkFVX3lxTFBsekxqYlUwSHJnTV9XcHQ0Y2FxZEJmdFk2RjdpMzF6V3VzbG9LdFpsWWNGeV9ZY1huT2xhck9BaU55UQ?oc=5",
+     "published": "Fri, 01 Jan 2027 19:47:34 GMT",
+     "source": "OG Prediction Markets",
+     "matched": "SOL/USD",
+     "first_seen": "2027-01-02T17:55:47Z"
     },
     {
-     "title": "XRP price at Jan 2, 2027 at 12pm EST Prediction Market - Robinhood",
-     "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxOcTE4VVgzM3J3aGlHZEstRnluQ2lGakRSdGFaV0FYWEo1b0pqeWd3WFZ1SVhvOWkwWElOelFGT0JEdG5rdmpXdF96RENxRXZrYkNWeEZ6ME94VmdFbnZZR2lBcmE5cTlQN3JZYWNXcjFjcE9GV2tyaHZxa0ZHYW9zdFNYbTlXTGNQaVpNZllaZ1BpdENZUmZHemZ1ZUtNNzlMUXJZRFE0WlNkeVo3Q2c?oc=5",
-     "published": "Sat, 02 Jan 2027 16:05:07 GMT",
-     "source": "Robinhood",
-     "matched": "XRP/USD",
-     "first_seen": "2027-01-02T17:30:48Z"
+     "title": "Convert 1 EUR (EUR) to SOL (Solana) - Bybit",
+     "link": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5NOF9pek5sYmlscWRvWVVvRDduVThGUnozWmZmd1BoejJYbExzSjl5a1hHY1NlVE16MDZNVkdQZkFRUEZCVFo3ci1TbVBaZXMzRGw0TzQ3SlBRZw?oc=5",
+     "published": "Thu, 31 Dec 2026 16:36:08 GMT",
+     "source": "Bybit",
+     "matched": "SOL/USD",
+     "first_seen": "2027-01-02T17:55:47Z"
     },
     {
-     "title": "XRP Price Has Dropped Every Year-End Since 2018: What Happened Each January? - BeInCrypto",
-     "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTFBoeUR1Q0xNWTg1WURBTVJrM0ZOQmVQYzk2OWZ5ZURqZklsbXdHZEZPNERMWkVFYUdsTkRaV2Q4Sm1ZUGZQR284U2phNWozdURvQ2ozZGhPMTFqZHVfUUpMR1RpWEpaS1Etblg1ekZIUms?oc=5",
-     "published": "Fri, 01 Jan 2027 08:00:00 GMT",
-     "source": "BeInCrypto",
-     "matched": "XRP/USD",
-     "first_seen": "2027-01-02T17:30:48Z"
+     "title": "Solana Price Today | Live SOL Price, Chart & Market Data - Binance",
+     "link": "https://news.google.com/rss/articles/CBMiVEFVX3lxTFBpazdFSklDVmRZVG5LOEljOUpTcmM0NXllRnRxdk5rbGk4ZkdZakRuLXdEVnZzMUZlYUpmZGdiTWR6OVJvMjB6U1diQTJVWVBvS1ZEVw?oc=5",
+     "published": "Wed, 30 Dec 2026 16:54:00 GMT",
+     "source": "Binance",
+     "matched": "SOL/USD",
+     "first_seen": "2027-01-02T17:55:47Z"
     },
     {
-     "title": "Dogecoin Falls Below Five Cents as 85% of Weekly Payments Move Under One DOGE - PrimeXBT",
-     "link": "https://news.google.com/rss/articles/CBMipAFBVV95cUxQaXVNT3pYWS0tVkVyT1pGM2U3ZVhnYmNKY09rTVJ5dVRXYUZlWEpGM3ZTQkJ6RTFMYjdWWnJkY0F0RHVscUFWUjFiSTVaYXVTLURWYU1oMnVwNjN2SWdmLS1lNk81dFFnamcyV0tQR2kwb2hObWY0ZllKVlB5eHoyWlFVNnNjdDBPaERPUDlNN24ycFJKRmhNNHBoQ2FDRDQ1VExrbg?oc=5",
-     "published": "Sun, 27 Dec 2026 13:01:58 GMT",
-     "source": "PrimeXBT",
-     "matched": "DOGE/USD",
-     "first_seen": "2027-01-02T17:30:48Z"
+     "title": "Convert 1 TRX (TRON) to SOL (Solana) - Bybit",
+     "link": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE51WnNjSVB3YTJxYVhCZHJFMm5BdTJ2aExzbDdXNTE5N2lPQnBjOWxFblZ5Y2tYbW1vNkRmeEFUajl1LXVnM1lkS3JtZnhjRUxhc0pNOVVhcw?oc=5",
+     "published": "Mon, 28 Dec 2026 03:30:10 GMT",
+     "source": "Bybit",
+     "matched": "SOL/USD",
+     "first_seen": "2027-01-02T17:55:47Z"
+    },
+    {
+     "title": "Phantom Staked SOL (PSOL) - $69.61 - Bleap",
+     "link": "https://news.google.com/rss/articles/CBMiXkFVX3lxTFBtVERTbTRBRUxybmlyM3pwOVRWTW1taWNYZzNZc3BIWDRqWHA4eFNpOGYzdGpNNVFkU3BpSWNlb1ZCamFJaC1feXBIYlZlZG5jM1NIV3NTdXc4cHcxTVE?oc=5",
+     "published": "Thu, 31 Dec 2026 14:23:00 GMT",
+     "source": "Bleap",
+     "matched": "SOL/USD",
+     "first_seen": "2027-01-02T17:55:47Z"
+    },
+    {
+     "title": "BBSOL to USD: Convert Bybit Staked SOL to USD - Bybit",
+     "link": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE5lRUxtRnEwNFhoLU4zamh1eUxsUG1Gcm9VY1YzVEdUcU1yb29TQjJpLWVCSzl6U2pRS0NzbFEtZW1jWVgyWndxamVRSENOWmREWGc3NkY1QVlWZw?oc=5",
+     "published": "Sat, 02 Jan 2027 00:00:00 GMT",
+     "source": "Bybit",
+     "matched": "SOL/USD",
+     "first_seen": "2027-01-02T17:55:47Z"
     }
    ],
-   "news_updated_at": "2027-01-02T17:30:48Z",
+   "news_updated_at": "2027-01-02T17:55:47Z",
    "ai": {
     "note": "",
     "at": "",
@@ -10703,27 +10798,8 @@
    },
    "recent_log": [
     {
-     "ts": "2027-01-02T17:50:47Z",
-     "run": "2027-01-02T17:50:47Z",
-     "bot": "pinbar-level-1d",
-     "pair": "ALL",
-     "kind": "system",
-     "action": "START",
-     "reason": "Paper check started 2027-01-02T17:50:47Z UTC. PAPER ONLY: no real orders, no keys. Bot: Pin Bar Level 1d (pinbar-level-1d). Market: crypto. Symbols: BTC/USD, ETH/USD, SOL/USD, XRP/USD, BNB/USD, DOGE/USD, ADA/USD. Data source: binance. Timeframe: 1d closed candles. Strategy: pinbar (pin bar at a level; long and short (short only when allowed); swing plus prior day/week levels, wick ratio 2, trend filter 20 bars, stop 0.25 x ATR beyond the pin, exit beyond the 20-bar average). Leverage: 1x (paper, bot ceiling 1x, hard max 50x). Risk per trade: 1% of equity (1% of equity $10,000.00 = $100.00). Liquidation gap rule: stop at most 60% of the distance to liquidation (1.6x gap). Entry mode: taker market order, 0.10% fee. Day entry rule: current. Day exit rule: filter_flip. Run: no time limit, no loss cap. Fee model: Binance spot Regular User: 0.10% maker / 0.10% taker for data_source binance (Binance spot Regular User 0.10% maker / 0.10% taker (binance.com/en/fee/schedule, read 2026-12-30; docs/DAILY_PROFIT_FEASIBILITY.md Part A)). Slippage: 1.55 bps default measured per symbol (Measured $10k p90 slippage 0.30-1.55 bps per fill (docs/EXECUTION_EDGE.md); 1.55 bps used where no line exists). Profile: crypto pin bar at a level: daily or 1d, 3-bar swing plus prior day/week levels, lower/upper wick at least 2 x body and 60% of range, 20-bar trend filter, stop 0.25 x ATR(14) beyond the pin, exit on a close below/above the 20-bar average. Auto-tuned: swing pivot 3, trend average 20, exit average 20, ATR period 14, wick ratio 2, stop ATR buffer 0.25. The hard stop is 0.25 x ATR(14) beyond the pin candle low/high, set at entry and never moved; size = risk amount / stop distance, then cut to the bot's leverage ceiling and the liquidation gap. Slippage mode: measured. Entries fill at the next candle open after the signal candle."
-    },
-    {
-     "ts": "2027-01-02T17:50:47Z",
-     "run": "2027-01-02T17:50:47Z",
-     "bot": "pinbar-level-1d",
-     "pair": "BTC/USD",
-     "kind": "skip",
-     "action": "SKIP",
-     "reason": "No new 1d candle for BTC/USD since the last check (last closed: 2027-01-01). The pin bar rule checks closed 1d candles only and does not trade the same candle twice. Last rule check: No entry: no pin bar shape on this closed candle.",
-     "candle_time": "2027-01-01"
-    },
-    {
-     "ts": "2027-01-02T17:50:47Z",
-     "run": "2027-01-02T17:50:47Z",
+     "ts": "2027-01-02T17:55:47Z",
+     "run": "2027-01-02T17:55:47Z",
      "bot": "pinbar-level-1d",
      "pair": "ETH/USD",
      "kind": "skip",
@@ -10732,8 +10808,8 @@
      "candle_time": "2027-01-01"
     },
     {
-     "ts": "2027-01-02T17:50:47Z",
-     "run": "2027-01-02T17:50:47Z",
+     "ts": "2027-01-02T17:55:47Z",
+     "run": "2027-01-02T17:55:47Z",
      "bot": "pinbar-level-1d",
      "pair": "SOL/USD",
      "kind": "skip",
@@ -10742,8 +10818,8 @@
      "candle_time": "2027-01-01"
     },
     {
-     "ts": "2027-01-02T17:50:47Z",
-     "run": "2027-01-02T17:50:47Z",
+     "ts": "2027-01-02T17:55:47Z",
+     "run": "2027-01-02T17:55:47Z",
      "bot": "pinbar-level-1d",
      "pair": "XRP/USD",
      "kind": "skip",
@@ -10752,8 +10828,8 @@
      "candle_time": "2027-01-01"
     },
     {
-     "ts": "2027-01-02T17:50:47Z",
-     "run": "2027-01-02T17:50:47Z",
+     "ts": "2027-01-02T17:55:47Z",
+     "run": "2027-01-02T17:55:47Z",
      "bot": "pinbar-level-1d",
      "pair": "BNB/USD",
      "kind": "skip",
@@ -10762,8 +10838,8 @@
      "candle_time": "2027-01-01"
     },
     {
-     "ts": "2027-01-02T17:50:47Z",
-     "run": "2027-01-02T17:50:47Z",
+     "ts": "2027-01-02T17:55:47Z",
+     "run": "2027-01-02T17:55:47Z",
      "bot": "pinbar-level-1d",
      "pair": "DOGE/USD",
      "kind": "skip",
@@ -10772,8 +10848,8 @@
      "candle_time": "2027-01-01"
     },
     {
-     "ts": "2027-01-02T17:50:47Z",
-     "run": "2027-01-02T17:50:47Z",
+     "ts": "2027-01-02T17:55:47Z",
+     "run": "2027-01-02T17:55:47Z",
      "bot": "pinbar-level-1d",
      "pair": "ADA/USD",
      "kind": "skip",
@@ -10782,8 +10858,8 @@
      "candle_time": "2027-01-01"
     },
     {
-     "ts": "2027-01-02T17:50:47Z",
-     "run": "2027-01-02T17:50:47Z",
+     "ts": "2027-01-02T17:55:47Z",
+     "run": "2027-01-02T17:55:47Z",
      "bot": "pinbar-level-1d",
      "pair": "ALL",
      "kind": "system",
@@ -10791,8 +10867,26 @@
      "reason": "Check finished. Equity $10,000.00 (cash $10,000.00, positions $0.00). Open positions: 0. API errors: 0."
     },
     {
-     "ts": "2027-01-02T17:50:47Z",
-     "run": "2027-01-02T17:50:47Z",
+     "ts": "2027-01-02T17:55:47Z",
+     "run": "2027-01-02T17:55:47Z",
+     "bot": "pinbar-level-1d",
+     "pair": "NEWS",
+     "kind": "news",
+     "action": "NEWS_ERROR",
+     "reason": "Some news feeds failed (news.google.com: HTTPError). The other feeds still work."
+    },
+    {
+     "ts": "2027-01-02T17:55:47Z",
+     "run": "2027-01-02T17:55:47Z",
+     "bot": "pinbar-level-1d",
+     "pair": "NEWS",
+     "kind": "news",
+     "action": "NEWS",
+     "reason": "99 new headline(s) about BTC/USD, ETH/USD, SOL/USD, XRP/USD, BNB/USD, DOGE/USD, ADA/USD; newest 30 stored, rest dropped (matched 436 of 560 fetched): \"Bitcoin Price Prediction: Rally Hits Exhaustion Phase as BTC Rejects Move Above $50K - Yahoo! Finance Canada\"; \"Bitcoin Price Prediction: Rally Hits Exhaustion Phase as BTC Rejects Move Above $50K - FXEmpire\"; \"Short Sellers Target ASST, MSTR, IBIT \u2013 But Bitcoin\u2019s Rebound In December Has Complicated The Trade - Yahoo Finance\"; \"Why Has TRON Held Up Better Than Ethereum During the Crypto Selloff? - 24/7 Wall St.\" ..."
+    },
+    {
+     "ts": "2027-01-02T17:55:47Z",
+     "run": "2027-01-02T17:55:47Z",
      "bot": "pinbar-level-1d",
      "pair": "NEWS",
      "kind": "ai",
