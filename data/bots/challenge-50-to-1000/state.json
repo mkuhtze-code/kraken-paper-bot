@@ -4,7 +4,7 @@
  "mode": "paper",
  "created_at": "2027-01-01T19:50:46Z",
  "starting_balance": 50.0,
- "cash": 27.29016150707524,
+ "cash": 27.290093422964233,
  "positions": {
   "BTC/USD": {
    "pair": "BTC/USD",
@@ -24,7 +24,7 @@
    "risk_pct_of_equity": 1.9999997990847673,
    "equity_at_entry": 49.76864138685478,
    "entry_reason": "Trend up: close 47,003.61 is above the 10-bar average 46,909.71; fresh 3-bar higher high (beat the 46,960.37 high of the last 3 candles); 10-bar average is rising. BUY signal.",
-   "last_price": 47240.58,
+   "last_price": 47126.24,
    "leverage": 5.0,
    "leverage_set": 5.0,
    "leverage_max": 5.0,
@@ -40,8 +40,8 @@
    "exit_fee_est": 0.11105899518678469,
    "funding_est_per_day": 0.01960822397000373,
    "funding_rate_annual": 0.08,
-   "funding_paid": 0.0010212616651043612,
-   "funding_ts": 1798885847,
+   "funding_paid": 0.0010893457761113187,
+   "funding_ts": 1798886147,
    "borrow_rate_daily": 0.0,
    "borrow_paid": 0.0,
    "borrow_ts": null,
@@ -223,6 +223,12 @@
      "ts": 1798885847,
      "price": 47240.58,
      "unrealized_pnl": 0.57
+    },
+    {
+     "t": "2027-01-02T10:35:47Z",
+     "ts": 1798886147,
+     "price": 47126.24,
+     "unrealized_pnl": 0.3
     }
    ]
   }
@@ -1754,10 +1760,16 @@
    "ts": 1798885847,
    "e": 50.22,
    "c": 27.29
+  },
+  {
+   "t": "2027-01-02T10:35:47Z",
+   "ts": 1798886147,
+   "e": 49.95,
+   "c": 27.29
   }
  ],
  "fees_paid": 0.31163022639525567,
- "funding_paid": 0.0010212616651043612,
+ "funding_paid": 0.0010893457761113187,
  "realized_pnl": -0.23135861314522163,
  "peak_equity": 50.22478960893321,
  "max_drawdown_pct": 1.4624970329369096,
@@ -1766,7 +1778,7 @@
  },
  "market": {
   "BTC/USD": {
-   "price": 47240.58,
+   "price": 47126.24,
    "candle_time": "2027-01-02T10:15:00Z",
    "close": 47244.8,
    "timeframe": "15m",
@@ -1776,7 +1788,7 @@
    "above_ma": true,
    "fresh_high": true,
    "ma_rising": true,
-   "as_of": "2027-01-02T10:30:47Z",
+   "as_of": "2027-01-02T10:35:47Z",
    "exit_level": 46987.706,
    "exit_plan": {
     "side": "long",
@@ -1814,8 +1826,8 @@
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T10:30:47Z",
-  "ts": 1798885847,
+  "time": "2027-01-02T10:35:47Z",
+  "ts": 1798886147,
   "ok": true,
   "errors": []
  },
@@ -2753,6 +2765,11 @@
     "t": "2027-01-02T10:30:47Z",
     "ts": 1798885847,
     "p": 47240.58
+   },
+   {
+    "t": "2027-01-02T10:35:47Z",
+    "ts": 1798886147,
+    "p": 47126.24
    }
   ]
  },
