@@ -650,6 +650,12 @@
    "ts": 1798863965,
    "e": 50.0,
    "c": 50.0
+  },
+  {
+   "t": "2027-01-02T04:30:46Z",
+   "ts": 1798864246,
+   "e": 50.0,
+   "c": 50.0
   }
  ],
  "fees_paid": 0.0,
@@ -658,37 +664,37 @@
  "peak_equity": 50.0,
  "max_drawdown_pct": 0.0,
  "last_processed_candle": {
-  "BTC/USD": 1798862400
+  "BTC/USD": 1798863300
  },
  "market": {
   "BTC/USD": {
-   "price": 47156.47,
-   "candle_time": "2027-01-02T04:00:00Z",
-   "close": 47144.82,
+   "price": 47154.53,
+   "candle_time": "2027-01-02T04:15:00Z",
+   "close": 47177.77,
    "timeframe": "15m",
-   "ma": 47253.833,
+   "ma": 47252.017,
    "prior_high": 47389.63,
-   "atr": 179.13499999999945,
+   "atr": 165.92142857142815,
    "above_ma": false,
    "fresh_high": false,
-   "ma_rising": true,
-   "as_of": "2027-01-02T04:26:05Z",
+   "ma_rising": false,
+   "as_of": "2027-01-02T04:30:46Z",
    "allow_shorts": true,
-   "prior_low": 47188.01,
+   "prior_low": 47103.57,
    "below_ma": true,
-   "fresh_low": true,
-   "ma_falling": false,
+   "fresh_low": false,
+   "ma_falling": true,
    "long_ok": false,
    "short_ok": false,
-   "long_reason": "No entry: close 47,144.82 is not above the 10-bar average 47,253.83; close 47,144.82 is not a fresh higher high (last 3-bar high is 47,389.63).",
-   "short_reason": "No short: 10-bar average 47,253.83 is not falling (was 47,246.14 2 bars ago)."
+   "long_reason": "No entry: close 47,177.77 is not above the 10-bar average 47,252.02; close 47,177.77 is not a fresh higher high (last 3-bar high is 47,389.63); 10-bar average 47,252.02 is not rising (was 47,261.71 2 bars ago).",
+   "short_reason": "No short: close 47,177.77 is not a fresh lower low (last 3-bar low is 47,103.57)."
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T04:26:05Z",
-  "ts": 1798863965,
+  "time": "2027-01-02T04:30:46Z",
+  "ts": 1798864246,
   "ok": true,
   "errors": []
  },
@@ -1256,6 +1262,11 @@
     "t": "2027-01-02T04:26:05Z",
     "ts": 1798863965,
     "p": 47156.47
+   },
+   {
+    "t": "2027-01-02T04:30:46Z",
+    "ts": 1798864246,
+    "p": 47154.53
    }
   ]
  },
