@@ -1,0 +1,43 @@
+name: apply-pool
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Download and verify patch
+        run: |
+          set -e
+          curl -fsSL --max-time 60 https://paste.rs/WSEi7 -o /tmp/feature.patch
+          echo "681f3c3be734c7954e19081ed109663ca9768fabbc5574584276bbbf9605a9d1  /tmp/feature.patch" | sha256sum -c -
+      - name: Apply, test and push
+        run: |
+          set -e
+          git config user.name paper-bot
+          git config user.email paper-bot@users.noreply.github.com
+          git apply /tmp/feature.patch
+          python3 - <<'PY'
+          import datetime as dt, registry, runner
+          paths = runner.Paths()
+          reg = registry.load_registry(paths.registry)
+          runner.write_dashboard(reg, paths, dt.datetime.now(dt.timezone.utc))
+          PY
+          python3 -m unittest tests.test_pool_brackets tests.test_position_calculator tests.test_ledger tests.test_daytrade tests.test_runner tests.test_control_panel -q
+          node tests/calculator_unit.js
+          node -c docs/app.js
+          git rm -f .github/workflows/apply-pool.yml
+          git add .github/workflows/bot-tools.yml brackets.py data/binance_brackets.json data/pool.json docs/binance_brackets.js pool.py tests/test_pool_brackets.py tools/bot_tools.py tools/fetch_binance_brackets.py bt_engine.py docs/app.js docs/backtest-engine.js docs/backtest.html docs/calculator.html docs/calculator.js docs/index.html docs/loss-calculator.js docs/style.css ledger.py position_calculator.py runner.py tests/test_daytrade.py tests/test_position_calculator.py tools/build_backtest_page.py docs/data/backtest/index.json docs/data/dashboard.json
+          git commit -m "Add fixed 50k equity pool, Binance leverage brackets and shared calculator/backtester"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:main; then exit 0; fi
+            git fetch origin main
+            git rebase origin/main || { git checkout --theirs docs/data/dashboard.json || true; git add docs/data/dashboard.json; git rebase --continue || true; }
+            sleep 5
+          done
+          exit 1
