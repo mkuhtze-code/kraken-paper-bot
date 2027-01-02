@@ -4,7 +4,7 @@
  "mode": "paper",
  "created_at": "2027-01-01T19:50:46Z",
  "starting_balance": 50.0,
- "cash": -0.00040046823293986365,
+ "cash": -0.00045232591867747096,
  "positions": {
   "BTC/USD": {
    "pair": "BTC/USD",
@@ -24,7 +24,7 @@
    "risk_pct_of_equity": 0.8890379785662839,
    "equity_at_entry": 50.0,
    "entry_reason": "Trend down: close 47,032.12 is below the 10-bar average 47,230.72; fresh 3-bar lower low (fell below the 47,103.57 low of the last 3 candles); 10-bar average is falling. SHORT signal.",
-   "last_price": 46821.24,
+   "last_price": 46805.24,
    "leverage": 1.0,
    "leverage_set": 1.0,
    "leverage_max": 1.0,
@@ -43,8 +43,8 @@
    "funding_paid": 0.0,
    "funding_ts": 1798865146,
    "borrow_rate_daily": 0.0003,
-   "borrow_paid": 0.0005726892251022721,
-   "borrow_ts": 1798868448,
+   "borrow_paid": 0.0006245469108398795,
+   "borrow_ts": 1798868747,
    "fee_mode": "taker",
    "capped_by_leverage": true,
    "liq_capped": false,
@@ -128,6 +128,12 @@
      "ts": 1798868448,
      "price": 46821.24,
      "unrealized_pnl": 0.24
+    },
+    {
+     "t": "2027-01-02T05:45:47Z",
+     "ts": 1798868747,
+     "price": 46805.24,
+     "unrealized_pnl": 0.26
     }
    ]
   }
@@ -874,45 +880,51 @@
    "ts": 1798868448,
    "e": 50.19,
    "c": -0.0
+  },
+  {
+   "t": "2027-01-02T05:45:47Z",
+   "ts": 1798868747,
+   "e": 50.21,
+   "c": -0.0
   }
  ],
  "fees_paid": 0.049949877901106735,
  "funding_paid": 0.0,
  "realized_pnl": 0.0,
- "peak_equity": 50.19485094457749,
+ "peak_equity": 50.21132874469478,
  "max_drawdown_pct": 0.20723657547566712,
  "last_processed_candle": {
-  "BTC/USD": 1798866900
+  "BTC/USD": 1798867800
  },
  "market": {
   "BTC/USD": {
-   "price": 46821.24,
-   "candle_time": "2027-01-02T05:15:00Z",
-   "close": 46864.71,
+   "price": 46805.24,
+   "candle_time": "2027-01-02T05:30:00Z",
+   "close": 46864.16,
    "timeframe": "15m",
-   "ma": 47143.596000000005,
-   "prior_high": 47177.78,
-   "atr": 162.90642857142822,
+   "ma": 47106.012,
+   "prior_high": 47099.99,
+   "atr": 164.72857142857123,
    "above_ma": false,
    "fresh_high": false,
    "ma_rising": false,
-   "as_of": "2027-01-02T05:40:48Z",
+   "as_of": "2027-01-02T05:45:47Z",
    "allow_shorts": true,
-   "prior_low": 46925.32,
+   "prior_low": 46742.26,
    "below_ma": true,
-   "fresh_low": true,
+   "fresh_low": false,
    "ma_falling": true,
    "long_ok": false,
-   "short_ok": true,
-   "long_reason": "No entry: close 46,864.71 is not above the 10-bar average 47,143.60; close 46,864.71 is not a fresh higher high (last 3-bar high is 47,177.78); 10-bar average 47,143.60 is not rising (was 47,203.64 2 bars ago).",
-   "short_reason": "Trend down: close 46,864.71 is below the 10-bar average 47,143.60; fresh 3-bar lower low (fell below the 46,925.32 low of the last 3 candles); 10-bar average is falling. SHORT signal."
+   "short_ok": false,
+   "long_reason": "No entry: close 46,864.16 is not above the 10-bar average 47,106.01; close 46,864.16 is not a fresh higher high (last 3-bar high is 47,099.99); 10-bar average 47,106.01 is not rising (was 47,179.99 2 bars ago).",
+   "short_reason": "No short: close 46,864.16 is not a fresh lower low (last 3-bar low is 46,742.26)."
   }
  },
  "paused": false,
  "paused_reason": "",
  "last_check": {
-  "time": "2027-01-02T05:40:48Z",
-  "ts": 1798868448,
+  "time": "2027-01-02T05:45:47Z",
+  "ts": 1798868747,
   "ok": true,
   "errors": []
  },
@@ -1560,6 +1572,11 @@
     "t": "2027-01-02T05:40:48Z",
     "ts": 1798868448,
     "p": 46821.24
+   },
+   {
+    "t": "2027-01-02T05:45:47Z",
+    "ts": 1798868747,
+    "p": 46805.24
    }
   ]
  },
@@ -1595,7 +1612,7 @@
    "new": 40.0
   }
  ],
- "borrow_paid": 0.0005726892251022721,
+ "borrow_paid": 0.0006245469108398795,
  "stop_kind": "",
  "stop_reason": "",
  "stopped_at": "",
