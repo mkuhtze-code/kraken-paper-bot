@@ -679,7 +679,8 @@ def _check_pending(state, bot, symbol, candles, rec, now_iso, prices, profile, t
         state, symbol, limit, now_iso, fill_bar["t"], pending["reason"], fee_rate=maker_fee,
         risk_pct=profile["risk_pct"], stop=pending["stop"], side=side, leverage=_leverage(bot),
         fee_mode="maker", ts=int(ts), risk_mode=risk_mode, risk_value=risk_value,
-        leverage_max=_leverage_max(bot), exit_fee_rate=taker_fee)
+        leverage_max=_leverage_max(bot), exit_fee_rate=taker_fee,
+        short_borrow=(side == "short" and _short_allowed(bot)))
     if not pos:
         rec.add(symbol, "skip", "SKIP", f"Limit order for {symbol} not filled: {msg}")
         return None
@@ -734,7 +735,7 @@ def _try_entry(state, bot, profile, symbol, price, candle_ts, candle_time, entry
                                     fee_rate=taker_fee, risk_pct=profile["risk_pct"], stop=stop, side=side,
                                     leverage=lev, fee_mode="taker", ts=int(ts) if ts is not None else None,
                                     risk_mode=risk_mode, risk_value=risk_value, leverage_max=_leverage_max(bot),
-                                    exit_fee_rate=taker_fee, exit_slippage=slip)
+                                    exit_fee_rate=taker_fee, exit_slippage=slip, short_borrow=short)
     if not pos:
         rec.add(symbol, "skip", "SKIP", f"{'SHORT' if short else 'BUY'} signal for {symbol} not filled: {msg}")
         return False
@@ -941,7 +942,8 @@ def _tick_symbol_daily(state, bot, profile, symbol, source, rec, now_iso, prices
                 state, symbol, entry_fill, now_iso, last["t"], pe["reason"], fee_rate=taker_fee,
                 risk_pct=profile["risk_pct"], stop=stop, side=side, leverage=_leverage(bot),
                 fee_mode="taker", ts=int(ts), risk_mode=risk_mode, risk_value=risk_value,
-                leverage_max=_leverage_max(bot), exit_fee_rate=taker_fee, exit_slippage=slip)
+                leverage_max=_leverage_max(bot), exit_fee_rate=taker_fee, exit_slippage=slip,
+                short_borrow=short)
             if pos_new:
                 entry_slip_usd = pos_new["qty"] * entry_fill * slip if slip else 0.0
                 pos_new["entry_slippage_usd"] = entry_slip_usd

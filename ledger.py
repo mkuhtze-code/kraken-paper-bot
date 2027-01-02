@@ -102,6 +102,8 @@ def _accrue_short_borrow(state, pos, ts):
     """
     if pos.get("side", "long") != "short":
         return 0.0
+    if float(pos.get("borrow_rate_daily", 0.0) or 0.0) <= 0.0:
+        return 0.0
     notional = float(pos.get("notional") or 0.0)
     if notional <= 0 or ts is None:
         return 0.0
@@ -298,7 +300,8 @@ def size_position(equity, entry_price, stop, fee_rate=TAKER_FEE, risk_pct=RISK_P
 
 def open_position(state, pair, price, time_iso, candle_ts, reason, fee_rate=TAKER_FEE, risk_pct=RISK_PCT,
                   exit_slippage=0.0, stop=None, side="long", leverage=1.0, fee_mode="taker", ts=None,
-                  risk_mode="pct", risk_value=None, leverage_max=None, exit_fee_rate=None):
+                  risk_mode="pct", risk_value=None, leverage_max=None, exit_fee_rate=None,
+                  short_borrow=False):
     """Open a paper position (long or short). Returns (position_or_None, message).
 
     stop is the hard stop price from the bot's rules (fixed percent, ATR or
@@ -384,9 +387,9 @@ def open_position(state, pair, price, time_iso, candle_ts, reason, fee_rate=TAKE
         "funding_rate_annual": calc["funding_rate_annual"],
         "funding_paid": 0.0,
         "funding_ts": ts,
-        "borrow_rate_daily": SHORT_BORROW_RATE_DAILY if side == "short" else 0.0,
+        "borrow_rate_daily": SHORT_BORROW_RATE_DAILY if (side == "short" and short_borrow) else 0.0,
         "borrow_paid": 0.0,
-        "borrow_ts": int(ts) if ts is not None else _iso_seconds(time_iso),
+        "borrow_ts": (int(ts) if ts is not None else _iso_seconds(time_iso)) if (side == "short" and short_borrow) else None,
         "fee_mode": fee_mode,
         "capped_by_leverage": bool(calc["capped_by_leverage"]),
         "liq_capped": bool(calc["liq_capped"]),

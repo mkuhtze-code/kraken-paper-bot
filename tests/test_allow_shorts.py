@@ -93,7 +93,7 @@ class ShortLedgerTests(unittest.TestCase):
             state, "BTC/USD", 100.0, "2027-01-01T00:00:00Z", 1798761600, "short test",
             fee_rate=0.0, risk_pct=0.04, stop=104.0, side="short", leverage=1,
             fee_mode="taker", ts=1798761600, risk_mode="pct", risk_value=0.04,
-            leverage_max=1, exit_fee_rate=0.0, exit_slippage=0.0)
+            leverage_max=1, exit_fee_rate=0.0, exit_slippage=0.0, short_borrow=True)
         self.assertIsNotNone(pos, msg)
         self.assertEqual(pos["side"], "short")
         self.assertEqual(pos["borrow_rate_daily"], 0.0003)
@@ -107,6 +107,16 @@ class ShortLedgerTests(unittest.TestCase):
         self.assertEqual(trade["side"], "short")
         self.assertAlmostEqual(trade["borrow"], notional * 0.0003, places=9)
         self.assertAlmostEqual(trade["pnl"], -notional * 0.0003, places=9)
+
+    def test_daytrade_style_short_keeps_no_borrow_when_not_opted_in(self):
+        state = ledger.new_state("2027-01-01T00:00:00Z", 10000)
+        pos, msg = ledger.open_position(
+            state, "BTC/USD", 100.0, "2027-01-01T00:00:00Z", 1798761600, "day short",
+            stop=104.0, side="short", leverage=2)
+        self.assertIsNotNone(pos, msg)
+        self.assertEqual(pos["borrow_rate_daily"], 0.0)
+        ledger.mark(state, "2027-01-02T00:00:00Z", 1798848000, {"BTC/USD": 100.0})
+        self.assertEqual(pos["borrow_paid"], 0.0)
 
 
 class ShortRunnerTests(unittest.TestCase):
